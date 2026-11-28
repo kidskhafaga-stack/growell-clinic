@@ -1217,6 +1217,15 @@ ADDITIONS = [
     # sessions, what the therapist's habits are counted by.
     ("program_enrollments", "dx_code", "VARCHAR(12)"),
     ("program_enrollments", "planned_sessions", "INTEGER"),
+    # «عادتك» learns (the owner, 28 Nov 2026): the last visits weigh more,
+    # what the doctor does with a suggestion counts, and each age group its
+    # own. The rows are counted again every day, so blank is only until then.
+    ("order_patterns", "share_all", "FLOAT"),
+    ("order_patterns", "recent_n", "INTEGER"),
+    ("order_patterns", "recent_seen", "INTEGER"),
+    ("order_patterns", "offered", "INTEGER"),
+    ("order_patterns", "used", "INTEGER"),
+    ("order_patterns", "age_band", "VARCHAR(8)"),
     # HOSPITAL_PLAN ت-٦ب — the owner's routing (26 Nov 2026): a score is for
     # one kind of unit, says who it applies to, and a unit runs several each
     # on its own. severity_records.score_key and its unique key are moved by

@@ -23,6 +23,24 @@ child: it is worked out from this child's weight today (``dosing.py``), and
 left empty for the doctor where there is no rule. «مش عايز ده» hides an item
 from that doctor for that diagnosis for good, and what is shown, taken and
 refused is counted, so whether the strip helps is a number.
+
+**It learns** (the owner, 28 Nov 2026: «ليه منخلهوش يتعلم؟») — and stays a
+count a doctor can check, never a model's guess:
+
+* **the last visits weigh more**: once a diagnosis has more than
+  :data:`RECENT` visits, the share that decides is over the last ten — a
+  doctor who changed his protocol sees it in weeks, and a medicine he stopped
+  writing fades out; the eighteen months' share is kept beside it;
+* **what he does with a suggestion counts**: of the visits it was offered
+  in, how many ended with it written (pressed or typed). Offered
+  :data:`IGNORED_AFTER` times and never used, it fades and goes last; used
+  from the strip :data:`USED_LEADS` times or more, it comes first;
+* **each age group its own** (:data:`AGE_BANDS`): where a doctor has enough
+  visits of a diagnosis with children of this child's age, those are his
+  habits here — a one-year-old's sore throat is not an eight-year-old's.
+
+Every chip says why, in numbers: «٩ من آخر ١٠ · ٢٢ من ٤٠ في ١٨ شهر ·
+اتعرض ٨ واستخدمته ٦».
 """
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
@@ -39,6 +57,30 @@ KEY_SHARE = "habits:share"
 TICK = "habits:computed_on"
 #: The departments counted from stays, by the unit of the child's bed.
 STAY_DEPTS = ("ward", "icu", "nicu")
+#: The last visits that decide, once there are more than this many.
+RECENT = 10
+#: Offered this many times and never used: it fades and goes last.
+IGNORED_AFTER = 5
+#: Used from the strip this many times: it comes first.
+USED_LEADS = 3
+#: How far back what the doctor did with a suggestion is read.
+FEEDBACK_DAYS = 180
+#: The age groups a habit is also counted in — the usual paediatric
+#: groupings (infant, pre-school, school age, adolescent), in months.
+AGE_BANDS = (("u1", 0, 11), ("1-4", 12, 59), ("5-11", 60, 143), ("12+", 144, None))
+
+
+def age_band(dob, on):
+    """The age group of a child born ``dob`` on the day ``on``, or ``None``."""
+    if dob is None or on is None:
+        return None
+    if isinstance(on, datetime):
+        on = on.date()
+    months = (on.year - dob.year) * 12 + (on.month - dob.month) - (1 if on.day < dob.day else 0)
+    for code, low, high in AGE_BANDS:
+        if months >= low and (high is None or months <= high):
+            return code
+    return None
 
 
 # ------------------------------------------------------------ thresholds --
@@ -95,6 +137,16 @@ def _visits(since, today, dept="clinic"):
     q = (q.filter(Visit.channel == "emergency") if dept == "emergency"
          else q.filter(Visit.channel.notin_(CHANNELS_LEFT_OUT)))
     return dict(q.with_entities(Visit.id, Visit.doctor_id))
+
+
+def _visit_meta(visit_ids):
+    """``{visit_id: (date, date of birth)}`` — when, and the child's age."""
+    from app.models import Patient, Visit
+
+    return {vid: (when, dob) for vid, when, dob in
+            Visit.query.join(Patient, Patient.id == Visit.patient_id)
+            .filter(Visit.id.in_(visit_ids))
+            .with_entities(Visit.id, Visit.visit_date, Patient.date_of_birth)}
 
 
 def _diagnoses(visit_ids):
@@ -247,6 +299,8 @@ def _ward(since, today, dept="ward"):
              if a.visit_id and care_setting.of_admission(a) == _setting_of(dept)]
     owners = {a.id: a.doctor_id or (a.visit.doctor_id if a.visit else None) for a in stays}
     visit_of = {a.id: a.visit_id for a in stays}
+    meta = {a.id: (a.admitted_at.date() if a.admitted_at else None,
+                   a.patient.date_of_birth if a.patient else None) for a in stays}
     by_visit = defaultdict(list)
     for a in stays:
         by_visit[a.visit_id].append(a.id)
@@ -272,7 +326,7 @@ def _ward(since, today, dept="ward"):
                                MedicationOrder.route)):
             often = "prn" if prn else (str(every) if every else None)
             orders[aid][("drug", drug)] = (often, None, route)
-    return owners, dx, orders
+    return owners, dx, orders, meta, visit_of
 
 
 def refresh(today=None):
@@ -297,46 +351,94 @@ def _refresh_dept(dept, today=None):
     min_visits, _share = thresholds()
     since = today - timedelta(days=WINDOW_DAYS)
     if dept in STAY_DEPTS:
-        visits, dx, orders = _ward(since, today, dept)
+        visits, dx, orders, meta, visit_of = _ward(since, today, dept)
+        # What the strip offered is kept by the stay's encounter.
+        by_visit = {visit_of[aid]: orders.get(aid, {}) for aid in visits}
     else:
         visits = _visits(since, today, dept)
         ids = list(visits)
-        dx, orders = {}, {}
+        dx, orders, meta = {}, {}, {}
         read = _orders_er if dept == "emergency" else _orders
         for i in range(0, len(ids), 500):
             chunk = ids[i:i + 500]
             dx.update(_diagnoses(chunk))
             orders.update(read(chunk))
+            meta.update(_visit_meta(chunk))
+        by_visit = {vid: orders.get(vid, {}) for vid in visits}
 
-    # (doctor or None, dx key) → visits, and → item → [(freq, dur)]
+    # (doctor or None, dx key, age group or None) → the visits, newest
+    # first, and → item → [(visit, what was written)]
     counts = Counter()
+    when = defaultdict(list)
     items = defaultdict(lambda: defaultdict(list))
     for vid, keys in dx.items():
+        on, dob = meta.get(vid, (None, None))
+        bands = (None,) + ((age_band(dob, on),) if age_band(dob, on) else ())
         for owner in ((visits[vid], None) if visits.get(vid) is not None else (None,)):
             for key in keys:
-                counts[(owner, key)] += 1
-                for item, written in orders.get(vid, {}).items():
-                    items[(owner, key)][item].append(written)
+                for band in bands:
+                    group = (owner, key, band)
+                    counts[group] += 1
+                    when[group].append((on or today, vid))
+                    for item, written in orders.get(vid, {}).items():
+                        items[group][item].append((vid, written))
 
     kept = []
     for group, n in counts.items():
         if n < min_visits:
             continue
-        for item, written in items[group].items():
-            share = 100.0 * len(written) / n
+        owner, key, band = group
+        # An age group with every one of the visits says nothing the whole
+        # count does not.
+        if band is not None and counts.get((owner, key, None)) == n:
+            continue
+        recent = {vid for _on, vid in sorted(when[group], reverse=True)[:RECENT]}
+        for item, rows in items[group].items():
+            seen = len(rows)
+            share_all = 100.0 * seen / n
+            recent_seen = sum(1 for vid, _w in rows if vid in recent)
+            share = 100.0 * recent_seen / len(recent) if n > RECENT else share_all
             if share >= SOMETIMES_SHARE:
-                kept.append((group, item, n, len(written), round(share, 1), written))
+                kept.append((group, item, n, seen, round(share, 1), round(share_all, 1),
+                             len(recent), recent_seen, [w for _v, w in rows]))
+    offered = _offered(by_visit, today)
     names = _names({item for _g, item, *_ in kept})
     now = datetime.utcnow()
-    for (owner, key), (kind, item_id), n, seen, share, written in kept:
+    for ((owner, key, band), (kind, item_id), n, seen, share, share_all, recent_n,
+         recent_seen, written) in kept:
+        off, used = offered.get((owner, key, kind, item_id), (None, None)) if owner else (None, None)
         db.session.add(OrderPattern(
             dept=dept, doctor_id=owner, dx_key=key, kind=kind, item_id=item_id,
             name=names.get((kind, item_id), "—")[:200],
             frequency=_usual(w[0] for w in written) if kind == "drug" else None,
             duration=_usual(w[1] for w in written) if kind == "drug" else None,
             route=_usual(w[2] for w in written) if kind == "drug" else None,
-            visits=n, seen=seen, share=share, computed_at=now))
+            visits=n, seen=seen, share=share, share_all=share_all,
+            recent_n=recent_n, recent_seen=recent_seen, offered=off, used=used,
+            age_band=band, computed_at=now))
     return len(kept)
+
+
+def _offered(by_visit, today):
+    """``{(doctor, dx key, kind, item): (offered, used)}`` — of the visits of
+    this department the strip offered an item in, how many ended with it
+    written, by the doctor's press or typed by hand. Today's are still being
+    written and wait for tomorrow's count."""
+    from app.models import SuggestionFeedback
+
+    since = datetime.combine(today - timedelta(days=FEEDBACK_DAYS), datetime.min.time())
+    seen = defaultdict(set)
+    for doctor, vid, key, kind, item in (
+            SuggestionFeedback.query
+            .filter(SuggestionFeedback.action == "shown", SuggestionFeedback.at >= since,
+                    SuggestionFeedback.visit_id.isnot(None))
+            .with_entities(SuggestionFeedback.doctor_id, SuggestionFeedback.visit_id,
+                           SuggestionFeedback.dx_key, SuggestionFeedback.kind,
+                           SuggestionFeedback.item_id)):
+        if vid in by_visit:
+            seen[(doctor, key, kind, item)].add(vid)
+    return {k: (len(vids), sum(1 for v in vids if (k[2], k[3]) in by_visit[v]))
+            for k, vids in seen.items()}
 
 
 def maybe_refresh(today=None):
@@ -396,12 +498,13 @@ def _refused(doctor_id):
                            SuggestionFeedback.item_id)}
 
 
-def _rows(owner, key, dept="clinic"):
+def _rows(owner, key, dept="clinic", band=None):
     from sqlalchemy import or_
 
     from app.models import OrderPattern
 
     q = OrderPattern.query.filter(OrderPattern.dx_key == key)
+    q = q.filter(OrderPattern.age_band == band if band else OrderPattern.age_band.is_(None))
     q = q.filter(OrderPattern.dept == dept if dept != "clinic"
                  else or_(OrderPattern.dept == "clinic", OrderPattern.dept.is_(None)))
     q = q.filter(OrderPattern.doctor_id.is_(None) if owner is None
@@ -463,37 +566,64 @@ def for_stay(admission, user):
     return _suggest(visit, user, dept, have)
 
 
+def _why(row, ignored):
+    """The numbers behind a chip, in words."""
+    from app.i18n import t
+
+    parts = []
+    if row.recent_n and row.visits > row.recent_n:
+        parts.append(t("habits.why_recent", seen=row.recent_seen, n=row.recent_n))
+    parts.append(t("habits.why_all", seen=row.seen, n=row.visits))
+    if row.offered:
+        parts.append(t("habits.why_used", offered=row.offered, used=row.used or 0))
+    if ignored:
+        parts.append(t("habits.why_ignored"))
+    return " · ".join(parts)
+
+
 def _suggest(visit, user, dept, have):
     from app.models import Drug
+    from app.utils.clock import local_today
 
     _min, share = thresholds()
     refused = _refused(user.id)
+    patient = getattr(visit, "patient", None)
+    band = age_band(getattr(patient, "date_of_birth", None),
+                    getattr(visit, "visit_date", None) or local_today())
     shown, out = set(), []
     for dx in visit.diagnoses:
         keys = _keys(dx.code)
         if not keys or keys[0] in {g["dx_key"] for g in out}:
             continue
         found = None
+        # His own habits first — with children of this age where he has
+        # enough of them, else every age; then the colleagues', the same way.
         for owner, source in ((user.id, "mine"), (None, "colleagues")):
             for key in keys:
-                rows = _rows(owner, key, dept)
-                if rows:
-                    found = (source, key, rows)
+                for b in ((band, None) if band else (None,)):
+                    rows = _rows(owner, key, dept, b)
+                    if rows:
+                        found = (source, key, rows, b)
+                        break
+                if found:
                     break
             if found:
                 break
         if not found:
             continue
-        source, key, rows = found
+        source, key, rows, used_band = found
         items = []
         for row in rows:
             item = (row.kind, row.item_id)
             if item in have or item in shown or (key, row.kind, row.item_id) in refused:
                 continue
             shown.add(item)
+            ignored = (row.offered or 0) >= IGNORED_AFTER and not row.used
             entry = {"kind": row.kind, "item_id": row.item_id, "name": row.name,
                      "share": round(row.share), "seen": row.seen,
-                     "habit": row.share >= share,
+                     "habit": row.share >= share and not ignored,
+                     "ignored": ignored, "used": row.used or 0,
+                     "why": _why(row, ignored),
                      "frequency": row.frequency, "duration": row.duration,
                      "route": row.route, "dose": None}
             if row.kind == "drug":
@@ -501,8 +631,11 @@ def _suggest(visit, user, dept, have):
             items.append(entry)
         if not items:
             continue
+        # What he uses from the strip first, what he keeps passing by last.
+        items.sort(key=lambda i: (i["ignored"], i["used"] < USED_LEADS, -i["share"]))
         habit_drugs = [i for i in items if i["kind"] == "drug" and i["habit"]]
         out.append({"dx_key": key, "title": dx.display_title(), "source": source,
+                    "age_band": used_band,
                     "visits": rows[0].visits, "items": items, "dept": dept,
                     "offer_preset": (dept == "clinic" and source == "mine"
                                      and len(habit_drugs) >= 2
@@ -587,7 +720,8 @@ def mine(doctor_id):
     from app.models import Diagnosis, OrderPattern
 
     _min, share = thresholds()
-    rows = (OrderPattern.query.filter(OrderPattern.doctor_id == doctor_id)
+    rows = (OrderPattern.query.filter(OrderPattern.doctor_id == doctor_id,
+                                      OrderPattern.age_band.is_(None))
             .order_by(OrderPattern.dx_key, OrderPattern.share.desc()).all())
     groups = {}
     for r in rows:

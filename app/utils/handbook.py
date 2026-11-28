@@ -464,7 +464,12 @@ SECTIONS = [
              "والتداخلات شغال زي ما هو. «×» = مش عايز ده، ما يظهرش تاني. لو زياراتك "
              "بالتشخيص قليلة بيظهر «زملاءك في القسم» بعدد ونسبة من غير أسماء. "
              "<b>محدش غيرك بيشوف عاداتك</b>؛ وصفحة «عاداتي» (من «الكشوف الجاهزة») "
-             "فيها عاداتك واستخدامك للشريط، والمدير بيعدّل الحد منها.",
+             "فيها عاداتك واستخدامك للشريط، والمدير بيعدّل الحد منها. "
+             "<b>الشريط بيتعلم منك:</b> لما التشخيص يبقى ليه أكتر من 10 زيارات، آخر 10 "
+             "هما اللي بيقرروا (لو غيّرت علاجك يظهر في أسابيع، واللي بطّلته يختفي)؛ "
+             "الاقتراح اللي بتعدّيه كتير بيبهت ويروح الآخر، واللي بتكتبه منه بيطلع الأول؛ "
+             "ولو عندك زيارات كفاية مع أطفال في سن الطفل ده بتشوف عاداتك معاهم بالذات. "
+             "وقّف الماوس على أي اقتراح يقولك ليه بالأرقام.",
              "<b>«Your habit with this diagnosis»:</b> once you write the diagnosis, "
              "a strip under it shows what you usually order and write with it (10 "
              "visits or more and the item in 60% of them; faded for sometimes). One "
@@ -475,7 +480,12 @@ SECTIONS = [
              "colleagues» as a count and a share, no names. <b>Nobody else sees "
              "your habits</b>; «My habits» (under «Ready visits») lists them with "
              "how much you use the strip, and the administrator sets the threshold "
-             "there."),
+             "there. <b>The strip learns from you:</b> past 10 visits of a diagnosis "
+             "the last 10 decide (a changed treatment shows in weeks, one you "
+             "stopped fades out); a suggestion you keep passing by fades and goes "
+             "last, one you write from it comes first; and with enough visits of "
+             "children this child's age you see your habits with them. Hover any "
+             "suggestion to see why, in numbers."),
             ("<b>«عادتك» في الطوارئ:</b> في صفحة حضور الطفل، لما التشخيص يتكتب في «اكتب الكشف»، "
              "بيظهر نفس الشريط بعادات الطبيب اللي فاتح الصفحة — أي طبيب من بتوعنا في الشيفت، "
              "كل واحد بعاداته هو — من أوامره هو في الطوارئ: التحاليل، والأدوية بطريقة إعطائها "

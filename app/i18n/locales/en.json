@@ -18105,7 +18105,15 @@
     "out_of_plans": "of {n} plans",
     "sessions_n": "{n} sessions",
     "foot_plan": "A count of rehabilitation plans written before with a diagnosis; nothing is saved until the form is sent.",
-    "dept_rehab": "Rehabilitation"
+    "dept_rehab": "Rehabilitation",
+    "why_recent": "{seen} of the last {n} visits",
+    "why_all": "{seen} of {n} in the last 18 months",
+    "why_used": "offered {offered} times, written {used}",
+    "why_ignored": "usually passed by, so faded and last",
+    "age_u1": "Children under 1",
+    "age_1-4": "Children 1–4",
+    "age_5-11": "Children 5–11",
+    "age_12+": "12 and over"
   },
   "vsuggest": {
     "title": "Which vaccine first?",

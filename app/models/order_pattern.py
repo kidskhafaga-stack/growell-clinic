@@ -38,7 +38,23 @@ class OrderPattern(db.Model):
     #: Visits with the diagnosis, and how many of them had this item.
     visits = db.Column(db.Integer, nullable=False)
     seen = db.Column(db.Integer, nullable=False)
+    #: The share that decides — over the last ``RECENT`` visits once there
+    #: are more than that, so a doctor who changed what he writes sees the
+    #: change in weeks, not after eighteen months (the owner, 28 Nov 2026).
     share = db.Column(db.Float, nullable=False)
+    #: The same over the whole eighteen months, and the last visits' count.
+    share_all = db.Column(db.Float)
+    recent_n = db.Column(db.Integer)
+    recent_seen = db.Column(db.Integer)
+    #: How often the strip offered it to this doctor, and of those visits
+    #: how many ended with it written — pressed or typed (the doctor's own
+    #: rows only). Offered many times and never used, it fades.
+    offered = db.Column(db.Integer)
+    used = db.Column(db.Integer)
+    #: ``None`` — every age; else the age group of the children counted
+    #: (``u1``, ``1-4``, ``5-11``, ``12+``). A one-year-old's sore throat is
+    #: not an eight-year-old's.
+    age_band = db.Column(db.String(8), index=True)
     computed_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
 
