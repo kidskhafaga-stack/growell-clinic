@@ -166,7 +166,9 @@
     "teeth_recorded": "Teeth recorded",
     "needs_work": "Needing work",
     "no_plans": "No treatment plan yet — open the chart and record the findings first.",
-    "err_over_balance_credit": "More than the plan's bill still owes — take the rest on the patient account (the «Patient account» button below)."
+    "err_over_balance_credit": "More than the plan's bill still owes — take the rest on the patient account (the «Patient account» button below).",
+    "dmft_trend": "Oldest to newest (dmft/DMFT):",
+    "dmft_from_chart": "Counted from the tooth chart; «m» = teeth charted as extracted, whatever the reason."
   },
   "nav": {
     "dashboard": "Dashboard",

@@ -359,3 +359,50 @@ def history_for(patient_id, tooth):
             .filter(ToothFinding.patient_id == patient_id,
                     ToothFinding.tooth == tooth)
             .order_by(ToothFinding.found_on, ToothFinding.id).all())
+
+
+# ------------------------------------------------------------ dmft / DMFT --
+#: What counts, tooth by tooth, from the chart (the owner's review, 29 Nov
+#: 2026: «يتحسب من الشارت، مش خانة تتكتب بإيد»). One letter per tooth, the
+#: first that applies: decayed, then missing, then filled. ``missing`` counts
+#: teeth the chart says were **extracted** — the chart does not say why, so
+#: a baby tooth taken out for crowding is counted too, and the screen says so.
+#: Sealants are not fillings and are not counted.
+FILLED = {"filled", "crown", "pulpotomy", "root_canal"}
+
+
+def dmft(chart):
+    """``{"primary": {d, m, f, total}, "permanent": {D, M, F, total}}`` from
+    a chart as :func:`chart_for` returns it."""
+    out = {"primary": {"d": 0, "m": 0, "f": 0}, "permanent": {"d": 0, "m": 0, "f": 0}}
+    for tooth, surfaces in (chart or {}).items():
+        found = {f.condition for f in surfaces.values()}
+        side = out["primary" if is_primary(tooth) else "permanent"]
+        if "caries" in found:
+            side["d"] += 1
+        elif "extracted" in found:
+            side["m"] += 1
+        elif found & FILLED:
+            side["f"] += 1
+    for side in out.values():
+        side["total"] = side["d"] + side["m"] + side["f"]
+    return out
+
+
+def dmft_history(patient_id, upto=None, points=6):
+    """``[{"on", "primary", "permanent"}]``, oldest first — the count as it
+    stood on each day something was charted, the last ``points`` of them.
+    ``[]`` for a child never charted."""
+    query = ToothFinding.query.filter(ToothFinding.patient_id == patient_id)
+    if upto is not None:
+        query = query.filter(ToothFinding.found_on <= upto)
+    rows = query.order_by(ToothFinding.found_on, ToothFinding.id).all()
+    if not rows:
+        return []
+    out, latest = [], {}
+    for i, row in enumerate(rows):
+        latest.setdefault(row.tooth, {})[row.surface] = row
+        last_of_day = i + 1 == len(rows) or rows[i + 1].found_on != row.found_on
+        if last_of_day:
+            out.append({"on": row.found_on, **dmft(latest)})
+    return out[-points:]

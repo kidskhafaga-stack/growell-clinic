@@ -2795,6 +2795,17 @@ SECTIONS = [
              "tab — or from the consultation screen itself once the dental "
              "panel is chosen. Sidebar → Dentistry lists the children with a "
              "plan in progress."),
+            ("<b>dmft / DMFT من الخريطة:</b> في شاشة الكشف جنب زرار الخريطة بيظهر dmft "
+             "(الأسنان اللبنية) وDMFT (الدايمة) متحسوبين من الخريطة نفسها — سن بسن: مسوّس، "
+             "وبعده مخلوع، وبعده محشي — ومعاهم الرقم يوم بيوم من الأقدم للأحدث. ما بيتكتبوش "
+             "بإيد. وفي لوح الأسنان خانة <b>«آخر تطبيق فلورايد»</b> (تاريخ): تنبيه «ميعاد "
+             "الفلورايد فات» بيحسب منها بعد عدد الشهور اللي العيادة تكتبه في «تنبيهات التخصصات».",
+             "<b>dmft / DMFT from the chart:</b> on the visit screen beside the chart "
+             "button, dmft (baby teeth) and DMFT (permanent) are counted from the chart "
+             "itself — tooth by tooth: decayed, then extracted, then filled — with the "
+             "count day by day, oldest first. They are never typed. The dental panel has "
+             "<b>«Last fluoride application»</b> (a date): «fluoride due» counts from it "
+             "after the months the clinic writes under «Specialty alerts»."),
             ("<b>الترتيب من الأول للآخر.</b> افتح الخريطة ← دوس على السن ← "
              "سجّل الحالة والسطح ← «ضيف للخطة» (بياخد رقم السن والسطح معاه) ← "
              "كمّل بنود المسوّدة وسعّرها ← اعرضها على الأهل ← «قبول الخطة» "
