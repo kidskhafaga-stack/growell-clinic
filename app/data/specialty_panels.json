@@ -844,6 +844,13 @@
           ]
         },
         {
+          "code": "last_fluoride_application",
+          "label_ar": "آخر تطبيق فلورايد",
+          "label_en": "Last fluoride application",
+          "type": "date",
+          "_note_ar": "تاريخ آخر دهان فلورايد في العيادة — نقطة البداية اللي تنبيه «ميعاد الفلورايد فات» بيحسب منها (مراجعة صاحب العيادة ٢٩ نوفمبر ٢٠٢٦)."
+        },
+        {
           "code": "last_dental_visit",
           "label_ar": "آخر زيارة أسنان",
           "label_en": "Last dental visit",
@@ -1051,7 +1058,12 @@
           "code": "fluoride_due",
           "label_ar": "ميعاد الفلورايد فات",
           "needs": "overdue",
-          "blocked_by_ar": "**الداتا مش موجودة.** خانة `fluoride` بتقول مصدر الفلورايد (مياه شبكة · معبأة · معجون · لا شيء) — مش تاريخ دهان. مفيش ولا خانة في اللوحة بتسجّل إمتى اتدهن آخر مرة، والميعاد من غير نقطة بداية مش ميعاد."
+          "watches": {
+            "source": "panel",
+            "of": "last_fluoride_application",
+            "when": "since_date"
+          },
+          "_note_ar": "كام شهر بعد آخر تطبيق ده رقم العيادة من «تنبيهات التخصصات»، ومن غير تاريخ مكتوب ما بيرنّش."
         },
         {
           "code": "new_caries_despite_followup",

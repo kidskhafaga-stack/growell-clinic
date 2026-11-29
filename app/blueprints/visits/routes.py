@@ -633,6 +633,8 @@ def record(visit_id):
         # — the code does not know which specialty that is.
         endo_key=_endo.panel_asking(mine) if panel_on else None,
         endo=(_endo.read(visit) if panel_on and _endo.panel_asking(mine) else None),
+        # dmft / DMFT counted from the chart, with how it went (29 Nov).
+        dental_counts=_dental_counts(visit),
         vital_bands=vital_bands.table(),
         vital_fixed=vital_bands.FIXED,
     )
@@ -648,6 +650,17 @@ def _payer_bits(visit):
         return {"payer_forms_here": [], "payer_asks": []}
     return {"payer_forms_here": payer_forms.forms_for(card.payer, "outpatient"),
             "payer_asks": payer_forms.asks_for(visit.patient, visit=visit)}
+
+
+def _dental_counts(visit):
+    """dmft / DMFT as the chart stood on each charted day, up to this visit;
+    ``[]`` where the clinic does no dentistry or the child was never charted."""
+    from app.models.dental import dmft_history
+    from app.utils.facility import module_enabled
+
+    if not module_enabled("dentistry"):
+        return []
+    return dmft_history(visit.patient_id, upto=visit.visit_date)
 
 
 def _dental_chart_url(visit):
