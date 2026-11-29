@@ -283,16 +283,19 @@ def test_only_alerts_the_program_can_answer_get_a_box(specialty):
 
     with specialty["app"].app_context():
         offered = {a["code"] for a in panel_alerts.watchable("cardiology")}
-        declared = {a["code"] for a in panel_alerts.declared("cardiology")}
+        declared = {a["code"] for a in panel_alerts.declared("nephrology")}
+        offered_n = {a["code"] for a in panel_alerts.watchable("nephrology")}
 
     assert "spo2_low" in offered
     # Declared, real, and not answerable from what this program holds. It used
     # to be `penicillin_late`, until the panel turned out to hold «تاريخ آخر
-    # حقنة بنسلين» all along — so the example moved rather than the rule.
-    # `inr_out` is out of **range**, and a range is two numbers where the
-    # settings row holds one.
-    assert "inr_out" in declared
-    assert "inr_out" not in offered
+    # حقنة بنسلين» all along, then `inr_out`, until the settings row learned a
+    # band (the cardiology review, 28 Nov 2026) — so the example moved again
+    # rather than the rule. «الجرعة محتاجة تعديل حسب الكلى» needs a dosing
+    # knowledge base the program does not have.
+    assert "inr_out" in offered
+    assert "renal_dose" in declared
+    assert "renal_dose" not in offered_n
 
 
 def test_an_alert_nobody_can_answer_cannot_be_armed_by_posting_at_it(specialty):
@@ -300,7 +303,7 @@ def test_an_alert_nobody_can_answer_cannot_be_armed_by_posting_at_it(specialty):
     ever, arming nothing and appearing on no screen."""
     from app.models import PanelAlertRule
 
-    _set_number(specialty, "cardiology", "inr_out", 30)
+    _set_number(specialty, "nephrology", "renal_dose", 30)
     _set_number(specialty, "cardiology", "made_up_alert", 30)
 
     with specialty["app"].app_context():
@@ -337,11 +340,18 @@ def test_the_catalogue_holds_no_clinical_number(specialty):
     for key, meta in panels.items():
         for alert in meta.get("alerts") or []:
             watches = alert.get("watches") or {}
-            assert set(watches) <= {"source", "of", "when"}, (
+            # ``target`` names the panel's own box the doctor writes this
+            # child's figure in, and ``is`` the answers a choice is read for —
+            # words, never a number (the cardiology review, 28 Nov 2026).
+            assert set(watches) <= {"source", "of", "when", "target", "is"}, (
                 f"{key}.{alert['code']} carries more than what it watches")
             for value in watches.values():
-                assert not isinstance(value, (int, float)), (
-                    f"{key}.{alert['code']} ships a number")
+                for one in (value if isinstance(value, list) else [value]):
+                    assert not isinstance(one, (int, float)), (
+                        f"{key}.{alert['code']} ships a number")
+            if "target" in watches:
+                assert watches["target"] in {f["code"] for f in meta["fields"]}, (
+                    f"{key}.{alert['code']} names a target the panel never asks for")
 
 
 def test_every_watched_alert_names_a_source_the_reader_knows(specialty):
@@ -351,7 +361,7 @@ def test_every_watched_alert_names_a_source_the_reader_knows(specialty):
 
     known_sources = {"lab", "vital", "panel", "age_months", "order", "growth"}
     known_whens = {"above", "below", "since", "since_date", "past", "within",
-                   "rise", "drop", "rise_within", "pending"}
+                   "rise", "drop", "rise_within", "pending", "outside", "answer"}
     # **Every declared alert, not only the ones offered a box.** `watchable`
     # now leaves out the shapes that need no number, and reading the rule
     # through it would have stopped checking exactly the entries nobody sets

@@ -174,6 +174,34 @@ def ductal(pre=None, post=None, age_days=None):
     return out
 
 
+# ---------------------------------------------------- body surface area --
+#: The two published formulas a doctor may choose between (the owner, 28 Nov
+#: 2026: «خلى الطريقتين المتاحين والطبيب يختار»), each with its source shown
+#: beside the answer. Weight in kg, height in cm, the answer in m².
+BSA_FORMULAS = {
+    # Mosteller RD. Simplified calculation of body-surface area.
+    # N Engl J Med 1987;317:1098.
+    "Mosteller": ("Mosteller, N Engl J Med 1987",
+                  lambda w, h: (h * w / 3600.0) ** 0.5),
+    # Haycock GB, Schwartz GJ, Wisotsky DH. Geometric method for measuring
+    # body surface area. J Pediatr 1978;93:62-6.
+    "Haycock": ("Haycock, J Pediatr 1978",
+                lambda w, h: 0.024265 * (w ** 0.5378) * (h ** 0.3964)),
+}
+
+
+def bsa(weight_kg=None, height_cm=None, formula=None):
+    """``[{"formula", "source", "m2"}]`` — by the doctor's chosen formula, or
+    by both when none is chosen. ``[]`` without both readings: half of what
+    a formula needs is not an answer."""
+    w, h = _number(weight_kg), _number(height_cm)
+    if not w or not h or w <= 0 or h <= 0:
+        return []
+    names = [formula] if formula in BSA_FORMULAS else list(BSA_FORMULAS)
+    return [{"formula": n, "source": BSA_FORMULAS[n][0],
+             "m2": round(BSA_FORMULAS[n][1](w, h), 2)} for n in names]
+
+
 def age_days(patient, on_date):
     """The child's age in whole days, or None when the file has no birth date.
 
@@ -186,7 +214,8 @@ def age_days(patient, on_date):
     return (on_date - dob).days
 
 
-def read(values, patient=None, on_date=None):
+def read(values, patient=None, on_date=None, weight_kg=None, height_cm=None,
+         bsa_formula=None):
     """Both answers from a panel's ``{code: value}``, for the visit screen.
 
     Returns ``{"four_limb": …, "ductal": …}`` with either side ``None`` when
@@ -202,4 +231,5 @@ def read(values, patient=None, on_date=None):
                                values.get("bp_left_leg")),
         "ductal": ductal(values.get("spo2_pre_ductal"),
                          values.get("spo2_post_ductal"), days),
+        "bsa": bsa(weight_kg, height_cm, bsa_formula),
     }
