@@ -90,7 +90,9 @@ def test_the_inr_alert_takes_a_band(specialty, monkeypatch):
     boss.post("/panels/alerts/set", data={"panel_key": "cardiology", "alert_code": "inr_out",
                                           "threshold": "2", "is_active": "1"})
     reading = {"v": 3.5}
-    monkeypatch.setattr(panel_alerts, "measure", lambda pid, w: (reading["v"], datetime.utcnow()))
+    real = panel_alerts.measure
+    monkeypatch.setattr(panel_alerts, "measure", lambda pid, w: (
+        (reading["v"], datetime.utcnow()) if w.get("of") == "inr" else real(pid, w)))
     assert "inr_out" not in _fired(specialty, ["cardiology"]), "a low without a high is not a band"
     with specialty["app"].app_context():
         assert panel_alerts.waiting(["cardiology"]).get("overdue", 0) >= 1
@@ -142,3 +144,52 @@ def test_the_dentist_is_told_from_the_cardiologists_answer(specialty):
     assert "heart_defect_prophylaxis" in _fired(specialty, ["dentistry"])
     assert "heart_defect_prophylaxis" not in _fired(
         specialty, ["dentistry"], patient_id=specialty["ids"]["other_child"]), "another child's answer"
+
+
+# ------------------------------------------- the rest of the list (29 Nov) --
+def test_the_rest_of_the_list_is_on_the_panel():
+    """The owner ticked the examination, the intervention and after it, the
+    implanted device and arrhythmia; the coronary Z-score waits for its two
+    papers and the penicillin and Z-score boxes stay shown."""
+    from app.utils import panels
+
+    assert _field("murmur_grade")["options"][0] == "مفيش" and not panels.carries(_field("murmur_grade"))
+    assert _field("liver_cm")["unit"] == "cm"
+    assert _field("pulses")["options"] == ["متساوي في الأربع أطراف", "ضعيف في الرجلين"]
+    assert panels.carries(_field("intervention_type")) and panels.carries(_field("implanted_device"))
+    for code in ("intervention_priority", "intervention_target_date", "intervention_delay_reason"):
+        assert "مفيش" not in _field(code)["show_if"]["in"], code
+    assert _field("ecg_documented")["options"] == ["اتوثقت بتخطيط", "ما اتوثقتش"]
+    assert "show_if" not in _field("last_penicillin") and "show_if" not in _field("coronary_z")
+
+
+def test_an_intervention_past_its_date_until_one_is_done(specialty):
+    from datetime import timedelta
+
+    from app.utils.clock import local_today
+
+    _reading(specialty, "intervention_target_date",
+             text=(local_today() - timedelta(days=3)).isoformat())
+    assert "intervention_overdue" in _fired(specialty, ["cardiology"])
+    _reading(specialty, "intervention_done_on", text=(local_today() - timedelta(days=1)).isoformat())
+    assert "intervention_overdue" not in _fired(specialty, ["cardiology"])
+
+
+def test_the_days_after_and_the_childs_implants(specialty):
+    from datetime import timedelta
+
+    from app.extensions import db
+    from app.models import Setting, User
+    from app.utils import cardio
+    from app.utils.clock import local_today
+
+    _reading(specialty, "intervention_done_on", text=(local_today() - timedelta(days=12)).isoformat())
+    with specialty["app"].app_context():
+        got = cardio.after_intervention(specialty["ids"]["child"], local_today())
+        assert (got["days"], got["implants"]) == (12, [])
+        assert cardio.after_intervention(specialty["ids"]["other_child"], local_today()) is None
+        Setting.set("mod_enabled:panels", "1")
+        db.session.get(User, specialty["ids"]["doctor"]).specialty_panels = "cardiology"
+        db.session.commit()
+    page = specialty["sign_in"]("doc").get(f"/visits/{specialty['ids']['visit']}/record").get_data(as_text=True)
+    assert "data-after-intervention" in page and "اليوم الـ 12" in page

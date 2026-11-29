@@ -819,7 +819,10 @@ SECTIONS = [
              "بيقارن بيه. مساحة سطح الجسم بتظهر تحت اللوح من وزن وطول التمريض بمعادلة "
              "Mosteller أو Haycock اللي الطبيب يختارها (ومن غير اختيار بالاتنين). وتنبيه INR "
              "بيتظبط بمدى (أقل وأعلى) من «تنبيهات التخصصات»، وطبيب الأسنان بيتنبّه لو طبيب "
-             "القلب كتب «محتاج وقاية: نعم».",
+             "القلب كتب «محتاج وقاية: نعم». وفيه كمان الفحص (النفخة، الكبد، الامتلاء الشعيري، "
+             "النبض)، و«قرار التدخل» بأولويته وميعاده المستهدف — ولو الميعاد عدّى ومفيش «تاريخ "
+             "التدخل اللي اتعمل» بيظهر «فات ميعاده» — وبعد التدخل الأيام من بعده بتظهر تحت اللوح "
+             "مع الأجهزة اللي العمليات سجّلتها للطفل، و«جهاز مزروع» ونوبات الخفقان.",
              "<b>The cardiology panel (review of 28 Nov):</b> «The child today», «Compared "
              "with the last visit» and «Echo compared with the previous» are decided each "
              "visit; «Stage of care», «The defect» and «Needs endocarditis prophylaxis» last "
@@ -830,7 +833,12 @@ SECTIONS = [
              "panel from the nurse's weight and height, by the Mosteller or Haycock formula "
              "the doctor chooses (both when none is chosen). The INR alert takes a range (low "
              "and high) under «Specialty alerts», and the dentist is told when the "
-             "cardiologist wrote «needs prophylaxis: yes»."),
+             "cardiologist wrote «needs prophylaxis: yes». There is also the "
+             "examination (murmur, liver, capillary refill, pulses), «Intervention "
+             "decided» with its priority and target date — past it, with no «date the "
+             "intervention was done», it reads «overdue» — and afterwards the days since "
+             "show under the panel with the devices theatre recorded in this child, "
+             "«Implanted device» and palpitation episodes."),
             ("<b>لوح الغدد والسكر (مراجعة ٢٩ نوفمبر):</b> تحت اللوح بتظهر <b>سرعة النمو</b> "
              "(سم في السنة من آخر طولين، والمدة بينهم مكتوبة لأن المدة القصيرة بتكبّر غلط "
              "القياس)، و<b>الطول المتوقع من الأبوين</b> بمعادلة Tanner من خانتي «طول الأب» "

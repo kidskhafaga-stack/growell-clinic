@@ -233,3 +233,29 @@ def read(values, patient=None, on_date=None, weight_kg=None, height_cm=None,
                          values.get("spo2_post_ductal"), days),
         "bsa": bsa(weight_kg, height_cm, bsa_formula),
     }
+
+
+# ------------------------------------------------- after an intervention --
+def after_intervention(patient_id, on_date):
+    """``{"done_on", "days", "implants"}`` for the heart panel, or ``None``
+    when there is nothing to say: the newest «تاريخ التدخل اللي اتعمل» the
+    cardiologist wrote and the days from it to this visit, and the devices
+    the theatre recorded in this child (the implant register), by name."""
+    from app.utils import panel_alerts
+
+    done = panel_alerts._panel_date(patient_id, "intervention_done_on")
+    implants = []
+    try:
+        from app.models.theatre import Operation, OperationImplant
+
+        implants = [{"name": i.name, "manufacturer": i.manufacturer}
+                    for i in OperationImplant.query
+                    .join(Operation, OperationImplant.operation_id == Operation.id)
+                    .filter(Operation.patient_id == patient_id)
+                    .order_by(OperationImplant.id)]
+    except Exception:  # noqa: BLE001 — a clinic without theatres has none
+        implants = []
+    if done is None and not implants:
+        return None
+    days = (on_date - done).days if done and on_date and on_date >= done else None
+    return {"done_on": done, "days": days, "implants": implants}
