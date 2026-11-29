@@ -18183,5 +18183,15 @@
     "season_none": "No visits in this month in the years before yet.",
     "none": "Nothing here now.",
     "to_board": "Open the appointment's day"
+  },
+  "endo": {
+    "velocity": "Growth velocity",
+    "year": "year",
+    "day": "day",
+    "velocity_from": "From {a} to {b} cm over {months} months — a short interval magnifies measuring error.",
+    "target": "Mid-parental target height",
+    "target_range": "Usual range around it:",
+    "insulin": "Insulin per kilogram",
+    "insulin_from": "{units} units a day ÷ {kg} kg, today's nurse weight"
   }
 }
