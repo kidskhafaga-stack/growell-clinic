@@ -125,7 +125,11 @@ def test_a_panel_is_well_formed(key):
     assert panel.get("icon")
     assert panel.get("fields"), f"{key} asks for nothing"
     for field in panel["fields"]:
-        assert field["type"] in ("number", "choice", "date", "flag"), field["code"]
+        # «text»: a few words the doctor writes (the reason an intervention
+        # was put off — the cardiology review, 29 Nov 2026). The visit page
+        # draws a box for it and the save keeps it as words, the same as a
+        # clinic's own text field (panel_edit.TYPES).
+        assert field["type"] in ("number", "choice", "date", "flag", "text"), field["code"]
         assert field.get("label_ar") and field.get("label_en"), field["code"]
         if field["type"] == "choice":
             assert field.get("options"), f"{field['code']} offers no choices"

@@ -327,6 +327,164 @@
           "type": "date"
         },
         {
+          "code": "murmur_grade",
+          "label_ar": "درجة النفخة",
+          "label_en": "Murmur grade",
+          "type": "choice",
+          "options": [
+            "مفيش",
+            "1/6",
+            "2/6",
+            "3/6",
+            "4/6",
+            "5/6",
+            "6/6"
+          ],
+          "carry": false
+        },
+        {
+          "code": "liver_cm",
+          "label_ar": "الكبد تحت الحافة الضلعية",
+          "label_en": "Liver below the costal margin",
+          "type": "number",
+          "unit": "cm"
+        },
+        {
+          "code": "cap_refill",
+          "label_ar": "الامتلاء الشعيري",
+          "label_en": "Capillary refill",
+          "type": "choice",
+          "options": [
+            "طبيعي",
+            "متأخر"
+          ],
+          "carry": false
+        },
+        {
+          "code": "pulses",
+          "label_ar": "النبض الطرفي",
+          "label_en": "Peripheral pulses",
+          "type": "choice",
+          "options": [
+            "متساوي في الأربع أطراف",
+            "ضعيف في الرجلين"
+          ],
+          "carry": false
+        },
+        {
+          "code": "intervention_type",
+          "label_ar": "قرار التدخل",
+          "label_en": "Intervention decided",
+          "type": "choice",
+          "options": [
+            "مفيش",
+            "جراحة",
+            "قسطرة علاجية",
+            "كي لاضطراب نظم",
+            "زرع جهاز"
+          ]
+        },
+        {
+          "code": "intervention_priority",
+          "label_ar": "أولوية التدخل",
+          "label_en": "Priority",
+          "type": "choice",
+          "options": [
+            "عاجل",
+            "خلال فترة",
+            "مخطط"
+          ],
+          "show_if": {
+            "code": "intervention_type",
+            "in": [
+              "جراحة",
+              "قسطرة علاجية",
+              "كي لاضطراب نظم",
+              "زرع جهاز"
+            ]
+          }
+        },
+        {
+          "code": "intervention_target_date",
+          "label_ar": "الميعاد المستهدف للتدخل",
+          "label_en": "Target date",
+          "type": "date",
+          "show_if": {
+            "code": "intervention_type",
+            "in": [
+              "جراحة",
+              "قسطرة علاجية",
+              "كي لاضطراب نظم",
+              "زرع جهاز"
+            ]
+          }
+        },
+        {
+          "code": "intervention_delay_reason",
+          "label_ar": "سبب التأجيل (لو اتأجل)",
+          "label_en": "Reason for delay, if delayed",
+          "type": "text",
+          "show_if": {
+            "code": "intervention_type",
+            "in": [
+              "جراحة",
+              "قسطرة علاجية",
+              "كي لاضطراب نظم",
+              "زرع جهاز"
+            ]
+          }
+        },
+        {
+          "code": "intervention_done_on",
+          "label_ar": "تاريخ التدخل اللي اتعمل",
+          "label_en": "Date the intervention was done",
+          "type": "date",
+          "_note_ar": "الأيام من بعده بتتحسب وبتظهر تحت اللوح، ووجوده بيسكّت تنبيه «فات ميعاده»."
+        },
+        {
+          "code": "access_site",
+          "label_ar": "الجرح أو مكان دخول القسطرة",
+          "label_en": "Wound or catheter access site",
+          "type": "choice",
+          "options": [
+            "لا ينطبق",
+            "ملتئم",
+            "احمرار",
+            "إفراز",
+            "انفتاح"
+          ],
+          "carry": false
+        },
+        {
+          "code": "implanted_device",
+          "label_ar": "جهاز مزروع",
+          "label_en": "Implanted device",
+          "type": "choice",
+          "options": [
+            "لا",
+            "منظم ضربات",
+            "ICD"
+          ],
+          "_note_ar": "لو الطفل له أجهزة متسجلة في العمليات (سجل الأجهزة المزروعة) بتظهر تحت اللوح باسمها."
+        },
+        {
+          "code": "palpitations_per_month",
+          "label_ar": "نوبات الخفقان في الشهر",
+          "label_en": "Palpitation episodes a month",
+          "type": "number"
+        },
+        {
+          "code": "ecg_documented",
+          "label_ar": "النوبة اتوثقت بتخطيط؟",
+          "label_en": "Episode documented on ECG?",
+          "type": "choice",
+          "options": [
+            "اتوثقت بتخطيط",
+            "ما اتوثقتش"
+          ],
+          "carry": false
+        },
+        {
           "code": "bsa_formula",
           "label_ar": "معادلة مساحة سطح الجسم",
           "label_en": "Body surface area formula",
@@ -476,6 +634,21 @@
             "of": "defect_size_mm",
             "when": "rise"
           }
+        },
+        {
+          "code": "intervention_overdue",
+          "label_ar": "التدخل المخطط فات ميعاده",
+          "needs": "overdue",
+          "watches": {
+            "source": "panel",
+            "of": "intervention_target_date",
+            "when": "past"
+          },
+          "unless": {
+            "source": "panel",
+            "of": "intervention_done_on"
+          },
+          "_note_ar": "زي «العملية المخطط لها فات ميعادها» في الجراحة: تاريخ الطبيب نفسه عدّى، ومفيش تاريخ تدخل اتكتب."
         }
       ],
       "_alerts_note_ar": "التنبيهات اللي التخصص ده طلبها في الاستبيان، وكل واحد مكتوب جنبه **محتاج إيه** علشان يشتغل:\n• `overdue` — تاريخ البرنامج عارفه خلاص (ميعاد متابعة عدّى، تحليل مامتعملش من مدة).\n• `trend` — مقارنة بين زيارتين، من غير رقم مطلق.\n• `number` — محتاج رقم **العيادة** تحطه. الاستبيان نفسه بيرفض يحط رقم موحّد، والبرنامج ما بيخترعش أرقام إكلينيكية — فالتنبيه ده مايشتغلش لحد ما العيادة تكتب رقمها.\n• `cross_check` — محتاج قاعدة معرفة للأدوية والحساسية والتطعيمات لسه مش موجودة.\n• `doctor` — حاجة الطبيب هو اللي بيلاحظها (فقد مهارة، انتكاسة)، والبرنامج ما يقدرش يستنتجها.\n`live: true` معناها متنفّذ فعلاً دلوقتي. الباقي معلن ومستني، والشاشة بتقول كده بدل ما تسكت.",
