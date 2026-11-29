@@ -843,6 +843,18 @@ SECTIONS = [
              "and «Mother's height» (written once), and <b>insulin per kilogram</b> from "
              "«Total insulin units a day» ÷ today's nurse weight. Computed, not stored, "
              "and no verdict."),
+            ("<b>ضغط الدم بجداول AAP 2017:</b> تنبيه «ضغط الدم فوق الشريحة ٩٥» في لوح الغدد "
+             "بيقارن آخر ضغط اتسجل بجدولي AAP 2017 الأصليين (٤ للأولاد و٥ للبنات) بسن الطفل "
+             "وجنسه وطوله — الانقباضي والانبساطي كل واحد لوحده، والطول بأقرب عمود في الجدول. "
+             "من ١٣ سنة بالحدود الثابتة (جدول ٣)، وأقل من سنة برّه الجداول. بينبّه في المرحلة ١ "
+             "أو ٢ ويكتب جنبه إن قياس واحد مش تشخيص.",
+             "<b>Blood pressure by the AAP 2017 tables:</b> the endocrinology alert «blood "
+             "pressure above the 95th centile» compares the latest pressure with the "
+             "guideline's own Tables 4 (boys) and 5 (girls) for the child's age, sex and "
+             "height — systolic and diastolic each on its own, the height by the nearest "
+             "column. From 13 years the fixed values (Table 3); under one year, outside the "
+             "tables. It alerts at stage 1 or 2 and says beside it that one reading is not a "
+             "diagnosis."),
             ("<b>الزيارة العادية هي الأساس.</b> الشكوى والفحص والعلامات "
              "الحيوية والتشخيص والخطة موجودين دايمًا وما بيتغيروش بالتخصص — "
              "ده اللي بيخلّي ملف الطفل واحد، وطبيب الأسنان يشوف إن عنده فتحة "

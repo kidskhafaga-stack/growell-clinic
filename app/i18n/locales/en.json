@@ -7252,7 +7252,10 @@
     "unit_outside": "Lower limit",
     "when_outside": "outside the range (below the low or above the high)",
     "when_answer": "when the answer is",
-    "unit_answer": "No number needed"
+    "unit_answer": "No number needed",
+    "when_stage": "at stage 1 or 2 by the AAP 2017 tables",
+    "unit_stage": "No number needed",
+    "watch_bp_aap2017": "blood pressure by the AAP 2017 tables"
   },
   "cpharm": {
     "title": "Inpatient chart review",
@@ -18193,5 +18196,12 @@
     "target_range": "Usual range around it:",
     "insulin": "Insulin per kilogram",
     "insulin_from": "{units} units a day ÷ {kg} kg, today's nurse weight"
+  },
+  "bp_aap": {
+    "normal": "Normal",
+    "elevated": "Elevated",
+    "stage1": "Stage 1",
+    "stage2": "Stage 2",
+    "one_reading": "one reading is not a diagnosis — AAP 2017 asks for repeated measurement"
   }
 }
