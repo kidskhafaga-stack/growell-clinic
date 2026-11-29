@@ -109,7 +109,8 @@ def alerts():
     # template so the screen and the engine cannot disagree about which
     # alerts take two numbers.
     return render_template("panels/alerts.html", rows=rows,
-                           windowed=panel_alerts.WINDOWED_SHAPES)
+                           windowed=panel_alerts.WINDOWED_SHAPES,
+                           ranged=panel_alerts.RANGE_SHAPES)
 
 
 @panels_bp.route("/alerts/set", methods=["POST"])
@@ -147,6 +148,11 @@ def set_alert():
     # The window, for the shapes that take one. Read unconditionally and
     # cleared when empty: a clinic that switches an alert to a shape without
     # a window should not leave a stale number behind it in the table.
+    high = (request.form.get("threshold_high") or "").strip()
+    try:
+        row.threshold_high = float(high) if high else None
+    except ValueError:
+        row.threshold_high = None
     window = (request.form.get("within_days") or "").strip()
     try:
         row.within_days = int(float(window)) if window else None

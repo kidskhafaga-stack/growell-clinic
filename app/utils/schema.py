@@ -1220,6 +1220,9 @@ ADDITIONS = [
     # «عادتك» learns (the owner, 28 Nov 2026): the last visits weigh more,
     # what the doctor does with a suggestion counts, and each age group its
     # own. The rows are counted again every day, so blank is only until then.
+    # The cardiology review (28 Nov 2026): an INR outside a band takes a high
+    # as well as a low.
+    ("panel_alert_rules", "threshold_high", "FLOAT"),
     ("order_patterns", "share_all", "FLOAT"),
     ("order_patterns", "recent_n", "INTEGER"),
     ("order_patterns", "recent_seen", "INTEGER"),

@@ -563,7 +563,11 @@ def record(visit_id):
         cardio=_cardio.read(
             {code: row.value_num
              for code, row in _panels.all_readings(visit).items()},
-            visit.patient, visit.visit_date),
+            visit.patient, visit.visit_date,
+            weight_kg=getattr(visit.vitals, "weight_kg", None),
+            height_cm=getattr(visit.vitals, "height_cm", None),
+            bsa_formula=getattr(_panels.all_readings(visit).get("bsa_formula"),
+                                "value_text", None)),
         red_flag=red_flag,
         med_safety=med_safety, prescribed_names=prescribed_names,
         study_devices=study_devices, consent=consent,

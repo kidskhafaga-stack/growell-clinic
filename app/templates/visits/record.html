@@ -955,6 +955,22 @@
               {% endif %}
             </div>
             {% endif %}
+
+            {# Body surface area from the nurse's weight and height, by the
+               formula the doctor chose on the panel — both when none is
+               chosen — each with its source. Shown, never stored. #}
+            {% if cardio and cardio.bsa %}
+            <div class="cardio-calc" data-bsa>
+              <div class="cardio-calc__head">
+                <i class="bi bi-rulers"></i>
+                <strong>{{ t('cardio.bsa_title') }}</strong>
+                {% for b in cardio.bsa %}
+                <span class="cardio-calc__n" dir="ltr" data-bsa-formula="{{ b.formula }}">{{ '%.2f'|format(b.m2) }} m²{% if cardio.bsa|length > 1 %} ({{ b.formula }}){% endif %}</span>
+                {% endfor %}
+              </div>
+              <p class="hint" style="margin:0;">{{ t('cardio.bsa_from') }} {% for b in cardio.bsa %}<span dir="ltr">{{ b.source }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+            </div>
+            {% endif %}
           </div>
 
           </div>{# /x-show="open" #}

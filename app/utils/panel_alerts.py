@@ -166,7 +166,7 @@ def window_for(key, code, known=None):
 
 #: The comparisons that answer without anybody writing a number. Only one so
 #: far, and it is the shape the catalogue calls `overdue` in its own words.
-NEEDS_NO_NUMBER = ("past",)
+NEEDS_NO_NUMBER = ("past", "answer")
 
 #: The comparisons that read the **value** of a date field rather than when
 #: somebody typed it. Named once and used by the reader, so a new date shape
@@ -180,6 +180,26 @@ TREND_SHAPES = ("rise", "drop", "rise_within")
 #: The shapes that take a **second** number: how long the move may have taken.
 #: Only one so far, and it is the one where the gap is the whole point.
 WINDOWED_SHAPES = ("rise_within",)
+
+#: The shapes that take a band — a low and a high, both the clinic's: «INR
+#: خارج المدى» (the cardiology review, 28 Nov 2026).
+RANGE_SHAPES = ("outside",)
+
+
+def high_for(key, code, known=None):
+    """The top of the band, for the range shapes."""
+    rule = (known or rules()).get((key, code))
+    return rule.threshold_high if rule is not None and rule.is_armed else None
+
+
+def _child_target(patient_id, watches):
+    """The doctor's own figure for this child, where the alert names one
+    (``target``): the saturation a cyanotic child is aimed at is not the
+    clinic's single number. The newest one written, from any visit."""
+    field = (watches or {}).get("target")
+    if not field:
+        return None
+    return _latest_panel(patient_id, field)[0]
 
 
 def needs_a_number(alert):
@@ -595,7 +615,7 @@ def measure(patient_id, watches):
         when = (watches or {}).get("when")
         if when in DATE_SHAPES:
             return _panel_date(patient_id, of), None
-        if when == "since":
+        if when in ("since", "answer"):
             return _latest_panel_reading(patient_id, of)
         return _latest_panel(patient_id, of)
     if source == "age_months":
@@ -617,6 +637,18 @@ def _fires(watches, value, when, threshold):   # noqa: C901
     from datetime import timedelta
 
     rule = (watches or {}).get("when")
+    if rule == "answer":
+        # A choice the doctor wrote, read as written — «محتاج وقاية من
+        # التهاب الشغاف: نعم» on the heart panel tells the dentist before
+        # an extraction. No number, and nothing guessed from a diagnosis.
+        if value is not None and str(value).strip() in (watches.get("is") or []):
+            return {"answer": str(value).strip(), "at": when}
+        return None
+    if rule == "outside":
+        low, high = threshold if isinstance(threshold, tuple) else (threshold, None)
+        if value is not None and low is not None and high is not None and not low <= value <= high:
+            return {"value": value, "low": low, "high": high, "at": when}
+        return None
     if rule == "above":
         if value is not None and value > threshold:
             return {"value": value, "limit": threshold, "at": when}
@@ -700,6 +732,14 @@ def evaluate(patient_id, keys):
                 # fresh install is in and stays in until somebody decides.
                 limit = armed(key, code, known)
                 window = window_for(key, code, known)
+                # The doctor's figure for this child wins over the clinic's
+                # one number where the alert reads one (``target``).
+                own = _child_target(patient_id, alert["watches"])
+                if own is not None:
+                    limit = own
+                if alert["watches"].get("when") in RANGE_SHAPES:
+                    high = high_for(key, code, known)
+                    limit = (limit, high) if limit is not None and high is not None else None
                 # **Both numbers or neither.** A windowed alert with a
                 # kilogram and no window would compare against nothing and
                 # quietly never fire, which is the dormant-box failure this
@@ -779,6 +819,9 @@ def waiting(keys):
                 if (alert["watches"].get("when") in WINDOWED_SHAPES
                         and window_for(key, alert["code"], known) is None):
                     pass        # half set is not set — still waiting
+                elif (alert["watches"].get("when") in RANGE_SHAPES
+                        and high_for(key, alert["code"], known) is None):
+                    pass        # a low without a high is not a band
                 else:
                     continue
             counts[alert["needs"]] = counts.get(alert["needs"], 0) + 1

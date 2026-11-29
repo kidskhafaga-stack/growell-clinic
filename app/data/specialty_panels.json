@@ -116,6 +116,72 @@
           "carry": false
         },
         {
+          "code": "status_today",
+          "label_ar": "حالة الطفل النهارده",
+          "label_en": "The child today",
+          "type": "choice",
+          "options": [
+            "مستقر",
+            "بيتدهور",
+            "مرشح لتدخل",
+            "متابعة بعد تدخل"
+          ],
+          "carry": false,
+          "_note_ar": "الطبيب بيختارها كل زيارة — البرنامج عمره ما بيحكم إن الطفل مستقر من الأرقام (مراجعة القلب، ٢٨ نوفمبر ٢٠٢٦)."
+        },
+        {
+          "code": "treatment_stage",
+          "label_ar": "مرحلة العلاج",
+          "label_en": "Stage of care",
+          "type": "choice",
+          "options": [
+            "تشخيص",
+            "علاج تحفظي",
+            "تقييم تدخل",
+            "تحضير لتدخل",
+            "بعد التدخل",
+            "متابعة طويلة"
+          ]
+        },
+        {
+          "code": "defect_state",
+          "label_ar": "حالة العيب",
+          "label_en": "The defect",
+          "type": "choice",
+          "options": [
+            "مش مُصلح",
+            "اتصلح جراحة",
+            "اتقفل بالقسطرة",
+            "فيه عيب متبقي"
+          ],
+          "_note_ar": "منفصلة عن حالة الطفل: عيب اتصلح والطفل بيتدهور حالتين مختلفين."
+        },
+        {
+          "code": "vs_last_visit",
+          "label_ar": "مقارنة بآخر زيارة",
+          "label_en": "Compared with the last visit",
+          "type": "choice",
+          "options": [
+            "أحسن",
+            "زي ما هو",
+            "أوحش",
+            "مش ممكن يتقيّم"
+          ],
+          "carry": false
+        },
+        {
+          "code": "echo_vs_previous",
+          "label_ar": "الإيكو مقارنة بالسابق",
+          "label_en": "Echo compared with the previous",
+          "type": "choice",
+          "options": [
+            "زي ما هو",
+            "فيه تغيير محتاج مراجعة",
+            "ما اتعملش النهارده"
+          ],
+          "carry": false
+        },
+        {
           "code": "bp_right_arm",
           "label_ar": "الضغط الانقباضي — الذراع اليمنى",
           "label_en": "Systolic BP — right arm",
@@ -158,6 +224,40 @@
           "label_en": "Post-ductal SpO₂ — foot",
           "type": "number",
           "unit": "%"
+        },
+        {
+          "code": "spo2_source",
+          "label_ar": "قراءة التشبّع قبل/بعد القناة جاية منين",
+          "label_en": "Where the pre/post-ductal saturation came from",
+          "type": "choice",
+          "options": [
+            "اتقاس هنا",
+            "من تقرير مستشفى الولادة",
+            "ما اتعملش أو مش متسجّل"
+          ],
+          "carry": false,
+          "_note_ar": "ملاحظة دكتور القلب: خانة فاضية مش مفهوم معناها — اتقاس هنا، ولا من ورقة مستشفى الولادة، ولا ما اتعملش."
+        },
+        {
+          "code": "spo2_report_date",
+          "label_ar": "تاريخ تقرير مستشفى الولادة",
+          "label_en": "Date of the birth hospital's report",
+          "type": "date",
+          "show_if": {
+            "code": "spo2_source",
+            "in": [
+              "من تقرير مستشفى الولادة"
+            ]
+          }
+        },
+        {
+          "code": "spo2_target",
+          "label_ar": "التشبّع المستهدف للطفل ده",
+          "label_en": "This child's target saturation",
+          "type": "number",
+          "unit": "%",
+          "how_ar": "الطبيب بيكتبه للطفل ده (في العيوب الزرقا المستهدف أقل). تنبيه «التشبّع تحت الرقم» بيقارن بآخر رقم اتكتب هنا بدل رقم العيادة.",
+          "how_en": "The doctor's figure for this child (lower in cyanotic defects). The «saturation below» alert compares with the latest one written here instead of the clinic's single figure."
         },
         {
           "code": "nyha_ross",
@@ -225,6 +325,29 @@
           "label_ar": "تاريخ آخر حقنة بنسلين",
           "label_en": "Last penicillin injection",
           "type": "date"
+        },
+        {
+          "code": "bsa_formula",
+          "label_ar": "معادلة مساحة سطح الجسم",
+          "label_en": "Body surface area formula",
+          "type": "choice",
+          "options": [
+            "Mosteller",
+            "Haycock"
+          ],
+          "_note_ar": "الطبيب بيختار (قرار صاحب العيادة ٢٨ نوفمبر ٢٠٢٦): المساحة بتتحسب من وزن وطول التمريض وبتظهر تحت اللوح، ومن غير اختيار بتظهر بالاتنين."
+        },
+        {
+          "code": "endocarditis_prophylaxis",
+          "label_ar": "محتاج وقاية من التهاب الشغاف",
+          "label_en": "Needs endocarditis prophylaxis",
+          "type": "choice",
+          "options": [
+            "نعم",
+            "لأ",
+            "لسه ما اتحددش"
+          ],
+          "_note_ar": "قرار الطبيب، وبيفضل. تنبيه الأسنان «وقاية قبل الخلع» بيقرا الخانة دي بدل ما يخمّن من قايمة المشاكل."
         }
       ],
       "_control_note_ar": "الاستبيان بيسأل عن «رقم السيطرة» كحقل إلزامي رقمي (SpO2 و EF)، وإجابته المقترحة في نفس الملف هي حرفياً: «لا يوجد رقم موحّد لـSpO2 أو EF لكل مرض قلبي؛ تُترك القيم قابلة للتخصيص حسب التشخيص». فمفيش رقم مكتوب هنا. المراجعة الكاملة في SPECIALTIES_SURVEY_REVIEW.md.",
@@ -299,8 +422,10 @@
           "watches": {
             "source": "vital",
             "of": "spo2",
-            "when": "below"
-          }
+            "when": "below",
+            "target": "spo2_target"
+          },
+          "_target_note_ar": "لو الطبيب كتب «التشبّع المستهدف للطفل ده» بيتقارن بيه، وإلا برقم العيادة."
         },
         {
           "code": "wt_gain",
@@ -336,7 +461,11 @@
           "code": "inr_out",
           "label_ar": "INR خارج المدى",
           "needs": "overdue",
-          "blocked_by_ar": "خارج **مدى**، والمدى رقمين. صف الإعدادات بيشيل رقم واحد (`threshold`)، والمقارنات كلها رقم مقابل حد. ينفع يتعمل بحدّين — عمود تاني وشكل `outside` — وده تغيير في الجدول مش في الكتالوج."
+          "watches": {
+            "source": "lab",
+            "of": "inr",
+            "when": "outside"
+          }
         },
         {
           "code": "defect_grows",
@@ -759,7 +888,16 @@
         {
           "code": "heart_defect_prophylaxis",
           "label_ar": "الطفل عنده عيب في القلب ← وقاية بمضاد حيوي قبل الخلع *",
-          "needs": "cross_check"
+          "needs": "cross_check",
+          "watches": {
+            "source": "panel",
+            "of": "endocarditis_prophylaxis",
+            "when": "answer",
+            "is": [
+              "نعم"
+            ]
+          },
+          "_answer_note_ar": "بيقرا خانة «محتاج وقاية من التهاب الشغاف» في لوح القلب — قرار طبيب القلب، مش تخمين من التشخيص."
         },
         {
           "code": "penicillin_allergy",

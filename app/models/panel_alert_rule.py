@@ -55,6 +55,9 @@ class PanelAlertRule(db.Model):
     # the range shapes (an INR outside a band) take two numbers of a
     # different kind, and a generic second box would have to guess which.
     within_days = db.Column(db.Integer)
+    # The top of a band, for the ``outside`` shape: «INR outside the range»
+    # is a low and a high, both the clinic's. ``threshold`` is the low.
+    threshold_high = db.Column(db.Float)
     # For a lab alert on a test answered line by line, the line it watches
     # (ALT for «liver enzymes rising») — the clinic's choice, never ours.
     analyte_id = db.Column(db.Integer, db.ForeignKey("lab_analytes.id"))

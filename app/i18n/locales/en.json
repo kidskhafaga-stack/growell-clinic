@@ -6162,7 +6162,9 @@
     "screen_repeat": "Repeat in one hour. Either both readings are 90–94%, or they are more than 3% apart. Three of these counts as a fail.",
     "screen_fail": "Fails the newborn screen — under 90%. This needs assessment now, not a repeat.",
     "screen_rule": "Newborn CCHD screening rule: pass at ≥95% with ≤3% between limbs, fail under 90%, otherwise repeat.",
-    "not_a_newborn": "The difference is shown; the newborn screening result is not, because that algorithm is for babies in their first days and this child is past it."
+    "not_a_newborn": "The difference is shown; the newborn screening result is not, because that algorithm is for babies in their first days and this child is past it.",
+    "bsa_title": "Body surface area",
+    "bsa_from": "From today's nurse weight and height —"
   },
   "shiftsum": {
     "title": "Shifts — by person and by till",
@@ -7245,7 +7247,12 @@
     "unit_drop": "fall, in the reading's own unit",
     "watch_growth": "growth curve (Z-score)",
     "which_line": "Which line",
-    "line_none": "Choose the line — it does not fire without one"
+    "line_none": "Choose the line — it does not fire without one",
+    "high": "Upper limit",
+    "unit_outside": "Lower limit",
+    "when_outside": "outside the range (below the low or above the high)",
+    "when_answer": "when the answer is",
+    "unit_answer": "No number needed"
   },
   "cpharm": {
     "title": "Inpatient chart review",
