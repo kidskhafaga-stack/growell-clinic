@@ -478,6 +478,22 @@
          to the chart disappeared with it — the exact bug this link was added
          to fix, one module further along. #}
       {% if dental_chart_url %}
+      {# dmft / DMFT counted from the chart — never typed beside it, which
+         would be two screens for one fact — and how it went. #}
+      {% if dental_counts %}
+      {% set now_c = dental_counts[-1] %}
+      <div class="hint" style="margin-top:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;" data-dmft>
+        <span><i class="bi bi-clipboard2-data"></i> <strong dir="ltr">dmft {{ now_c.primary.total }}</strong>
+          <span dir="ltr">(d{{ now_c.primary.d }} m{{ now_c.primary.m }} f{{ now_c.primary.f }})</span></span>
+        <span><strong dir="ltr">DMFT {{ now_c.permanent.total }}</strong>
+          <span dir="ltr">(D{{ now_c.permanent.d }} M{{ now_c.permanent.m }} F{{ now_c.permanent.f }})</span></span>
+        {% if dental_counts|length > 1 %}
+        <span data-dmft-trend>{{ t('dental.dmft_trend') }}
+          {% for c in dental_counts %}<bdi dir="ltr" title="{{ c.on.isoformat() }}">{{ c.primary.total }}/{{ c.permanent.total }}</bdi>{% if not loop.last %} → {% endif %}{% endfor %}</span>
+        {% endif %}
+        <span>{{ t('dental.dmft_from_chart') }}</span>
+      </div>
+      {% endif %}
       <div class="md-row" style="justify-content:flex-end;margin-top:10px;">
         <a class="btn btn-outline gc-press" href="{{ dental_chart_url }}">
           <i class="bi bi-grid-3x3"></i> {{ t('dental.open_chart') }}</a>
