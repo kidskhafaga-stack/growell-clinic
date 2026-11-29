@@ -568,6 +568,11 @@ def record(visit_id):
             height_cm=getattr(visit.vitals, "height_cm", None),
             bsa_formula=getattr(_panels.all_readings(visit).get("bsa_formula"),
                                 "value_text", None)),
+        # After an intervention: the date the cardiologist wrote (from any
+        # visit) and the days since; and the devices the theatre recorded in
+        # this child — shown on the heart panel, never written into it.
+        cardio_after=(_cardio.after_intervention(visit.patient_id, visit.visit_date)
+                      if panel_on and "cardiology" in mine else None),
         red_flag=red_flag,
         med_safety=med_safety, prescribed_names=prescribed_names,
         study_devices=study_devices, consent=consent,

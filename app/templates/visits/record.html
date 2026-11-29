@@ -972,6 +972,21 @@
             </div>
             {% endif %}
 
+            {% if cardio_after %}
+            <div class="cardio-calc" data-after-intervention>
+              <div class="cardio-calc__head">
+                <i class="bi bi-calendar-check"></i>
+                <strong>{{ t('cardio.after_title') }}</strong>
+                {% if cardio_after.days is not none %}<span class="cardio-calc__n" data-days-after>{{ t('cardio.day_n', n=cardio_after.days) }}</span>{% endif %}
+              </div>
+              {% if cardio_after.done_on %}<p class="hint" style="margin:0;">{{ t('cardio.done_on') }} <span dir="ltr">{{ cardio_after.done_on.isoformat() }}</span></p>{% endif %}
+              {% if cardio_after.implants %}
+              <p class="hint" style="margin:4px 0 0;" data-implants><i class="bi bi-cpu"></i> {{ t('cardio.implants') }}
+                {% for i in cardio_after.implants %}<span dir="auto">{{ i.name }}{% if i.manufacturer %} ({{ i.manufacturer }}){% endif %}</span>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+              {% endif %}
+            </div>
+            {% endif %}
+
             {# Body surface area from the nurse's weight and height, by the
                formula the doctor chose on the panel — both when none is
                chosen — each with its source. Shown, never stored. #}

@@ -6166,7 +6166,11 @@
     "screen_rule": "Newborn CCHD screening rule: pass at ≥95% with ≤3% between limbs, fail under 90%, otherwise repeat.",
     "not_a_newborn": "The difference is shown; the newborn screening result is not, because that algorithm is for babies in their first days and this child is past it.",
     "bsa_title": "Body surface area",
-    "bsa_from": "From today's nurse weight and height —"
+    "bsa_from": "From today's nurse weight and height —",
+    "after_title": "After the intervention",
+    "day_n": "Day {n}",
+    "done_on": "Done on:",
+    "implants": "Devices recorded in this child by theatre:"
   },
   "shiftsum": {
     "title": "Shifts — by person and by till",
