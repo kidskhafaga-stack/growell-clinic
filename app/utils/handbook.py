@@ -881,6 +881,15 @@ SECTIONS = [
              "the doctor wrote, and a finished c-ACT or ACT writes its total into «control "
              "score» by itself. The <b>four GINA questions</b> are a licensed tool like c-ACT: "
              "they appear once the clinic enters the official wording and who gave permission."),
+            ("<b>SCORAD بيتحسب:</b> تحت خانة «شدّة الأكزيما SCORAD» افتح «احسب SCORAD من أجزائه» "
+             "واكتب المساحة المصابة (A)، والعلامات الستة من ٠ لـ ٣ (B)، والحكة وقلة النوم من ٠ لـ ١٠ (C). "
+             "الرقم بيتكتب في الخانة لوحده بالمعادلة المنشورة A/5 + 7B/2 + C، والسيرفر بيحسبه تاني "
+             "وهو بيحفظ، والأجزاء بتتحفظ جنبه. الحسبة الناقصة مش درجة: الخانة بتفضل باللي الطبيب كتبه.",
+             "<b>SCORAD worked out:</b> under «Eczema severity (SCORAD)» open «Work out SCORAD "
+             "from its parts» and enter the extent (A), the six signs 0–3 (B), and itch and "
+             "sleeplessness 0–10 (C). The box fills itself by the published formula A/5 + 7B/2 "
+             "+ C, the server works it out again on save, and the parts are kept beside it. Half "
+             "a calculation is not a score: the box keeps what the doctor typed."),
             ("<b>الزيارة العادية هي الأساس.</b> الشكوى والفحص والعلامات "
              "الحيوية والتشخيص والخطة موجودين دايمًا وما بيتغيروش بالتخصص — "
              "ده اللي بيخلّي ملف الطفل واحد، وطبيب الأسنان يشوف إن عنده فتحة "

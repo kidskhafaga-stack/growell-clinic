@@ -866,6 +866,40 @@
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
                 {% endif %}
 
+                {% if f.calc == 'scorad' %}{% set sc = (scorad_state or {}).get(f.code) or {} %}{% set pp = sc.parts or {} %}
+                {# SCORAD from its parts (30 Nov): the published formula, worked
+                   out as the doctor types and again by the server on save. #}
+                <details class="scorad-calc" data-scorad-calc="{{ f.code }}" {{ 'open' if sc.parts else '' }}
+                         x-data="{a: {{ (pp.a or '')|tojson|forceescape }}, s: {{ (pp.signs or {})|tojson|forceescape }}, itch: {{ (pp.itch or '')|tojson|forceescape }}, sleep: {{ (pp.sleep or '')|tojson|forceescape }},
+                                  total() { const n = v => v === '' || v === undefined ? NaN : Number(v);
+                                    const b = {{ scorad_signs|tojson|forceescape }}.map(k => n(this.s[k]));
+                                    const parts = [n(this.a), n(this.itch), n(this.sleep), ...b];
+                                    if (parts.some(isNaN)) return null;
+                                    return Math.round((n(this.a) / 5 + 7 * b.reduce((x, y) => x + y, 0) / 2 + n(this.itch) + n(this.sleep)) * 10) / 10; },
+                                  band(v) { return v === null ? '' : v < 25 ? {{ t('scorad.mild')|tojson|forceescape }} : v <= 50 ? {{ t('scorad.moderate')|tojson|forceescape }} : {{ t('scorad.severe')|tojson|forceescape }}; } }"
+                         x-effect="const v = total(); if (v !== null) { const box = $root.closest('[data-field]').querySelector('input[name=m_{{ f.code }}]'); if (box) box.value = v; }">
+                  <summary class="hint" style="cursor:pointer;"><i class="bi bi-calculator"></i> {{ t('scorad.open') }}</summary>
+                  <div class="form-grid" style="margin-top:6px;row-gap:6px;">
+                    <label class="hint">{{ t('scorad.extent') }}
+                      <input class="input" type="number" min="0" max="100" step="any" dir="ltr" name="{{ f.code }}__a" x-model="a"></label>
+                    {% for sign in scorad_signs %}
+                    <label class="hint">{{ t('scorad.' ~ sign) }}
+                      <select class="select" name="{{ f.code }}__{{ sign }}" x-model="s.{{ sign }}">
+                        <option value="">—</option>{% for k in range(4) %}<option value="{{ k }}">{{ k }}</option>{% endfor %}
+                      </select></label>
+                    {% endfor %}
+                    <label class="hint">{{ t('scorad.itch') }}
+                      <input class="input" type="number" min="0" max="10" step="any" dir="ltr" name="{{ f.code }}__itch" x-model="itch"></label>
+                    <label class="hint">{{ t('scorad.sleep') }}
+                      <input class="input" type="number" min="0" max="10" step="any" dir="ltr" name="{{ f.code }}__sleep" x-model="sleep"></label>
+                  </div>
+                  <p class="hint" style="margin:6px 0 0;" data-scorad-result="{{ sc.total if sc.total is not none else '' }}">
+                    <strong dir="ltr" x-text="total() === null ? '—' : total()">{{ sc.total if sc.total is not none else '—' }}</strong>
+                    <span x-text="band(total())">{{ t('scorad.' ~ sc.band) if sc.band else '' }}</span>
+                    · <bdi dir="ltr">SCORAD = A/5 + 7B/2 + C · {{ scorad_source }}</bdi></p>
+                  <p class="hint" style="margin:2px 0 0;">{{ t('scorad.bands_from') }} <bdi dir="ltr">{{ scorad_bands_source }}</bdi></p>
+                </details>
+                {% endif %}
                 {% if last %}
                 <p class="hint pl-last" style="margin:2px 0 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap;" data-last-of="{{ f.code }}">
                   <span><i class="bi bi-clock-history"></i> {{ t('panels.last_time') }}
