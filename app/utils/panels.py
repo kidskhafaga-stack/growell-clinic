@@ -104,11 +104,17 @@ def merged(meta, change):
     name on the file and on the curves. A field the clinic added carries
     ``own: True`` and a code that never changes.
     """
-    if not change:
+    # A field the catalogue itself retired (``"retired": true``) is hidden
+    # the same way: no longer asked, and the readings already on the file
+    # keep their name — «أطول فترة بلا نوبة» gave way to «تاريخ آخر نوبة»
+    # (30 Nov 2026) and years of readings still say what they were.
+    retired = {f["code"] for f in meta.get("fields", []) if f.get("retired")}
+    if not change and not retired:
         return meta
+    change = change or {}
     out = dict(meta)
     over = change.get("fields") or {}
-    hidden = set(change.get("hidden") or [])
+    hidden = set(change.get("hidden") or []) | retired
     rows = [dict(f, **(over.get(f["code"]) or {})) for f in meta.get("fields", [])]
     rows += [dict(f, own=True) for f in change.get("added") or []]
     order = {code: i for i, code in enumerate(change.get("order") or [])}
@@ -117,8 +123,56 @@ def merged(meta, change):
     out["fields"] = [f for f in rows if f["code"] not in hidden]
     out["hidden_fields"] = [f for f in rows if f["code"] in hidden]
     out["alerts"] = list(meta.get("alerts") or []) + _alerts_for_own_numbers(meta, out["fields"])
-    out["edited"] = True
+    out["edited"] = bool(change)
     return out
+
+
+def _with_borrowed(built):
+    """Lay each panel's borrowed boxes (``"borrows"``) into its field list.
+
+    One measurement is one code, kept by the panel that owns it — but another
+    specialty may need to write it too: the neurologist asks the same four
+    milestones the developmental panel asks (30 Nov 2026, «نوحّدهم»). The
+    borrower gets the owner's own fields, marked ``borrowed_from``, so one
+    reading answers both and a doctor working both panels is asked once
+    (``on_screen``).
+    """
+    out = {}
+    for key, meta in built.items():
+        borrow = meta.get("borrows") or {}
+        owner = built.get(borrow.get("panel") or "")
+        if not owner:
+            out[key] = meta
+            continue
+        theirs = {f["code"]: f for f in owner.get("fields", [])}
+        mine = {f["code"] for f in meta.get("fields", [])}
+        extra = [dict(theirs[c], borrowed_from=borrow["panel"])
+                 for c in borrow.get("fields") or [] if c in theirs and c not in mine]
+        out[key] = dict(meta, fields=list(meta.get("fields", [])) + extra)
+    return out
+
+
+def days_since(text, on):
+    """Whole days from a date written in a box to ``on`` (the visit's day),
+    or ``None`` — for a date field marked ``days_since``: «تاريخ آخر نوبة»
+    says how long the child has been seizure-free without a second box."""
+    from datetime import date
+
+    try:
+        then = date.fromisoformat((text or "").strip())
+    except ValueError:
+        return None
+    if on is None or then > on:
+        return None
+    return (on - then).days
+
+
+def on_screen(fields, keys):
+    """The fields a panel shows when ``keys`` are the panels on the screen:
+    a borrowed box is left to its owner when the owner is there too, so one
+    form never carries two inputs with one name."""
+    keys = set(keys or ())
+    return [f for f in fields if f.get("borrowed_from") not in keys]
 
 
 def all_panels():
@@ -126,7 +180,8 @@ def all_panels():
     clinic's own changes in (ق-١)."""
     def build():
         mine = edits()
-        return {key: merged(meta, mine.get(key)) for key, meta in catalogue_panels().items()}
+        return _with_borrowed({key: merged(meta, mine.get(key))
+                               for key, meta in catalogue_panels().items()})
 
     return remember("panels:merged", build)
 
@@ -363,6 +418,13 @@ def shown(field, answers):
     cond = field.get("show_if")
     if not cond:
         return True
+    if "above" in cond:
+        # A number that has to be more than this: «نوع النوبة» only when the
+        # month had seizures (30 Nov 2026). Empty is not more than anything.
+        try:
+            return float(answers.get(cond.get("code")) or "") > float(cond["above"])
+        except (TypeError, ValueError):
+            return False
     return (answers.get(cond.get("code")) or "") in (cond.get("in") or [])
 
 

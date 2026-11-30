@@ -576,6 +576,13 @@
                 {{ t('panel_alerts.counted', n=fired.detail.count, m=fired.detail.months, limit=fired.detail.limit|int) }}
                 · <bdi dir="ltr">{% for s in fired.detail.seen %}{{ s.on.isoformat() }} {{ s.what }}{{ '; ' if not loop.last }}{% endfor %}</bdi></span>
               {% endif %}
+              {% if fired.detail and fired.detail.pct is defined and fired.detail.drugs is defined %}{% set dd = fired.detail %}
+              {# The same milligrams over more kilograms (30 Nov): the fall,
+                 the two weights, and each drug's mg/kg where the line reads. #}
+              <span class="hint" style="margin:0;" data-dose-fall="{{ dd.pct }}">
+                {{ t('panel_alerts.dose_fall', pct=dd.pct, a='%g'|format(dd.then_kg), b='%g'|format(dd.now_kg), on=dd.on.isoformat(), limit='%g'|format(dd.limit)) }}
+                {% for d in dd.drugs if d.then %} · <bdi dir="auto">{{ d.name }}: {{ d.then }} → {{ d.now }} mg/kg/{{ t('endo.day') }}</bdi>{% endfor %}</span>
+              {% endif %}
               {% if fired.detail and fired.detail.stage %}
               <span class="hint" style="margin:0;" data-bp-stage="{{ fired.detail.stage }}">
                 {{ t('bp_aap.' ~ fired.detail.stage) }} · <bdi dir="ltr">{{ fired.detail.sbp or '—' }}/{{ fired.detail.dbp or '—' }} · {{ fired.detail.on.isoformat() }}</bdi>
@@ -820,7 +827,8 @@
               {% set from_study = (panel_last_study or {}).get(f.code) %}
               {% set last = (panel_last or {}).get(f.code) %}
               <div class="md-field" data-field="{{ f.code }}"
-                   {% if f.show_if %}data-show-if="{{ f.show_if.code }}" data-show-in="{{ f.show_if['in']|tojson|forceescape }}"{% endif %}
+                   {% if f.show_if %}data-show-if="{{ f.show_if.code }}" {% if f.show_if.above is defined %}data-show-above="{{ f.show_if.above }}"{% else %}data-show-in="{{ f.show_if['in']|tojson|forceescape }}"{% endif %}{% endif %}
+                   {% if f.borrowed_from %}data-borrowed-from="{{ f.borrowed_from }}"{% endif %}
                    {% if last and panel_carries(f) %}data-last="{{ last.value }}"{% endif %}>
                 <label>{{ f['label_' ~ current_lang] or f.label_ar }}{% if f.unit %}
                   <span class="hint" dir="ltr">({{ f.unit }})</span>{% endif %}</label>
@@ -857,6 +865,13 @@
                 {% elif f.type == 'date' %}
                 <input class="input" type="date" name="m_{{ f.code }}" dir="ltr"
                        value="{{ row.value_text if row else '' }}">
+                {% if f.days_since %}{% set ds = panel_days_since(row.value_text if row else '', visit.visit_date) %}
+                {# How long since, worked out from the visit's day (30 Nov) —
+                   «أيام من غير نوبات» without a second box to keep in step. #}
+                <p class="hint" style="margin:2px 0 0;" data-days-since="{{ f.code }}" data-on="{{ visit.visit_date.isoformat() }}"
+                   data-word="{{ t('panels.days_since') }}" {{ 'hidden' if ds is none else '' }}><i class="bi bi-hourglass-split"></i>
+                  <span data-days-n>{{ t('panels.days_since', n=ds) if ds is not none else '' }}</span></p>
+                {% endif %}
                 {% elif f.type == 'text' %}
                 <input class="input" type="text" maxlength="80" dir="auto" name="m_{{ f.code }}"
                        value="{{ row.value_text if row else '' }}">
@@ -3835,18 +3850,45 @@
     var r = panel.querySelector('input[type=radio][name="m_' + code + '"]:checked');
     if (r) return r.value;
     var sel = panel.querySelector('select[name="m_' + code + '"]');
-    return sel ? sel.value : '';
+    if (sel) return sel.value;
+    var box = panel.querySelector('input[name="m_' + code + '"]');
+    return box ? box.value : '';
   }
   function applyShows(panel) {
     if (!panel) return;
     panel.querySelectorAll('[data-show-if]').forEach(function (field) {
-      var wanted = JSON.parse(field.getAttribute('data-show-in') || '[]');
-      var on = wanted.indexOf(answerOf(panel, field.getAttribute('data-show-if'))) !== -1;
+      var answer = answerOf(panel, field.getAttribute('data-show-if'));
+      var on;
+      if (field.hasAttribute('data-show-above')) {
+        // A number that has to be more than this (30 Nov): empty is not.
+        on = answer !== '' && Number(answer) > Number(field.getAttribute('data-show-above'));
+      } else {
+        var wanted = JSON.parse(field.getAttribute('data-show-in') || '[]');
+        on = wanted.indexOf(answer) !== -1;
+      }
       field.hidden = !on;
       field.querySelectorAll('input, select, textarea').forEach(function (el) { el.disabled = !on; });
     });
   }
   root.forEach(applyShows);
+  // «من غير نوبات من … يوم» as the date is picked (30 Nov).
+  document.querySelectorAll('[data-days-since]').forEach(function (note) {
+    var box = note.closest('[data-field]').querySelector('input[type=date]');
+    var on = new Date(note.getAttribute('data-on') + 'T00:00:00Z');
+    function show() {
+      var then = box.value ? new Date(box.value + 'T00:00:00Z') : null;
+      var n = then ? Math.round((on - then) / 86400000) : NaN;
+      note.hidden = isNaN(n) || n < 0;
+      if (!note.hidden) note.querySelector('[data-days-n]').textContent = note.getAttribute('data-word').replace('{n}', n);
+    }
+    box.addEventListener('input', show); box.addEventListener('change', show);
+  });
+  // A number box decides as it is typed, not only when it loses focus.
+  root.forEach(function (panel) {
+    panel.addEventListener('input', function (e) {
+      if (e.target.matches('input[type=number]')) applyShows(panel);
+    });
+  });
 
   // Enter moves to the next box of the same panel, never submits the visit.
   root.forEach(function (panel) {

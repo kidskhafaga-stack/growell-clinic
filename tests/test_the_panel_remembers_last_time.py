@@ -32,6 +32,12 @@ def test_every_condition_points_inside_its_own_panel():
             if not cond:
                 continue
             target = fields.get(cond["code"])
+            if "above" in cond:
+                # «only when the month had seizures» (30 Nov 2026): a number
+                # field, and a number to be more than.
+                assert target is not None and target["type"] == "number", (key, f["code"])
+                assert isinstance(cond["above"], (int, float)), (key, f["code"])
+                continue
             assert target is not None and target["type"] == "choice", (key, f["code"])
             assert cond["in"] and set(cond["in"]) <= set(target["options"]), (key, f["code"])
 

@@ -890,6 +890,23 @@ SECTIONS = [
              "sleeplessness 0–10 (C). The box fills itself by the published formula A/5 + 7B/2 "
              "+ C, the server works it out again on save, and the parts are kept beside it. Half "
              "a calculation is not a score: the box keeps what the doctor typed."),
+            ("<b>لوح المخ والأعصاب (مراجعة ٣٠ نوفمبر):</b> «تاريخ آخر نوبة» بيتكتب مرة، وتحته عدد "
+             "الأيام من غير نوبات لحد يوم الكشف بيتحسب لوحده (خانة «أطول فترة بلا نوبة» اتقفلت "
+             "وقرايتها القديمة فاضلة باسمها). نوع النوبة وأطول نوبة بيظهروا بس لما عدد النوبات في "
+             "الشهر أكتر من صفر. «محطات التطور» بقت نفس الأربع خانات بتاعة لوح التطور، فقراية واحدة "
+             "بتجاوب اللوحين، ولو الطبيب شغال بالاتنين بتظهر مرة واحدة. وتنبيه <b>«الجرعة لكل كجم "
+             "قلّت بزيادة الوزن»</b> بيقارن وزن يوم روشتة أدوية الصرع الأخيرة بوزن النهارده ويقول "
+             "النسبة ومجم/كجم قبل وبعد — من غير ما يقترح جرعة — لما تعدّي النسبة اللي العيادة كتبتها.",
+             "<b>The neurology panel (review of 30 Nov):</b> «Date of the last seizure» is "
+             "written once, and under it the seizure-free days up to the visit are worked out "
+             "(the «longest seizure-free period» box is retired, its old readings keeping their "
+             "name). Seizure type and longest seizure show only when the month had seizures. "
+             "«Developmental milestones» are now the developmental panel's own four boxes, so one "
+             "reading answers both panels, and a doctor working both is asked once. The alert "
+             "<b>«dose per kg fell as the weight rose»</b> compares the weight on the day the "
+             "last antiepileptic prescription was written with today's, and says the percentage "
+             "and the mg/kg before and after — suggesting no dose — once it passes the clinic's "
+             "percentage."),
             ("<b>الزيارة العادية هي الأساس.</b> الشكوى والفحص والعلامات "
              "الحيوية والتشخيص والخطة موجودين دايمًا وما بيتغيروش بالتخصص — "
              "ده اللي بيخلّي ملف الطفل واحد، وطبيب الأسنان يشوف إن عنده فتحة "

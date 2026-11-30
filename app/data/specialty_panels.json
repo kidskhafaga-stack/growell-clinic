@@ -1616,6 +1616,15 @@
           "unit": "/month"
         },
         {
+          "code": "last_seizure_date",
+          "label_ar": "تاريخ آخر نوبة",
+          "label_en": "Date of the last seizure",
+          "type": "date",
+          "days_since": true,
+          "how_ar": "بيتكتب مرة ويتغيّر مع كل نوبة جديدة — عدد الأيام من غير نوبات بيتحسب لوحده من يوم الكشف",
+          "how_en": "Written once and changed with each new seizure — the seizure-free days are worked out from the visit's date"
+        },
+        {
           "code": "seizure_type",
           "label_ar": "نوع النوبة",
           "label_en": "Seizure type",
@@ -1626,14 +1635,22 @@
             "غيابية",
             "توترية-رمعية",
             "غير مصنّفة"
-          ]
+          ],
+          "show_if": {
+            "code": "seizures_per_month",
+            "above": 0
+          }
         },
         {
           "code": "seizure_duration_min",
           "label_ar": "أطول نوبة",
           "label_en": "Longest seizure",
           "type": "number",
-          "unit": "min"
+          "unit": "min",
+          "show_if": {
+            "code": "seizures_per_month",
+            "above": 0
+          }
         },
         {
           "code": "muscle_tone",
@@ -1670,7 +1687,8 @@
             "في موعدها",
             "متأخرة",
             "تراجع"
-          ]
+          ],
+          "retired": true
         },
         {
           "code": "headaches_per_month",
@@ -1684,7 +1702,8 @@
           "label_ar": "أطول فترة بلا نوبة",
           "label_en": "Longest seizure-free period",
           "type": "number",
-          "unit": "days"
+          "unit": "days",
+          "retired": true
         },
         {
           "code": "gmfcs",
@@ -1700,6 +1719,16 @@
           ]
         }
       ],
+      "borrows": {
+        "panel": "developmental",
+        "fields": [
+          "gross_motor",
+          "fine_motor",
+          "language",
+          "social"
+        ]
+      },
+      "_borrows_note_ar": "«محطات التطور» اتوحّدت مع لوح التطور (٣٠ نوفمبر ٢٠٢٦): الأعصاب بتكتب في نفس الأربع خانات بتاعته (حركة كبيرة ودقيقة ولغة واجتماعي)، وقراية واحدة بتجاوب الاتنين. لو الطبيب شغال باللوحين، الخانات بتظهر مرة واحدة في لوح التطور. خانة «محطات التطور» القديمة اتقفلت وقرايتها اللي فاتت فاضلة باسمها.",
       "charts": [
         "drug_level",
         "lft",
@@ -1783,8 +1812,14 @@
         },
         {
           "code": "dose_low",
-          "label_ar": "الجرعة صارت أقل من مجم/كجم بسبب زيادة الوزن",
-          "needs": "trend"
+          "label_ar": "الجرعة لكل كجم قلّت بزيادة الوزن",
+          "needs": "number",
+          "watches": {
+            "source": "dose_per_kg_fall",
+            "of": "N03A",
+            "when": "above"
+          },
+          "_note_ar": "أدوية الصرع (ATC N03A) اللي اتكتبت في آخر زيارة كتبت منها. نفس المجم على كيلوهات أكتر: النقص في مجم/كجم = ١ − وزن ساعتها ÷ وزن النهارده. العيادة بتكتب النسبة اللي تنبّه بعدها (١٠ مثلاً). التنبيه بيقول الرقم بس ومش بيقترح جرعة."
         },
         {
           "code": "drug_level_old",

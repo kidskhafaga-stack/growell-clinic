@@ -803,6 +803,18 @@ def _answer(patient_id, alert, limit, within_days=None):
             return {"stage": got["stage"], "sbp": got["sbp"], "dbp": got["dbp"],
                     "on": got["on"], "rule": got["rule"]}
         return None
+    if watches.get("source") == "dose_per_kg_fall":
+        # The same milligrams over more kilograms (utils/dose_per_kg): the
+        # fall in mg/kg since the regimen was written, against the clinic's
+        # percentage. The number is said; no dose is suggested.
+        from app.utils import dose_per_kg
+
+        if limit is None:
+            return None
+        got = dose_per_kg.fall(patient_id, watches.get("of") or "")
+        if got and got["pct"] > limit:
+            return dict(got, limit=limit)
+        return None
     if watches.get("source") in COUNTED:
         # Counted from what the record already holds — prescriptions and
         # emergency visits (utils/record_counts). The clinic's two numbers
