@@ -1921,7 +1921,7 @@
           "carry": false
         },
         {
-          "code": "night_wakings",
+          "code": "sleep_wakings",
           "label_ar": "مرات الصحيان بالليل",
           "label_en": "Night wakings",
           "type": "number",

@@ -36,7 +36,7 @@ def test_the_new_boxes():
     from app.utils import panels
 
     assert _field("sleep_problem")["options"][3] == "شخير أو توقف تنفس"
-    assert _field("night_wakings")["type"] == "number"
+    assert _field("sleep_wakings")["type"] == "number"
     assert _field("screen_before_bed")["options"] == ["أه", "لأ"] and _field("sleep_routine")["options"] == ["أه", "لأ"]
     assert _field("med_response")["options"] == ["تحسن واضح", "تحسن جزئي", "مفيش تحسن", "لسه بادئ"]
     assert not panels.carries(_field("med_response")), "decided each visit"
