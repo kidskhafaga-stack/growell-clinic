@@ -782,10 +782,23 @@ def test_losing_weight_is_not_a_rise(specialty):
 
 def test_the_screen_offers_the_second_box_only_where_it_means_something(
         specialty):
+    """One box per alert whose shape takes a second number — the weight that
+    rose «within days», and since 30 Nov the chest review's counts «over
+    months» — and on no other alert."""
+    from app.utils import panel_alerts, panels
+
     page = specialty["sign_in"]("boss").get("/panels/alerts").get_data(
         as_text=True)
 
-    assert page.count("data-within-days") == 1
+    with specialty["app"].app_context():
+        windowed = [a["code"] for key in panels.all_panels()
+                    for a in panel_alerts.watchable(key)
+                    if a["watches"].get("when") in panel_alerts.WINDOWED_SHAPES]
+    assert sorted(windowed) == ["er", "systemic_steroids", "wt_gain"]
+    assert page.count("data-within-days") == len(windowed)
+    for code in windowed:
+        at = page.index(f'data-alert="{code}"')
+        assert "data-within-days" in page[at:page.index("</form>", at)], code
 
 
 def test_another_childs_weight_is_not_this_ones(specialty):
