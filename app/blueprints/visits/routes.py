@@ -249,6 +249,14 @@ def record(visit_id):
 
         _save_vitals(visit)
         _save_panel(visit)
+        # SCORAD worked out from its parts (30 Nov) — after the panel, so the
+        # finished calculation is what the box holds.
+        from app.utils import panels as _panels, scorad as _scorad
+        from app.utils.facility import module_enabled as _on
+        if _on("panels"):
+            _scorad.save(visit, request.form, _panels.for_doctor(visit.doctor)
+                         + ([visit.specialty_panel] if visit.specialty_panel else []),
+                         current_user.id)
         # Assessment tools (ب-٤): each one finished is kept as a reading.
         from app.utils import visit_scores
         visit_scores.save(visit, request.form, current_user.id)
@@ -403,6 +411,7 @@ def record(visit_id):
     from app.utils import cardio as _cardio
     from app.utils import endo as _endo
     from app.utils import peak_flow as _peak
+    from app.utils import scorad as _scorad_calc
     from app.utils import lab_series as _lab_series
     from app.utils import panel_alerts as _panel_alerts
     from app.utils import panels as _panels
@@ -636,6 +645,10 @@ def record(visit_id):
         endo=(_endo.read(visit) if panel_on and _endo.panel_asking(mine) else None),
         # Today's PEF as a share of the child's own best (30 Nov) — the
         # panel that asks names it in the catalogue's ``calcs``.
+        # SCORAD's parts and result for the boxes the catalogue works out.
+        scorad_state=_scorad_calc.state(visit, mine) if panel_on else {},
+        scorad_signs=_scorad_calc.SIGNS, scorad_source=_scorad_calc.SOURCE,
+        scorad_bands_source=_scorad_calc.BANDS_SOURCE,
         peak_key=_peak.panel_asking(mine) if panel_on else None,
         peak=(_peak.read(visit) if panel_on and _peak.panel_asking(mine) else None),
         # dmft / DMFT counted from the chart, with how it went (29 Nov).

@@ -18219,5 +18219,21 @@
   "peak_flow": {
     "title": "PEF as a share of the child's best",
     "from": "{pef} L/min today against a personal best of {best} L/min"
+  },
+  "scorad": {
+    "open": "Work out SCORAD from its parts",
+    "extent": "A — extent (% of body surface, rule of nines)",
+    "erythema": "Erythema (0–3)",
+    "oedema": "Oedema/papulation (0–3)",
+    "oozing": "Oozing/crusts (0–3)",
+    "excoriation": "Excoriations (0–3)",
+    "lichenification": "Lichenification (0–3)",
+    "dryness": "Dryness (0–3)",
+    "itch": "C — itch, last 3 days (0–10)",
+    "sleep": "C — sleeplessness, last 3 nights (0–10)",
+    "mild": "Mild",
+    "moderate": "Moderate",
+    "severe": "Severe",
+    "bands_from": "Bands (under 25 mild, 25–50 moderate, over 50 severe) from:"
   }
 }

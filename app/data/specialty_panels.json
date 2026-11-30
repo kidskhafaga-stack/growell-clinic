@@ -1490,7 +1490,12 @@
           "code": "scorad",
           "label_ar": "شدّة الأكزيما SCORAD",
           "label_en": "Eczema severity (SCORAD)",
-          "type": "number"
+          "type": "number",
+          "calc": "scorad",
+          "min": 0,
+          "max": 103,
+          "how_ar": "بيتحسب من أجزائه بالمعادلة المنشورة (SCORAD = A/5 + 7B/2 + C) — افتح «احسب SCORAD» تحت الخانة",
+          "how_en": "Worked out from its parts by the published formula (SCORAD = A/5 + 7B/2 + C) — open «Work out SCORAD» under the box"
         }
       ],
       "charts": [
