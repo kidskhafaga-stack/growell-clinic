@@ -651,6 +651,10 @@ def record(visit_id):
         # SCORAD's parts and result for the boxes the catalogue works out.
         scorad_state=_scorad_calc.state(visit, mine) if panel_on else {},
         panel_days_since=_panels.days_since,
+        # A box's name by its code, for an alert that says which box spoke.
+        panel_field_label=lambda code: ((_panels.field_labels().get(code) or {}).get(
+            "label_" + getattr(g, "lang", "ar")) or (_panels.field_labels().get(code) or {}).get("label_ar")
+            or code),
         scorad_signs=_scorad_calc.SIGNS, scorad_source=_scorad_calc.SOURCE,
         scorad_bands_source=_scorad_calc.BANDS_SOURCE,
         peak_key=_peak.panel_asking(mine) if panel_on else None,

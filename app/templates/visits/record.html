@@ -569,6 +569,11 @@
                 >{{ fired.detail.date.strftime('%Y-%m-%d') }}
                  · {{ fired.detail.days }}d</span>
               {% endif %}
+              {% if fired.detail and fired.detail.answer and fired.detail.of %}
+              {# Which box said it — «تراجع» in language, say (30 Nov). #}
+              <span class="hint" style="margin:0;" data-answer-of="{{ fired.detail.of }}">
+                {{ panel_field_label(fired.detail.of) }}: {{ fired.detail.answer }}</span>
+              {% endif %}
               {% if fired.detail and fired.detail.seen %}
               {# Counted from the record: each one with its day, so the doctor
                  sees which prescriptions or visits made the number. #}
@@ -831,7 +836,9 @@
                    {% if f.borrowed_from %}data-borrowed-from="{{ f.borrowed_from }}"{% endif %}
                    {% if last and panel_carries(f) %}data-last="{{ last.value }}"{% endif %}>
                 <label>{{ f['label_' ~ current_lang] or f.label_ar }}{% if f.unit %}
-                  <span class="hint" dir="ltr">({{ f.unit }})</span>{% endif %}</label>
+                  <span class="hint" dir="ltr">({{ f.unit }})</span>{% endif %}
+                  {% if f.screening %}<span class="md-chip" style="padding:1px 8px;font-size:.72rem;" data-screening="{{ f.code }}"
+                    title="{{ t('panels.screening_hint') }}"><i class="bi bi-funnel"></i> {{ t('panels.screening') }}</span>{% endif %}</label>
                 {# What is measured and how, and the range the clinic called
                    sensible (ق-١) — said beside the box; the save refuses a
                    number outside it. #}

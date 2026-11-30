@@ -165,7 +165,14 @@
      "n": 5,
      "field": "perf_5"
     }
-   ]
+   ],
+   "panel": {
+    "inattentive": "vanderbilt_inattentive",
+    "hyperactive": "vanderbilt_hyperactive"
+   },
+   "panel_also": {
+    "vanderbilt_informant": "الأهل"
+   }
   },
   "vanderbilt_teacher": {
    "tool": "vanderbilt_teacher",
@@ -310,7 +317,14 @@
      "n": 5,
      "field": "perf_5"
     }
-   ]
+   ],
+   "panel": {
+    "inattentive": "vanderbilt_inattentive",
+    "hyperactive": "vanderbilt_hyperactive"
+   },
+   "panel_also": {
+    "vanderbilt_informant": "المدرس"
+   }
   },
   "mchat_rf": {
    "tool": "mchat_rf",
@@ -374,7 +388,10 @@
      "rule": "sum",
      "field": "total"
     }
-   ]
+   ],
+   "panel": {
+    "total": "mchat"
+   }
   },
   "sdq": {
    "tool": "sdq",

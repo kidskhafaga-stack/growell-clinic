@@ -470,10 +470,49 @@ def use(req, user):
     tools[tool] = values
     answers["tools"] = tools
     row.answers = answers
+    _fill_panel(row, req, user)
     req.status, req.used_by, req.used_at = "used", user.id, datetime.utcnow()
     ActivityLog.record("questionnaire.used", user_id=user.id, entity="questionnaire_request",
                        entity_id=req.id, detail=f"assessment={row.id}")
     return row
+
+
+def _fill_panel(row, req, user):
+    """The questionnaire's score into the specialty panel's box — the
+    development review of 30 Nov 2026, «درجة الاستبيان تملا الخانة».
+
+    **A screening score, never a diagnosis.** It is written to the panel box
+    the shape names (``panel``), labelled «فحص أولي» there, and nothing else:
+    no diagnosis, no problem on the list. The visit is the assessment's own,
+    else the child's visit on the day it was assessed, else none.
+    """
+    from app.extensions import db
+    from app.models import Measurement, Visit
+    from app.utils import panels
+
+    sh = shape((req.form or {}).get("key")) or {}
+    boxes = dict(sh.get("panel") or {})
+    if not boxes:
+        return
+    labels = panels.field_labels()
+    visit_id = row.visit_id or getattr(
+        Visit.query.filter_by(patient_id=row.patient_id, visit_date=row.assessed_on).first(), "id", None)
+    owner = {code: key for key, meta in panels.all_panels().items() for code in panels.field_map(key)}
+    values = {code: (float(v), None) for part, code in boxes.items()
+              if (v := (req.scores or {}).get(part)) is not None}
+    if values:
+        values.update({code: (None, text) for code, text in (sh.get("panel_also") or {}).items()})
+    for code, (num, text) in values.items():
+        if code not in labels:
+            continue
+        q = Measurement.query.filter_by(patient_id=row.patient_id, code=code)
+        found = q.filter_by(visit_id=visit_id).first() if visit_id else None
+        if found is None:
+            found = Measurement(patient_id=row.patient_id, visit_id=visit_id, code=code,
+                                panel=owner.get(code))
+            db.session.add(found)
+        found.value_num, found.value_text, found.recorded_by = num, text, user.id
+        found.recorded_at = datetime.utcnow()
 
 
 def cancel(req, user):
