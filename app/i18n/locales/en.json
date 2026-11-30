@@ -7261,7 +7261,13 @@
     "unit_answer": "No number needed",
     "when_stage": "at stage 1 or 2 by the AAP 2017 tables",
     "unit_stage": "No number needed",
-    "watch_bp_aap2017": "blood pressure by the AAP 2017 tables"
+    "watch_bp_aap2017": "blood pressure by the AAP 2017 tables",
+    "when_count_over": "and warns when the count goes past the number within the window",
+    "unit_count_over": "More than how many times",
+    "within_months": "Over the last how many months",
+    "watch_oral_steroid_courses": "counts oral corticosteroid courses from prescriptions",
+    "watch_er_respiratory": "counts emergency visits with a respiratory diagnosis (J00–J99)",
+    "counted": "{n} times in the last {m} months (clinic: more than {limit})"
   },
   "cpharm": {
     "title": "Inpatient chart review",
@@ -18209,5 +18215,9 @@
     "stage1": "Stage 1",
     "stage2": "Stage 2",
     "one_reading": "one reading is not a diagnosis — AAP 2017 asks for repeated measurement"
+  },
+  "peak_flow": {
+    "title": "PEF as a share of the child's best",
+    "from": "{pef} L/min today against a personal best of {best} L/min"
   }
 }

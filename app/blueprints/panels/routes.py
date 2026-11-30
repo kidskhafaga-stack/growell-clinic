@@ -110,6 +110,7 @@ def alerts():
     # alerts take two numbers.
     return render_template("panels/alerts.html", rows=rows,
                            windowed=panel_alerts.WINDOWED_SHAPES,
+                           window_word=panel_alerts.WINDOW_WORD,
                            ranged=panel_alerts.RANGE_SHAPES)
 
 

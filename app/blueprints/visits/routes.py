@@ -402,6 +402,7 @@ def record(visit_id):
     # app/utils/panels.py for why.
     from app.utils import cardio as _cardio
     from app.utils import endo as _endo
+    from app.utils import peak_flow as _peak
     from app.utils import lab_series as _lab_series
     from app.utils import panel_alerts as _panel_alerts
     from app.utils import panels as _panels
@@ -633,6 +634,10 @@ def record(visit_id):
         # — the code does not know which specialty that is.
         endo_key=_endo.panel_asking(mine) if panel_on else None,
         endo=(_endo.read(visit) if panel_on and _endo.panel_asking(mine) else None),
+        # Today's PEF as a share of the child's own best (30 Nov) — the
+        # panel that asks names it in the catalogue's ``calcs``.
+        peak_key=_peak.panel_asking(mine) if panel_on else None,
+        peak=(_peak.read(visit) if panel_on and _peak.panel_asking(mine) else None),
         # dmft / DMFT counted from the chart, with how it went (29 Nov).
         dental_counts=_dental_counts(visit),
         vital_bands=vital_bands.table(),
