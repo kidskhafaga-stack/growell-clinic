@@ -177,9 +177,19 @@ DATE_SHAPES = ("past", "within", "since_date")
 #: The comparisons that need **two** readings rather than the latest one.
 TREND_SHAPES = ("rise", "drop", "rise_within")
 
-#: The shapes that take a **second** number: how long the move may have taken.
-#: Only one so far, and it is the one where the gap is the whole point.
-WINDOWED_SHAPES = ("rise_within",)
+#: The shapes that take a **second** number: how long the move may have taken,
+#: or — for ``count_over`` — over how many months to count.
+WINDOWED_SHAPES = ("rise_within", "count_over")
+
+#: What the second box is called on the settings screen, by shape. The column
+#: is ``within_days`` for both; for a count it holds months, because «في
+#: السنة» is how the chest specialty asked for it (30 Nov 2026).
+WINDOW_WORD = {"rise_within": "within_days", "count_over": "within_months"}
+
+#: The sources counted from the record rather than read off one reading, and
+#: the function in ``utils/record_counts`` that counts each.
+COUNTED = {"oral_steroid_courses": "oral_steroid_courses",
+           "er_respiratory": "chest_emergencies"}
 
 #: The shapes that take a band — a low and a high, both the clinic's: «INR
 #: خارج المدى» (the cardiology review, 28 Nov 2026).
@@ -792,6 +802,20 @@ def _answer(patient_id, alert, limit, within_days=None):
         if got and got.get("stage") in ("stage1", "stage2"):
             return {"stage": got["stage"], "sbp": got["sbp"], "dbp": got["dbp"],
                     "on": got["on"], "rule": got["rule"]}
+        return None
+    if watches.get("source") in COUNTED:
+        # Counted from what the record already holds — prescriptions and
+        # emergency visits (utils/record_counts). The clinic's two numbers
+        # say how many is too many and over how many months; with either
+        # missing nothing fires (``evaluate`` already refuses half a rule).
+        from app.utils import record_counts
+
+        if limit is None or within_days is None:
+            return None
+        found = getattr(record_counts, COUNTED[watches["source"]])(patient_id, within_days)
+        if len(found) > limit:
+            return {"count": len(found), "limit": limit, "months": within_days,
+                    "seen": [{"on": on, "what": what} for on, what in found]}
         return None
     if watches.get("when") in TREND_SHAPES:
         return _moved(patient_id, watches, limit, within_days)

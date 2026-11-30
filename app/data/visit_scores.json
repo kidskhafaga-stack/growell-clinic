@@ -402,6 +402,12 @@
       "for": [
         "*"
       ],
+      "fills": {
+        "field": "act_score",
+        "also": {
+          "act_tool": "c-ACT"
+        }
+      },
       "age_months": [
         48,
         143
@@ -572,6 +578,12 @@
       "for": [
         "*"
       ],
+      "fills": {
+        "field": "act_score",
+        "also": {
+          "act_tool": "ACT"
+        }
+      },
       "age_months": [
         144,
         1800
@@ -693,6 +705,84 @@
         }
       ],
       "bands_reference": "Nathan RA et al., J Allergy Clin Immunol 2004 (cut-point ≤19)."
+    },
+    {
+      "key": "gina",
+      "code": "score_gina",
+      "licensed": true,
+      "name_ar": "أسئلة السيطرة على الربو (GINA)",
+      "name_en": "GINA assessment of asthma symptom control",
+      "min": 0,
+      "max": 4,
+      "for": [
+        "pulmonology"
+      ],
+      "reference": "Global Initiative for Asthma. Global Strategy for Asthma Management and Prevention — assessment of symptom control (four questions about the past 4 weeks).",
+      "licence_note_ar": "الأسئلة جزء من تقرير GINA المحمي بحقوق، واستعمالها جوه برنامج تجاري محتاج إذن مكتوب من GINA. البرنامج فيه شكل الأداة بس — أربع أسئلة «أه/لأ» عن آخر ٤ أسابيع — والعيادة اللي معاها الإذن بتدخل النص الرسمي بنفسها.",
+      "items": [
+        {
+          "code": "q1",
+          "options": [
+            {
+              "points": 0
+            },
+            {
+              "points": 1
+            }
+          ]
+        },
+        {
+          "code": "q2",
+          "options": [
+            {
+              "points": 0
+            },
+            {
+              "points": 1
+            }
+          ]
+        },
+        {
+          "code": "q3",
+          "options": [
+            {
+              "points": 0
+            },
+            {
+              "points": 1
+            }
+          ]
+        },
+        {
+          "code": "q4",
+          "options": [
+            {
+              "points": 0
+            },
+            {
+              "points": 1
+            }
+          ]
+        }
+      ],
+      "bands": [
+        {
+          "max": 0,
+          "ar": "متحكَّم فيه كويس",
+          "en": "Well controlled"
+        },
+        {
+          "max": 2,
+          "ar": "متحكَّم فيه جزئياً",
+          "en": "Partly controlled"
+        },
+        {
+          "max": 4,
+          "ar": "غير متحكَّم فيه",
+          "en": "Uncontrolled"
+        }
+      ],
+      "bands_reference": "GINA: none of the four = well controlled, 1–2 = partly controlled, 3–4 = uncontrolled."
     }
   ]
 }

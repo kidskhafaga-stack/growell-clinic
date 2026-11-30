@@ -208,7 +208,42 @@ def save(visit, form, user_id=None):
         row.unit = None
         row.recorded_by = user_id
         saved[tool["key"]] = total
+        _fill_panel(visit, tool, total, user_id)
     return saved
+
+
+def _panel_of(code):
+    """The specialty panel whose box this is, from the catalogue."""
+    from app.utils import panels
+
+    return next((key for key in panels.all_panels() if code in panels.field_map(key)), None)
+
+
+def _fill_panel(visit, tool, total, user_id=None):
+    """A tool the catalogue says ``fills`` a panel box writes its total
+    there, and the boxes named in ``also`` with their answer — the chest
+    review of 30 Nov 2026: «درجة السيطرة» is c-ACT's or ACT's own total,
+    not a second number typed by hand. The tool is saved after the panel,
+    so on the same save the finished tool is what the box holds."""
+    from app.extensions import db
+    from app.models import Measurement
+
+    fills = tool.get("fills") or {}
+    field = fills.get("field")
+    panel = _panel_of(field) if field else None
+    if panel is None:
+        return
+    values = {field: (float(total), None)}
+    for code, text in (fills.get("also") or {}).items():
+        if _panel_of(code) is not None:
+            values[code] = (None, text)
+    for code, (num, text) in values.items():
+        row = Measurement.query.filter_by(visit_id=visit.id, code=code).first()
+        if row is None:
+            row = Measurement(patient_id=visit.patient_id, visit_id=visit.id, code=code,
+                              panel=_panel_of(code))
+            db.session.add(row)
+        row.value_num, row.value_text, row.recorded_by = num, text, user_id
 
 
 def state(visit, tools, lang="ar"):

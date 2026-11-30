@@ -1402,6 +1402,9 @@
         "resp_rate",
         "spo2"
       ],
+      "calcs": [
+        "pef_percent_best"
+      ],
       "_note_ar": "أربع أسئلة السيطرة (النوبات، الموسّع السريع، ليالي الاستيقاظ، الغياب) بتتسجّل كأرقام زي ما هي. البرنامج بيسجّلها ومش بيقول «مضبوط» أو «مش مضبوط» — التصنيف ده قرار الطبيب، وGINA نفسها بتقول يتقيّم في كل زيارة.",
       "fields": [
         {
@@ -1475,6 +1478,15 @@
           "unit": "L/min"
         },
         {
+          "code": "pef_best",
+          "label_ar": "أحسن PEF شخصي",
+          "label_en": "Personal best PEF",
+          "type": "number",
+          "unit": "L/min",
+          "how_ar": "أعلى قراءة للطفل وهو كويس — بتتكتب مرة وتتغيّر لما يجيب أحسن منها",
+          "how_en": "The child's highest reading when well — written once, changed when the child does better"
+        },
+        {
           "code": "scorad",
           "label_ar": "شدّة الأكزيما SCORAD",
           "label_en": "Eczema severity (SCORAD)",
@@ -1539,13 +1551,23 @@
       "alerts": [
         {
           "code": "systemic_steroids",
-          "label_ar": "أكثر من دورتَي كورتيزون بالفم في السنة",
-          "needs": "cross_check"
+          "label_ar": "دورات كورتيزون بالفم أكتر من عدد العيادة",
+          "needs": "number",
+          "watches": {
+            "source": "oral_steroid_courses",
+            "when": "count_over"
+          },
+          "_note_ar": "الاستبيان قال «أكثر من دورتين في السنة». العدد والمدة رقمين العيادة بتكتبهم (٢ و١٢ شهر لو موافقة). الدورة = يوم اتكتب فيه كورتيزون جهازي (ATC H02AB) بالفم؛ الكريم والبخاخة والحقنة مش دورة بالفم، وسطرين في نفس اليوم دورة واحدة."
         },
         {
           "code": "er",
           "label_ar": "دخل الطوارئ بسبب الصدر",
-          "needs": "cross_check"
+          "needs": "number",
+          "watches": {
+            "source": "er_respiratory",
+            "when": "count_over"
+          },
+          "_note_ar": "زيارة طوارئ تشخيصها في فصل أمراض الجهاز التنفسي في ICD-10 (J00–J99). زيارة من غير تشخيص مكتوب مش بتتعد — البرنامج مش بيخمّن الطفل جه ليه. العيادة بتكتب كام زيارة وفي كام شهر (٠ و٣ مثلاً = أي زيارة في آخر ٣ شهور)."
         },
         {
           "code": "control_loss",

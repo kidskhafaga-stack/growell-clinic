@@ -569,6 +569,13 @@
                 >{{ fired.detail.date.strftime('%Y-%m-%d') }}
                  · {{ fired.detail.days }}d</span>
               {% endif %}
+              {% if fired.detail and fired.detail.seen %}
+              {# Counted from the record: each one with its day, so the doctor
+                 sees which prescriptions or visits made the number. #}
+              <span class="hint" style="margin:0;" data-counted="{{ fired.detail.count }}">
+                {{ t('panel_alerts.counted', n=fired.detail.count, m=fired.detail.months, limit=fired.detail.limit|int) }}
+                · <bdi dir="ltr">{% for s in fired.detail.seen %}{{ s.on.isoformat() }} {{ s.what }}{{ '; ' if not loop.last }}{% endfor %}</bdi></span>
+              {% endif %}
               {% if fired.detail and fired.detail.stage %}
               <span class="hint" style="margin:0;" data-bp-stage="{{ fired.detail.stage }}">
                 {{ t('bp_aap.' ~ fired.detail.stage) }} · <bdi dir="ltr">{{ fired.detail.sbp or '—' }}/{{ fired.detail.dbp or '—' }} · {{ fired.detail.on.isoformat() }}</bdi>
@@ -1040,6 +1047,19 @@
               <p class="hint" style="margin:0;">{{ t('endo.insulin_from', units='%g'|format(ins.units), kg='%g'|format(ins.weight)) }}</p>
             </div>
             {% endif %}
+          </div>
+          {% endif %}
+
+          {# PEF over the personal best the doctor wrote (30 Nov). A share,
+             not a zone: where yellow starts is the action plan's line. #}
+          {% if peak %}
+          <div x-show="panelKey === {{ peak_key|tojson|forceescape }}" x-cloak data-peak-flow>
+            <div class="cardio-calc" data-pef-percent="{{ peak.pct }}">
+              <div class="cardio-calc__head"><i class="bi bi-wind"></i>
+                <strong>{{ t('peak_flow.title') }}</strong>
+                <span class="cardio-calc__n" dir="ltr">{{ peak.pct }} %</span></div>
+              <p class="hint" style="margin:0;">{{ t('peak_flow.from', pef='%g'|format(peak.pef), best='%g'|format(peak.best)) }}</p>
+            </div>
           </div>
           {% endif %}
 
