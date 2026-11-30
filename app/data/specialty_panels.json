@@ -1792,8 +1792,17 @@
         },
         {
           "code": "lost_skill",
-          "label_ar": "فقد الطفل مهارة كان قد اكتسبها *",
-          "needs": "doctor"
+          "label_ar": "فقد الطفل مهارة كان قد اكتسبها",
+          "needs": "doctor",
+          "watches": {
+            "source": "panel",
+            "of": "gross_motor,fine_motor,language,social",
+            "when": "answer",
+            "is": [
+              "تراجع"
+            ]
+          },
+          "_note_ar": "من خانات محطات التطور اللي لوح الأعصاب بيستلفها من لوح التطور: أي محطة آخر قراية ليها «تراجع»."
         },
         {
           "code": "hc_cross",
@@ -1840,7 +1849,9 @@
       "icon": "puzzle",
       "reads": [
         "weight_kg",
-        "height_cm"
+        "height_cm",
+        "pulse_bpm",
+        "blood_pressure"
       ],
       "_note_ar": "المجالات الأربعة اتسجّلت كمستويات وصفية مش كدرجات: الاستبيان اختارها بالاسم، ودرجة رقمية من غير أداة مسمّاة رقم يبان موضوعي وهو مش كده.",
       "fields": [
@@ -1896,6 +1907,51 @@
           "unit": "h/day"
         },
         {
+          "code": "sleep_problem",
+          "label_ar": "مشكلة النوم",
+          "label_en": "Sleep problem",
+          "type": "choice",
+          "options": [
+            "مفيش",
+            "صعوبة في بداية النوم",
+            "صحيان بالليل",
+            "شخير أو توقف تنفس",
+            "كوابيس أو فزع ليلي"
+          ],
+          "carry": false
+        },
+        {
+          "code": "night_wakings",
+          "label_ar": "مرات الصحيان بالليل",
+          "label_en": "Night wakings",
+          "type": "number",
+          "unit": "/night",
+          "min": 0,
+          "max": 20
+        },
+        {
+          "code": "screen_before_bed",
+          "label_ar": "شاشة في آخر ساعة قبل النوم",
+          "label_en": "Screen in the last hour before bed",
+          "type": "choice",
+          "options": [
+            "أه",
+            "لأ"
+          ],
+          "carry": false
+        },
+        {
+          "code": "sleep_routine",
+          "label_ar": "روتين نوم ثابت",
+          "label_en": "Regular bedtime routine",
+          "type": "choice",
+          "options": [
+            "أه",
+            "لأ"
+          ],
+          "carry": false
+        },
+        {
           "code": "screen_time",
           "label_ar": "وقت الشاشة",
           "label_en": "Screen time",
@@ -1927,15 +1983,113 @@
         },
         {
           "code": "mchat",
-          "label_ar": "مقياس التوحد M-CHAT",
-          "label_en": "M-CHAT score",
-          "type": "number"
+          "label_ar": "M-CHAT-R (فحص أولي)",
+          "label_en": "M-CHAT-R (screening)",
+          "type": "number",
+          "screening": true,
+          "unit": "/20",
+          "how_ar": "نتيجة فحص أولي (Screening) مش تشخيص — التشخيص قرار الطبيب بعد التقييم، والبرنامج عمره ما بيضيف تشخيص أو مشكلة من الرقم ده.",
+          "how_en": "A screening result, not a diagnosis — the diagnosis is the doctor's after an assessment, and the program never adds a diagnosis or a problem from this number."
         },
         {
           "code": "vanderbilt",
           "label_ar": "مقياس فرط الحركة Vanderbilt",
           "label_en": "Vanderbilt score",
-          "type": "number"
+          "type": "number",
+          "retired": true
+        },
+        {
+          "code": "vanderbilt_inattentive",
+          "label_ar": "Vanderbilt — أعراض عدم الانتباه (فحص أولي)",
+          "label_en": "Vanderbilt — inattention symptoms (screening)",
+          "type": "number",
+          "unit": "/9",
+          "min": 0,
+          "max": 9,
+          "screening": true,
+          "how_ar": "عدد البنود اللي اتجاوبت ٢ أو ٣. نتيجة فحص أولي (Screening) مش تشخيص — التشخيص قرار الطبيب بعد التقييم، والبرنامج عمره ما بيضيف تشخيص أو مشكلة من الرقم ده.",
+          "how_en": "Items answered 2 or 3. A screening result, not a diagnosis — the diagnosis is the doctor's after an assessment, and the program never adds a diagnosis or a problem from this number."
+        },
+        {
+          "code": "vanderbilt_hyperactive",
+          "label_ar": "Vanderbilt — أعراض فرط الحركة والاندفاع (فحص أولي)",
+          "label_en": "Vanderbilt — hyperactivity/impulsivity symptoms (screening)",
+          "type": "number",
+          "unit": "/9",
+          "min": 0,
+          "max": 9,
+          "screening": true,
+          "how_ar": "عدد البنود اللي اتجاوبت ٢ أو ٣. نتيجة فحص أولي (Screening) مش تشخيص — التشخيص قرار الطبيب بعد التقييم، والبرنامج عمره ما بيضيف تشخيص أو مشكلة من الرقم ده.",
+          "how_en": "Items answered 2 or 3. A screening result, not a diagnosis — the diagnosis is the doctor's after an assessment, and the program never adds a diagnosis or a problem from this number."
+        },
+        {
+          "code": "vanderbilt_informant",
+          "label_ar": "Vanderbilt — مين ملاه",
+          "label_en": "Vanderbilt — filled by",
+          "type": "choice",
+          "options": [
+            "الأهل",
+            "المدرس"
+          ],
+          "carry": false
+        },
+        {
+          "code": "med_response",
+          "label_ar": "الاستجابة للدواء الحالي",
+          "label_en": "Response to the current medicine",
+          "type": "choice",
+          "options": [
+            "تحسن واضح",
+            "تحسن جزئي",
+            "مفيش تحسن",
+            "لسه بادئ"
+          ],
+          "carry": false
+        },
+        {
+          "code": "se_appetite",
+          "label_ar": "قلة الشهية",
+          "label_en": "Poor appetite",
+          "type": "flag",
+          "icon": "graph-down-arrow",
+          "group": "side_effects",
+          "carry": false
+        },
+        {
+          "code": "se_insomnia",
+          "label_ar": "أرق",
+          "label_en": "Insomnia",
+          "type": "flag",
+          "icon": "battery-half",
+          "group": "side_effects",
+          "carry": false
+        },
+        {
+          "code": "se_pain",
+          "label_ar": "صداع أو ألم بطن",
+          "label_en": "Headache or abdominal pain",
+          "type": "flag",
+          "icon": "lightning-charge",
+          "group": "side_effects",
+          "carry": false
+        },
+        {
+          "code": "se_mood",
+          "label_ar": "تقلب مزاج أو عصبية",
+          "label_en": "Mood swings or irritability",
+          "type": "flag",
+          "icon": "moisture",
+          "group": "side_effects",
+          "carry": false
+        },
+        {
+          "code": "se_tics",
+          "label_ar": "تيكات",
+          "label_en": "Tics",
+          "type": "flag",
+          "icon": "person-fill-down",
+          "group": "side_effects",
+          "carry": false
         }
       ],
       "charts": [
@@ -1990,8 +2144,31 @@
       "alerts": [
         {
           "code": "lost_skill",
-          "label_ar": "فقد مهارة كان قد اكتسبها *",
-          "needs": "doctor"
+          "label_ar": "فقد مهارة كان قد اكتسبها",
+          "needs": "doctor",
+          "watches": {
+            "source": "panel",
+            "of": "gross_motor,fine_motor,language,social",
+            "when": "answer",
+            "is": [
+              "تراجع"
+            ]
+          },
+          "_note_ar": "بيرن لوحده لما أي محطة من الأربعة آخر قراية ليها «تراجع» (٣٠ نوفمبر ٢٠٢٦). إنذار، مش تشخيص."
+        },
+        {
+          "code": "sleep_breathing",
+          "label_ar": "شخير أو توقف تنفس أثناء النوم ← محتاج تقييم",
+          "needs": "doctor",
+          "watches": {
+            "source": "panel",
+            "of": "sleep_problem",
+            "when": "answer",
+            "is": [
+              "شخير أو توقف تنفس"
+            ]
+          },
+          "_note_ar": "إنذار بيطلب تقييم (صدر أو أنف وأذن)، مش تشخيص."
         },
         {
           "code": "wt_drop",
@@ -2001,7 +2178,13 @@
             "source": "growth",
             "of": "wfa",
             "when": "drop"
-          }
+          },
+          "given": {
+            "source": "rx",
+            "of": "N06BA",
+            "after": true
+          },
+          "_note_ar": "بيرن بس لو الطفل عليه منشّط في الروشتات فعلاً (ATC N06BA) ونزول الوزن بعد أول روشتة منه (٣٠ نوفمبر ٢٠٢٦)."
         },
         {
           "code": "delay_age",
@@ -2020,7 +2203,13 @@
           "live": true
         }
       ],
-      "_alerts_note_ar": "التنبيهات اللي التخصص ده طلبها في الاستبيان، وكل واحد مكتوب جنبه **محتاج إيه** علشان يشتغل:\n• `overdue` — تاريخ البرنامج عارفه خلاص (ميعاد متابعة عدّى، تحليل مامتعملش من مدة).\n• `trend` — مقارنة بين زيارتين، من غير رقم مطلق.\n• `number` — محتاج رقم **العيادة** تحطه. الاستبيان نفسه بيرفض يحط رقم موحّد، والبرنامج ما بيخترعش أرقام إكلينيكية — فالتنبيه ده مايشتغلش لحد ما العيادة تكتب رقمها.\n• `cross_check` — محتاج قاعدة معرفة للأدوية والحساسية والتطعيمات لسه مش موجودة.\n• `doctor` — حاجة الطبيب هو اللي بيلاحظها (فقد مهارة، انتكاسة)، والبرنامج ما يقدرش يستنتجها.\n`live: true` معناها متنفّذ فعلاً دلوقتي. الباقي معلن ومستني، والشاشة بتقول كده بدل ما تسكت."
+      "_alerts_note_ar": "التنبيهات اللي التخصص ده طلبها في الاستبيان، وكل واحد مكتوب جنبه **محتاج إيه** علشان يشتغل:\n• `overdue` — تاريخ البرنامج عارفه خلاص (ميعاد متابعة عدّى، تحليل مامتعملش من مدة).\n• `trend` — مقارنة بين زيارتين، من غير رقم مطلق.\n• `number` — محتاج رقم **العيادة** تحطه. الاستبيان نفسه بيرفض يحط رقم موحّد، والبرنامج ما بيخترعش أرقام إكلينيكية — فالتنبيه ده مايشتغلش لحد ما العيادة تكتب رقمها.\n• `cross_check` — محتاج قاعدة معرفة للأدوية والحساسية والتطعيمات لسه مش موجودة.\n• `doctor` — حاجة الطبيب هو اللي بيلاحظها (فقد مهارة، انتكاسة)، والبرنامج ما يقدرش يستنتجها.\n`live: true` معناها متنفّذ فعلاً دلوقتي. الباقي معلن ومستني، والشاشة بتقول كده بدل ما تسكت.",
+      "groups": {
+        "side_effects": {
+          "label_ar": "آثار جانبية للدواء من آخر زيارة",
+          "label_en": "Medicine side effects since the last visit"
+        }
+      }
     },
     "nephrology": {
       "name_ar": "الكلى والمسالك",

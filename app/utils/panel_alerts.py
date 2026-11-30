@@ -370,7 +370,7 @@ def _latest_panel_reading(patient_id, code):
     return value, row.recorded_at
 
 
-def _already_on_record(patient_id, unless):
+def _already_on_record(patient_id, unless, detail=None):
     """Whether the thing this alert is about has already happened.
 
     **An age is not an event.** ``age_months`` can say the child is older than
@@ -386,6 +386,18 @@ def _already_on_record(patient_id, unless):
     يُعمل» as an option, and a record saying so is not the screening.
     """
     source = (unless or {}).get("source")
+    if source == "rx":
+        # A prescription of this family on record — «الوزن هبط بعد بدء
+        # المنشّط» only for a child actually given a stimulant (ATC N06BA;
+        # the development review of 30 Nov 2026).
+        # ``after``: and the change the alert saw came after the first one —
+        # a weight that fell before the stimulant was started is not its doing.
+        first = _first_prescribed(patient_id, (unless or {}).get("of") or "")
+        if first is None:
+            return False
+        if (unless or {}).get("after") and detail and detail.get("at") is not None:
+            return _when_date(detail["at"]) >= first
+        return True
     means_no = {str(v).strip() for v in (unless or {}).get("means_no") or ()}
     codes = [c.strip() for c in ((unless or {}).get("of") or "").split(",")
              if c.strip()]
@@ -402,6 +414,20 @@ def _already_on_record(patient_id, unless):
             continue        # written down, and what it says is "not yet"
         return True
     return False
+
+
+def _first_prescribed(patient_id, prefix):
+    """The day this child was first prescribed a drug of this ATC family,
+    or ``None``."""
+    from app.models import Visit, VisitMedication
+    from app.utils.dose_per_kg import _family
+
+    if not prefix:
+        return None
+    rows = (VisitMedication.query.join(Visit, VisitMedication.visit_id == Visit.id)
+            .filter(VisitMedication.patient_id == patient_id)
+            .order_by(Visit.visit_date).all())
+    return next((med.visit.visit_date for med in rows if _family(med, prefix)), None)
 
 
 def _date_in(value):
@@ -777,7 +803,7 @@ def evaluate(patient_id, keys):
                     patient_id, alert["unless"]):
                 detail = None
             if detail and alert.get("given") and not _already_on_record(
-                    patient_id, alert["given"]):
+                    patient_id, alert["given"], detail):
                 detail = None
 
             if detail:
@@ -840,6 +866,15 @@ def _answer(patient_id, alert, limit, within_days=None):
         if found and found["days"] > limit:
             return {"days": found["days"], "limit": limit,
                     "name": found["name"]}
+        return None
+    if watches.get("when") == "answer" and "," in (watches.get("of") or ""):
+        # One answer looked for in several boxes — «تراجع» in any of the four
+        # milestones is a lost skill (30 Nov 2026). The box that said it is
+        # named in the detail.
+        for code in [c.strip() for c in watches["of"].split(",") if c.strip()]:
+            detail = _fires(watches, *_latest_panel_reading(patient_id, code), limit)
+            if detail:
+                return dict(detail, of=code)
         return None
     value, when = measure(patient_id, watches)
     return _fires(watches, value, when, limit)

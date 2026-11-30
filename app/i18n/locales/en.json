@@ -6118,7 +6118,9 @@
     "flags_rest_no": "the rest no",
     "out_of_range": "“{field}”: the number is outside the sensible range ({low} – {high}), so it was not saved. Check it and type it again.",
     "range_hint": "Sensible range",
-    "days_since": "{n} days seizure-free up to the visit"
+    "days_since": "{n} days seizure-free up to the visit",
+    "screening": "Screening, not a diagnosis",
+    "screening_hint": "A screening tool's result: it says who needs an assessment; the diagnosis is the doctor's. The program never adds a diagnosis from this number."
   },
   "curves": {
     "src_lab": "Lab",
