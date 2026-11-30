@@ -6117,7 +6117,8 @@
     "flags_nothing_new": "Nothing new",
     "flags_rest_no": "the rest no",
     "out_of_range": "“{field}”: the number is outside the sensible range ({low} – {high}), so it was not saved. Check it and type it again.",
-    "range_hint": "Sensible range"
+    "range_hint": "Sensible range",
+    "days_since": "{n} days seizure-free up to the visit"
   },
   "curves": {
     "src_lab": "Lab",
@@ -7267,7 +7268,9 @@
     "within_months": "Over the last how many months",
     "watch_oral_steroid_courses": "counts oral corticosteroid courses from prescriptions",
     "watch_er_respiratory": "counts emergency visits with a respiratory diagnosis (J00–J99)",
-    "counted": "{n} times in the last {m} months (clinic: more than {limit})"
+    "counted": "{n} times in the last {m} months (clinic: more than {limit})",
+    "watch_dose_per_kg_fall": "looks at the prescribed drugs and the weight (the fall in mg/kg, in per cent)",
+    "dose_fall": "mg/kg down {pct}% (weight {a} → {b} kg since the prescription of {on}) — clinic: more than {limit}%"
   },
   "cpharm": {
     "title": "Inpatient chart review",

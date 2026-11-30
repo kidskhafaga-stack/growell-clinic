@@ -522,9 +522,12 @@ def record(visit_id):
         # tidying.
         panel_open=bool(panel_key or (_panels.default_for_doctor(visit.doctor)
                                       if panel_on else "")),
-        panel_all=[p for p in _panels.every_panel_for(
-            visit, visit.vitals, getattr(g, "lang", "ar"))
-            if p["key"] in mine],
+        # A borrowed box (the neurologist's milestones, from the
+        # developmental panel) is shown once: by its owner when both are here.
+        panel_all=[dict(p, meta=dict(p["meta"], fields=_panels.on_screen(p["meta"].get("fields", []),
+                                                                         [k for k in mine if k != p["key"]])))
+                   for p in _panels.every_panel_for(visit, visit.vitals, getattr(g, "lang", "ar"))
+                   if p["key"] in mine],
         # The tests each panel follows, with this child's newest result beside
         # each — so "order the HbA1c" and "what was his last one" are one look
         # instead of a trip to the patient file and back. Keyed by catalogue
@@ -647,6 +650,7 @@ def record(visit_id):
         # panel that asks names it in the catalogue's ``calcs``.
         # SCORAD's parts and result for the boxes the catalogue works out.
         scorad_state=_scorad_calc.state(visit, mine) if panel_on else {},
+        panel_days_since=_panels.days_since,
         scorad_signs=_scorad_calc.SIGNS, scorad_source=_scorad_calc.SOURCE,
         scorad_bands_source=_scorad_calc.BANDS_SOURCE,
         peak_key=_peak.panel_asking(mine) if panel_on else None,
@@ -971,7 +975,8 @@ def _save_panel(visit):
     fields = {}
     for key in [k for k in active if k != chosen] + ([chosen] if chosen else []):
         for code, field in panels.field_map(key).items():
-            fields[code] = (field, key)
+            # A borrowed box is the owner's reading, stamped with its panel.
+            fields[code] = (field, field.get("borrowed_from") or key)
 
     existing = {row.code: row for row in
                 Measurement.query.filter_by(visit_id=visit.id).all()}

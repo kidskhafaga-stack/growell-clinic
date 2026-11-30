@@ -236,6 +236,12 @@ def test_every_field_of_every_panel_is_on_the_visit_screen(desk):
     for key, panel in _panels().items():
         assert f'data-panel-key="{key}"' in page, f"no chip for {key}"
         for field in panel.get("fields", []):
+            if field.get("retired"):
+                # Retired by the catalogue (30 Nov 2026: «أطول فترة بلا نوبة»
+                # and the neurologist's own «محطات التطور»): no longer asked,
+                # its readings keeping their name — and never on the screen.
+                assert f'name="m_{field["code"]}"' not in page, f"{key}.{field['code']} is retired"
+                continue
             assert f'name="m_{field["code"]}"' in page, \
                 f"{key}.{field['code']} is in the catalogue and not on the screen"
 
