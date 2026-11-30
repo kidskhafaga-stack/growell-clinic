@@ -839,6 +839,18 @@ SECTIONS = [
              "intervention was done», it reads «overdue» — and afterwards the days since "
              "show under the panel with the devices theatre recorded in this child, "
              "«Implanted device» and palpitation episodes."),
+            ("<b>لوح الغدد والسكر (مراجعة ٢٩ نوفمبر):</b> تحت اللوح بتظهر <b>سرعة النمو</b> "
+             "(سم في السنة من آخر طولين، والمدة بينهم مكتوبة لأن المدة القصيرة بتكبّر غلط "
+             "القياس)، و<b>الطول المتوقع من الأبوين</b> بمعادلة Tanner من خانتي «طول الأب» "
+             "و«طول الأم» (بيتكتبوا مرة)، و<b>الأنسولين لكل كجم</b> من «إجمالي وحدات الأنسولين في "
+             "اليوم» ÷ وزن التمريض النهارده. محسوبين ومش بيتحفظوا، ومن غير حكم.",
+             "<b>The endocrinology panel (review of 29 Nov):</b> under the panel show "
+             "<b>growth velocity</b> (cm a year from the last two heights, with the time "
+             "between them, since a short interval magnifies measuring error), the "
+             "<b>mid-parental target height</b> by Tanner's formula from «Father's height» "
+             "and «Mother's height» (written once), and <b>insulin per kilogram</b> from "
+             "«Total insulin units a day» ÷ today's nurse weight. Computed, not stored, "
+             "and no verdict."),
             ("<b>الزيارة العادية هي الأساس.</b> الشكوى والفحص والعلامات "
              "الحيوية والتشخيص والخطة موجودين دايمًا وما بيتغيروش بالتخصص — "
              "ده اللي بيخلّي ملف الطفل واحد، وطبيب الأسنان يشوف إن عنده فتحة "

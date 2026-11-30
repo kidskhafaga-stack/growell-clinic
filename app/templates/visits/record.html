@@ -1004,6 +1004,40 @@
             {% endif %}
           </div>
 
+          {# Endocrinology: growth velocity from the last two heights (with the
+             time between them), the parents' target height by Tanner's
+             formula, and insulin per kilogram from today's weight. Computed
+             and shown, never stored; no threshold, no verdict. #}
+          {% if endo %}
+          <div x-show="panelKey === {{ endo_key|tojson|forceescape }}" x-cloak data-endo>
+            {% if endo.velocity %}{% set v = endo.velocity %}
+            <div class="cardio-calc" data-velocity>
+              <div class="cardio-calc__head"><i class="bi bi-graph-up-arrow"></i>
+                <strong>{{ t('endo.velocity') }}</strong>
+                <span class="cardio-calc__n" dir="ltr">{{ v.cm_per_year }} cm/{{ t('endo.year') }}</span></div>
+              <p class="hint" style="margin:0;">{{ t('endo.velocity_from', a=v.from_cm, b=v.to_cm, months=v.months) }}
+                <span dir="ltr">({{ v['from'].isoformat() }} → {{ v.to.isoformat() }})</span></p>
+            </div>
+            {% endif %}
+            {% if endo.target %}{% set th = endo.target %}
+            <div class="cardio-calc" data-target-height>
+              <div class="cardio-calc__head"><i class="bi bi-arrows-vertical"></i>
+                <strong>{{ t('endo.target') }}</strong>
+                <span class="cardio-calc__n" dir="ltr">{{ th.cm }} cm</span></div>
+              <p class="hint" style="margin:0;">{{ t('endo.target_range') }} <span dir="ltr">{{ th.low }} – {{ th.high }} cm · {{ th.source }}</span></p>
+            </div>
+            {% endif %}
+            {% if endo.insulin %}{% set ins = endo.insulin %}
+            <div class="cardio-calc" data-insulin-per-kg>
+              <div class="cardio-calc__head"><i class="bi bi-droplet"></i>
+                <strong>{{ t('endo.insulin') }}</strong>
+                <span class="cardio-calc__n" dir="ltr">{{ ins.per_kg }} U/kg/{{ t('endo.day') }}</span></div>
+              <p class="hint" style="margin:0;">{{ t('endo.insulin_from', units='%g'|format(ins.units), kg='%g'|format(ins.weight)) }}</p>
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
           </div>{# /x-show="open" #}
 
           {# A panel this visit was recorded under that the catalogue no longer
