@@ -569,6 +569,11 @@
                 >{{ fired.detail.date.strftime('%Y-%m-%d') }}
                  · {{ fired.detail.days }}d</span>
               {% endif %}
+              {% if fired.detail and fired.detail.stage %}
+              <span class="hint" style="margin:0;" data-bp-stage="{{ fired.detail.stage }}">
+                {{ t('bp_aap.' ~ fired.detail.stage) }} · <bdi dir="ltr">{{ fired.detail.sbp or '—' }}/{{ fired.detail.dbp or '—' }} · {{ fired.detail.on.isoformat() }}</bdi>
+                · {{ t('bp_aap.one_reading') }}</span>
+              {% endif %}
             </p>
             {% endfor %}
           </div>

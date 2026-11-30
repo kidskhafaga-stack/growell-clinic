@@ -166,7 +166,7 @@ def window_for(key, code, known=None):
 
 #: The comparisons that answer without anybody writing a number. Only one so
 #: far, and it is the shape the catalogue calls `overdue` in its own words.
-NEEDS_NO_NUMBER = ("past", "answer")
+NEEDS_NO_NUMBER = ("past", "answer", "stage")
 
 #: The comparisons that read the **value** of a date field rather than when
 #: somebody typed it. Named once and used by the reader, so a new date shape
@@ -781,6 +781,18 @@ def evaluate(patient_id, keys):
 def _answer(patient_id, alert, limit, within_days=None):
     """Whether this armed alert is firing for this child right now."""
     watches = alert.get("watches") or {}
+    if watches.get("source") == "bp_aap2017":
+        # The guideline's own tables decide, not a number of ours or the
+        # clinic's: stage 1 or 2 by AAP 2017 for this child's age, sex and
+        # height (utils/bp_aap). One reading is not a diagnosis, and the
+        # screen says so beside it.
+        from app.utils import bp_aap
+
+        got = bp_aap.latest_for(patient_id)
+        if got and got.get("stage") in ("stage1", "stage2"):
+            return {"stage": got["stage"], "sbp": got["sbp"], "dbp": got["dbp"],
+                    "on": got["on"], "rule": got["rule"]}
+        return None
     if watches.get("when") in TREND_SHAPES:
         return _moved(patient_id, watches, limit, within_days)
     if watches.get("when") == "pending":
