@@ -857,6 +857,20 @@
           "type": "date"
         },
         {
+          "code": "caries_risk",
+          "label_ar": "خطر التسوّس (AAPD)",
+          "label_en": "Caries risk (AAPD)",
+          "type": "choice",
+          "options": [
+            "منخفض",
+            "متوسط",
+            "عالي"
+          ],
+          "calc": "caries_risk",
+          "how_ar": "علّم العوامل اللي تنطبق في نموذج AAPD تحت الخانة، والمستوى اختيارك أنت — النموذج نفسه مش بيدّي معادلة.",
+          "how_en": "Tick the factors that apply on the AAPD form under the box; the level is yours to choose — the form itself gives no formula."
+        },
+        {
           "code": "pain_swelling",
           "label_ar": "ألم أو تورّم",
           "label_en": "Pain or swelling",

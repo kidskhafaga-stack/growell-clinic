@@ -888,6 +888,43 @@
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
                 {% endif %}
 
+                {% if f.calc == 'caries_risk' and cra and cra.box == f.code %}
+                {# The AAPD form (1 Dec): the factors that apply are ticked, the
+                   «Yes» in each column counted — and the level is the
+                   doctor's, as the form itself says. No formula. #}
+                <details class="scorad-calc" data-cra="{{ cra.key }}" {{ 'open' if cra.ticked else '' }}
+                         x-data="{n: {{ cra.tally|tojson|forceescape }},
+                                  count() { const out = {high: 0, moderate: 0, low: 0};
+                                    $root.querySelectorAll('input[data-col]:checked').forEach(b => out[b.dataset.col]++);
+                                    this.n = out; } }"
+                         x-on:change="count()">
+                  <input type="hidden" name="cra_shown" value="1">
+                  <summary class="hint" style="cursor:pointer;"><i class="bi bi-clipboard2-check"></i>
+                    {{ t('cra.open') }} — <bdi dir="ltr">{{ cra.table }}</bdi></summary>
+                  {% for gkey, g in cra.groups.items() %}
+                  {% set rows = cra['items']|selectattr('group', 'equalto', gkey)|list %}
+                  {% if rows %}
+                  <p class="hint" style="margin:8px 0 2px;"><strong>{{ g[current_lang] or g.ar }}</strong></p>
+                  {% for it in rows %}
+                  <label class="hint" style="display:flex;gap:6px;align-items:flex-start;margin:2px 0;" data-cra-item="{{ it.code }}">
+                    <input type="checkbox" name="cra_{{ it.code }}" value="1" data-col="{{ it.column }}"
+                           {{ 'checked' if it.code in cra.ticked else '' }}>
+                    <span>{{ it[current_lang] or it.ar }}{% if it.footnote %} <sup>α</sup>{% endif %}
+                      <span class="md-chip" style="padding:0 6px;font-size:.7rem;">{{ t('cra.col_' ~ it.column) }}</span></span>
+                  </label>
+                  {% endfor %}
+                  {% endif %}
+                  {% endfor %}
+                  <p class="hint" style="margin:8px 0 0;" data-cra-tally>
+                    {{ t('cra.tally') }}
+                    {{ t('cra.col_high') }} <strong x-text="n.high">{{ cra.tally.high }}</strong> ·
+                    {{ t('cra.col_moderate') }} <strong x-text="n.moderate">{{ cra.tally.moderate }}</strong> ·
+                    {{ t('cra.col_low') }} <strong x-text="n.low">{{ cra.tally.low }}</strong></p>
+                  <p class="hint" style="margin:4px 0 0;" data-cra-instructions>{{ cra.instructions }}</p>
+                  <p class="hint" style="margin:2px 0 0;"><sup>α</sup> {{ cra.footnotes.alpha[current_lang] or cra.footnotes.alpha.ar }}</p>
+                  <p class="hint" style="margin:2px 0 0;"><bdi dir="ltr">{{ cra.source }} Tables adapted with permission from the California Dental Association, Copyright © October 2007.</bdi></p>
+                </details>
+                {% endif %}
                 {% if f.calc == 'scorad' %}{% set sc = (scorad_state or {}).get(f.code) or {} %}{% set pp = sc.parts or {} %}
                 {# SCORAD from its parts (30 Nov): the published formula, worked
                    out as the doctor types and again by the server on save. #}
