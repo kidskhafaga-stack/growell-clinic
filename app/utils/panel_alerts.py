@@ -96,9 +96,26 @@ def _overdue_followup(patient_id):
 #: The alerts that are actually evaluated, and the function that answers each.
 #: Keyed by the code the catalogue uses, so a `live` flag in the data with no
 #: entry here would be caught by a test rather than silently doing nothing.
+def _transfusion_late(patient_id):
+    from app.utils import blood_care
+
+    return blood_care.transfusion_due(patient_id)
+
+
+def _g6pd_prescribed(patient_id):
+    from app.utils import blood_care
+
+    return blood_care.g6pd_lines(patient_id)
+
+
 LIVE = {
     "late": _overdue_followup,
     "lost_followup": _overdue_followup,
+    # The blood review (1 Dec 2026): the transfusion's day gone by, from the
+    # last transfusion on file and the interval the doctor wrote; and a
+    # medicine on the clinic's own G6PD list (utils/blood_care).
+    "tx_late": _transfusion_late,
+    "g6pd_rx": _g6pd_prescribed,
 }
 
 
