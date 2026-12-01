@@ -73,7 +73,7 @@ def test_the_panel_shows_it(specialty):
                                    panel="gastroenterology", recorded_at=datetime.utcnow()))
         db.session.commit()
     page = specialty["sign_in"]("doc").get(f"/visits/{specialty['ids']['visit']}/record").get_data(as_text=True)
-    assert 'data-acfa="' in page and "WHO Child Growth Standards" in page
+    assert 'data-acfa="' in page and "معايير نمو الأطفال من منظمة الصحة العالمية" in page
 
 
 # ------------------------------------------------------------- TTG --------
