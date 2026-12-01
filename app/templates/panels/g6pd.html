@@ -1,0 +1,49 @@
+{% extends "shell.html" %}
+{% set active_module = 'panels' %}
+{% block title %}{{ t('blood_care.g6pd_title') }}{% endblock %}
+{% block page_heading %}{{ t('blood_care.g6pd_title') }}{% endblock %}
+
+{% block content %}
+{# The clinic's own list (1 Dec 2026) — the program ships none, the way the
+   high-alert list is the hospital's. Keyed on the active ingredient, so
+   every brand of it is caught. #}
+<div class="gc-animate" style="margin-bottom:14px;">
+  <h1 class="page-title"><i class="bi bi-shield-exclamation"></i> {{ t('blood_care.g6pd_title') }}</h1>
+  <p class="page-sub" style="margin:0;max-width:72ch;">{{ t('blood_care.g6pd_sub') }}</p>
+</div>
+
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-g6pd-list="{{ listed|length }}">
+  {% if listed %}
+  {% for g in listed %}
+  <form method="post" style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);" data-g6pd-item="{{ g.id }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="generic_id" value="{{ g.id }}">
+    <input type="hidden" name="action" value="remove">
+    <span style="flex:1;"><bdi dir="auto">{{ g.display_name(current_lang) }}</bdi>{% if g.atc_code %} <span class="hint" dir="ltr">{{ g.atc_code }}</span>{% endif %}</span>
+    <button class="btn btn-sm btn-outline gc-press" type="submit">{{ t('blood_care.g6pd_remove') }}</button>
+  </form>
+  {% endfor %}
+  {% else %}
+  <p class="hint" style="margin:0;" data-g6pd-empty>{{ t('blood_care.g6pd_empty') }}</p>
+  {% endif %}
+</div>
+
+<div class="card gc-scale-in">
+  <form method="get" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;">
+    <div class="form-row" style="margin:0;flex:1;min-width:220px;">
+      <label for="g6q">{{ t('blood_care.g6pd_search') }}</label>
+      <input class="input" id="g6q" name="q" value="{{ q }}" dir="auto"></div>
+    <button class="btn btn-outline gc-press" type="submit"><i class="bi bi-search"></i></button>
+  </form>
+  {% for g in found %}
+  <form method="post" style="display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed var(--line);" data-g6pd-found="{{ g.id }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="generic_id" value="{{ g.id }}">
+    <input type="hidden" name="q" value="{{ q }}">
+    <span style="flex:1;"><bdi dir="auto">{{ g.display_name(current_lang) }}</bdi>{% if g.atc_code %} <span class="hint" dir="ltr">{{ g.atc_code }}</span>{% endif %}</span>
+    {% if g.id in ids %}<span class="badge badge--green">✓</span>
+    {% else %}<button class="btn btn-sm btn-primary gc-press" type="submit">{{ t('blood_care.g6pd_add') }}</button>{% endif %}
+  </form>
+  {% endfor %}
+</div>
+{% endblock %}
