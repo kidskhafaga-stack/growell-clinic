@@ -1,0 +1,30 @@
+{
+  "_note_ar": "معادلات Z-score لقطر الشرايين التاجية، منقولة من مصدرها بالأرقام زي ما هي. مفيش تصنيف تمدد (صغير/متوسط/عملاق) هنا: الورقة دي بتقول إنها صنّفت «According to the American Heart Association (AHA) guidelines» من غير ما تطبع الحدود، والبرنامج مش بيكتب حدود من الذاكرة. لما ورقة AHA نفسها توصل تتضاف.",
+  "models": {
+    "korean_2024": {
+      "name": "Korean multicenter (JKMS 2024)",
+      "source": "Jin YJ, Choi HJ, Cho HJ, et al. Newly Developed Sex-Specific Z Score Model for Coronary Artery Diameter in a Pediatric Population. J Korean Med Sci 2024;39(16):e144. doi:10.3346/jkms.2024.39.e144",
+      "licence": "CC BY-NC 4.0 (the article)",
+      "equation": "Z = (ln(M) − a − β1 × ln(BSA)) / √MSE; M in mm, BSA by DuBois in m², sex-specific (Table 4)",
+      "bsa": "DuBois",
+      "coefficients": {
+        "male": {
+          "lmca": {"a": 1.0372, "b1": 0.4169, "mse": 0.0227},
+          "lad": {"a": 0.8134, "b1": 0.4226, "mse": 0.0240},
+          "lcx": {"a": 0.6663, "b1": 0.4179, "mse": 0.0401},
+          "rca": {"a": 0.8556, "b1": 0.4569, "mse": 0.0259}
+        },
+        "female": {
+          "lmca": {"a": 1.0096, "b1": 0.4347, "mse": 0.0231},
+          "lad": {"a": 0.7868, "b1": 0.4567, "mse": 0.0302},
+          "lcx": {"a": 0.6495, "b1": 0.4420, "mse": 0.0436},
+          "rca": {"a": 0.8179, "b1": 0.4664, "mse": 0.0258}
+        }
+      }
+    }
+  },
+  "waiting": {
+    "dallaire_2011": "Dallaire F, Dahdah N. J Am Soc Echocardiogr 2011;24:60-74 — the equations are in the full text, not the abstract.",
+    "boston_mccrindle_2007": "McCrindle BW et al. Circulation 2007;116:174-179 — the equations are in the full text."
+  }
+}

@@ -318,7 +318,45 @@
           "code": "coronary_z",
           "label_ar": "قطر الشريان التاجي Z-score",
           "label_en": "Coronary artery Z-score",
-          "type": "number"
+          "type": "number",
+          "how_ar": "لو اتكتبت الأقطار تحت، الـ Z بيتحسب لكل شريان بالنموذج الكوري (JKMS 2024) جنب اللوح. الخانة دي لرقم من جهاز أو نموذج تاني.",
+          "how_en": "With the diameters below written, Z is worked out per artery by the Korean model (JKMS 2024) beside the panel. This box is for a figure from a machine or another model."
+        },
+        {
+          "code": "lmca_mm",
+          "label_ar": "الشريان التاجي الرئيسي الأيسر LMCA",
+          "label_en": "Left main coronary (LMCA)",
+          "type": "number",
+          "unit": "mm",
+          "min": 0,
+          "max": 30
+        },
+        {
+          "code": "lad_mm",
+          "label_ar": "الشريان الأمامي النازل LAD",
+          "label_en": "Left anterior descending (LAD)",
+          "type": "number",
+          "unit": "mm",
+          "min": 0,
+          "max": 30
+        },
+        {
+          "code": "lcx_mm",
+          "label_ar": "الشريان المنعطف LCx",
+          "label_en": "Left circumflex (LCx)",
+          "type": "number",
+          "unit": "mm",
+          "min": 0,
+          "max": 30
+        },
+        {
+          "code": "rca_mm",
+          "label_ar": "الشريان التاجي الأيمن RCA",
+          "label_en": "Right coronary (RCA)",
+          "type": "number",
+          "unit": "mm",
+          "min": 0,
+          "max": 30
         },
         {
           "code": "last_penicillin",
