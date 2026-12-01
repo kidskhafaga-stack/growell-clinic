@@ -1159,6 +1159,21 @@
           </div>
           {% endif %}
 
+          {# A medicine family per kg on the newest weight (1 Dec): the
+             chelator on the blood panel. The number, no verdict. #}
+          {% for pk in per_kg_of or [] %}{% if pk.rows %}
+          <div x-show="panelKey === {{ pk.key|tojson|forceescape }}" x-cloak data-per-kg-of="{{ pk.atc }}">
+            <div class="cardio-calc">
+              <div class="cardio-calc__head"><i class="bi bi-capsule"></i>
+                <strong>{{ pk['label_' ~ current_lang] or pk.label_ar }}</strong></div>
+              {% for r in pk.rows %}
+              <p class="hint" style="margin:0;"><bdi dir="auto">{{ r.name }}</bdi>:
+                {% if r.per_kg %}<bdi dir="ltr">{{ r.per_kg }} mg/kg/{{ t('endo.day') }}</bdi> ({{ t('blood_care.on_weight', kg='%g'|format(r.kg)) }}){% else %}{{ t('blood_care.unread') }}{% endif %}</p>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}{% endfor %}
+
           {# PEF over the personal best the doctor wrote (30 Nov). A share,
              not a zone: where yellow starts is the action plan's line. #}
           {% if peak %}

@@ -18249,5 +18249,16 @@
     "col_moderate": "Moderate",
     "col_low": "Low",
     "tally": "«Yes» counted:"
+  },
+  "blood_care": {
+    "on_weight": "on {kg} kg",
+    "unread": "the dose or frequency cannot be read from the prescription",
+    "g6pd_title": "Medicines to avoid in G6PD deficiency",
+    "g6pd_sub": "The clinic's own list: the program ships none. A medicine here raises an alert on the blood panel when written for a child with G6PD deficiency on file.",
+    "g6pd_search": "Search an active ingredient",
+    "g6pd_add": "Add",
+    "g6pd_remove": "Remove",
+    "g6pd_empty": "The list is empty — no alert until the clinic writes it.",
+    "g6pd_link": "G6PD medicine list"
   }
 }

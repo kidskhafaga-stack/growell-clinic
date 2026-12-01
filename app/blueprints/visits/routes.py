@@ -420,6 +420,7 @@ def record(visit_id):
     from app.utils import endo as _endo
     from app.utils import peak_flow as _peak
     from app.utils import scorad as _scorad_calc
+    from app.utils import blood_care as _blood_care
     from app.utils import caries_risk as _cra_form
     from app.utils import lab_series as _lab_series
     from app.utils import panel_alerts as _panel_alerts
@@ -660,6 +661,11 @@ def record(visit_id):
         # SCORAD's parts and result for the boxes the catalogue works out.
         scorad_state=_scorad_calc.state(visit, mine) if panel_on else {},
         panel_days_since=_panels.days_since,
+        # A family of medicines per kg on the newest weight, where a panel
+        # names one (``per_kg_of`` — the chelator, 1 Dec).
+        per_kg_of=([dict(meta["per_kg_of"], key=k, rows=_blood_care.per_kg(visit.patient_id, meta["per_kg_of"]["atc"]))
+                    for k in mine for meta in [_panels.panel(k) or {}] if meta.get("per_kg_of")]
+                   if panel_on else []),
         cra=_cra_form.state(visit, mine, getattr(g, "lang", "ar")) if panel_on else None,
         # A box's name by its code, for an alert that says which box spoke.
         panel_field_label=lambda code: ((_panels.field_labels().get(code) or {}).get(
