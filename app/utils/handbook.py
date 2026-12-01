@@ -926,6 +926,18 @@ SECTIONS = [
              "Vanderbilt are screening, not diagnosis</b>: the boxes say so, and when the specialist "
              "puts a questionnaire's scores into the assessment they are written into the panel "
              "boxes — adding no diagnosis and no problem."),
+            ("<b>لوح الكلى والمسالك (مراجعة ١ ديسمبر):</b> eGFR بتاع المعمل ظاهر تحت اللوح بآخر نتيجة "
+             "ومنحناها (والمعمل بيحسب Schwartz بجنب السرير لو مفعّله). تنبيه <b>«eGFR يهبط عبر "
+             "الزيارات»</b> بيقارن آخر نتيجتين بالرقم اللي العيادة كتبته. <b>كمية البول مل/كجم/ساعة</b> "
+             "بتتحسب لوحدها من «كمية البول المجمّعة» و«مدة التجميع» ووزن النهارده، ولو اتكتبت بإيد من "
+             "غيرهم بتفضل زي ما هي. وتنبيه الضغط بقى بجداول AAP 2017 بنفس قواعد لوح الغدد.",
+             "<b>The kidney panel (review of 1 Dec):</b> the laboratory's eGFR shows under the panel "
+             "with the newest result and its curve (the lab works out the bedside Schwartz when it "
+             "is set to). The alert <b>«eGFR falling across visits»</b> compares the last two "
+             "results with the clinic's number. <b>Urine ml/kg/h</b> is worked out from «urine "
+             "collected», «collection time» and today's weight; typed by hand without them, it "
+             "stays as typed. The blood-pressure alert now uses the AAP 2017 tables with the "
+             "endocrinology rules."),
             ("<b>Z-score الشرايين التاجية:</b> في لوح القلب اكتب قطر LMCA وLAD وLCx وRCA بالمللي، "
              "والـ Z لكل شريان بيظهر تحت اللوح بالنموذج الكوري (J Korean Med Sci 2024) — حسب الجنس، "
              "وBSA بمعادلة DuBois من وزن وطول التمريض. الرقم بس، من غير تصنيف حجم التمدد لحد ما "

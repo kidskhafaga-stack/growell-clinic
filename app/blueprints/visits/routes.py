@@ -254,9 +254,13 @@ def record(visit_id):
         from app.utils import panels as _panels, scorad as _scorad
         from app.utils.facility import module_enabled as _on
         if _on("panels"):
-            _scorad.save(visit, request.form, _panels.for_doctor(visit.doctor)
-                         + ([visit.specialty_panel] if visit.specialty_panel else []),
-                         current_user.id)
+            _keys = (_panels.for_doctor(visit.doctor)
+                     + ([visit.specialty_panel] if visit.specialty_panel else []))
+            _scorad.save(visit, request.form, _keys, current_user.id)
+            # Urine ml/kg/h from the amount, the hours and today's weight
+            # (the kidney review, 30 Nov).
+            from app.utils import per_kg_hour as _pkh
+            _pkh.save(visit, _keys, current_user.id)
         # Assessment tools (ب-٤): each one finished is kept as a reading.
         from app.utils import visit_scores
         visit_scores.save(visit, request.form, current_user.id)
