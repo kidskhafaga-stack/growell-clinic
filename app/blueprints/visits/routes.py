@@ -412,6 +412,7 @@ def record(visit_id):
     from app.utils import endo as _endo
     from app.utils import peak_flow as _peak
     from app.utils import scorad as _scorad_calc
+    from app.utils.growth import acfa as _growth_acfa
     from app.utils import lab_series as _lab_series
     from app.utils import panel_alerts as _panel_alerts
     from app.utils import panels as _panels
@@ -651,6 +652,14 @@ def record(visit_id):
         # SCORAD's parts and result for the boxes the catalogue works out.
         scorad_state=_scorad_calc.state(visit, mine) if panel_on else {},
         panel_days_since=_panels.days_since,
+        # Arm circumference on the WHO curve, 3 to 60 months (1 Dec).
+        acfa_state=({code: _growth_acfa(
+                        getattr(visit.patient, "gender", None), getattr(visit.patient, "date_of_birth", None),
+                        visit.visit_date, row.value_num)
+                     for code, row in _panels.all_readings(visit).items()
+                     if row.value_num is not None and any(
+                         (_panels.field_map(k).get(code) or {}).get("calc") == "acfa" for k in mine)}
+                    if panel_on else {}),
         # A box's name by its code, for an alert that says which box spoke.
         panel_field_label=lambda code: ((_panels.field_labels().get(code) or {}).get(
             "label_" + getattr(g, "lang", "ar")) or (_panels.field_labels().get(code) or {}).get("label_ar")

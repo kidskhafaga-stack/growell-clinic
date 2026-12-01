@@ -2423,7 +2423,10 @@
           "label_ar": "محيط منتصف الذراع",
           "label_en": "Mid-upper arm circumference",
           "type": "number",
-          "unit": "cm"
+          "unit": "cm",
+          "calc": "acfa",
+          "how_ar": "من ٣ لـ٦٠ شهر بيظهر تحتها Z على منحنى WHO لمحيط منتصف الذراع حسب السن والجنس.",
+          "how_en": "From 3 to 60 months its Z on the WHO arm circumference-for-age curve shows under it, by age and sex."
         },
         {
           "code": "abd_circ",
@@ -2518,8 +2521,23 @@
         },
         {
           "code": "ttg_high",
-          "label_ar": "TTG لم ينزل رغم الحمية",
-          "needs": "trend"
+          "label_ar": "TTG ما نزلش رغم الحمية",
+          "needs": "trend",
+          "watches": {
+            "source": "lab",
+            "of": "celiac_abs",
+            "when": "not_drop"
+          },
+          "given": {
+            "source": "panel",
+            "of": "diet_adherence",
+            "means_no": [
+              "التزام جزئي",
+              "غير ملتزم",
+              "لا توجد حمية"
+            ]
+          },
+          "_note_ar": "آخر نتيجتين لأجسام السيلياك (TTG) من المعمل: بيرن لو نزل بأقل من أو يساوي الرقم اللي العيادة كتبته (صفر = ما نزلش خالص)، وبس للطفل اللي آخر حاجة مكتوبة عنه «ملتزم» بالحمية. التحليل لو فيه كذا بند العيادة بتختار البند."
         },
         {
           "code": "gluten_rx",

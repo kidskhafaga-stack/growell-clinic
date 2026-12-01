@@ -888,6 +888,15 @@
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
                 {% endif %}
 
+                {% if f.calc == 'acfa' and (acfa_state or {}).get(f.code) %}{% set ac = acfa_state[f.code] %}
+                {# On the WHO arm circumference-for-age curve (1 Dec): the Z, or
+                   why there is none; beyond ±3 said as «beyond». #}
+                <p class="hint" style="margin:2px 0 0;" data-acfa="{{ ac.z if ac.z is defined else ac.why }}">
+                  {% if ac.z is defined %}{{ t('growth_acfa.z') }}
+                    <bdi dir="ltr">{% if ac.beyond == '>3' %}&gt; +3{% elif ac.beyond == '<-3' %}&lt; −3{% else %}Z {{ '%+.2f'|format(ac.z) }} · P{{ ac.percentile }}{% endif %}</bdi>
+                    · {{ t('growth_acfa.source') }}
+                  {% else %}{{ t('growth_acfa.why_' ~ ac.why) }}{% endif %}</p>
+                {% endif %}
                 {% if f.calc == 'scorad' %}{% set sc = (scorad_state or {}).get(f.code) or {} %}{% set pp = sc.parts or {} %}
                 {# SCORAD from its parts (30 Nov): the published formula, worked
                    out as the doctor types and again by the server on save. #}

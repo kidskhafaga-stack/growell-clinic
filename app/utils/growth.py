@@ -359,3 +359,41 @@ def summarise(patient, record):
             "status": status_for_z(z),
         })
     return out
+
+
+# ------------------------------------------ arm circumference-for-age ----
+#: WHO arm circumference-for-age, 3 to 60 months (the digestive panel's
+#: review, 1 Dec 2026), LMS by month exactly as WHO publishes it — kept in its
+#: own file with where it came from, not mixed into the bundled tables.
+_ACFA_PATH = os.path.join(os.path.dirname(__file__), "..", "data", "growth", "who_acfa.json")
+_acfa = None
+
+
+def _acfa_table():
+    global _acfa
+    if _acfa is None:
+        with open(os.path.abspath(_ACFA_PATH), encoding="utf-8") as fh:
+            _acfa = json.load(fh)
+    return _acfa
+
+
+def acfa(gender, dob, on_date, muac_cm):
+    """``{"z", "percentile", "age_months"}`` for a mid-upper arm circumference,
+    or ``{"why": …}`` outside the table (under 3 or over 60 months, no date of
+    birth, no sex). Beyond ±3 the z is said as «beyond», not as a number:
+    WHO's own adjustment for the far tails is not in the files to hand."""
+    data = _acfa_table()
+    months = age_in_months(dob, on_date)
+    if months is None:
+        return {"why": "no_age"}
+    if months < data["min_month"] or months > data["max_month"]:
+        return {"why": "outside_ages"}
+    sex = _sex_key(gender) if gender in ("male", "female") else None
+    if sex is None or not muac_cm:
+        return {"why": "no_sex" if muac_cm else "no_value"}
+    lms = _lms(data[sex], months)
+    z = zscore(float(muac_cm), *lms) if lms else None
+    if z is None:
+        return {"why": "no_value"}
+    return {"z": round(z, 2), "beyond": (">3" if z > 3 else "<-3" if z < -3 else None),
+            "percentile": percentile_from_z(z), "age_months": round(months, 1)}
