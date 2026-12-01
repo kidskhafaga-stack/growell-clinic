@@ -18244,6 +18244,13 @@
     "severe": "Severe",
     "bands_from": "Bands (under 25 mild, 25–50 moderate, over 50 severe) from:"
   },
+  "cra": {
+    "open": "Caries-risk assessment form",
+    "col_high": "High",
+    "col_moderate": "Moderate",
+    "col_low": "Low",
+    "tally": "«Yes» counted:"
+  },
   "growth_acfa": {
     "z": "On the WHO arm circumference-for-age curve:",
     "source": "WHO Child Growth Standards",

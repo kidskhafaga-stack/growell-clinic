@@ -1,0 +1,64 @@
+{
+  "_note_ar": "تقييم خطر التسوّس من AAPD (Best Practice: Caries-risk Assessment and Management for Infants, Children, and Adolescents — Latest Revision 2022، The Reference Manual of Pediatric Dentistry 2026:349-355؛ الجدولين ١ و٢ «Adapted with permission from the California Dental Association, Copyright © October 2007»). البنود وعمود كل بند (عالي/متوسط/منخفض) زي الجدولين بالظبط؛ الصياغة العربية ملخّص بتاعنا والإنجليزي منقول. النموذج نفسه مش بيدّي معادلة: «Use this balance or imbalance, together with clinical judgment, to assign a caries risk level of low, moderate, or high based on the preponderance of factors» — فالبرنامج بيعدّ الـ«أه» في كل عمود بس، والطبيب هو اللي بيختار المستوى.",
+  "source": "American Academy of Pediatric Dentistry. Caries-risk assessment and management for infants, children, and adolescents. The Reference Manual of Pediatric Dentistry. American Academy of Pediatric Dentistry; 2026:349-355.",
+  "groups": {
+    "social": {"ar": "عوامل خطر: اجتماعية/سلوكية/طبية", "en": "Risk factors, social/behavioral/medical"},
+    "clinical": {"ar": "عوامل خطر: إكلينيكية", "en": "Risk factors, clinical"},
+    "protective": {"ar": "عوامل حماية", "en": "Protective factors"},
+    "disease": {"ar": "مؤشرات المرض", "en": "Disease indicators"}
+  },
+  "forms": {
+    "0-5": {
+      "table": "Table 1. Caries-risk Assessment Form for 0-5 Years Old",
+      "max_years": 5,
+      "items": [
+        {"code": "a1", "group": "social", "column": "high", "en": "Mother/primary caregiver has active dental caries", "ar": "الأم أو اللي بيرعى الطفل عنده تسوّس نشط"},
+        {"code": "a2", "group": "social", "column": "high", "en": "Parent/caregiver has life-time of poverty, low health literacy", "ar": "الأهل عايشين في فقر مستمر أو وعي صحي قليل"},
+        {"code": "a3", "group": "social", "column": "high", "en": "Child has frequent exposure (>3 times/day) between-meal sugar-containing snacks or beverages per day", "ar": "سكريات أو مشروبات محلّاة بين الوجبات أكتر من ٣ مرات في اليوم"},
+        {"code": "a4", "group": "social", "column": "high", "en": "Child uses bottle or nonspill cup containing natural or added sugar frequently, between meals and/or at bedtime", "ar": "ببرونة أو كوباية فيها سكر طبيعي أو مضاف كتير بين الوجبات أو وقت النوم"},
+        {"code": "a5", "group": "social", "column": "moderate", "en": "Child is a recent immigrant", "ar": "الطفل مهاجر حديثاً"},
+        {"code": "a6", "group": "social", "column": "moderate", "en": "Child has special health care needs", "ar": "الطفل من ذوي الاحتياجات الصحية الخاصة", "footnote": "alpha"},
+        {"code": "a7", "group": "clinical", "column": "high", "en": "Child has visible plaque on teeth", "ar": "طبقة جير (بلاك) ظاهرة على الأسنان"},
+        {"code": "a8", "group": "clinical", "column": "high", "en": "Child presents with dental enamel defects", "ar": "عيوب في مينا الأسنان"},
+        {"code": "a9", "group": "protective", "column": "low", "en": "Child receives optimally-fluoridated drinking water or fluoride supplements", "ar": "مياه شرب بفلورايد مناسب أو مكمّلات فلورايد"},
+        {"code": "a10", "group": "protective", "column": "low", "en": "Child has teeth brushed daily with fluoridated toothpaste", "ar": "الأسنان بتتغسل كل يوم بمعجون فيه فلورايد"},
+        {"code": "a11", "group": "protective", "column": "low", "en": "Child receives topical fluoride from health professional", "ar": "بياخد فلورايد موضعي من طبيب"},
+        {"code": "a12", "group": "protective", "column": "low", "en": "Child has dental home/regular dental care", "ar": "عنده طبيب أسنان ثابت ومتابعة منتظمة"},
+        {"code": "a13", "group": "disease", "column": "high", "en": "Child has noncavitated (incipient/white spot) caries lesions", "ar": "تسوّس بدائي من غير تجويف (بقع بيضا)"},
+        {"code": "a14", "group": "disease", "column": "high", "en": "Child has visible caries lesions", "ar": "تسوّس ظاهر"},
+        {"code": "a15", "group": "disease", "column": "high", "en": "Child has recent restorations or missing teeth due to caries", "ar": "حشوات حديثة أو أسنان اتشالت بسبب التسوّس"}
+      ]
+    },
+    "6+": {
+      "table": "Table 2. Caries-risk Assessment Form for ≥6 Years Old",
+      "max_years": null,
+      "items": [
+        {"code": "b1", "group": "social", "column": "high", "en": "Patient has life-time of poverty, low health literacy", "ar": "فقر مستمر أو وعي صحي قليل"},
+        {"code": "b2", "group": "social", "column": "high", "en": "Patient has frequent exposure (>3 times/day) between-meal sugar-containing snacks or beverages per day", "ar": "سكريات أو مشروبات محلّاة بين الوجبات أكتر من ٣ مرات في اليوم"},
+        {"code": "b3", "group": "social", "column": "moderate", "en": "Child is a recent immigrant", "ar": "الطفل مهاجر حديثاً"},
+        {"code": "b4", "group": "social", "column": "moderate", "en": "Patient uses hyposalivatory medication(s)", "ar": "بياخد دوا بيقلّل اللعاب"},
+        {"code": "b5", "group": "social", "column": "moderate", "en": "Patient has special health care needs", "ar": "من ذوي الاحتياجات الصحية الخاصة", "footnote": "alpha"},
+        {"code": "b6", "group": "clinical", "column": "high", "en": "Patient has low salivary flow", "ar": "لعاب قليل"},
+        {"code": "b7", "group": "clinical", "column": "high", "en": "Patient has visible plaque on teeth", "ar": "طبقة جير (بلاك) ظاهرة على الأسنان"},
+        {"code": "b8", "group": "clinical", "column": "high", "en": "Patient presents with dental enamel defects", "ar": "عيوب في مينا الأسنان"},
+        {"code": "b9", "group": "clinical", "column": "moderate", "en": "Patient wears an intraoral appliance", "ar": "بيلبس جهاز جوه البُق"},
+        {"code": "b10", "group": "clinical", "column": "moderate", "en": "Patient has defective restorations", "ar": "حشوات معيبة"},
+        {"code": "b11", "group": "protective", "column": "low", "en": "Patient receives optimally-fluoridated drinking water", "ar": "مياه شرب بفلورايد مناسب"},
+        {"code": "b12", "group": "protective", "column": "low", "en": "Patient has teeth brushed daily with fluoridated toothpaste", "ar": "الأسنان بتتغسل كل يوم بمعجون فيه فلورايد"},
+        {"code": "b13", "group": "protective", "column": "low", "en": "Patient receives topical fluoride from health professional", "ar": "بياخد فلورايد موضعي من طبيب"},
+        {"code": "b14", "group": "protective", "column": "low", "en": "Patient has dental home/regular dental care", "ar": "عنده طبيب أسنان ثابت ومتابعة منتظمة"},
+        {"code": "b15", "group": "disease", "column": "high", "en": "Patient has interproximal caries lesion(s)", "ar": "تسوّس بين الأسنان"},
+        {"code": "b16", "group": "disease", "column": "high", "en": "Patient has new noncavitated (white spot) caries lesions", "ar": "تسوّس بدائي جديد من غير تجويف (بقع بيضا)"},
+        {"code": "b17", "group": "disease", "column": "high", "en": "Patient has new cavitated caries lesions or lesions into dentin radiographically", "ar": "تسوّس جديد بتجويف أو واصل للعاج في الأشعة"},
+        {"code": "b18", "group": "disease", "column": "high", "en": "Patient has restorations that were placed in the last 3 years (new patient) or in the last 12 months (patient of record)", "ar": "حشوات اتعملت آخر ٣ سنين (مريض جديد) أو آخر ١٢ شهر (مريض متابع)"}
+      ]
+    }
+  },
+  "footnotes": {
+    "alpha": {"en": "Practitioners may choose a different risk level based on specific medical diagnosis and unique circumstances, especially conditions that affect motor coordination or cooperation.", "ar": "الطبيب ممكن يختار مستوى خطر مختلف حسب التشخيص الطبي والظروف الخاصة، خصوصاً اللي بتأثر على التحكم الحركي أو التعاون."}
+  },
+  "instructions": {
+    "en": "Circle “Yes” that corresponds with those conditions applying to a specific patient. Use the circled responses to visualize the balance among risk factors, protective factors, and disease indicators. Use this balance or imbalance, together with clinical judgment, to assign a caries risk level of low, moderate, or high based on the preponderance of factors for the individual. Clinical judgment may justify the weighting of one factor (eg, heavy plaque on the teeth) more than others.",
+    "ar": "علّم «أه» على اللي ينطبق على الطفل، وشوف التوازن بين عوامل الخطر والحماية ومؤشرات المرض، ومعاه رأيك الإكلينيكي اختار المستوى: منخفض أو متوسط أو عالي حسب غلبة العوامل. رأيك ممكن يدّي عامل وزن أكبر من غيره (زي البلاك الكتير)."
+  }
+}
