@@ -6173,7 +6173,8 @@
     "after_title": "After the intervention",
     "day_n": "Day {n}",
     "done_on": "Done on:",
-    "implants": "Devices recorded in this child by theatre:"
+    "implants": "Devices recorded in this child by theatre:",
+    "coronary_title": "Coronary artery Z scores (Korean model 2024)"
   },
   "shiftsum": {
     "title": "Shifts — by person and by till",
