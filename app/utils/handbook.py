@@ -926,6 +926,15 @@ SECTIONS = [
              "Vanderbilt are screening, not diagnosis</b>: the boxes say so, and when the specialist "
              "puts a questionnaire's scores into the assessment they are written into the panel "
              "boxes — adding no diagnosis and no problem."),
+            ("<b>تقييم خطر التسوّس (AAPD):</b> في لوح الأسنان تحت خانة «خطر التسوّس» افتح النموذج — "
+             "جدول AAPD لسن الطفل يوم الكشف (من صفر لـ٥ سنين أو ٦ وأكتر). علّم العوامل اللي تنطبق، "
+             "والبرنامج بيعدّ «أه» في كل عمود (عالي، متوسط، منخفض). المستوى اختيارك أنت: النموذج نفسه "
+             "بيقول إن المستوى بيتحدد بغلبة العوامل والرأي الإكلينيكي، من غير معادلة.",
+             "<b>Caries-risk assessment (AAPD):</b> on the dentistry panel, under «Caries risk», "
+             "open the form — the AAPD table for the child's age on the day (0-5 years or ≥6). "
+             "Tick the factors that apply and the program counts the «Yes» in each column (high, "
+             "moderate, low). The level is your choice: the form itself says it is set by the "
+             "preponderance of factors and clinical judgment, with no formula."),
             ("<b>لوح الكلى والمسالك (مراجعة ١ ديسمبر):</b> eGFR بتاع المعمل ظاهر تحت اللوح بآخر نتيجة "
              "ومنحناها (والمعمل بيحسب Schwartz بجنب السرير لو مفعّله). تنبيه <b>«eGFR يهبط عبر "
              "الزيارات»</b> بيقارن آخر نتيجتين بالرقم اللي العيادة كتبته. <b>كمية البول مل/كجم/ساعة</b> "
