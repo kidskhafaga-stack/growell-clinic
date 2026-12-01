@@ -230,3 +230,37 @@ def edit(key):
                   .group_by(Measurement.code).all())
     return render_template("panels/edit.html", key=key, meta=meta, counts=counts,
                            edited=panel_edit.is_edited(key), types=panel_edit.TYPES)
+
+
+# ------------------------------------------ the clinic's G6PD list (1 Dec) --
+@panels_bp.route("/g6pd", methods=["GET", "POST"])
+@login_required
+@module_required(MODULE)
+@admin_required
+def g6pd_list():
+    """«أدوية تتجنب مع نقص G6PD» — the clinic's own list, nothing shipped.
+    An ingredient here raises the blood panel's alert when it is written for
+    a child whose file records G6PD deficiency (utils/blood_care)."""
+    from flask import redirect, request, url_for
+
+    from app.models import GenericDrug
+    from app.utils import blood_care
+
+    ids = blood_care.avoid_ids()
+    if request.method == "POST":
+        gid = request.form.get("generic_id", type=int)
+        if gid and db.session.get(GenericDrug, gid) is not None:
+            ids = [i for i in ids if i != gid] if request.form.get("action") == "remove" else ids + [gid]
+            blood_care.set_avoid_ids(ids)
+            db.session.commit()
+        return redirect(url_for("panels.g6pd_list", q=request.form.get("q") or None))
+    q = (request.args.get("q") or "").strip()
+    found = []
+    if q:
+        like = f"%{q}%"
+        found = (GenericDrug.query.filter(GenericDrug.is_active.is_(True),
+                                          db.or_(GenericDrug.name_ar.ilike(like), GenericDrug.name_en.ilike(like)))
+                 .order_by(GenericDrug.name_en).limit(30).all())
+    listed = (GenericDrug.query.filter(GenericDrug.id.in_(ids)).order_by(GenericDrug.name_en).all()
+              if ids else [])
+    return render_template("panels/g6pd.html", listed=listed, found=found, q=q, ids=set(ids))

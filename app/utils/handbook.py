@@ -937,6 +937,20 @@ SECTIONS = [
              "The alert <b>«TTG not falling despite the diet»</b> compares the lab's last two "
              "coeliac antibody results: it rings when they fell by no more than the clinic's "
              "number, and only for a child last recorded as keeping to the diet."),
+            ("<b>لوح أمراض الدم (مراجعة ١ ديسمبر):</b> «تاريخ آخر نقل دم» بيتكتب في اللوح، ولو المستشفى "
+             "سجّل نقل في سجل النقل الأحدث منهم هو المحسوب. تنبيه <b>«تأخّر عن موعد النقل»</b> بيرن لما "
+             "آخر نقل + «الفاصل بين النقلتين» يعدّي من غير نقل. تحت اللوح <b>مزيل الحديد لكل كجم</b> من "
+             "آخر روشتة ووزن (الرقم بس). وتنبيه <b>أدوية G6PD</b> بقايمة العيادة نفسها — من «أرقام "
+             "التنبيهات» ← «قايمة أدوية G6PD»: ضيف المادة الفعالة، والتنبيه بيرن لو اتكتبت لطفل مكتوب "
+             "عنده نقص G6PD. البرنامج مش بيجيب قايمة من عنده.",
+             "<b>The blood panel (review of 1 Dec):</b> «Date of the last transfusion» is written "
+             "on the panel, and if the hospital logged one, the later of the two counts. "
+             "<b>«Late for the transfusion»</b> rings when the last transfusion plus «interval "
+             "between transfusions» has passed with none since. Under the panel, <b>the iron "
+             "chelator per kg</b> from the latest prescription and weight (the number only). "
+             "And the <b>G6PD medicines</b> alert uses the clinic's own list — «Alert numbers» → "
+             "«G6PD medicine list»: add the active ingredient, and the alert rings when it is "
+             "written for a child with G6PD deficiency on file. The program ships no list."),
             ("<b>تقييم خطر التسوّس (AAPD):</b> في لوح الأسنان تحت خانة «خطر التسوّس» افتح النموذج — "
              "جدول AAPD لسن الطفل يوم الكشف (من صفر لـ٥ سنين أو ٦ وأكتر). علّم العوامل اللي تنطبق، "
              "والبرنامج بيعدّ «أه» في كل عمود (عالي، متوسط، منخفض). المستوى اختيارك أنت: النموذج نفسه "
