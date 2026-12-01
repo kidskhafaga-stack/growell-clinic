@@ -1,5 +1,5 @@
 {
-  "_note_ar": "معادلات Z-score لقطر الشرايين التاجية، منقولة من مصدرها بالأرقام زي ما هي. مفيش تصنيف تمدد (صغير/متوسط/عملاق) هنا: الورقة دي بتقول إنها صنّفت «According to the American Heart Association (AHA) guidelines» من غير ما تطبع الحدود، والبرنامج مش بيكتب حدود من الذاكرة. لما ورقة AHA نفسها توصل تتضاف.",
+  "_note_ar": "معادلات Z-score لقطر الشرايين التاجية، منقولة من مصدرها بالأرقام زي ما هي. تصنيف التمدد من بيان AHA 2017 زي ما نقلته مراجعة مفتوحة (Kim 2022، الجدول ١) — صاحب العيادة اعتمده (١ ديسمبر ٢٠٢٦) لحد ما البيان الأصلي يوصل؛ والورقة الكورية نفسها بتطبّق تصنيف AHA على نموذجها (جدولها ٥).",
   "models": {
     "korean_2024": {
       "name": "Korean multicenter (JKMS 2024)",
@@ -9,16 +9,48 @@
       "bsa": "DuBois",
       "coefficients": {
         "male": {
-          "lmca": {"a": 1.0372, "b1": 0.4169, "mse": 0.0227},
-          "lad": {"a": 0.8134, "b1": 0.4226, "mse": 0.0240},
-          "lcx": {"a": 0.6663, "b1": 0.4179, "mse": 0.0401},
-          "rca": {"a": 0.8556, "b1": 0.4569, "mse": 0.0259}
+          "lmca": {
+            "a": 1.0372,
+            "b1": 0.4169,
+            "mse": 0.0227
+          },
+          "lad": {
+            "a": 0.8134,
+            "b1": 0.4226,
+            "mse": 0.024
+          },
+          "lcx": {
+            "a": 0.6663,
+            "b1": 0.4179,
+            "mse": 0.0401
+          },
+          "rca": {
+            "a": 0.8556,
+            "b1": 0.4569,
+            "mse": 0.0259
+          }
         },
         "female": {
-          "lmca": {"a": 1.0096, "b1": 0.4347, "mse": 0.0231},
-          "lad": {"a": 0.7868, "b1": 0.4567, "mse": 0.0302},
-          "lcx": {"a": 0.6495, "b1": 0.4420, "mse": 0.0436},
-          "rca": {"a": 0.8179, "b1": 0.4664, "mse": 0.0258}
+          "lmca": {
+            "a": 1.0096,
+            "b1": 0.4347,
+            "mse": 0.0231
+          },
+          "lad": {
+            "a": 0.7868,
+            "b1": 0.4567,
+            "mse": 0.0302
+          },
+          "lcx": {
+            "a": 0.6495,
+            "b1": 0.442,
+            "mse": 0.0436
+          },
+          "rca": {
+            "a": 0.8179,
+            "b1": 0.4664,
+            "mse": 0.0258
+          }
         }
       }
     }
@@ -26,5 +58,47 @@
   "waiting": {
     "dallaire_2011": "Dallaire F, Dahdah N. J Am Soc Echocardiogr 2011;24:60-74 — the equations are in the full text, not the abstract.",
     "boston_mccrindle_2007": "McCrindle BW et al. Circulation 2007;116:174-179 — the equations are in the full text."
+  },
+  "classification": {
+    "name": "AHA 2017",
+    "source": "McCrindle BW, Rowley AH, Newburger JW, et al. Diagnosis, Treatment, and Long-Term Management of Kawasaki Disease: A Scientific Statement for Health Professionals From the American Heart Association. Circulation 2017;135:e927–e999",
+    "transcribed_from": "Kim SH. Diagnosis of coronary artery abnormalities in Kawasaki disease: recent guidelines and z score systems. Clin Exp Pediatr 2022 (PMC9441617), Table 1",
+    "classes": [
+      {
+        "key": "none",
+        "z_below": 2,
+        "en": "No involvement",
+        "ar": "مفيش إصابة"
+      },
+      {
+        "key": "dilation",
+        "z_below": 2.5,
+        "en": "Dilation only",
+        "ar": "توسّع بس"
+      },
+      {
+        "key": "small",
+        "z_below": 5,
+        "en": "Small aneurysm",
+        "ar": "تمدد صغير"
+      },
+      {
+        "key": "medium",
+        "z_below": 10,
+        "mm_below": 8,
+        "en": "Medium aneurysm",
+        "ar": "تمدد متوسط"
+      },
+      {
+        "key": "giant",
+        "z_below": null,
+        "en": "Large or giant aneurysm",
+        "ar": "تمدد كبير أو عملاق"
+      }
+    ],
+    "serial_rule": {
+      "en": "Also dilation only: initially < 2 with a fall in Z of ≥ 1 during follow-up — the doctor's to judge across visits.",
+      "ar": "والتوسّع كمان: لو كان أقل من ٢ في الأول ونزل Z بواحد أو أكتر في المتابعة — ده بيتشاف عبر الزيارات وقراره للطبيب."
+    }
   }
 }

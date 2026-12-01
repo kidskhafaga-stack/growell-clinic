@@ -1116,9 +1116,11 @@
               <div class="cardio-calc__head"><i class="bi bi-heart-pulse"></i>
                 <strong>{{ t('cardio.coronary_title') }}</strong></div>
               {% for r in cz.rows %}
-              <p class="hint" style="margin:0;" data-coronary="{{ r.artery }}"><bdi dir="ltr">{{ r.artery|upper }} {{ '%g'|format(r.mm) }} mm → Z = {{ '%.2f'|format(r.z) if r.z is not none else '—' }}</bdi></p>
+              <p class="hint" style="margin:0;" data-coronary="{{ r.artery }}" data-coronary-class="{{ r['class'] or '' }}"><bdi dir="ltr">{{ r.artery|upper }} {{ '%g'|format(r.mm) }} mm → Z = {{ '%.2f'|format(r.z) if r.z is not none else '—' }}</bdi>
+                {% if r['class'] %}· <strong>{{ cz.classes[r['class']][current_lang] or cz.classes[r['class']].ar }}</strong>{% endif %}</p>
               {% endfor %}
               <p class="hint" style="margin:2px 0 0;"><bdi dir="ltr">BSA {{ '%.3f'|format(cz.bsa) }} m² ({{ cz.bsa_source }}) · {{ cz.source }}</bdi></p>
+              <p class="hint" style="margin:2px 0 0;" data-coronary-class-source>{{ t('cardio.coronary_class_by') }} <bdi dir="ltr">{{ cz.class_source }} — {{ cz.class_transcribed }}</bdi>. {{ cz.serial_rule[current_lang] or cz.serial_rule.ar }}</p>
             </div>
             {% endif %}
           </div>

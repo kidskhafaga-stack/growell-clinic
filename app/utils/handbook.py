@@ -949,8 +949,9 @@ SECTIONS = [
              "endocrinology rules."),
             ("<b>Z-score الشرايين التاجية:</b> في لوح القلب اكتب قطر LMCA وLAD وLCx وRCA بالمللي، "
              "والـ Z لكل شريان بيظهر تحت اللوح بالنموذج الكوري (J Korean Med Sci 2024) — حسب الجنس، "
-             "وBSA بمعادلة DuBois من وزن وطول التمريض. الرقم بس، من غير تصنيف حجم التمدد لحد ما "
-             "ورقة AHA بحدودها توصل.",
+             "وBSA بمعادلة DuBois من وزن وطول التمريض. وجنب كل رقم تصنيف "
+             "AHA 2017 (مفيش إصابة، توسّع، تمدد صغير، متوسط، كبير/عملاق — و٨ مم فأكتر عملاق مهما كان Z)، "
+             "زي ما نقلته مراجعة Kim 2022 المفتوحة.",
              "<b>Coronary artery Z scores:</b> on the cardiology panel write the LMCA, LAD, LCx and "
              "RCA diameters in mm, and each Z shows under the panel by the Korean model (J Korean "
              "Med Sci 2024) — by sex, with BSA by DuBois from the nurse's weight and height. The "
