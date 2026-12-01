@@ -190,6 +190,58 @@ BSA_FORMULAS = {
 }
 
 
+#: DuBois D, DuBois EF. A formula to estimate the approximate surface area if
+#: height and weight be known. Arch Intern Med 1916;17:863-71 — the BSA the
+#: Korean coronary model was fitted on (JKMS 2024), so it is used with that
+#: model only, not offered in the BSA choice above.
+DUBOIS = ("DuBois, Arch Intern Med 1916",
+          lambda w, h: 0.007184 * (w ** 0.425) * (h ** 0.725))
+
+#: The four arteries, in the order the papers print them.
+CORONARIES = ("lmca", "lad", "lcx", "rca")
+
+
+def _coronary_models():
+    import json
+    import os
+
+    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "coronary_z.json")
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)["models"]
+
+
+def coronary_z(diameter_mm, bsa_m2, sex, artery, model="korean_2024"):
+    """The Z score of one coronary diameter by a published model, or ``None``.
+
+    Korean multicenter model (J Korean Med Sci 2024;39:e144, Table 4):
+    ``Z = (ln(M) − a − β1·ln(BSA)) / √MSE``, sex-specific, BSA by DuBois.
+    No size class is said: the thresholds are not in the papers to hand.
+    """
+    import math
+
+    m = _coronary_models().get(model)
+    d, s = _number(diameter_mm), _number(bsa_m2)
+    if not m or sex not in ("male", "female") or not d or not s or d <= 0 or s <= 0:
+        return None
+    c = m["coefficients"][sex].get(artery)
+    if not c:
+        return None
+    return round((math.log(d) - c["a"] - c["b1"] * math.log(s)) / math.sqrt(c["mse"]), 2)
+
+
+def coronaries(weight_kg, height_cm, sex, diameters, model="korean_2024"):
+    """``{"bsa", "model", "rows": [{artery, mm, z}]}`` for the diameters
+    written, or ``None`` with no diameter, no sex or no weight and height."""
+    w, h = _number(weight_kg), _number(height_cm)
+    given = {a: _number(diameters.get(a)) for a in CORONARIES if _number(diameters.get(a))}
+    if not given or not w or not h or sex not in ("male", "female"):
+        return None
+    s = round(DUBOIS[1](w, h), 3)
+    meta = _coronary_models()[model]
+    return {"bsa": s, "bsa_source": DUBOIS[0], "model": meta["name"], "source": meta["source"],
+            "rows": [{"artery": a, "mm": mm, "z": coronary_z(mm, s, sex, a, model)} for a, mm in given.items()]}
+
+
 def bsa(weight_kg=None, height_cm=None, formula=None):
     """``[{"formula", "source", "m2"}]`` — by the doctor's chosen formula, or
     by both when none is chosen. ``[]`` without both readings: half of what
@@ -232,6 +284,9 @@ def read(values, patient=None, on_date=None, weight_kg=None, height_cm=None,
         "ductal": ductal(values.get("spo2_pre_ductal"),
                          values.get("spo2_post_ductal"), days),
         "bsa": bsa(weight_kg, height_cm, bsa_formula),
+        # The coronary diameters as Z scores by the Korean model (1 Dec 2026).
+        "coronary": coronaries(weight_kg, height_cm, getattr(patient, "gender", None),
+                               {a: values.get(a + "_mm") for a in CORONARIES}),
     }
 
 

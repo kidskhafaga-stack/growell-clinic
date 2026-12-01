@@ -1079,6 +1079,19 @@
               <p class="hint" style="margin:0;">{{ t('cardio.bsa_from') }} {% for b in cardio.bsa %}<span dir="ltr">{{ b.source }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</p>
             </div>
             {% endif %}
+            {# Coronary Z scores by a published model (1 Dec): the equation
+               and the BSA it was fitted on, both named. No size class —
+               its thresholds are not in the papers to hand. #}
+            {% if cardio and cardio.coronary %}{% set cz = cardio.coronary %}
+            <div class="cardio-calc" data-coronary-z>
+              <div class="cardio-calc__head"><i class="bi bi-heart-pulse"></i>
+                <strong>{{ t('cardio.coronary_title') }}</strong></div>
+              {% for r in cz.rows %}
+              <p class="hint" style="margin:0;" data-coronary="{{ r.artery }}"><bdi dir="ltr">{{ r.artery|upper }} {{ '%g'|format(r.mm) }} mm → Z = {{ '%.2f'|format(r.z) if r.z is not none else '—' }}</bdi></p>
+              {% endfor %}
+              <p class="hint" style="margin:2px 0 0;"><bdi dir="ltr">BSA {{ '%.3f'|format(cz.bsa) }} m² ({{ cz.bsa_source }}) · {{ cz.source }}</bdi></p>
+            </div>
+            {% endif %}
           </div>
 
           {# Endocrinology: growth velocity from the last two heights (with the
