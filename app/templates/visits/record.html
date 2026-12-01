@@ -885,6 +885,7 @@
                 {% else %}
                 <input class="input" type="number" step="any" dir="ltr" inputmode="decimal" name="m_{{ f.code }}"
                        x-ref="f_{{ f.code }}"
+                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% endif %}
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
                 {% endif %}
 
@@ -3928,6 +3929,23 @@
     });
   }
   root.forEach(applyShows);
+  // Urine ml/kg/h as the amount and the hours are typed (30 Nov): the
+  // amount ÷ the hours ÷ the weight in the vitals box above. The server works
+  // it out again on save.
+  document.querySelectorAll('[data-per-kg-hour]').forEach(function (out) {
+    var codes = out.getAttribute('data-per-kg-hour').split(',');
+    var panel = out.closest('[data-panel-fields]');
+    function box(code) { return panel.querySelector('input[name="m_' + code + '"]'); }
+    function weight() { var w = document.querySelector('input[name="weight_kg"]'); return w ? Number(w.value) : NaN; }
+    function work() {
+      var a = box(codes[0]), h = box(codes[1]);
+      if (!a || !h || a.value === '' || h.value === '') return;
+      var v = Number(a.value) / Number(h.value) / weight();
+      if (isFinite(v) && v >= 0) out.value = Math.round(v * 100) / 100;
+    }
+    codes.forEach(function (c) { var b = box(c); if (b) b.addEventListener('input', work); });
+    var w = document.querySelector('input[name="weight_kg"]'); if (w) w.addEventListener('input', work);
+  });
   // «من غير نوبات من … يوم» as the date is picked (30 Nov).
   document.querySelectorAll('[data-days-since]').forEach(function (note) {
     var box = note.closest('[data-field]').querySelector('input[type=date]');

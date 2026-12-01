@@ -2310,11 +2310,35 @@
           "carry": false
         },
         {
+          "code": "urine_volume_ml",
+          "label_ar": "كمية البول المجمّعة",
+          "label_en": "Urine collected",
+          "type": "number",
+          "unit": "ml",
+          "min": 0
+        },
+        {
+          "code": "urine_hours",
+          "label_ar": "مدة التجميع",
+          "label_en": "Collection time",
+          "type": "number",
+          "unit": "h",
+          "min": 0,
+          "max": 72
+        },
+        {
           "code": "urine_output",
           "label_ar": "كمية البول",
           "label_en": "Urine output",
           "type": "number",
-          "unit": "ml/kg/h"
+          "unit": "ml/kg/h",
+          "calc": "per_kg_hour",
+          "from": {
+            "amount": "urine_volume_ml",
+            "hours": "urine_hours"
+          },
+          "how_ar": "بيتحسب لوحده: الكمية ÷ المدة ÷ وزن النهارده من العلامات الحيوية. لو اتكتب بإيد من غير الكمية والمدة بيفضل زي ما اتكتب.",
+          "how_en": "Worked out: the volume ÷ the hours ÷ today's weight from the vitals. Typed by hand without the volume and the hours, it stays as typed."
         },
         {
           "code": "relapses",
@@ -2374,13 +2398,24 @@
       "alerts": [
         {
           "code": "bp_high",
-          "label_ar": "الضغط فوق الشريحة التي كتبتها",
-          "needs": "number"
+          "label_ar": "ضغط الدم فوق الشريحة المئوية ٩٥ (AAP 2017)",
+          "needs": "number",
+          "watches": {
+            "source": "bp_aap2017",
+            "when": "stage"
+          },
+          "_note_ar": "جدولي AAP 2017 (٤ و٥) بالسن والجنس والطول، والانقباضي والانبساطي كل واحد لوحده؛ ١٣ سنة وأكتر بالحدود الثابتة (جدول ٣)؛ أقل من سنة برّه الجداول. المرحلة ١ أو ٢ بتنبّه، وقياس واحد مش تشخيص (utils/bp_aap.py). — نفس تنبيه لوح الغدد بنفس القواعد (مراجعة الكلى ٣٠ نوفمبر ٢٠٢٦)."
         },
         {
           "code": "egfr_drop",
           "label_ar": "eGFR يهبط عبر الزيارات",
-          "needs": "trend"
+          "needs": "trend",
+          "watches": {
+            "source": "lab",
+            "of": "egfr",
+            "when": "drop"
+          },
+          "_note_ar": "آخر نتيجتين eGFR من المعمل (Schwartz بجنب السرير لما المعمل بيحسبه). العيادة بتكتب كام نقطة نزول تنبّه بعدها؛ والتحليل لو فيه كذا بند العيادة بتختار البند."
         },
         {
           "code": "new_relapse",
