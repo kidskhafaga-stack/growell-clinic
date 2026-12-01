@@ -888,7 +888,7 @@
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
                 {% endif %}
 
-                {% if f.calc == 'caries_risk' and cra and cra.box == f.code %}
+                {% if f.calc == 'aapd_cra' and cra and cra.box == f.code %}
                 {# The AAPD form (1 Dec): the factors that apply are ticked, the
                    «Yes» in each column counted — and the level is the
                    doctor's, as the form itself says. No formula. #}

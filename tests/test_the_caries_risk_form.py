@@ -70,17 +70,17 @@ def test_the_form_on_the_visit_and_the_doctors_level(dental):
     assert 'data-cra="0-5"' in page and 'data-cra-item="a15"' in page and 'data-cra-item="b1"' not in page
     assert "California Dental Association" in page
     doc.post(url, data={"chief_complaint": "كشف", "specialty_panel": "dentistry", "cra_shown": "1",
-                        "cra_a3": "1", "cra_a7": "1", "cra_a10": "1", "cra_b1": "1", "m_caries_risk": "عالي"})
+                        "cra_a3": "1", "cra_a7": "1", "cra_a10": "1", "cra_b1": "1", "m_cra_level": "عالي"})
     with dental["app"].app_context():
         rows = {m.code: m for m in Measurement.query.filter_by(visit_id=dental["ids"]["visit"])}
-        assert rows["caries_risk_factors"].value_text == "a3,a7,a10", "another age's factor is not taken"
-        assert rows["caries_risk"].value_text == "عالي", "the level is the doctor's"
+        assert rows["cra_level_factors"].value_text == "a3,a7,a10", "another age's factor is not taken"
+        assert rows["cra_level"].value_text == "عالي", "the level is the doctor's"
     page = doc.get(url).get_data(as_text=True)
     at = page.index("data-cra-tally")
     assert ">2</strong>" in page[at:at + 600] and ">1</strong>" in page[at:at + 600]
     doc.post(url, data={"chief_complaint": "كشف", "specialty_panel": "dentistry", "cra_shown": "1"})
     with dental["app"].app_context():
-        assert Measurement.query.filter_by(visit_id=dental["ids"]["visit"], code="caries_risk_factors").first() is None
+        assert Measurement.query.filter_by(visit_id=dental["ids"]["visit"], code="cra_level_factors").first() is None
 
 
 def test_the_program_never_picks_the_level(dental):
@@ -92,4 +92,4 @@ def test_the_program_never_picks_the_level(dental):
     data.update({f"cra_a{n}": "1" for n in (1, 2, 3, 4, 7, 8, 13, 14, 15)})
     dental["sign_in"]("doc").post(url, data=data)
     with dental["app"].app_context():
-        assert Measurement.query.filter_by(visit_id=dental["ids"]["visit"], code="caries_risk").first() is None
+        assert Measurement.query.filter_by(visit_id=dental["ids"]["visit"], code="cra_level").first() is None

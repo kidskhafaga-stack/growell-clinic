@@ -9,7 +9,8 @@ Dentistry 2026:349-355, Tables 1 (0-5 years) and 2 (≥6 years).
 a caries risk level of low, moderate, or high based on the preponderance of
 factors for the individual.»* So the doctor ticks the factors that apply,
 the program counts the «Yes» in each of the form's three columns, and the
-level is the doctor's choice in the panel box («caries_risk»). Which form is
+level is the doctor's choice in the panel box the catalogue marks
+``"calc": "aapd_cra"``. Which form is
 by the child's age on the day of the visit.
 """
 import json
@@ -57,7 +58,7 @@ def fields_asking(keys):
     out = {}
     for key in keys or ():
         for code, field in panels.field_map(key).items():
-            if field.get("calc") == "caries_risk":
+            if field.get("calc") == "aapd_cra":
                 out.setdefault(code, field.get("borrowed_from") or key)
     return out
 

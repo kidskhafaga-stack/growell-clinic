@@ -895,7 +895,7 @@
           "type": "date"
         },
         {
-          "code": "caries_risk",
+          "code": "cra_level",
           "label_ar": "خطر التسوّس (AAPD)",
           "label_en": "Caries risk (AAPD)",
           "type": "choice",
@@ -904,7 +904,7 @@
             "متوسط",
             "عالي"
           ],
-          "calc": "caries_risk",
+          "calc": "aapd_cra",
           "how_ar": "علّم العوامل اللي تنطبق في نموذج AAPD تحت الخانة، والمستوى اختيارك أنت — النموذج نفسه مش بيدّي معادلة.",
           "how_en": "Tick the factors that apply on the AAPD form under the box; the level is yours to choose — the form itself gives no formula."
         },
