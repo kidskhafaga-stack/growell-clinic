@@ -926,6 +926,15 @@ SECTIONS = [
              "Vanderbilt are screening, not diagnosis</b>: the boxes say so, and when the specialist "
              "puts a questionnaire's scores into the assessment they are written into the panel "
              "boxes — adding no diagnosis and no problem."),
+            ("<b>Z-score الشرايين التاجية:</b> في لوح القلب اكتب قطر LMCA وLAD وLCx وRCA بالمللي، "
+             "والـ Z لكل شريان بيظهر تحت اللوح بالنموذج الكوري (J Korean Med Sci 2024) — حسب الجنس، "
+             "وBSA بمعادلة DuBois من وزن وطول التمريض. الرقم بس، من غير تصنيف حجم التمدد لحد ما "
+             "ورقة AHA بحدودها توصل.",
+             "<b>Coronary artery Z scores:</b> on the cardiology panel write the LMCA, LAD, LCx and "
+             "RCA diameters in mm, and each Z shows under the panel by the Korean model (J Korean "
+             "Med Sci 2024) — by sex, with BSA by DuBois from the nurse's weight and height. The "
+             "number only, with no aneurysm size class until the AHA paper with its thresholds "
+             "arrives."),
             ("<b>الزيارة العادية هي الأساس.</b> الشكوى والفحص والعلامات "
              "الحيوية والتشخيص والخطة موجودين دايمًا وما بيتغيروش بالتخصص — "
              "ده اللي بيخلّي ملف الطفل واحد، وطبيب الأسنان يشوف إن عنده فتحة "
