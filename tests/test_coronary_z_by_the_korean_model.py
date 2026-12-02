@@ -78,4 +78,34 @@ def test_the_heart_panel_shows_them(clinic):
     page = clinic["sign_in"]("doc").get(f"/visits/{clinic['ids']['visit']}/record").get_data(as_text=True)
     assert "data-coronary-z" in page and 'data-coronary="rca"' in page
     assert "J Korean Med Sci 2024" in page and "DuBois" in page
+    assert 'data-coronary-class="' in page and "PMC9441617" in page
     assert 'name="m_lmca_mm"' in page
+
+
+# ------------------------------------------- the AHA 2017 classification --
+# The paper's own Table 5 classes (Medium / Giant), printed beside each child.
+PRINTED_CLASS = {1: "giant", 2: "giant", 3: "medium", 4: "medium", 5: "giant", 6: "medium",
+                 8: "medium", 9: "giant", 10: "medium", 11: "giant", 12: "giant", 13: "giant",
+                 14: "giant", 16: "giant", 17: "giant", 18: "giant"}
+
+
+@pytest.mark.parametrize("n, bsa, artery, mm, printed", TABLE_5)
+def test_the_papers_own_classes(n, bsa, artery, mm, printed):
+    """The Korean paper classified its 16 children by the AHA 2017 statement
+    with its own model; the program's class from the printed Z and diameter
+    agrees with every one."""
+    from app.utils import cardio
+
+    assert cardio.aneurysm_class(printed, mm) == PRINTED_CLASS[n], n
+
+
+def test_the_thresholds_as_transcribed():
+    """AHA 2017 as Kim 2022 (Clin Exp Pediatr, PMC9441617) Table 1 prints
+    it: < 2 none, 2 to < 2.5 dilation, 2.5 to < 5 small, 5 to < 10 and
+    < 8 mm medium, ≥ 10 or ≥ 8 mm large/giant."""
+    from app.utils import cardio
+
+    assert [cardio.aneurysm_class(z, 3) for z in (1.99, 2, 2.49, 2.5, 4.99, 5, 9.99, 10)] == [
+        "none", "dilation", "dilation", "small", "small", "medium", "medium", "giant"]
+    assert cardio.aneurysm_class(3, 8.0) == "giant", "8 mm is large/giant whatever the Z"
+    assert cardio.aneurysm_class(None, 9) is None

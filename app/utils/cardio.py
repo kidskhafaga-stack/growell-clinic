@@ -229,6 +229,32 @@ def coronary_z(diameter_mm, bsa_m2, sex, artery, model="korean_2024"):
     return round((math.log(d) - c["a"] - c["b1"] * math.log(s)) / math.sqrt(c["mse"]), 2)
 
 
+def _classification():
+    import json
+    import os
+
+    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "coronary_z.json")
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)["classification"]
+
+
+def aneurysm_class(z, diameter_mm):
+    """The AHA 2017 class of one coronary by its Z and its diameter, or
+    ``None`` without a Z. A diameter of 8 mm or more is large/giant whatever
+    the Z (the statement's own «or absolute dimension ≥8 mm»)."""
+    if z is None:
+        return None
+    classes = _classification()["classes"]
+    giant = classes[-1]
+    d = _number(diameter_mm)
+    if d is not None and d >= 8:
+        return giant["key"]
+    for c in classes[:-1]:
+        if z < c["z_below"]:
+            return c["key"]
+    return giant["key"]
+
+
 def coronaries(weight_kg, height_cm, sex, diameters, model="korean_2024"):
     """``{"bsa", "model", "rows": [{artery, mm, z}]}`` for the diameters
     written, or ``None`` with no diameter, no sex or no weight and height."""
@@ -238,8 +264,15 @@ def coronaries(weight_kg, height_cm, sex, diameters, model="korean_2024"):
         return None
     s = round(DUBOIS[1](w, h), 3)
     meta = _coronary_models()[model]
+    cls = _classification()
+    rows = []
+    for a, mm in given.items():
+        z = coronary_z(mm, s, sex, a, model)
+        rows.append({"artery": a, "mm": mm, "z": z, "class": aneurysm_class(z, mm)})
     return {"bsa": s, "bsa_source": DUBOIS[0], "model": meta["name"], "source": meta["source"],
-            "rows": [{"artery": a, "mm": mm, "z": coronary_z(mm, s, sex, a, model)} for a, mm in given.items()]}
+            "rows": rows, "classes": {c["key"]: c for c in cls["classes"]},
+            "class_source": cls["name"], "class_transcribed": cls["transcribed_from"],
+            "serial_rule": cls["serial_rule"]}
 
 
 def bsa(weight_kg=None, height_cm=None, formula=None):

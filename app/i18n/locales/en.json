@@ -6174,7 +6174,8 @@
     "day_n": "Day {n}",
     "done_on": "Done on:",
     "implants": "Devices recorded in this child by theatre:",
-    "coronary_title": "Coronary artery Z scores (Korean model 2024)"
+    "coronary_title": "Coronary artery Z scores (Korean model 2024)",
+    "coronary_class_by": "Classified by"
   },
   "shiftsum": {
     "title": "Shifts — by person and by till",
