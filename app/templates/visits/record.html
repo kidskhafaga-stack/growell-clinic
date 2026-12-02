@@ -1131,7 +1131,8 @@
                 {% if r['class'] %}· <strong>{{ cz.classes[r['class']][current_lang] or cz.classes[r['class']].ar }}</strong>{% endif %}
                 {% if r.missing %}· <span data-coronary-missing>{{ r.missing[current_lang] or r.missing.ar }}</span>{% endif %}</p>
               {% endfor %}
-              <p class="hint" style="margin:2px 0 0;"><bdi dir="ltr">BSA {{ '%.3f'|format(cz.bsa) }} m² ({{ cz.bsa_source }}) · {{ cz.source }}</bdi></p>
+              {% if cz.bsa is not none %}<p class="hint" style="margin:2px 0 0;"><bdi dir="ltr">BSA {{ '%.3f'|format(cz.bsa) }} m² ({{ cz.bsa_source }}) · {{ cz.source }}</bdi></p>
+              {% else %}<p class="hint" style="margin:2px 0 0;" data-coronary-no-z>{{ t('cardio.coronary_no_z') }}</p>{% endif %}
               {% if cz.checked %}<p class="hint" style="margin:2px 0 0;" data-coronary-checked><bdi dir="ltr">{{ cz.checked }}</bdi></p>{% endif %}
               {% if cz.aha_class %}
               <p class="hint" style="margin:2px 0 0;" data-coronary-class-source>{{ t('cardio.coronary_class_by') }} <bdi dir="ltr">{{ cz.class_source }} — {{ cz.class_transcribed }}</bdi>. {{ cz.serial_rule[current_lang] or cz.serial_rule.ar }}</p>

@@ -108,4 +108,17 @@ def test_the_thresholds_as_transcribed():
     assert [cardio.aneurysm_class(z, 3) for z in (1.99, 2, 2.49, 2.5, 4.99, 5, 9.99, 10)] == [
         "none", "dilation", "dilation", "small", "small", "medium", "medium", "giant"]
     assert cardio.aneurysm_class(3, 8.0) == "giant", "8 mm is large/giant whatever the Z"
-    assert cardio.aneurysm_class(None, 9) is None
+    assert cardio.aneurysm_class(None, 7.9) is None
+
+
+@pytest.mark.parametrize("n, sex, artery, mm", [(7, "male", "rca", 12.5), (15, "female", "lad", 10.0)])
+def test_the_two_children_with_no_bsa(n, sex, artery, mm):
+    """Table 5's patients 7 and 15 have no BSA («?») and so no Z; the paper
+    still classes both Giant, by the diameter alone (≥ 8 mm)."""
+    from app.utils import cardio
+
+    assert cardio.aneurysm_class(None, mm) == "giant", n
+    got = cardio.coronaries(None, None, sex, {artery: mm})
+    assert got["bsa"] is None and got["rows"][0]["z"] is None and got["rows"][0]["class"] == "giant"
+    assert cardio.coronaries(None, None, sex, {artery: 7.5}) is None, "under 8 mm: nothing without a Z"
+    assert cardio.coronaries(None, None, sex, {artery: mm}, "dallaire_2011") is None, "no AHA class on Dallaire"

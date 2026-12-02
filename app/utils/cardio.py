@@ -292,15 +292,17 @@ def _classification():
 
 def aneurysm_class(z, diameter_mm):
     """The AHA 2017 class of one coronary by its Z and its diameter, or
-    ``None`` without a Z. A diameter of 8 mm or more is large/giant whatever
-    the Z (the statement's own «or absolute dimension ≥8 mm»)."""
-    if z is None:
-        return None
+    ``None`` without a Z — except that a diameter of 8 mm or more is
+    large/giant whatever the Z, and with no Z at all (the statement's own «or
+    absolute dimension ≥8 mm»; the Korean paper's Table 5 classes its two
+    children with no BSA as giant on that alone)."""
     classes = _classification()["classes"]
     giant = classes[-1]
     d = _number(diameter_mm)
     if d is not None and d >= 8:
         return giant["key"]
+    if z is None:
+        return None
     for c in classes[:-1]:
         if z < c["z_below"]:
             return c["key"]
@@ -321,16 +323,20 @@ def coronaries(weight_kg, height_cm, sex, diameters, model="korean_2024", carrie
     model = next(k for k, v in models.items() if v is meta)
     w, h = _number(weight_kg), _number(height_cm)
     given = {a: _number(diameters.get(a)) for a in CORONARIES if _number(diameters.get(a))}
-    if not given or not w or not h:
+    if not given:
         return None
-    if meta.get("form", "log_sex") == "log_sex" and sex not in ("male", "female"):
+    no_z = not w or not h or (meta.get("form", "log_sex") == "log_sex"
+                               and sex not in ("male", "female"))
+    if no_z and not (meta.get("aha_class") and any(mm >= 8 for mm in given.values())):
+        # Nothing to say without a Z — unless a diameter of 8 mm or more is
+        # giant on its own, which needs no weight, height or sex.
         return None
     bsa_name, bsa_fn = _MODEL_BSA[meta["bsa"]]
-    s = bsa_fn(w, h)
+    s = None if no_z else bsa_fn(w, h)
     cls = _classification()
     rows = []
     for a, mm in given.items():
-        z = coronary_z(mm, s, sex, a, model)
+        z = None if no_z else coronary_z(mm, s, sex, a, model)
         rows.append({"artery": a, "mm": mm, "z": z,
                      "class": aneurysm_class(z, mm) if meta.get("aha_class") else None,
                      "missing": (meta.get("missing") or {}).get(a)})

@@ -141,3 +141,17 @@ def test_without_a_choice_the_korean_model_as_before(clinic):
         clinic["db"].session.commit()
     page = _page(clinic)
     assert 'data-coronary-model="korean_2024"' in page and "J Korean Med Sci 2024" in page
+
+
+def test_no_weight_yet_but_8_mm_is_giant_on_the_screen(clinic):
+    from app.extensions import db
+    from app.models import Setting, User, Visit
+
+    with clinic["app"].app_context():
+        Setting.set("mod_enabled:panels", "1")
+        db.session.get(User, clinic["ids"]["doctor"]).specialty_panels = "cardiology"
+        visit = db.session.get(Visit, clinic["ids"]["visit"])
+        _diameter(clinic, visit.id, "rca_mm", 12.5)
+        db.session.commit()
+    page = _page(clinic)
+    assert 'data-coronary-class="giant"' in page and "data-coronary-no-z" in page and "Z = —" in page
