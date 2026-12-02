@@ -18271,6 +18271,26 @@
     "why_no_sex": "The child's sex is not recorded.",
     "why_no_value": ""
   },
+  "neonatal": {
+    "ages": "Ages",
+    "chronological": "Chronological age:",
+    "weeks": "weeks",
+    "days_n": "{n} days",
+    "months_n": "{n} months",
+    "ga": "Gestation at birth:",
+    "pma": "Postmenstrual age:",
+    "corrected": "Corrected age:",
+    "before_term": "still {n} days before the due date",
+    "days_early": "born {n} days early",
+    "in_window": "Growth charts are read at the corrected age until {n} months.",
+    "past_window": "Past {n} months — growth charts are read at the chronological age now.",
+    "fenton_before": "Before the Fenton chart begins (22 weeks).",
+    "fenton_on": "Within the Fenton chart (22–50 weeks postmenstrual).",
+    "fenton_after": "Past 50 weeks postmenstrual: the Fenton chart ends here — WHO charts at the corrected age.",
+    "no_ga": "The gestation at birth is not on the child's file — without it there is no corrected or postmenstrual age.",
+    "gv": "Weight gain",
+    "gv_from": "From {w1} g to {w2} g over {n} days — by the exponential model only."
+  },
   "easi": {
     "open": "Work out EASI from its parts",
     "region": "Region",
