@@ -192,7 +192,7 @@ NEEDS_NO_NUMBER = ("past", "answer", "stage")
 DATE_SHAPES = ("past", "within", "since_date")
 
 #: The comparisons that need **two** readings rather than the latest one.
-TREND_SHAPES = ("rise", "drop", "rise_within")
+TREND_SHAPES = ("rise", "drop", "rise_within", "not_drop")
 
 #: The shapes that take a **second** number: how long the move may have taken,
 #: or — for ``count_over`` — over how many months to count.
@@ -588,8 +588,13 @@ def _moved(patient_id, watches, threshold, within_days=None):
         (new, when), (old, _before) = pair[0], pair[1]
         if new is None or old is None:
             continue
-        moved = (old - new) if rule == "drop" else (new - old)
-        if moved <= threshold:
+        moved = (old - new) if rule in ("drop", "not_drop") else (new - old)
+        if rule == "not_drop":
+            # «ما نزلش رغم الحمية» (1 Dec 2026): it fell by no more than the
+            # clinic's number — or rose, or stayed.
+            if moved > threshold:
+                continue
+        elif moved <= threshold:
             continue
         days = None
         if rule in WINDOWED_SHAPES:
