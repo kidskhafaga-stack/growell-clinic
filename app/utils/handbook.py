@@ -926,6 +926,17 @@ SECTIONS = [
              "Vanderbilt are screening, not diagnosis</b>: the boxes say so, and when the specialist "
              "puts a questionnaire's scores into the assessment they are written into the panel "
              "boxes — adding no diagnosis and no problem."),
+            ("<b>لوح الجهاز الهضمي (مراجعة ١ ديسمبر):</b> تحت «محيط منتصف الذراع» بيظهر Z على منحنى "
+             "WHO لمحيط الذراع حسب السن والجنس (من ٣ لـ٦٠ شهر، من جداول WHO المنشورة)، وبعد ±٣ بيتقال "
+             "«أكتر من» من غير رقم. وتنبيه <b>«TTG ما نزلش رغم الحمية»</b> بيقارن آخر نتيجتين لأجسام "
+             "السيلياك من المعمل: بيرن لو نزلت بأقل من أو يساوي الرقم اللي العيادة كتبته، وبس للطفل اللي "
+             "آخر حاجة مكتوبة عنه «ملتزم» بالحمية.",
+             "<b>The digestive panel (review of 1 Dec):</b> under «Mid-upper arm circumference» "
+             "its Z on the WHO arm circumference-for-age curve shows by age and sex (3 to 60 "
+             "months, from WHO's published tables); beyond ±3 it says «beyond» without a number. "
+             "The alert <b>«TTG not falling despite the diet»</b> compares the lab's last two "
+             "coeliac antibody results: it rings when they fell by no more than the clinic's "
+             "number, and only for a child last recorded as keeping to the diet."),
             ("<b>لوح أمراض الدم (مراجعة ١ ديسمبر):</b> «تاريخ آخر نقل دم» بيتكتب في اللوح، ولو المستشفى "
              "سجّل نقل في سجل النقل الأحدث منهم هو المحسوب. تنبيه <b>«تأخّر عن موعد النقل»</b> بيرن لما "
              "آخر نقل + «الفاصل بين النقلتين» يعدّي من غير نقل. تحت اللوح <b>مزيل الحديد لكل كجم</b> من "
