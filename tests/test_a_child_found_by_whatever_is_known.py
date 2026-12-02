@@ -111,3 +111,40 @@ def test_the_invoice_and_follow_up_searches_follow_the_same_rule(families):
         db.session.commit()
     page = families["sign_in"]("boss").get("/finance/invoices?q=هبة").get_data(as_text=True)
     assert "INV-9" in page
+
+
+# ------------------------------------------- the box says what it finds ----
+#: Every box that searches for a child, by its hint's key. The search behind
+#: each is `apply_patient_search`; the owner (2 Dec 2026), on the requests
+#: screen whose hint said «بالاسم أو رقم الملف»: «لازم نفتح البحث بأي بيانات
+#: متوفرة اسم الام تاريخ الميلاد رقم التليفون … وفى اي حته فيها بحث». It
+#: already searched all of them; the hint did not say so.
+PATIENT_SEARCH_HINTS = (
+    "pickers.patient_ph", "rx.patient_search_ph", "appointments.search_patient_ph",
+    "appointments.quick_search", "booking_requests.search_ph", "patients.search_placeholder",
+    "cmp.patient_search_ph", "er_orders.find_child", "beds.map_find_hint",
+    "device_board.start_ph", "board_mine.search_ph", "invoices.search_ph",
+)
+
+
+@pytest.mark.parametrize("lang, words", [
+    ("ar", ("الطفل", "الأم", "رقم الملف", "التليفون", "تاريخ الميلاد")),
+    ("en", ("name", "parent", "file number", "phone", "date of birth")),
+])
+def test_every_search_box_says_everything_it_searches(lang, words):
+    import json
+
+    path = os.path.join(os.path.dirname(__file__), "..", "app", "i18n", "locales", f"{lang}.json")
+    data = json.load(open(path, encoding="utf-8"))
+    short = []
+    for key in PATIENT_SEARCH_HINTS:
+        section, name = key.split(".")
+        text = data[section][name]
+        if not all(w in text for w in words):
+            short.append(f"{key} = {text!r}")
+    assert not short, "a search box that says less than it finds: " + "; ".join(short)
+
+
+def test_the_requests_screen_finds_by_the_mothers_name(families, clinic):
+    got = clinic["sign_in"]("boss").get("/appointments/patient-search?q=منى").get_json()
+    assert [p["name"] for p in got["patients"]] == ["سارة سالم"]
