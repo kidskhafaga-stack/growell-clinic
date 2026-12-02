@@ -67,6 +67,10 @@
   </form>
 </details>
 
+{# An open edit box must not be cut off by the card's rounded corners: the
+   form grew with lactose and gluten (2 Dec), and on a short list its lower
+   half — the save button with it — was hidden under the card's edge. #}
+<style>#gc-results:has(details[open]) { overflow: visible !important; }</style>
 <div id="gc-results" class="card gc-scale-in" style="padding:0;overflow:hidden;animation-delay:0.1s;">
   {% if drugs %}
   <table class="table">

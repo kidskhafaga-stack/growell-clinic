@@ -95,6 +95,8 @@ def test_the_guide_needs_a_source(specialty):
     boss = specialty["sign_in"]("boss")
     page = boss.get("/prescriptions/drugs?q=Syrupa").get_data(as_text=True)
     assert f'data-excipients="{did}"' in page
+    assert "#gc-results:has(details[open]) { overflow: visible !important; }" in page, \
+        "an open edit box is not cut off by the card"
     boss.post(f"/prescriptions/drugs/{did}/edit", data={"trade_name": "Syrupa", "lactose": "excipient",
                                                         "is_active": "1"})
     with specialty["app"].app_context():
