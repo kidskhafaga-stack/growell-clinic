@@ -18270,5 +18270,29 @@
     "why_no_age": "No date of birth.",
     "why_no_sex": "The child's sex is not recorded.",
     "why_no_value": ""
+  },
+  "easi": {
+    "open": "Work out EASI from its parts",
+    "region": "Region",
+    "area_pct": "Involved %",
+    "head": "Head and neck",
+    "trunk": "Trunk",
+    "upper": "Upper limbs",
+    "lower": "Lower limbs",
+    "erythema": "Erythema",
+    "oedema": "Oedema/papulation",
+    "excoriation": "Excoriation",
+    "lichenification": "Lichenification",
+    "group_child": "Under 8 years — the children's multipliers:",
+    "group_adult": "8 years or over — the adult multipliers:",
+    "how": "Area score from the share involved: 1–9 % = 1, 10–29 % = 2, 30–49 % = 3, 50–69 % = 4, 70–89 % = 5, 90–100 % = 6. Each sign 0 to 3 (half points only between 1 and 3).",
+    "no_age": "No birth date on the child's file — the region multipliers differ before and after 8 years, so there is no score.",
+    "clear": "clear",
+    "almost_clear": "almost clear",
+    "mild": "mild",
+    "moderate": "moderate",
+    "severe": "severe",
+    "very_severe": "very severe",
+    "bands_from": "Severity words from"
   }
 }

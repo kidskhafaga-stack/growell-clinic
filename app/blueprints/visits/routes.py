@@ -257,6 +257,9 @@ def record(visit_id):
             _keys = (_panels.for_doctor(visit.doctor)
                      + ([visit.specialty_panel] if visit.specialty_panel else []))
             _scorad.save(visit, request.form, _keys, current_user.id)
+            # EASI from its parts (the dermatology review, 2 Dec).
+            from app.utils import easi as _easi
+            _easi.save(visit, request.form, _keys, current_user.id)
             # Urine ml/kg/h from the amount, the hours and today's weight
             # (the kidney review, 30 Nov).
             from app.utils import per_kg_hour as _pkh
@@ -420,6 +423,7 @@ def record(visit_id):
     from app.utils import endo as _endo
     from app.utils import peak_flow as _peak
     from app.utils import scorad as _scorad_calc
+    from app.utils import easi as _easi_calc
     from app.utils.growth import acfa as _growth_acfa
     from app.utils import blood_care as _blood_care
     from app.utils import caries_risk as _cra_form
@@ -661,6 +665,10 @@ def record(visit_id):
         # panel that asks names it in the catalogue's ``calcs``.
         # SCORAD's parts and result for the boxes the catalogue works out.
         scorad_state=_scorad_calc.state(visit, mine) if panel_on else {},
+        easi_state=_easi_calc.state(visit, mine) if panel_on else {},
+        easi_regions=_easi_calc.REGIONS, easi_signs=_easi_calc.SIGNS,
+        easi_sign_values=_easi_calc.SIGN_VALUES, easi_source=_easi_calc.SOURCE,
+        easi_bands_source=_easi_calc.BANDS_SOURCE,
         panel_days_since=_panels.days_since,
         # Arm circumference on the WHO curve, 3 to 60 months (1 Dec).
         acfa_state=({code: _growth_acfa(
