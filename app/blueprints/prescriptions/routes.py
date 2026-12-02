@@ -711,6 +711,15 @@ def drug_edit(drug_id):
     d.max_per_kg = request.form.get("max_per_kg", type=float)
     d.conc_mg_per_ml = request.form.get("conc_mg_per_ml", type=float)
     d.is_active = bool(request.form.get("is_active"))
+    # Lactose and gluten (2 Dec): only with the source they were read from.
+    from app.utils import excipients
+    marks, source, error = excipients.clean(request.form)
+    if error:
+        db.session.rollback()
+        flash(t("rx.excipient_needs_source"), "danger")
+        return redirect(url_for("prescriptions.drugs", q=d.trade_name))
+    d.lactose, d.gluten = marks["lactose"], marks["gluten"]
+    d.excipient_source = source if any(marks.values()) else None
     db.session.commit()
     flash(t("rx.drug_updated"), "success")
     return redirect(url_for("prescriptions.drugs"))

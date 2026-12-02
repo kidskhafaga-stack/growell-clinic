@@ -3051,7 +3051,20 @@
     "gap_frequency": "frequency",
     "gap_duration": "duration",
     "gap_prn_reason": "what it is for",
-    "gap_prn_max": "maximum times"
+    "gap_prn_max": "maximum times",
+    "excipients": "Lactose and gluten",
+    "lactose": "Lactose",
+    "gluten": "Gluten",
+    "exc_unknown": "Not known / not reviewed",
+    "exc_lactose_free": "Lactose-free (manufacturer's data)",
+    "exc_lactose_excipient": "Contains lactose — inactive ingredient",
+    "exc_lactose_active": "Contains lactose — active substance",
+    "exc_gluten_free": "Gluten-free (manufacturer's data)",
+    "exc_gluten_excipient": "Contains gluten/documented wheat derivatives — inactive ingredient",
+    "exc_gluten_active": "Contains gluten/wheat derivatives — active substance",
+    "excipient_source": "Source:",
+    "excipient_source_ph": "Leaflet / its date",
+    "excipient_needs_source": "Write the source the composition was read from (the leaflet or the maker's data) — without it the box stays «not known»."
   },
   "drug_forms": {
     "tablet": "Tablet",
@@ -7276,7 +7289,8 @@
     "watch_dose_per_kg_fall": "looks at the prescribed drugs and the weight (the fall in mg/kg, in per cent)",
     "dose_fall": "mg/kg down {pct}% (weight {a} → {b} kg since the prescription of {on}) — clinic: more than {limit}%",
     "when_not_drop": "and warns when it has not fallen by more than the number since the reading before",
-    "unit_not_drop": "Least expected fall"
+    "unit_not_drop": "Least expected fall",
+    "on_file": "on the child's file"
   },
   "cpharm": {
     "title": "Inpatient chart review",
