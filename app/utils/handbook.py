@@ -972,6 +972,20 @@ SECTIONS = [
              "collected», «collection time» and today's weight; typed by hand without them, it "
              "stays as typed. The blood-pressure alert now uses the AAP 2017 tables with the "
              "endocrinology rules."),
+            ("<b>لوح حديثي الولادة والخُدَّج (مراجعة ٢ ديسمبر):</b> تحت اللوح بتظهر الأعمار — العمر الزمني، "
+             "وعمر الحمل عند الولادة من ملف الطفل، والعمر بعد آخر دورة (PMA)، والعمر المصحّح للي اتولد قبل ٣٧ "
+             "أسبوع ولحد إمتى المنحنيات بتتقري بيه — ومعاها حدود منحنى Fenton (لحد ٥٠ أسبوع بعد آخر دورة، "
+             "وبعدها منحنيات WHO بالعمر المصحّح). <b>زيادة الوزن جم/كجم/يوم</b> بالمعادلة الأُسّية بس (Patel 2005) "
+             "من آخر وزن قبل الزيارة ووزن النهارده، والوزنين والمدة مكتوبين جنبها. و<b>الرضاعة مل/كجم/يوم</b> بتتحسب "
+             "لوحدها من «إجمالي الحليب في ٢٤ ساعة» ووزن الزيارة؛ لو اتكتبت بإيد من غيره بتفضل زي ما هي.",
+             "<b>The newborn and preterm panel (review of 2 Dec):</b> under the panel, the ages — "
+             "chronological, gestation at birth from the child's file, postmenstrual age, and the "
+             "corrected age for a child born before 37 weeks with how long the charts use it — with "
+             "where the Fenton chart ends (50 weeks postmenstrual; WHO charts at the corrected age "
+             "after that). <b>Weight gain in g/kg/day</b> by the exponential model only (Patel 2005), "
+             "from the last weight before the visit and today's, with both weights and the interval "
+             "beside it. <b>Feeding in ml/kg/day</b> is worked out from «total milk in 24 hours» and "
+             "the visit's weight; typed by hand without the total, it stays as typed."),
             ("<b>Z-score الشرايين التاجية:</b> في لوح القلب اكتب قطر LMCA وLAD وLCx وRCA بالمللي، "
              "والـ Z لكل شريان بيظهر تحت اللوح بالنموذج الكوري (J Korean Med Sci 2024) — حسب الجنس، "
              "وBSA بمعادلة DuBois من وزن وطول التمريض. وجنب كل رقم تصنيف "
