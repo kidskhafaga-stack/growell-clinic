@@ -592,7 +592,12 @@ def record(visit_id):
             weight_kg=getattr(visit.vitals, "weight_kg", None),
             height_cm=getattr(visit.vitals, "height_cm", None),
             bsa_formula=getattr(_panels.all_readings(visit).get("bsa_formula"),
-                                "value_text", None)),
+                                "value_text", None),
+            # The coronary Z model: today's choice, else the one this child
+            # was last read on, so a follow-up stays on the same model.
+            cz_model=_cardio.chosen_model(
+                visit.patient_id,
+                getattr(_panels.all_readings(visit).get("cz_model"), "value_text", None))),
         # After an intervention: the date the cardiologist wrote (from any
         # visit) and the days since; and the devices the theatre recorded in
         # this child — shown on the heart panel, never written into it.

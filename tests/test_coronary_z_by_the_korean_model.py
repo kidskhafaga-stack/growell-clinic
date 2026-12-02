@@ -56,7 +56,7 @@ def test_sex_matters_and_nothing_is_guessed():
     got = cardio.coronaries(20, 115, "female", {"lad": 2.4, "rca": None})
     assert [r["artery"] for r in got["rows"]] == ["lad"]
     s = got["bsa"]
-    assert got["rows"][0]["z"] == round((math.log(2.4) - 0.7868 - 0.4567 * math.log(s)) / math.sqrt(0.0302), 2)
+    assert got["rows"][0]["z"] == pytest.approx((math.log(2.4) - 0.7868 - 0.4567 * math.log(s)) / math.sqrt(0.0302))
     assert cardio.coronaries(20, None, "female", {"lad": 2.4}) is None
 
 
