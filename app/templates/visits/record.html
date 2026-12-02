@@ -885,7 +885,7 @@
                 {% else %}
                 <input class="input" type="number" step="any" dir="ltr" inputmode="decimal" name="m_{{ f.code }}"
                        x-ref="f_{{ f.code }}"
-                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% endif %}
+                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% endif %}
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
                 {% endif %}
 
@@ -1163,6 +1163,44 @@
                 <strong>{{ t('endo.insulin') }}</strong>
                 <span class="cardio-calc__n" dir="ltr">{{ ins.per_kg }} U/kg/{{ t('endo.day') }}</span></div>
               <p class="hint" style="margin:0;">{{ t('endo.insulin_from', units='%g'|format(ins.units), kg='%g'|format(ins.weight)) }}</p>
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          {# The newborn and preterm panel (2 Dec): the ages, said with where
+             Fenton ends, and weight gain by the exponential model only. #}
+          {% if neo %}
+          <div x-show="panelKey === {{ neo_key|tojson|forceescape }}" x-cloak data-neonatal>
+            {% if neo.ages %}{% set a = neo.ages %}
+            <div class="cardio-calc" data-neo-ages>
+              <div class="cardio-calc__head"><i class="bi bi-calendar-heart"></i>
+                <strong>{{ t('neonatal.ages') }}</strong></div>
+              <p class="hint" style="margin:0;" data-neo-age="{{ a.age_days }}">{{ t('neonatal.chronological') }}
+                <bdi dir="ltr">{{ a.age_wd[0] }}+{{ a.age_wd[1] }}</bdi> {{ t('neonatal.weeks') }} ({{ t('neonatal.days_n', n=a.age_days) }} · {{ t('neonatal.months_n', n=a.age_months) }})</p>
+              {% if a.ga %}
+              <p class="hint" style="margin:0;" data-neo-ga>{{ t('neonatal.ga') }} <bdi dir="ltr">{{ a.ga[0] }}+{{ a.ga[1] }}</bdi> {{ t('neonatal.weeks') }}
+                · {{ t('neonatal.pma') }} <bdi dir="ltr" data-neo-pma>{{ a.pma[0] }}+{{ a.pma[1] }}</bdi> {{ t('neonatal.weeks') }}</p>
+              {% if a.corrected %}{% set c = a.corrected %}
+              <p class="hint" style="margin:0;" data-neo-corrected="{{ c.days }}"><strong>{{ t('neonatal.corrected') }}</strong>
+                {% if c.before_term_days %}{{ t('neonatal.before_term', n=c.before_term_days) }}{% else %}<bdi dir="ltr">{{ c.wd[0] }}+{{ c.wd[1] }}</bdi> {{ t('neonatal.weeks') }} ({{ t('neonatal.months_n', n=c.months) }}){% endif %}
+                — {{ t('neonatal.days_early', n=c.days_early) }}.
+                {% if c.past_window %}{{ t('neonatal.past_window', n=c.until_months) }}{% else %}{{ t('neonatal.in_window', n=c.until_months) }}{% endif %}</p>
+              {% endif %}
+              <p class="hint" style="margin:0;" data-neo-fenton="{{ a.fenton }}">{{ t('neonatal.fenton_' ~ a.fenton) }} <bdi dir="ltr">({{ a.fenton_source }})</bdi></p>
+              {% else %}
+              <p class="hint" style="margin:0;" data-neo-no-ga>{{ t('neonatal.no_ga') }}</p>
+              {% endif %}
+            </div>
+            {% endif %}
+            {% if neo.velocity %}{% set v = neo.velocity %}
+            <div class="cardio-calc" data-neo-gv="{{ '%.1f'|format(v.gv) }}">
+              <div class="cardio-calc__head"><i class="bi bi-graph-up-arrow"></i>
+                <strong>{{ t('neonatal.gv') }}</strong>
+                <span class="cardio-calc__n" dir="ltr">{{ '%.1f'|format(v.gv) }} g/kg/{{ t('endo.day') }}</span></div>
+              <p class="hint" style="margin:0;">{{ t('neonatal.gv_from', w1=v.w1_g, w2=v.w2_g, n=v.days) }}
+                <span dir="ltr">({{ v.d1.isoformat() }} → {{ v.d2.isoformat() }})</span></p>
+              <p class="hint" style="margin:0;"><bdi dir="ltr">GV = 1000 × ln(W2/W1) / (D2 − D1) · {{ v.source }}</bdi></p>
             </div>
             {% endif %}
           </div>
@@ -3964,12 +4002,14 @@
     function box(code) { return panel.querySelector('input[name="m_' + code + '"]'); }
     function weight() { var w = document.querySelector('input[name="weight_kg"]'); return w ? Number(w.value) : NaN; }
     function work() {
-      var a = box(codes[0]), h = box(codes[1]);
-      if (!a || !h || a.value === '' || h.value === '') return;
-      var v = Number(a.value) / Number(h.value) / weight();
-      if (isFinite(v) && v >= 0) out.value = Math.round(v * 100) / 100;
+      // No hours named: a 24-hour amount per kg per day (the feeding box,
+      // 2 Dec), to one decimal as the server rounds it.
+      var a = box(codes[0]), h = codes[1] ? box(codes[1]) : null;
+      if (!a || a.value === '' || (codes[1] && (!h || h.value === ''))) return;
+      var v = h ? Number(a.value) / Number(h.value) / weight() : Number(a.value) / weight();
+      if (isFinite(v) && v >= 0) out.value = h ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10;
     }
-    codes.forEach(function (c) { var b = box(c); if (b) b.addEventListener('input', work); });
+    codes.forEach(function (c) { var b = c && box(c); if (b) b.addEventListener('input', work); });
     var w = document.querySelector('input[name="weight_kg"]'); if (w) w.addEventListener('input', work);
   });
   // «من غير نوبات من … يوم» as the date is picked (30 Nov).

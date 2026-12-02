@@ -418,6 +418,7 @@ def record(visit_id):
     # app/utils/panels.py for why.
     from app.utils import cardio as _cardio
     from app.utils import endo as _endo
+    from app.utils import neonatal as _neonatal
     from app.utils import peak_flow as _peak
     from app.utils import scorad as _scorad_calc
     from app.utils.growth import acfa as _growth_acfa
@@ -657,6 +658,11 @@ def record(visit_id):
         # — the code does not know which specialty that is.
         endo_key=_endo.panel_asking(mine) if panel_on else None,
         endo=(_endo.read(visit) if panel_on and _endo.panel_asking(mine) else None),
+        # The newborn panel (2 Dec): the ages — chronological, corrected,
+        # gestation at birth, postmenstrual and where Fenton ends — and
+        # weight gain in g/kg/day by the exponential model only.
+        neo_key=_neonatal.panel_asking(mine) if panel_on else None,
+        neo=(_neonatal.read(visit) if panel_on and _neonatal.panel_asking(mine) else None),
         # Today's PEF as a share of the child's own best (30 Nov) — the
         # panel that asks names it in the catalogue's ``calcs``.
         # SCORAD's parts and result for the boxes the catalogue works out.
