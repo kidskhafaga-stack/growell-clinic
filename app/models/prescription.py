@@ -338,6 +338,14 @@ class Drug(db.Model):
     # and the leaflet/SPC to read before prescribing.
     image = db.Column(db.String(255))
     leaflet = db.Column(db.String(255))
+    # Lactose and gluten in this product (the owner, 2 Dec 2026): written
+    # only after someone has read its composition — empty means «not known /
+    # not reviewed», never «free». ``free`` (per the maker's data),
+    # ``excipient`` (an inactive ingredient) or ``active`` (the active
+    # substance). The source is required with any of the three.
+    lactose = db.Column(db.String(12))
+    gluten = db.Column(db.String(12))
+    excipient_source = db.Column(db.String(160))
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     notes = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

@@ -588,6 +588,12 @@
                 {{ t('panel_alerts.dose_fall', pct=dd.pct, a='%g'|format(dd.then_kg), b='%g'|format(dd.now_kg), on=dd.on.isoformat(), limit='%g'|format(dd.limit)) }}
                 {% for d in dd.drugs if d.then %} · <bdi dir="auto">{{ d.name }}: {{ d.then }} → {{ d.now }} mg/kg/{{ t('endo.day') }}</bdi>{% endfor %}</span>
               {% endif %}
+              {% if fired.detail and fired.detail.hits %}
+              {# Which product, what it holds and where, and what the file
+                 says about the child (2 Dec). #}
+              <span class="hint" style="margin:0;" data-excipient-hits="{{ fired.detail.hits|length }}">
+                {% for h in fired.detail.hits %}<bdi dir="auto">{{ h.name }}</bdi>: {{ t('rx.exc_' ~ h.kind ~ '_' ~ h.where) }} — {{ t('panel_alerts.on_file') }} «{{ h.on_file }}»{% if h.source %} · {{ t('rx.excipient_source') }} <bdi dir="auto">{{ h.source }}</bdi>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</span>
+              {% endif %}
               {% if fired.detail and fired.detail.stage %}
               <span class="hint" style="margin:0;" data-bp-stage="{{ fired.detail.stage }}">
                 {{ t('bp_aap.' ~ fired.detail.stage) }} · <bdi dir="ltr">{{ fired.detail.sbp or '—' }}/{{ fired.detail.dbp or '—' }} · {{ fired.detail.on.isoformat() }}</bdi>
