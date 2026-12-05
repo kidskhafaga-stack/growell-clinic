@@ -999,15 +999,22 @@ SECTIONS = [
              "beside it. <b>Feeding in ml/kg/day</b> is worked out from «total milk in 24 hours» and "
              "the visit's weight; typed by hand without the total, it stays as typed."),
             ("<b>Z-score الشرايين التاجية:</b> في لوح القلب اكتب قطر LMCA وLAD وLCx وRCA بالمللي، "
-             "والـ Z لكل شريان بيظهر تحت اللوح بالنموذج الكوري (J Korean Med Sci 2024) — حسب الجنس، "
-             "وBSA بمعادلة DuBois من وزن وطول التمريض. وجنب كل رقم تصنيف "
-             "AHA 2017 (مفيش إصابة، توسّع، تمدد صغير، متوسط، كبير/عملاق — و٨ مم فأكتر عملاق مهما كان Z)، "
-             "زي ما نقلته مراجعة Kim 2022 المفتوحة.",
+             "واختار النموذج من خانة «نموذج Z-score التاجي»: الكوري (J Korean Med Sci 2024، حسب الجنس "
+             "وBSA بـ DuBois)، أو Boston (McCrindle، Circulation 2007، من غير LCx)، أو Dallaire "
+             "(J Am Soc Echocardiogr 2011) — والاتنين دول بـ BSA بمعادلة Haycock. كل نموذج لوحده ومفيش "
+             "متوسط بينهم، واسم النموذج مكتوب جنب الأرقام. الاختيار بيفضل للطفل في الزيارات الجاية علشان "
+             "المتابعة تتقري بنفس النموذج، ومن غير اختيار خالص بيتحسب بالكوري. تصنيف AHA 2017 (مفيش "
+             "إصابة، توسّع، تمدد صغير، متوسط، كبير/عملاق — و٨ مم فأكتر عملاق مهما كان Z) بيظهر مع Boston "
+             "والكوري، ومع Dallaire لأ — اختار Boston للتصنيف.",
              "<b>Coronary artery Z scores:</b> on the cardiology panel write the LMCA, LAD, LCx and "
-             "RCA diameters in mm, and each Z shows under the panel by the Korean model (J Korean "
-             "Med Sci 2024) — by sex, with BSA by DuBois from the nurse's weight and height. The "
-             "number only, with no aneurysm size class until the AHA paper with its thresholds "
-             "arrives."),
+             "RCA diameters in mm, and choose the model in «Coronary Z-score model»: Korean (J Korean "
+             "Med Sci 2024, by sex, BSA by DuBois), Boston (McCrindle, Circulation 2007, no LCx) or "
+             "Dallaire (J Am Soc Echocardiogr 2011) — the last two with BSA by Haycock. Each model on "
+             "its own, never averaged, its name beside the numbers. The choice stays with the child "
+             "for later visits so follow-up is read on the same model; with no choice ever made, the "
+             "Korean model is used. The AHA 2017 class (none, dilation, small, medium, large/giant — "
+             "8 mm or more is giant whatever the Z) shows with Boston and the Korean model, not with "
+             "Dallaire — choose Boston for the class."),
             ("<b>الزيارة العادية هي الأساس.</b> الشكوى والفحص والعلامات "
              "الحيوية والتشخيص والخطة موجودين دايمًا وما بيتغيروش بالتخصص — "
              "ده اللي بيخلّي ملف الطفل واحد، وطبيب الأسنان يشوف إن عنده فتحة "

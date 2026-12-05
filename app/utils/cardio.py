@@ -201,76 +201,150 @@ DUBOIS = ("DuBois, Arch Intern Med 1916",
 CORONARIES = ("lmca", "lad", "lcx", "rca")
 
 
-def _coronary_models():
+def _coronary_file():
     import json
     import os
 
     path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "coronary_z.json")
     with open(path, encoding="utf-8") as fh:
-        return json.load(fh)["models"]
+        return json.load(fh)
+
+
+def _coronary_models():
+    return _coronary_file()["models"]
+
+
+#: The BSA each model was fitted on — a model's Z is only its Z with its own
+#: BSA formula, so the doctor's BSA choice above does not reach it.
+_MODEL_BSA = {"DuBois": DUBOIS, "Haycock": ("Haycock, J Pediatr 1978", BSA_FORMULAS["Haycock"][1])}
 
 
 def coronary_z(diameter_mm, bsa_m2, sex, artery, model="korean_2024"):
-    """The Z score of one coronary diameter by a published model, or ``None``.
+    """The Z score of one coronary diameter by one published model, or
+    ``None``. Unrounded: the screen rounds, the class is read from the real
+    number. No model is ever averaged with another.
 
-    Korean multicenter model (J Korean Med Sci 2024;39:e144, Table 4):
-    ``Z = (ln(M) − a − β1·ln(BSA)) / √MSE``, sex-specific, BSA by DuBois.
-    No size class is said: the thresholds are not in the papers to hand.
+    * ``korean_2024`` — Jin et al., J Korean Med Sci 2024;39:e144, Table 4:
+      ``Z = (ln(M) − a − β1·ln(BSA)) / √MSE``, sex-specific, BSA by DuBois.
+    * ``boston_2007`` — McCrindle et al., Circulation 2007;116:174:
+      ``mean = c·BSA^e − o`` and ``SD = s0 + s1·BSA`` in cm, BSA by Haycock;
+      no LCx.
+    * ``dallaire_2011`` — Dallaire & Dahdah, J Am Soc Echocardiogr 2011;24:60:
+      ``mean = k1·√BSA − k0`` and ``SD = s0 + s1·√BSA`` in mm, BSA by Haycock.
     """
     import math
 
     m = _coronary_models().get(model)
     d, s = _number(diameter_mm), _number(bsa_m2)
-    if not m or sex not in ("male", "female") or not d or not s or d <= 0 or s <= 0:
+    if not m or not d or not s or d <= 0 or s <= 0:
         return None
-    c = m["coefficients"][sex].get(artery)
+    form = m.get("form", "log_sex")
+    if form == "log_sex":
+        if sex not in ("male", "female"):
+            return None
+        c = m["coefficients"][sex].get(artery)
+        if not c:
+            return None
+        return (math.log(d) - c["a"] - c["b1"] * math.log(s)) / math.sqrt(c["mse"])
+    c = m["coefficients"].get(artery)
     if not c:
         return None
-    return round((math.log(d) - c["a"] - c["b1"] * math.log(s)) / math.sqrt(c["mse"]), 2)
+    if form == "power_cm":
+        mean = c["c"] * s ** c["e"] - c["o"]
+        return (d / 10.0 - mean) / (c["s0"] + c["s1"] * s)
+    if form == "sqrt_mm":
+        r = math.sqrt(s)
+        return (d - (c["k1"] * r - c["k0"])) / (c["s0"] + c["s1"] * r)
+    return None
+
+
+def model_by_option(text):
+    """The model key for the word the doctor chose on the panel, or ``None``."""
+    for key, m in _coronary_models().items():
+        if text and m.get("option") == text.strip():
+            return key
+    return None
+
+
+def chosen_model(patient_id, today_text=None):
+    """``(key, carried)`` — the model chosen today; else the one last chosen
+    for this child on any visit, so a follow-up is read on the same model
+    as the visits before it (``carried`` is then True); else the default."""
+    key = model_by_option(today_text)
+    if key:
+        return key, False
+    if patient_id:
+        from app.models import Measurement
+
+        row = (Measurement.query
+               .filter(Measurement.patient_id == patient_id, Measurement.code == "cz_model",
+                       Measurement.value_text.isnot(None))
+               .order_by(Measurement.recorded_at.desc(), Measurement.id.desc()).first())
+        key = model_by_option(row.value_text) if row is not None else None
+        if key:
+            return key, True
+    return _coronary_file()["default_model"], False
 
 
 def _classification():
-    import json
-    import os
-
-    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "coronary_z.json")
-    with open(path, encoding="utf-8") as fh:
-        return json.load(fh)["classification"]
+    return _coronary_file()["classification"]
 
 
 def aneurysm_class(z, diameter_mm):
     """The AHA 2017 class of one coronary by its Z and its diameter, or
-    ``None`` without a Z. A diameter of 8 mm or more is large/giant whatever
-    the Z (the statement's own «or absolute dimension ≥8 mm»)."""
-    if z is None:
-        return None
+    ``None`` without a Z — except that a diameter of 8 mm or more is
+    large/giant whatever the Z, and with no Z at all (the statement's own «or
+    absolute dimension ≥8 mm»; the Korean paper's Table 5 classes its two
+    children with no BSA as giant on that alone)."""
     classes = _classification()["classes"]
     giant = classes[-1]
     d = _number(diameter_mm)
     if d is not None and d >= 8:
         return giant["key"]
+    if z is None:
+        return None
     for c in classes[:-1]:
         if z < c["z_below"]:
             return c["key"]
     return giant["key"]
 
 
-def coronaries(weight_kg, height_cm, sex, diameters, model="korean_2024"):
-    """``{"bsa", "model", "rows": [{artery, mm, z}]}`` for the diameters
-    written, or ``None`` with no diameter, no sex or no weight and height."""
+def coronaries(weight_kg, height_cm, sex, diameters, model="korean_2024", carried=False):
+    """``{"bsa", "model", "rows": [{artery, mm, z, class}], …}`` for the
+    diameters written by one model, or ``None`` with no diameter or no
+    weight and height (or no sex, for a model that is by sex).
+
+    The AHA 2017 class is given only where the model carries it
+    (``aha_class``): Boston, whose equations the statement was built on, and
+    the Korean model, whose paper applies it. A Dallaire Z gets no class —
+    the owner's rule (2 Dec 2026): not swapped in for Boston on its own."""
+    models = _coronary_models()
+    meta = models.get(model) or models[_coronary_file()["default_model"]]
+    model = next(k for k, v in models.items() if v is meta)
     w, h = _number(weight_kg), _number(height_cm)
     given = {a: _number(diameters.get(a)) for a in CORONARIES if _number(diameters.get(a))}
-    if not given or not w or not h or sex not in ("male", "female"):
+    if not given:
         return None
-    s = round(DUBOIS[1](w, h), 3)
-    meta = _coronary_models()[model]
+    no_z = not w or not h or (meta.get("form", "log_sex") == "log_sex"
+                               and sex not in ("male", "female"))
+    if no_z and not (meta.get("aha_class") and any(mm >= 8 for mm in given.values())):
+        # Nothing to say without a Z — unless a diameter of 8 mm or more is
+        # giant on its own, which needs no weight, height or sex.
+        return None
+    bsa_name, bsa_fn = _MODEL_BSA[meta["bsa"]]
+    s = None if no_z else bsa_fn(w, h)
     cls = _classification()
     rows = []
     for a, mm in given.items():
-        z = coronary_z(mm, s, sex, a, model)
-        rows.append({"artery": a, "mm": mm, "z": z, "class": aneurysm_class(z, mm)})
-    return {"bsa": s, "bsa_source": DUBOIS[0], "model": meta["name"], "source": meta["source"],
-            "rows": rows, "classes": {c["key"]: c for c in cls["classes"]},
+        z = None if no_z else coronary_z(mm, s, sex, a, model)
+        rows.append({"artery": a, "mm": mm, "z": z,
+                     "class": aneurysm_class(z, mm) if meta.get("aha_class") else None,
+                     "missing": (meta.get("missing") or {}).get(a)})
+    return {"bsa": s, "bsa_source": bsa_name, "model": meta["name"], "model_key": model,
+            "carried": carried, "source": meta["source"],
+            "checked": meta.get("coefficients_from"), "rows": rows,
+            "aha_class": bool(meta.get("aha_class")), "no_class": meta.get("no_class"),
+            "classes": {c["key"]: c for c in cls["classes"]},
             "class_source": cls["name"], "class_transcribed": cls["transcribed_from"],
             "serial_rule": cls["serial_rule"]}
 
@@ -300,7 +374,7 @@ def age_days(patient, on_date):
 
 
 def read(values, patient=None, on_date=None, weight_kg=None, height_cm=None,
-         bsa_formula=None):
+         bsa_formula=None, cz_model=None):
     """Both answers from a panel's ``{code: value}``, for the visit screen.
 
     Returns ``{"four_limb": …, "ductal": …}`` with either side ``None`` when
@@ -317,9 +391,11 @@ def read(values, patient=None, on_date=None, weight_kg=None, height_cm=None,
         "ductal": ductal(values.get("spo2_pre_ductal"),
                          values.get("spo2_post_ductal"), days),
         "bsa": bsa(weight_kg, height_cm, bsa_formula),
-        # The coronary diameters as Z scores by the Korean model (1 Dec 2026).
+        # The coronary diameters as Z scores by the model the doctor chose
+        # (Korean 2024, Boston 2007 or Dallaire 2011), kept for the child.
         "coronary": coronaries(weight_kg, height_cm, getattr(patient, "gender", None),
-                               {a: values.get(a + "_mm") for a in CORONARIES}),
+                               {a: values.get(a + "_mm") for a in CORONARIES},
+                               *(cz_model or ("korean_2024", False))),
     }
 
 

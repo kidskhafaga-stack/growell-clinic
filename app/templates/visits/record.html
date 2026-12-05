@@ -1169,19 +1169,28 @@
               <p class="hint" style="margin:0;">{{ t('cardio.bsa_from') }} {% for b in cardio.bsa %}<span dir="ltr">{{ b.source }}</span>{% if not loop.last %} · {% endif %}{% endfor %}</p>
             </div>
             {% endif %}
-            {# Coronary Z scores by a published model (1 Dec): the equation
-               and the BSA it was fitted on, both named. No size class —
-               its thresholds are not in the papers to hand. #}
+            {# Coronary Z scores by the published model the doctor chose (Korean
+               2024, Boston 2007 or Dallaire 2011) — one model at a time, never
+               averaged, the model and the BSA it was fitted on both named.
+               The AHA 2017 class only where the model carries it. #}
             {% if cardio and cardio.coronary %}{% set cz = cardio.coronary %}
-            <div class="cardio-calc" data-coronary-z>
+            <div class="cardio-calc" data-coronary-z data-coronary-model="{{ cz.model_key }}">
               <div class="cardio-calc__head"><i class="bi bi-heart-pulse"></i>
-                <strong>{{ t('cardio.coronary_title') }}</strong></div>
+                <strong>{{ t('cardio.coronary_title') }}</strong> · <bdi dir="ltr">{{ cz.model }}</bdi></div>
+              {% if cz.carried %}<p class="hint" style="margin:0;" data-coronary-carried>{{ t('cardio.coronary_carried') }}</p>{% endif %}
               {% for r in cz.rows %}
               <p class="hint" style="margin:0;" data-coronary="{{ r.artery }}" data-coronary-class="{{ r['class'] or '' }}"><bdi dir="ltr">{{ r.artery|upper }} {{ '%g'|format(r.mm) }} mm → Z = {{ '%.2f'|format(r.z) if r.z is not none else '—' }}</bdi>
-                {% if r['class'] %}· <strong>{{ cz.classes[r['class']][current_lang] or cz.classes[r['class']].ar }}</strong>{% endif %}</p>
+                {% if r['class'] %}· <strong>{{ cz.classes[r['class']][current_lang] or cz.classes[r['class']].ar }}</strong>{% endif %}
+                {% if r.missing %}· <span data-coronary-missing>{{ r.missing[current_lang] or r.missing.ar }}</span>{% endif %}</p>
               {% endfor %}
-              <p class="hint" style="margin:2px 0 0;"><bdi dir="ltr">BSA {{ '%.3f'|format(cz.bsa) }} m² ({{ cz.bsa_source }}) · {{ cz.source }}</bdi></p>
+              {% if cz.bsa is not none %}<p class="hint" style="margin:2px 0 0;"><bdi dir="ltr">BSA {{ '%.3f'|format(cz.bsa) }} m² ({{ cz.bsa_source }}) · {{ cz.source }}</bdi></p>
+              {% else %}<p class="hint" style="margin:2px 0 0;" data-coronary-no-z>{{ t('cardio.coronary_no_z') }}</p>{% endif %}
+              {% if cz.checked %}<p class="hint" style="margin:2px 0 0;" data-coronary-checked><bdi dir="ltr">{{ cz.checked }}</bdi></p>{% endif %}
+              {% if cz.aha_class %}
               <p class="hint" style="margin:2px 0 0;" data-coronary-class-source>{{ t('cardio.coronary_class_by') }} <bdi dir="ltr">{{ cz.class_source }} — {{ cz.class_transcribed }}</bdi>. {{ cz.serial_rule[current_lang] or cz.serial_rule.ar }}</p>
+              {% elif cz.no_class %}
+              <p class="hint" style="margin:2px 0 0;" data-coronary-no-class>{{ cz.no_class[current_lang] or cz.no_class.ar }}</p>
+              {% endif %}
             </div>
             {% endif %}
           </div>

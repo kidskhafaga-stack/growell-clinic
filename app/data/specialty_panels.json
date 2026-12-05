@@ -359,6 +359,18 @@
           "max": 30
         },
         {
+          "code": "cz_model",
+          "label_ar": "نموذج Z-score التاجي",
+          "label_en": "Coronary Z-score model",
+          "type": "choice",
+          "options": [
+            "Korean 2024",
+            "Boston 2007",
+            "Dallaire 2011"
+          ],
+          "_note_ar": "الطبيب بيختار (صاحب العيادة، ٢ ديسمبر ٢٠٢٦): كل نموذج لوحده ومفيش متوسط بينهم. الاختيار بيفضل للطفل في الزيارات الجاية لحد ما يتغيّر، علشان المتابعة تتقري بنفس النموذج. تصنيف AHA بيتطبّق على Boston والكوري، مش على Dallaire."
+        },
+        {
           "code": "last_penicillin",
           "label_ar": "تاريخ آخر حقنة بنسلين",
           "label_en": "Last penicillin injection",
