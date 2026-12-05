@@ -1236,6 +1236,11 @@ ADDITIONS = [
     ("severity_scores", "unit_kind", "VARCHAR(12)"),
     ("severity_scores", "applies_if", "JSON"),
     ("severity_unit_choices", "score_key", "VARCHAR(40)"),
+    # Lactose and gluten in a product (the owner, 2 Dec 2026): empty is «not
+    # known / not reviewed»; a status needs the source it was read from.
+    ("drugs", "lactose", "VARCHAR(12)"),
+    ("drugs", "gluten", "VARCHAR(12)"),
+    ("drugs", "excipient_source", "VARCHAR(160)"),
 ]
 
 SPLIT_IMAGING_KEY = "split_done:imaging"
