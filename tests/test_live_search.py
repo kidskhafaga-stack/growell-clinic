@@ -180,4 +180,8 @@ def test_searching_actually_narrows_the_list(desk, clinic):
     narrowed = desk.get("/patients/",
                         query_string={"q": "زياد"}).get_data(as_text=True)
     assert "زياد المميز" in everyone and "زياد المميز" in narrowed
-    assert "طفل" in everyone and "طفل" not in narrowed
+    # The fixture's child is called «طفل» — a word the search box's own hint
+    # now says («اسم الطفل أو الأم/الأب…», 2 Dec), so the row is found by
+    # its file number's badge, not by a name any label can contain.
+    row = '<span class="badge badge--role">P1</span>'
+    assert row in everyone and row not in narrowed
