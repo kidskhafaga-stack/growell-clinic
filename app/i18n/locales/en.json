@@ -6187,8 +6187,10 @@
     "day_n": "Day {n}",
     "done_on": "Done on:",
     "implants": "Devices recorded in this child by theatre:",
-    "coronary_title": "Coronary artery Z scores (Korean model 2024)",
-    "coronary_class_by": "Classified by"
+    "coronary_title": "Coronary artery Z scores",
+    "coronary_class_by": "Classified by",
+    "coronary_carried": "This model was carried from the child's last visit that chose one, so follow-up is read on the same model. Change it in «Coronary Z-score model».",
+    "coronary_no_z": "No Z without today's weight and height (and sex, for the Korean model) — the class here is from the diameter alone: 8 mm or more is giant whatever the Z."
   },
   "shiftsum": {
     "title": "Shifts — by person and by till",
