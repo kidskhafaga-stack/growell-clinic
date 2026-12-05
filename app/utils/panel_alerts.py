@@ -108,6 +108,12 @@ def _g6pd_prescribed(patient_id):
     return blood_care.g6pd_lines(patient_id)
 
 
+def _excipient_prescribed(patient_id):
+    from app.utils import excipients
+
+    return excipients.lines(patient_id)
+
+
 LIVE = {
     "late": _overdue_followup,
     "lost_followup": _overdue_followup,
@@ -116,6 +122,9 @@ LIVE = {
     # medicine on the clinic's own G6PD list (utils/blood_care).
     "tx_late": _transfusion_late,
     "g6pd_rx": _g6pd_prescribed,
+    # The digestive review (2 Dec 2026): a product the drug guide marks as
+    # containing gluten or lactose, for a child with that on file.
+    "gluten_rx": _excipient_prescribed,
 }
 
 
