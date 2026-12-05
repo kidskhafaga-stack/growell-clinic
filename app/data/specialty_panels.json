@@ -2808,14 +2808,34 @@
         "head_circ_cm",
         "spo2"
       ],
+      "calcs": [
+        "neonatal_ages",
+        "weight_velocity"
+      ],
+      "_calcs_note_ar": "قرار صاحب العيادة (٢ ديسمبر ٢٠٢٦): العمر الزمني والعمر المصحّح وعمر الحمل عند الولادة وما بعد آخر دورة (PMA) بيظهروا تحت اللوح، مع حدود Fenton (٢٢–٥٠ أسبوع) ولما يعدّيها ينتقل لمنحنيات WHO بالعمر المصحّح. وزيادة الوزن جم/كجم/يوم بالمعادلة الأُسّية بس (Patel 2005) من آخر وزن قبل الزيارة ووزن النهارده، والوزنين والمدة مكتوبين جنبها.",
       "_note_ar": "«العمر المصحّح» مش خانة. البرنامج عارف تاريخ الميلاد وأسابيع الحمل، والعمر المصحّح طرح بينهم — خانة يكتب فيها الطبيب رقم هي نسخة تانية من رقم محسوب، وبتقدم مع كل أسبوع بيعدي. محيط الرأس مقروء من العلامات الحيوية: هو أهم قياس في اللوح ده ومش هيتسأل مرتين.",
       "fields": [
+        {
+          "code": "feed_total_ml_24h",
+          "label_ar": "إجمالي الحليب في ٢٤ ساعة",
+          "label_en": "Total milk in 24 hours",
+          "type": "number",
+          "unit": "ml",
+          "min": 0,
+          "max": 3000
+        },
         {
           "code": "feeding_volume",
           "label_ar": "الرضاعة",
           "label_en": "Feeding volume",
           "type": "number",
-          "unit": "ml/kg/day"
+          "unit": "ml/kg/day",
+          "calc": "per_kg_day",
+          "from": {
+            "amount": "feed_total_ml_24h"
+          },
+          "how_ar": "بيتحسب لوحده: إجمالي الحليب في ٢٤ ساعة ÷ وزن الزيارة من العلامات الحيوية. لو اتكتب بإيد من غير الإجمالي بيفضل زي ما اتكتب.",
+          "how_en": "Worked out: the 24-hour milk total ÷ the visit's weight from the vitals. Typed by hand without the total, it stays as typed."
         },
         {
           "code": "feeding_route",
