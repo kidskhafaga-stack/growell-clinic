@@ -1,5 +1,6 @@
 {
-  "_note_ar": "معادلات Z-score لقطر الشرايين التاجية، منقولة من مصدرها بالأرقام زي ما هي. تصنيف التمدد من بيان AHA 2017 زي ما نقلته مراجعة مفتوحة (Kim 2022، الجدول ١) — صاحب العيادة اعتمده (١ ديسمبر ٢٠٢٦) لحد ما البيان الأصلي يوصل؛ والورقة الكورية نفسها بتطبّق تصنيف AHA على نموذجها (جدولها ٥).",
+  "_note_ar": "معادلات Z-score لقطر الشرايين التاجية، منقولة من مصدرها بالأرقام زي ما هي، وكل نموذج لوحده — مفيش متوسط بين نموذجين. تصنيف التمدد من بيان AHA 2017 زي ما نقلته مراجعة مفتوحة (Kim 2022، الجدول ١) — صاحب العيادة اعتمده (١ ديسمبر ٢٠٢٦)؛ بيتطبّق على Boston (معادلات McCrindle اللي البيان مبني عليها) وعلى النموذج الكوري (الورقة نفسها بتطبّقه، جدولها ٥)، ومش بيتطبّق أوتوماتيك على Dallaire.",
+  "default_model": "korean_2024",
   "models": {
     "korean_2024": {
       "name": "Korean multicenter (JKMS 2024)",
@@ -52,12 +53,90 @@
             "mse": 0.0258
           }
         }
+      },
+      "option": "Korean 2024",
+      "form": "log_sex",
+      "aha_class": true
+    },
+    "boston_2007": {
+      "name": "Boston (McCrindle 2007)",
+      "option": "Boston 2007",
+      "source": "McCrindle BW, Li JS, Minich LL, et al. Coronary artery involvement in children with Kawasaki disease: risk factors from analysis of serial normalized measurements. Circulation 2007;116:174-179",
+      "coefficients_from": "HeartCalc / Z Score Project (the owner, 2 Dec 2026); checked against Kim 2022 (Clin Exp Pediatr, PMC9441617) Table 5, computed there with an independent calculator — 6 of 6 Boston values the same to 0.01",
+      "equation": "mean (cm) = c × BSA^e − o; SD (cm) = s0 + s1 × BSA; Z = (M/10 − mean) / SD; M in mm, BSA by Haycock in m²",
+      "form": "power_cm",
+      "bsa": "Haycock",
+      "aha_class": true,
+      "coefficients": {
+        "lmca": {
+          "c": 0.31747,
+          "e": 0.36008,
+          "o": 0.02887,
+          "s0": 0.0304,
+          "s1": 0.01514
+        },
+        "lad": {
+          "c": 0.26108,
+          "e": 0.37893,
+          "o": 0.02852,
+          "s0": 0.01465,
+          "s1": 0.01996
+        },
+        "rca": {
+          "c": 0.26117,
+          "e": 0.39992,
+          "o": 0.02756,
+          "s0": 0.02407,
+          "s1": 0.01597
+        }
+      },
+      "missing": {
+        "lcx": {
+          "en": "The Boston equations have no LCx.",
+          "ar": "معادلات Boston مفيهاش LCx."
+        }
+      }
+    },
+    "dallaire_2011": {
+      "name": "Dallaire & Dahdah 2011",
+      "option": "Dallaire 2011",
+      "source": "Dallaire F, Dahdah N. New equations and a critical appraisal of coronary artery Z scores in healthy children. J Am Soc Echocardiogr 2011;24:60-74",
+      "coefficients_from": "HeartCalc / Z Score Project (the owner, 2 Dec 2026); checked against Kim 2022 (Clin Exp Pediatr, PMC9441617) Table 5, computed there with an independent calculator — 6 of 6 Dallaire values the same to 0.01",
+      "equation": "mean (mm) = k1 × √BSA − k0; SD (mm) = s0 + s1 × √BSA; Z = (M − mean) / SD; M in mm, BSA by Haycock in m²",
+      "form": "sqrt_mm",
+      "bsa": "Haycock",
+      "aha_class": false,
+      "no_class": {
+        "en": "The AHA 2017 class is applied with the Boston equations it was built on — choose Boston for the class; it is not taken from a Dallaire Z.",
+        "ar": "تصنيف AHA 2017 بيتطبّق على معادلات Boston اللي اتبنى عليها — اختار Boston للتصنيف؛ مش بيتاخد من Z بتاع Dallaire."
+      },
+      "coefficients": {
+        "lmca": {
+          "k0": 0.1817,
+          "k1": 2.9238,
+          "s0": 0.1801,
+          "s1": 0.253
+        },
+        "lad": {
+          "k0": 0.1502,
+          "k1": 2.2672,
+          "s0": 0.1709,
+          "s1": 0.2293
+        },
+        "lcx": {
+          "k0": 0.2716,
+          "k1": 2.3458,
+          "s0": 0.1142,
+          "s1": 0.3423
+        },
+        "rca": {
+          "k0": 0.3039,
+          "k1": 2.7521,
+          "s0": 0.1626,
+          "s1": 0.2881
+        }
       }
     }
-  },
-  "waiting": {
-    "dallaire_2011": "Dallaire F, Dahdah N. J Am Soc Echocardiogr 2011;24:60-74 — the equations are in the full text, not the abstract.",
-    "boston_mccrindle_2007": "McCrindle BW et al. Circulation 2007;116:174-179 — the equations are in the full text."
   },
   "classification": {
     "name": "AHA 2017",
