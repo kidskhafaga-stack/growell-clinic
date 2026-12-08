@@ -881,6 +881,18 @@ SECTIONS = [
              "the doctor wrote, and a finished c-ACT or ACT writes its total into «control "
              "score» by itself. The <b>four GINA questions</b> are a licensed tool like c-ACT: "
              "they appear once the clinic enters the official wording and who gave permission."),
+            ("<b>EASI بيتحسب (لوح الجلدية، ٢ ديسمبر):</b> تحت خانة «شدّة الأكزيما EASI» افتح «احسب EASI من "
+             "أجزائه»: لكل منطقة من الأربعة (الرأس والرقبة، الجذع، الذراعين، الرجلين) اكتب نسبة الإصابة والأربع "
+             "علامات من ٠ لـ ٣. البرنامج بيحوّل النسبة لدرجة مساحة وبيضرب في مُعامل المنطقة — مُعاملات الأطفال لأقل "
+             "من ٨ سنين من تاريخ الميلاد — وبيجمع (٠–٧٢)، وجنبه وصف الشدّة المنشور. من غير تاريخ ميلاد مفيش حساب. "
+             "الأجزاء بتتحفظ جنب النتيجة، ونص ورقة ما بيتحسبش.",
+             "<b>EASI worked out (dermatology panel, 2 Dec):</b> under «Eczema severity (EASI)» open «Work "
+             "out EASI from its parts»: for each of the four regions (head and neck, trunk, upper limbs, "
+             "lower limbs) write the share involved and the four signs 0 to 3. The program turns the "
+             "share into an area score, multiplies by the region's multiplier — the children's under "
+             "8 years, from the birth date — and adds them up (0–72), with the published severity word "
+             "beside it. No birth date, no score. The parts are kept beside the result; half a sheet is "
+             "not a score."),
             ("<b>SCORAD بيتحسب:</b> تحت خانة «شدّة الأكزيما SCORAD» افتح «احسب SCORAD من أجزائه» "
              "واكتب المساحة المصابة (A)، والعلامات الستة من ٠ لـ ٣ (B)، والحكة وقلة النوم من ٠ لـ ١٠ (C). "
              "الرقم بيتكتب في الخانة لوحده بالمعادلة المنشورة A/5 + 7B/2 + C، والسيرفر بيحسبه تاني "

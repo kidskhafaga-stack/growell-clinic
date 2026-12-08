@@ -941,6 +941,58 @@
                   <p class="hint" style="margin:2px 0 0;"><bdi dir="ltr">{{ cra.source }} Tables adapted with permission from the California Dental Association, Copyright © October 2007.</bdi></p>
                 </details>
                 {% endif %}
+                {% if f.calc == 'easi' %}{% set es = (easi_state or {}).get(f.code) or {} %}{% set ep = es.parts or {} %}
+                {# EASI from its parts (2 Dec): the published formula with the
+                   region multipliers for the child's age, worked out as the
+                   doctor types and again by the server on save. #}
+                <details class="scorad-calc" data-easi-calc="{{ f.code }}" data-easi-group="{{ es.group or '' }}" {{ 'open' if es.parts else '' }}
+                         x-data="{p: {{ ep|tojson|forceescape }}, mult: {{ (es.mult or {})|tojson|forceescape }},
+                                  area(v) { if (v === '' || v === undefined) return NaN; v = Number(v); if (!(v >= 0 && v <= 100)) return NaN;
+                                    return v === 0 ? 0 : v < 10 ? 1 : v < 30 ? 2 : v < 50 ? 3 : v < 70 ? 4 : v < 90 ? 5 : 6; },
+                                  get(r, k) { return (this.p[r] || {})[k]; },
+                                  set(r, k, v) { this.p[r] = Object.assign({}, this.p[r] || {}, {[k]: v}); },
+                                  total() { if (!this.mult.head) return null; let t = 0;
+                                    for (const r of {{ easi_regions|tojson|forceescape }}) {
+                                      const a = this.area(this.get(r, 'area')); if (isNaN(a)) return null;
+                                      let sum = 0; for (const s of {{ easi_signs|tojson|forceescape }}) { const v = this.get(r, s); if (v === '' || v === undefined) return null; sum += Number(v); }
+                                      t += sum * a * this.mult[r]; }
+                                    return Math.round(t * 100) / 100; },
+                                  band(v) { return v === null ? '' : v === 0 ? {{ t('easi.clear')|tojson|forceescape }} : v <= 1 ? {{ t('easi.almost_clear')|tojson|forceescape }} : v <= 7 ? {{ t('easi.mild')|tojson|forceescape }} : v <= 21 ? {{ t('easi.moderate')|tojson|forceescape }} : v <= 50 ? {{ t('easi.severe')|tojson|forceescape }} : {{ t('easi.very_severe')|tojson|forceescape }}; } }"
+                         x-effect="const v = total(); if (v !== null) { const box = $root.closest('[data-field]').querySelector('input[name=m_{{ f.code }}]'); if (box) box.value = v; }">
+                  <summary class="hint" style="cursor:pointer;"><i class="bi bi-calculator"></i> {{ t('easi.open') }}</summary>
+                  {% if es.group %}
+                  <p class="hint" style="margin:6px 0 0;" data-easi-mult>{{ t('easi.group_' ~ es.group) }}
+                    {% for r in easi_regions %}{{ t('easi.' ~ r) }} <bdi dir="ltr">× {{ es.mult[r] }}</bdi>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+                  <div style="overflow-x:auto;margin-top:6px;">
+                  <table class="table" style="font-size:.82rem;min-width:520px;">
+                    <thead><tr><th>{{ t('easi.region') }}</th><th>{{ t('easi.area_pct') }}</th>
+                      {% for sign in easi_signs %}<th>{{ t('easi.' ~ sign) }}</th>{% endfor %}</tr></thead>
+                    <tbody>
+                    {% for r in easi_regions %}
+                    <tr data-easi-region="{{ r }}"><td>{{ t('easi.' ~ r) }}</td>
+                      <td><input class="input" type="number" min="0" max="100" step="any" dir="ltr" style="width:5.5em;"
+                                 name="{{ f.code }}__{{ r }}_area" :value="get('{{ r }}', 'area') || ''" x-on:input="set('{{ r }}', 'area', $event.target.value)"></td>
+                      {% for sign in easi_signs %}
+                      <td><select class="select" dir="ltr" style="min-width:4.6em;" name="{{ f.code }}__{{ r }}_{{ sign }}" x-on:change="set('{{ r }}', '{{ sign }}', $event.target.value)">
+                        <option value="">—</option>{% for k in easi_sign_values %}<option value="{{ '%g'|format(k) }}" {{ 'selected' if (ep.get(r) or {}).get(sign) == '%g'|format(k) else '' }}>{{ '%g'|format(k) }}</option>{% endfor %}
+                      </select></td>
+                      {% endfor %}
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                  </table>
+                  </div>
+                  <p class="hint" style="margin:2px 0 0;">{{ t('easi.how') }}</p>
+                  <p class="hint" style="margin:6px 0 0;" data-easi-result="{{ es.total if es.total is not none else '' }}">
+                    <strong dir="ltr" x-text="total() === null ? '—' : total()">{{ es.total if es.total is not none else '—' }}</strong>
+                    <span x-text="band(total())">{{ t('easi.' ~ es.band) if es.band else '' }}</span>
+                    · <bdi dir="ltr">EASI = Σ (E + I + Ex + L) × area × multiplier · {{ easi_source }}</bdi></p>
+                  <p class="hint" style="margin:2px 0 0;">{{ t('easi.bands_from') }} <bdi dir="ltr">{{ easi_bands_source }}</bdi></p>
+                  {% else %}
+                  <p class="hint" style="margin:6px 0 0;" data-easi-no-age>{{ t('easi.no_age') }}</p>
+                  {% endif %}
+                </details>
+                {% endif %}
                 {% if f.calc == 'scorad' %}{% set sc = (scorad_state or {}).get(f.code) or {} %}{% set pp = sc.parts or {} %}
                 {# SCORAD from its parts (30 Nov): the published formula, worked
                    out as the doctor types and again by the server on save. #}
