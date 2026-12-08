@@ -96,11 +96,16 @@ def move(row, side, user_id=None):
 
 # ----------------------------------------------- amblyopia not better ----
 def _va_scale():
-    """The acuity options best first, «not measured» left out."""
+    """The acuity options best first, «not measured» left out — read from
+    whichever panel asks for the right eye's acuity, so the code names no
+    specialty (a specialty is added in the catalogue alone)."""
     from app.utils import panels
 
-    field = panels.field_map("ophthalmology").get("va_right") or {}
-    return [o for o in field.get("options") or [] if o != NOT_MEASURED]
+    for key in panels.all_panels():
+        field = panels.field_map(key).get(VA_CODE["r"])
+        if field:
+            return [o for o in field.get("options") or [] if o != NOT_MEASURED]
+    return []
 
 
 def _readings(patient_id, code):

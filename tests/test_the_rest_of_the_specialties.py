@@ -254,7 +254,10 @@ def test_a_reading_from_each_new_panel_survives_a_save(desk):
 
     one_each = {}
     for key, panel in _panels().items():
-        number = next((f for f in panel["fields"] if f["type"] == "number"), None)
+        # A retired box is not asked and not saved (the eye panel's single
+        # boxes, split by eye on 8 Dec 2026) — the first one still taken.
+        number = next((f for f in panel["fields"]
+                       if f["type"] == "number" and not f.get("retired")), None)
         if number:
             one_each[f"m_{number['code']}"] = "3"
 
