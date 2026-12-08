@@ -190,7 +190,9 @@ def test_the_database_and_instance_folder_are_the_data_folder(tmp_path, monkeypa
 def test_no_update_copies_over_data():
     with open(os.path.join(REPO, "update.bat"), encoding="utf-8") as fh:
         update = fh.read()
-    assert "/XD data instance" in update
+    # By path at the top of the copy, not by bare name (which also matched
+    # app\data — tests/test_the_update_copies_app_data.py).
+    assert '/XD "%PP_SRC%\\data" "%PP_SRC%\\instance"' in update
     with open(os.path.join(REPO, "start.bat"), encoding="utf-8") as fh:
         start = fh.read()
     assert "app.data_home settle" in start and "app.data_home has-db" in start
