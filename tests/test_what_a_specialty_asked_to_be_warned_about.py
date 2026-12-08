@@ -310,9 +310,9 @@ def test_a_clinic_without_the_module_gets_none_of_it(desk):
 # pressure, sitting under a panel with no box to record intraocular pressure,
 # looks exactly like a working alert until somebody waits for it.
 NEEDS_A_READING = {
-    "iop_high": "iop",
-    "amblyopia_stuck": "patch_hours",
-    "refraction_fast": "refraction_sph",
+    "iop_high": "iop_r",
+    "amblyopia_stuck": "patch_start",
+    "refraction_fast": "refraction_sph_r",
     "ef_drop": "ef_pct",
     "hb_low": "hb_pre_transfusion",
     "spleen_big": "spleen_cm",

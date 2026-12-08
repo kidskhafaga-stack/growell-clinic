@@ -3027,6 +3027,9 @@
       "name_en": "Paediatric ophthalmology",
       "icon": "eye",
       "reads": [],
+      "calcs": [
+        "spherical_equivalent"
+      ],
       "_note_ar": "لوح مالوش قراءات من العلامات الحيوية — الوزن والنبض مالهمش لازمة هنا، ولوح بيعرض قراءات مش بيستعملها هو زحمة. حدة الإبصار نص مش رقم: 6/6 و20/20 وLogMAR 0.0 تلات كتابات لنفس الشيء، والأداة اللي اتقاس بيها بتتسجّل جنبها بدل ما تتحوّل لرقم بيخفي إزاي اتقاس.",
       "fields": [
         {
@@ -3083,21 +3086,81 @@
           "label_ar": "المقاس بعد التوسيع — Sph",
           "label_en": "Cycloplegic refraction — Sph",
           "type": "number",
-          "unit": "D"
+          "unit": "D",
+          "retired": true,
+          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح."
         },
         {
           "code": "refraction_cyl",
           "label_ar": "المقاس بعد التوسيع — Cyl",
           "label_en": "Cycloplegic refraction — Cyl",
           "type": "number",
-          "unit": "D"
+          "unit": "D",
+          "retired": true,
+          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح."
         },
         {
           "code": "refraction_axis",
           "label_ar": "المقاس بعد التوسيع — Axis",
           "label_en": "Cycloplegic refraction — Axis",
           "type": "number",
-          "unit": "°"
+          "unit": "°",
+          "retired": true,
+          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح."
+        },
+        {
+          "code": "refraction_sph_r",
+          "label_ar": "المقاس بعد التوسيع — Sph (اليمنى)",
+          "label_en": "Cycloplegic refraction — Sph (right)",
+          "type": "number",
+          "unit": "D",
+          "min": -30,
+          "max": 30
+        },
+        {
+          "code": "refraction_cyl_r",
+          "label_ar": "المقاس بعد التوسيع — Cyl (اليمنى)",
+          "label_en": "Cycloplegic refraction — Cyl (right)",
+          "type": "number",
+          "unit": "D",
+          "min": -15,
+          "max": 15
+        },
+        {
+          "code": "refraction_axis_r",
+          "label_ar": "المقاس بعد التوسيع — Axis (اليمنى)",
+          "label_en": "Cycloplegic refraction — Axis (right)",
+          "type": "number",
+          "unit": "°",
+          "min": 0,
+          "max": 180
+        },
+        {
+          "code": "refraction_sph_l",
+          "label_ar": "المقاس بعد التوسيع — Sph (اليسرى)",
+          "label_en": "Cycloplegic refraction — Sph (left)",
+          "type": "number",
+          "unit": "D",
+          "min": -30,
+          "max": 30
+        },
+        {
+          "code": "refraction_cyl_l",
+          "label_ar": "المقاس بعد التوسيع — Cyl (اليسرى)",
+          "label_en": "Cycloplegic refraction — Cyl (left)",
+          "type": "number",
+          "unit": "D",
+          "min": -15,
+          "max": 15
+        },
+        {
+          "code": "refraction_axis_l",
+          "label_ar": "المقاس بعد التوسيع — Axis (اليسرى)",
+          "label_en": "Cycloplegic refraction — Axis (left)",
+          "type": "number",
+          "unit": "°",
+          "min": 0,
+          "max": 180
         },
         {
           "code": "ocular_motility",
@@ -3133,14 +3196,54 @@
           "label_ar": "ضغط العين",
           "label_en": "Intraocular pressure",
           "type": "number",
-          "unit": "mmHg"
+          "unit": "mmHg",
+          "retired": true,
+          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح."
+        },
+        {
+          "code": "iop_r",
+          "label_ar": "ضغط العين (اليمنى)",
+          "label_en": "Intraocular pressure (right)",
+          "type": "number",
+          "unit": "mmHg",
+          "min": 0,
+          "max": 80
+        },
+        {
+          "code": "iop_l",
+          "label_ar": "ضغط العين (اليسرى)",
+          "label_en": "Intraocular pressure (left)",
+          "type": "number",
+          "unit": "mmHg",
+          "min": 0,
+          "max": 80
         },
         {
           "code": "axial_length",
           "label_ar": "طول محور العين",
           "label_en": "Axial length",
           "type": "number",
-          "unit": "mm"
+          "unit": "mm",
+          "retired": true,
+          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح."
+        },
+        {
+          "code": "axial_length_r",
+          "label_ar": "طول محور العين (اليمنى)",
+          "label_en": "Axial length (right)",
+          "type": "number",
+          "unit": "mm",
+          "min": 10,
+          "max": 40
+        },
+        {
+          "code": "axial_length_l",
+          "label_ar": "طول محور العين (اليسرى)",
+          "label_en": "Axial length (left)",
+          "type": "number",
+          "unit": "mm",
+          "min": 10,
+          "max": 40
         },
         {
           "code": "glasses_hours",
@@ -3155,6 +3258,26 @@
           "label_en": "Patching",
           "type": "number",
           "unit": "h/day"
+        },
+        {
+          "code": "amblyopia_eye",
+          "label_ar": "العين الكسلانة",
+          "label_en": "Amblyopic eye",
+          "type": "choice",
+          "options": [
+            "اليمنى",
+            "اليسرى",
+            "الاتنين"
+          ]
+        },
+        {
+          "code": "patch_start",
+          "label_ar": "تاريخ بداية الرقعة",
+          "label_en": "Patching started on",
+          "type": "date",
+          "days_since": true,
+          "how_ar": "بيتكتب مرة لما الرقعة تبدأ — تنبيه «كسل العين ما اتحسنش» بيعدّ منه المدة اللي العيادة كتبتها.",
+          "how_en": "Written once when patching starts — the «amblyopia not better» alert counts the clinic's period from it."
         }
       ],
       "charts": [],
@@ -3220,7 +3343,13 @@
         {
           "code": "amblyopia_stuck",
           "label_ar": "كسل العين لم يتحسّن بعد فترة الرقعة التي حدّدتها",
-          "needs": "number"
+          "needs": "number",
+          "watches": {
+            "source": "amblyopia",
+            "of": "patch_start",
+            "when": "not_better"
+          },
+          "_note_ar": "صاحب العيادة (٨ ديسمبر ٢٠٢٦): العيادة بتكتب المدة بالأسابيع. من «تاريخ بداية الرقعة»، حدة العين الكسلانة يوم البداية أو قبله بتتقارن بأحدث قراءة بعدها؛ لو ما اتحسنتش ولا سطر بيرن. من غير الرقم أو التاريخ أو العين أو قراءة قبل وبعد بيسكت."
         },
         {
           "code": "refraction_fast",
@@ -3228,7 +3357,7 @@
           "needs": "trend",
           "watches": {
             "source": "panel",
-            "of": "refraction_sph",
+            "of": "refraction_sph_r,refraction_sph_l",
             "when": "drop"
           }
         },
@@ -3254,7 +3383,7 @@
           "needs": "number",
           "watches": {
             "source": "panel",
-            "of": "iop",
+            "of": "iop_r,iop_l",
             "when": "above"
           }
         },
@@ -3273,7 +3402,7 @@
           },
           "unless": {
             "source": "panel",
-            "of": "iop,va_right,va_left,fundus",
+            "of": "iop,iop_r,iop_l,va_right,va_left,fundus",
             "means_no": [
               "لم تُقَس",
               "لم يُفحص"

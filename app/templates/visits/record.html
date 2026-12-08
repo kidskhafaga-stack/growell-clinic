@@ -594,6 +594,10 @@
               <span class="hint" style="margin:0;" data-excipient-hits="{{ fired.detail.hits|length }}">
                 {% for h in fired.detail.hits %}<bdi dir="auto">{{ h.name }}</bdi>: {{ t('rx.exc_' ~ h.kind ~ '_' ~ h.where) }} — {{ t('panel_alerts.on_file') }} «{{ h.on_file }}»{% if h.source %} · {{ t('rx.excipient_source') }} <bdi dir="auto">{{ h.source }}</bdi>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</span>
               {% endif %}
+              {% if fired.detail and fired.detail.then_on is defined and fired.detail.eye is defined %}{% set ab = fired.detail %}
+              <span class="hint" style="margin:0;" data-va-not-better="{{ ab.eye }}">
+                {{ t('panel_alerts.va_not_better', eye=t('eyes.' ~ ab.eye), then=ab.then, now=ab.now, then_on=ab.then_on.isoformat(), now_on=ab.now_on.isoformat(), weeks=ab.weeks) }}</span>
+              {% endif %}
               {% if fired.detail and fired.detail.stage %}
               <span class="hint" style="margin:0;" data-bp-stage="{{ fired.detail.stage }}">
                 {{ t('bp_aap.' ~ fired.detail.stage) }} · <bdi dir="ltr">{{ fired.detail.sbp or '—' }}/{{ fired.detail.dbp or '—' }} · {{ fired.detail.on.isoformat() }}</bdi>
@@ -1230,6 +1234,41 @@
                 <strong>{{ t('endo.insulin') }}</strong>
                 <span class="cardio-calc__n" dir="ltr">{{ ins.per_kg }} U/kg/{{ t('endo.day') }}</span></div>
               <p class="hint" style="margin:0;">{{ t('endo.insulin_from', units='%g'|format(ins.units), kg='%g'|format(ins.weight)) }}</p>
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
+
+          {# The eye panel (8 Dec): each eye's spherical equivalent — the
+             number only — and the old single-box readings, each moved to its
+             eye by the doctor's own press; the program never guesses. #}
+          {% if eyes_key and (eyes_se or eyes_old) %}
+          <div x-show="panelKey === {{ eyes_key|tojson|forceescape }}" x-cloak data-eyes>
+            {% if eyes_se %}
+            <div class="cardio-calc" data-eyes-se>
+              <div class="cardio-calc__head"><i class="bi bi-eye"></i>
+                <strong>{{ t('eyes.se_title') }}</strong></div>
+              {% for side in ('r', 'l') if eyes_se.get(side) %}{% set e = eyes_se[side] %}
+              <p class="hint" style="margin:0;" data-se="{{ side }}">{{ t('eyes.' ~ side) }}:
+                <bdi dir="ltr">{{ '%+.2f'|format(e.sph) }} + ({{ '%+.2f'|format(e.cyl) }})/2 = <strong>{{ '%+.2f'|format(e.se) }} D</strong></bdi></p>
+              {% endfor %}
+            </div>
+            {% endif %}
+            {% if eyes_old %}
+            <div class="cardio-calc" data-eyes-old="{{ eyes_old|length }}">
+              <div class="cardio-calc__head"><i class="bi bi-arrow-left-right"></i>
+                <strong>{{ t('eyes.old_title') }}</strong></div>
+              <p class="hint" style="margin:0 0 4px;">{{ t('eyes.old_hint') }}</p>
+              {% for m in eyes_old[:12] %}
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 0;border-top:1px dashed var(--line);" data-eye-old="{{ m.id }}">
+                <span class="hint" style="margin:0;">{{ panel_field_label(m.code) }}:
+                  <bdi dir="ltr"><strong>{{ '%g'|format(m.value_num) if m.value_num is not none else (m.value_text or '—') }}</strong>
+                  · {{ m.recorded_at.strftime('%Y-%m-%d') if m.recorded_at else '' }}</bdi></span>
+                {% for side in ('r', 'l') %}
+                <button type="submit" class="md-chip" form="eye-move-{{ m.id }}-{{ side }}" style="padding:2px 9px;font-size:.78rem;">{{ t('eyes.to_' ~ side) }}</button>
+                {% endfor %}
+              </div>
+              {% endfor %}
             </div>
             {% endif %}
           </div>
@@ -3741,6 +3780,15 @@
       action="{{ url_for('visits.add_investigation', visit_id=visit.id) }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 </form>
+{# The eye panel's old readings, each moved to an eye (8 Dec) — outside every
+   other form for the same reason as the two above. #}
+{% for m in (eyes_old or [])[:12] %}{% for side in ('r', 'l') %}
+<form method="post" id="eye-move-{{ m.id }}-{{ side }}" hidden
+      action="{{ url_for('visits.move_eye_reading', visit_id=visit.id, measurement_id=m.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="side" value="{{ side }}">
+</form>
+{% endfor %}{% endfor %}
 
 {# The specialty panel's one-tap answers (DOCTOR_EASE_PLAN.md أ-١, أ-٥):
    a second tap on the ticked answer clears it; with an answer focused, the
