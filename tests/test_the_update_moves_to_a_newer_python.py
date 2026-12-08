@@ -98,7 +98,7 @@ def test_the_old_libraries_are_kept_until_the_program_has_started():
     check = text[text.index("echo [5/5]"):_label(text, "started")]
     assert "call :python_back" in check and check.count("raise SystemExit") == 2
     # Never copied over by a downloaded update.
-    assert "/XD data instance .venv .venv.previous" in text
+    assert '"%PP_SRC%\\backups" .venv .venv.previous' in text
 
 
 def test_the_new_part_has_no_bracket_blocks():
