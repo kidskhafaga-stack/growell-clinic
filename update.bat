@@ -505,8 +505,18 @@ REM The job summary is four lines and names how many files were copied. /NFL
 REM and /NDL stay: the per-file list on a first-time copy is thousands of
 REM lines and would push everything else off the screen, which is its own way
 REM of telling somebody nothing.
+REM
+REM The clinic's folders are excluded BY THEIR PATH at the top of the copy,
+REM never by bare name. robocopy's /XD matches a bare name at any depth, and
+REM "/XD data" also skipped app\data - the program's own tables and the
+REM specialty panels' catalogue - so from 10 Nov 2026 every new data file
+REM stayed behind on a downloaded copy while the code that reads it arrived,
+REM and the visit screen stopped on "coronary_z.json not found" (8 Dec 2026).
+REM .venv, .git and __pycache__ stay by name: none of the program's own
+REM folders is called that, and tests/test_the_update_copies_app_data.py
+REM fails the day one is.
 robocopy "%PP_SRC%" "%~dp0." /E ^
-  /XD data instance .venv .venv.previous .git uploads __pycache__ backups ^
+  /XD "%PP_SRC%\data" "%PP_SRC%\instance" "%PP_SRC%\uploads" "%PP_SRC%\backups" .venv .venv.previous .git __pycache__ ^
   /XF clinic.env *.db *.sqlite *.sqlite3 ^
   /NFL /NDL /NJH /NP
 REM robocopy reports 0-7 for success (0 = nothing to do, 1 = files copied).
@@ -517,6 +527,18 @@ if errorlevel 8 (
   echo         from tools.bat before using the program.
   goto :die
 )
+
+REM And the copy is checked where it went wrong before: the panels' catalogue
+REM in app\data must now be the one that was downloaded, byte for byte.
+REM A jump rather than "if errorlevel": after robocopy that test is the one
+REM that reads a successful copy as a failure.
+fc /b "%PP_SRC%\app\data\specialty_panels.json" "%~dp0app\data\specialty_panels.json" >nul 2>&1 && goto :app_data_ok
+echo.
+echo [ERROR] The program's own data folder app\data did not update.
+echo         Copy the app\data folder from the download over this one,
+echo         then run update.bat again.
+goto :die
+:app_data_ok
 
 rmdir /s /q "%PP_TMP%"
 exit /b 0
