@@ -998,6 +998,19 @@ SECTIONS = [
              "from the last weight before the visit and today's, with both weights and the interval "
              "beside it. <b>Feeding in ml/kg/day</b> is worked out from «total milk in 24 hours» and "
              "the visit's weight; typed by hand without the total, it stays as typed."),
+            ("<b>لوح العيون (مراجعة ٨ ديسمبر):</b> المقاس (Sph/Cyl/Axis) وضغط العين وطول المحور بقى لكل عين "
+             "خانة لوحدها زي الحدة. تحت اللوح <b>المكافئ الكروي</b> لكل عين (Sph + Cyl/2). القراءات القديمة اللي "
+             "اتسجلت في خانة واحدة بتظهر تحت «قراءات قديمة من غير عين» — دوس «دي اليمنى» أو «دي اليسرى» "
+             "لكل واحدة، والبرنامج ما بيخمّنش. وتنبيه <b>«كسل العين ما اتحسنش»</b>: اكتب «العين الكسلانة» و«تاريخ "
+             "بداية الرقعة»، والعيادة تكتب المدة بالأسابيع في شاشة التنبيهات؛ بعدها لو حدة العين دي ما اتحسنتش "
+             "ولا سطر عن يوم البداية بيرن.",
+             "<b>The eye panel (review of 8 Dec):</b> refraction (Sph/Cyl/Axis), intraocular pressure and "
+             "axial length now have a box for each eye, like acuity. Under the panel, each eye's "
+             "<b>spherical equivalent</b> (Sph + Cyl/2). Old readings recorded in a single box show under "
+             "«Old readings with no eye» — press «This is the right» or «This is the left» for each; the "
+             "program does not guess. The <b>«amblyopia not better»</b> alert: write «Amblyopic eye» and "
+             "«Patching started on», and the clinic writes the period in weeks on the alerts screen; after "
+             "it, if that eye's acuity is not one line better than on the start day, it fires."),
             ("<b>Z-score الشرايين التاجية:</b> في لوح القلب اكتب قطر LMCA وLAD وLCx وRCA بالمللي، "
              "واختار النموذج من خانة «نموذج Z-score التاجي»: الكوري (J Korean Med Sci 2024، حسب الجنس "
              "وBSA بـ DuBois)، أو Boston (McCrindle، Circulation 2007، من غير LCx)، أو Dallaire "

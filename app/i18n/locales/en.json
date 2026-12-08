@@ -7292,7 +7292,11 @@
     "dose_fall": "mg/kg down {pct}% (weight {a} → {b} kg since the prescription of {on}) — clinic: more than {limit}%",
     "when_not_drop": "and warns when it has not fallen by more than the number since the reading before",
     "unit_not_drop": "Least expected fall",
-    "on_file": "on the child's file"
+    "on_file": "on the child's file",
+    "watch_amblyopia": "looks at «Patching started on», the amblyopic eye and its acuity before and after",
+    "when_not_better": "and warns when the period has gone by and the acuity is not one line better",
+    "unit_not_better": "Period in weeks",
+    "va_not_better": "{eye} eye: {then} on {then_on} → {now} on {now_on} — {weeks} weeks after patching started"
   },
   "cpharm": {
     "title": "Inpatient chart review",
@@ -18330,5 +18334,16 @@
     "severe": "severe",
     "very_severe": "very severe",
     "bands_from": "Severity words from"
+  },
+  "eyes": {
+    "se_title": "Spherical equivalent (Sph + Cyl/2)",
+    "r": "right",
+    "l": "left",
+    "old_title": "Old readings with no eye",
+    "old_hint": "These were recorded before each eye had its own box. Move each reading to its eye — the program does not guess.",
+    "to_r": "This is the right",
+    "to_l": "This is the left",
+    "moved": "The reading was moved to the {eye} eye.",
+    "not_moved": "That reading was not moved."
   }
 }

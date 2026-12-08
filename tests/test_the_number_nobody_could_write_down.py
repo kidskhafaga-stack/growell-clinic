@@ -360,9 +360,9 @@ def test_every_watched_alert_names_a_source_the_reader_knows(specialty):
     from app.utils import panel_alerts, panels
 
     known_sources = {"lab", "vital", "panel", "age_months", "order", "growth", "bp_aap2017",
-                     "oral_steroid_courses", "er_respiratory", "dose_per_kg_fall"}
+                     "oral_steroid_courses", "er_respiratory", "dose_per_kg_fall", "amblyopia"}
     known_whens = {"above", "below", "since", "since_date", "past", "within",
-                   "rise", "drop", "rise_within", "pending", "outside", "answer", "stage", "count_over", "not_drop"}
+                   "rise", "drop", "rise_within", "pending", "outside", "answer", "stage", "count_over", "not_drop", "not_better"}
     # **Every declared alert, not only the ones offered a box.** `watchable`
     # now leaves out the shapes that need no number, and reading the rule
     # through it would have stopped checking exactly the entries nobody sets

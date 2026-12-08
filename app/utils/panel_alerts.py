@@ -860,6 +860,13 @@ def _answer(patient_id, alert, limit, within_days=None):
             return {"stage": got["stage"], "sbp": got["sbp"], "dbp": got["dbp"],
                     "on": got["on"], "rule": got["rule"]}
         return None
+    if watches.get("source") == "amblyopia":
+        # «كسل العين ما اتحسنش بعد فترة الرقعة» (8 Dec 2026): the clinic's
+        # number is the period in weeks from the patch start date the doctor
+        # wrote; the amblyopic eye's acuity then and now (utils/eyes).
+        from app.utils import eyes
+
+        return eyes.not_better(patient_id, limit)
     if watches.get("source") == "dose_per_kg_fall":
         # The same milligrams over more kilograms (utils/dose_per_kg): the
         # fall in mg/kg since the regimen was written, against the clinic's
@@ -904,6 +911,15 @@ def _answer(patient_id, alert, limit, within_days=None):
         # named in the detail.
         for code in [c.strip() for c in watches["of"].split(",") if c.strip()]:
             detail = _fires(watches, *_latest_panel_reading(patient_id, code), limit)
+            if detail:
+                return dict(detail, of=code)
+        return None
+    if (watches.get("when") in ("above", "below") and watches.get("source") == "panel"
+            and "," in (watches.get("of") or "")):
+        # One limit over several boxes — the right eye's pressure and the
+        # left's (8 Dec 2026). The box that crossed it is named.
+        for code in [c.strip() for c in watches["of"].split(",") if c.strip()]:
+            detail = _fires(watches, *_latest_panel(patient_id, code), limit)
             if detail:
                 return dict(detail, of=code)
         return None

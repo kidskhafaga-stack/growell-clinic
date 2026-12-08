@@ -843,8 +843,11 @@ def test_every_unless_reading_is_a_field_some_panel_actually_takes(specialty):
     """
     from app.utils import panel_alerts, panels
 
+    # A retired box counts: its readings are still on the file, and «was the
+    # eye examined?» is answered by an old single-box pressure too (8 Dec).
     every = {f["code"] for key in panels.all_panels()
-             for f in (panels.panel(key).get("fields") or [])}
+             for f in ((panels.panel(key).get("fields") or [])
+                       + (panels.panel(key).get("hidden_fields") or []))}
     for key in panels.all_panels():
         for alert in panel_alerts.declared(key):
             unless = alert.get("unless")
