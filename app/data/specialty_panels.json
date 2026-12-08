@@ -3088,7 +3088,11 @@
           "type": "number",
           "unit": "D",
           "retired": true,
-          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح."
+          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح.",
+          "split_into": [
+            "refraction_sph_r",
+            "refraction_sph_l"
+          ]
         },
         {
           "code": "refraction_cyl",
@@ -3097,7 +3101,11 @@
           "type": "number",
           "unit": "D",
           "retired": true,
-          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح."
+          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح.",
+          "split_into": [
+            "refraction_cyl_r",
+            "refraction_cyl_l"
+          ]
         },
         {
           "code": "refraction_axis",
@@ -3106,7 +3114,11 @@
           "type": "number",
           "unit": "°",
           "retired": true,
-          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح."
+          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح.",
+          "split_into": [
+            "refraction_axis_r",
+            "refraction_axis_l"
+          ]
         },
         {
           "code": "refraction_sph_r",
@@ -3198,7 +3210,11 @@
           "type": "number",
           "unit": "mmHg",
           "retired": true,
-          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح."
+          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح.",
+          "split_into": [
+            "iop_r",
+            "iop_l"
+          ]
         },
         {
           "code": "iop_r",
@@ -3225,7 +3241,11 @@
           "type": "number",
           "unit": "mm",
           "retired": true,
-          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح."
+          "_retired_note_ar": "اتقسمت لكل عين لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لعينها بإيده من تحت اللوح.",
+          "split_into": [
+            "axial_length_r",
+            "axial_length_l"
+          ]
         },
         {
           "code": "axial_length_r",
@@ -3489,6 +3509,42 @@
             "C",
             "لم يُعمل"
           ],
+          "carry": false,
+          "retired": true,
+          "split_into": [
+            "tympanogram_right",
+            "tympanogram_left"
+          ],
+          "_retired_note_ar": "اتقسم لكل أذن لوحدها (صاحب العيادة، ٨ ديسمبر ٢٠٢٦). القراءات القديمة فاضلة باسمها، والطبيب بينقل كل واحدة لأذنها بإيده من تحت اللوح."
+        },
+        {
+          "code": "tympanogram_right",
+          "label_ar": "الرسم الطبلي — اليمنى",
+          "label_en": "Tympanogram — right",
+          "type": "choice",
+          "options": [
+            "A",
+            "As",
+            "Ad",
+            "B",
+            "C",
+            "لم يُعمل"
+          ],
+          "carry": false
+        },
+        {
+          "code": "tympanogram_left",
+          "label_ar": "الرسم الطبلي — اليسرى",
+          "label_en": "Tympanogram — left",
+          "type": "choice",
+          "options": [
+            "A",
+            "As",
+            "Ad",
+            "B",
+            "C",
+            "لم يُعمل"
+          ],
           "carry": false
         },
         {
@@ -3511,6 +3567,16 @@
           "label_en": "Nights snoring",
           "type": "number",
           "unit": "/week"
+        },
+        {
+          "code": "psq_score",
+          "label_ar": "درجة استبيان النوم PSQ",
+          "label_en": "Pediatric Sleep Questionnaire (PSQ) score",
+          "type": "number",
+          "min": 0,
+          "max": 1,
+          "how_ar": "بتتملا لوحدها من أداة «استبيان نوم الأطفال (PSQ)» لما تتكمّل في الزيارة: عدد «أيوه» ÷ الأسئلة اللي اتجاوبت («مش عارف» ما بتتحسبش).",
+          "how_en": "Filled from the «Pediatric Sleep Questionnaire (PSQ)» tool when it is finished on the visit: «yes» answers ÷ questions answered («don't know» is not counted)."
         },
         {
           "code": "ear_infections_year",
@@ -3572,7 +3638,7 @@
           },
           "unless": {
             "source": "panel",
-            "of": "pta_right,pta_left,tympanogram",
+            "of": "pta_right,pta_left,tympanogram,tympanogram_right,tympanogram_left",
             "means_no": [
               "لم يُعمل"
             ]
@@ -3591,7 +3657,19 @@
         {
           "code": "tympanogram_b_persists",
           "label_ar": "الرسم الطبلي B مستمر عبر الزيارات",
-          "needs": "trend"
+          "needs": "number",
+          "watches": {
+            "source": "panel",
+            "of": "tympanogram_right,tympanogram_left",
+            "when": "persists",
+            "is": [
+              "B"
+            ],
+            "skip": [
+              "لم يُعمل"
+            ]
+          },
+          "_note_ar": "صاحب العيادة (٨ ديسمبر ٢٠٢٦): العيادة بتكتب أقل مدة بالشهور. بيرن لو أذن آخر قراءاتها المتتالية كلها B وما بين أول واحدة فيهم وآخر واحدة المدة دي أو أكتر. قراءة واحدة B مش «مستمر»، وأي قراءة غير B في النص بتقطع السلسلة."
         },
         {
           "code": "pta_worse",

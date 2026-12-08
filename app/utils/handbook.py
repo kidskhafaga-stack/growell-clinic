@@ -998,6 +998,19 @@ SECTIONS = [
              "from the last weight before the visit and today's, with both weights and the interval "
              "beside it. <b>Feeding in ml/kg/day</b> is worked out from «total milk in 24 hours» and "
              "the visit's weight; typed by hand without the total, it stays as typed."),
+            ("<b>لوح الأنف والأذن (مراجعة ٨ ديسمبر):</b> الرسم الطبلي بقى لكل أذن خانة، والقراءات القديمة بتظهر تحت "
+             "«قراءات قديمة من غير جهة» والطبيب بينقل كل واحدة لأذنها. تنبيه <b>«الرسم الطبلي B مستمر»</b>: العيادة بتكتب "
+             "أقل مدة بالشهور، وبيرن لو أذن آخر قراءاتها المتتالية B ومدتها المدة دي أو أكتر («لم يُعمل» مش قراءة). "
+             "و<b>استبيان نوم الأطفال (PSQ)</b> أداة بترخيص: بعد ما العيادة تدخل نص الأسئلة الرسمي في «الأدوات المرخّصة»، "
+             "الدرجة = عدد «أيوه» ÷ الأسئلة اللي اتجاوبت («مش عارف» ما بتتحسبش)، و٠٫٣٣ فأكتر عند حد الفحص، وبتتكتب في "
+             "خانة «درجة استبيان النوم PSQ».",
+             "<b>The ENT panel (review of 8 Dec):</b> the tympanogram now has a box for each ear; old readings "
+             "show under «Old readings with no side» and the doctor moves each to its ear. The <b>«tympanogram "
+             "B persists»</b> alert: the clinic writes the least period in months, and it fires when an ear's "
+             "latest readings in a row are B over at least that long («not done» is not a reading). The "
+             "<b>Pediatric Sleep Questionnaire (PSQ)</b> is a licensed tool: once the clinic enters the official "
+             "wording in «Licensed tools», the score is the «yes» answers ÷ the questions answered («don't know» "
+             "not counted), 0.33 or more is at the screening cut-off, and it fills «PSQ score»."),
             ("<b>لوح العيون (مراجعة ٨ ديسمبر):</b> المقاس (Sph/Cyl/Axis) وضغط العين وطول المحور بقى لكل عين "
              "خانة لوحدها زي الحدة. تحت اللوح <b>المكافئ الكروي</b> لكل عين (Sph + Cyl/2). القراءات القديمة اللي "
              "اتسجلت في خانة واحدة بتظهر تحت «قراءات قديمة من غير عين» — دوس «دي اليمنى» أو «دي اليسرى» "

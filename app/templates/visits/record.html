@@ -598,6 +598,10 @@
               <span class="hint" style="margin:0;" data-va-not-better="{{ ab.eye }}">
                 {{ t('panel_alerts.va_not_better', eye=t('eyes.' ~ ab.eye), then=ab.then, now=ab.now, then_on=ab.then_on.isoformat(), now_on=ab.now_on.isoformat(), weeks=ab.weeks) }}</span>
               {% endif %}
+              {% if fired.detail and fired.detail.count is defined and fired.detail.since is defined %}{% set ps = fired.detail %}
+              <span class="hint" style="margin:0;" data-persists="{{ ps.of }}">
+                {{ t('panel_alerts.persists', box=panel_field_label(ps.of), value='B', n=ps.count, since=ps.since.isoformat(), on=ps.on.isoformat(), months=ps.months) }}</span>
+              {% endif %}
               {% if fired.detail and fired.detail.stage %}
               <span class="hint" style="margin:0;" data-bp-stage="{{ fired.detail.stage }}">
                 {{ t('bp_aap.' ~ fired.detail.stage) }} · <bdi dir="ltr">{{ fired.detail.sbp or '—' }}/{{ fired.detail.dbp or '—' }} · {{ fired.detail.on.isoformat() }}</bdi>
@@ -1239,10 +1243,33 @@
           </div>
           {% endif %}
 
+          {# Old single-box readings of a field the catalogue split by side
+             (the eyes' refraction, pressure, axial length; the ears'
+             tympanogram — 8 Dec), each moved to its side by the doctor's own
+             press. The program never guesses. #}
+          {% for so in side_old or [] %}
+          <div x-show="panelKey === {{ so.key|tojson|forceescape }}" x-cloak>
+            <div class="cardio-calc" data-side-old="{{ so.rows|length }}">
+              <div class="cardio-calc__head"><i class="bi bi-arrow-left-right"></i>
+                <strong>{{ t('sides.old_title') }}</strong></div>
+              <p class="hint" style="margin:0 0 4px;">{{ t('sides.old_hint') }}</p>
+              {% for m in so.rows %}
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 0;border-top:1px dashed var(--line);" data-side-old-row="{{ m.id }}">
+                <span class="hint" style="margin:0;">{{ panel_field_label(m.code) }}:
+                  <bdi dir="ltr"><strong>{{ '%g'|format(m.value_num) if m.value_num is not none else (m.value_text or '—') }}</strong>
+                  · {{ m.recorded_at.strftime('%Y-%m-%d') if m.recorded_at else '' }}</bdi></span>
+                {% for side in ('r', 'l') %}
+                <button type="submit" class="md-chip" form="side-move-{{ m.id }}-{{ side }}" style="padding:2px 9px;font-size:.78rem;">{{ t('sides.to_' ~ side) }}</button>
+                {% endfor %}
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+          {% endfor %}
+
           {# The eye panel (8 Dec): each eye's spherical equivalent — the
-             number only — and the old single-box readings, each moved to its
-             eye by the doctor's own press; the program never guesses. #}
-          {% if eyes_key and (eyes_se or eyes_old) %}
+             number only. #}
+          {% if eyes_key and eyes_se %}
           <div x-show="panelKey === {{ eyes_key|tojson|forceescape }}" x-cloak data-eyes>
             {% if eyes_se %}
             <div class="cardio-calc" data-eyes-se>
@@ -1251,23 +1278,6 @@
               {% for side in ('r', 'l') if eyes_se.get(side) %}{% set e = eyes_se[side] %}
               <p class="hint" style="margin:0;" data-se="{{ side }}">{{ t('eyes.' ~ side) }}:
                 <bdi dir="ltr">{{ '%+.2f'|format(e.sph) }} + ({{ '%+.2f'|format(e.cyl) }})/2 = <strong>{{ '%+.2f'|format(e.se) }} D</strong></bdi></p>
-              {% endfor %}
-            </div>
-            {% endif %}
-            {% if eyes_old %}
-            <div class="cardio-calc" data-eyes-old="{{ eyes_old|length }}">
-              <div class="cardio-calc__head"><i class="bi bi-arrow-left-right"></i>
-                <strong>{{ t('eyes.old_title') }}</strong></div>
-              <p class="hint" style="margin:0 0 4px;">{{ t('eyes.old_hint') }}</p>
-              {% for m in eyes_old[:12] %}
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:3px 0;border-top:1px dashed var(--line);" data-eye-old="{{ m.id }}">
-                <span class="hint" style="margin:0;">{{ panel_field_label(m.code) }}:
-                  <bdi dir="ltr"><strong>{{ '%g'|format(m.value_num) if m.value_num is not none else (m.value_text or '—') }}</strong>
-                  · {{ m.recorded_at.strftime('%Y-%m-%d') if m.recorded_at else '' }}</bdi></span>
-                {% for side in ('r', 'l') %}
-                <button type="submit" class="md-chip" form="eye-move-{{ m.id }}-{{ side }}" style="padding:2px 9px;font-size:.78rem;">{{ t('eyes.to_' ~ side) }}</button>
-                {% endfor %}
-              </div>
               {% endfor %}
             </div>
             {% endif %}
@@ -1487,7 +1497,7 @@
           <span class="hint" style="margin:0;">{{ t('vs.hint') }}</span>
           {% if current_user.is_admin %}<a class="hint" href="{{ url_for('visits.licensed_tools') }}" data-to-licensed style="margin:0;margin-inline-start:auto;"><i class="bi bi-patch-check"></i> {{ t('vs.lic_link') }}</a>{% endif %}</div>
         {% for tool in score_tools %}{% set st = (score_state or {}).get(tool.key) or {} %}
-        <details class="vs-tool" data-score="{{ tool.key }}" data-max="{{ tool.max }}"
+        <details class="vs-tool" data-score="{{ tool.key }}" data-max="{{ tool.max }}" data-scoring="{{ tool.scoring or 'sum' }}"
                  data-name="{{ tool['name_' ~ current_lang] or tool.name_ar }}"
                  data-bands="{{ tool.bands|tojson|forceescape }}" {{ 'open' if st.total is not none }}>
           <summary>
@@ -1505,8 +1515,8 @@
               {% for opt in item.options %}
               <label class="md-chip pchip {{ 'is-selected' if (st.picks or {}).get(i) == loop.index0 }}">
                 <input type="radio" name="sc_{{ tool.key }}_{{ item.code }}" value="{{ loop.index0 }}"
-                       data-points="{{ opt.points }}" {{ 'checked' if (st.picks or {}).get(i) == loop.index0 }}>
-                {{ opt[current_lang] or opt.ar }} <span class="vs-pts" dir="ltr">{{ '%+d'|format(opt.points) if opt.points < 0 else opt.points }}</span></label>
+                       data-points="{{ opt.points }}" {% if opt.missing %}data-missing="1"{% endif %} {{ 'checked' if (st.picks or {}).get(i) == loop.index0 }}>
+                {{ opt[current_lang] or opt.ar }} <span class="vs-pts" dir="ltr">{{ '—' if opt.missing else ('%+d'|format(opt.points) if opt.points < 0 else opt.points) }}</span></label>
               {% endfor %}
             </div>
           </div>
@@ -3780,15 +3790,15 @@
       action="{{ url_for('visits.add_investigation', visit_id=visit.id) }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 </form>
-{# The eye panel's old readings, each moved to an eye (8 Dec) — outside every
-   other form for the same reason as the two above. #}
-{% for m in (eyes_old or [])[:12] %}{% for side in ('r', 'l') %}
-<form method="post" id="eye-move-{{ m.id }}-{{ side }}" hidden
-      action="{{ url_for('visits.move_eye_reading', visit_id=visit.id, measurement_id=m.id) }}">
+{# The old single readings moved to a side (8 Dec) — outside every other
+   form for the same reason as the two above. #}
+{% for so in side_old or [] %}{% for m in so.rows %}{% for side in ('r', 'l') %}
+<form method="post" id="side-move-{{ m.id }}-{{ side }}" hidden
+      action="{{ url_for('visits.move_side_reading', visit_id=visit.id, measurement_id=m.id) }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <input type="hidden" name="side" value="{{ side }}">
 </form>
-{% endfor %}{% endfor %}
+{% endfor %}{% endfor %}{% endfor %}
 
 {# The specialty panel's one-tap answers (DOCTOR_EASE_PLAN.md أ-١, أ-٥):
    a second tap on the ticked answer clears it; with an answer focused, the
@@ -3890,14 +3900,21 @@
     var bands = JSON.parse(tool.getAttribute('data-bands') || '[]');
     var groups = tool.querySelectorAll('.pchips');
     var flag = tool.querySelector('[data-score-clear-flag]');
+    // A proportion tool (the PSQ, 8 Dec): the points over the items answered,
+    // «don't know» (data-missing) not counted — as the server works it out.
+    var proportion = tool.getAttribute('data-scoring') === 'proportion';
     function compute() {
-      var total = 0, answered = 0;
+      var total = 0, answered = 0, counted = 0;
       groups.forEach(function (g) {
         var on = g.querySelector('input:checked');
         g.querySelectorAll('.pchip').forEach(function (l) { l.classList.toggle('is-selected', l.contains(on)); });
-        if (on) { answered++; total += Number(on.getAttribute('data-points')); }
+        if (on) {
+          answered++;
+          if (!on.hasAttribute('data-missing')) { counted++; total += Number(on.getAttribute('data-points')); }
+        }
       });
-      var done = answered === groups.length;
+      var done = answered === groups.length && (!proportion || counted > 0);
+      if (proportion && done) total = Math.round(total / counted * 100) / 100;
       var band = '';
       if (done) { for (var i = 0; i < bands.length; i++) { if (total <= bands[i].max) { band = bands[i][document.documentElement.lang] || bands[i].ar; break; } } }
       tool.querySelector('[data-total]').textContent = done ? (total + ' / ' + tool.getAttribute('data-max')) : '';

@@ -627,6 +627,39 @@ def _moved(patient_id, watches, threshold, within_days=None):
     return None
 
 
+def _persists(patient_id, watches, months):
+    """«الرسم الطبلي B مستمر عبر الزيارات» (8 Dec 2026): for each box named,
+    the newest readings whose answer is one of ``is``, unbroken — a different
+    answer ends the run, one in ``skip`` («لم يُعمل») is not a reading — and
+    the time from the first of them to the newest at least the clinic's
+    months. One reading is not «persisting». The box is named in the detail."""
+    from app.models import Measurement
+
+    if months is None:
+        return None
+    want, skip = set(watches.get("is") or []), set(watches.get("skip") or [])
+    for code in [c.strip() for c in (watches.get("of") or "").split(",") if c.strip()]:
+        rows = (Measurement.query
+                .filter(Measurement.patient_id == patient_id, Measurement.code == code,
+                        Measurement.value_text.isnot(None))
+                .order_by(Measurement.recorded_at.desc(), Measurement.id.desc()).all())
+        run = []
+        for row in rows:
+            if row.value_text in skip:
+                continue
+            if row.value_text not in want:
+                break
+            run.append(row)
+        if len(run) < 2:
+            continue
+        newest, first = _when_date(run[0].recorded_at), _when_date(run[-1].recorded_at)
+        span = (newest - first).days / 30.4375
+        if span >= months:
+            return {"of": code, "count": len(run), "since": first, "on": newest,
+                    "months": round(span, 1), "limit": months}
+    return None
+
+
 def _when_date(moment):
     """A date out of whatever the reader handed back — a date or a datetime."""
     return getattr(moment, "date", lambda: moment)()
@@ -905,6 +938,8 @@ def _answer(patient_id, alert, limit, within_days=None):
             return {"days": found["days"], "limit": limit,
                     "name": found["name"]}
         return None
+    if watches.get("when") == "persists":
+        return _persists(patient_id, watches, limit)
     if watches.get("when") == "answer" and "," in (watches.get("of") or ""):
         # One answer looked for in several boxes — «تراجع» in any of the four
         # milestones is a lost skill (30 Nov 2026). The box that said it is

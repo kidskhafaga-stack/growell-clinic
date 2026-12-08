@@ -3,10 +3,10 @@
 
 * **each measurement for each eye on its own** — refraction (Sph, Cyl,
   Axis), intraocular pressure and axial length were one box each, while
-  acuity alone had a right and a left. The single boxes are retired; their
-  readings keep their name on the file, and **the doctor moves each one to an
-  eye by hand** (the owner's choice) — the program never guesses which eye an
-  old number was;
+  acuity alone had a right and a left. The single boxes are retired
+  (``split_into`` in the catalogue); their readings keep their name on the
+  file, and **the doctor moves each one to an eye by hand** (the owner's
+  choice, utils/sides.py) — the program never guesses which eye it was;
 * **the spherical equivalent** — Sph + Cyl/2 for each eye, a fixed identity,
   shown under the panel; the number only;
 * **«amblyopia not better after the patching period»** — the clinic writes
@@ -20,14 +20,6 @@ from app.extensions import db
 #: What a panel may ask for under it, by name, in the catalogue's ``calcs``.
 CALCS = {"spherical_equivalent"}
 
-#: The single boxes the per-eye ones replaced, and the per-eye pair of each.
-SPLIT = {
-    "refraction_sph": ("refraction_sph_r", "refraction_sph_l"),
-    "refraction_cyl": ("refraction_cyl_r", "refraction_cyl_l"),
-    "refraction_axis": ("refraction_axis_r", "refraction_axis_l"),
-    "iop": ("iop_r", "iop_l"),
-    "axial_length": ("axial_length_r", "axial_length_l"),
-}
 SIDES = ("r", "l")
 
 #: Acuity by eye, and how the amblyopic eye is written.
@@ -69,29 +61,8 @@ def read(visit):
     return out or None
 
 
-# -------------------------------------- old readings, moved by the doctor --
-def unassigned(patient_id):
-    """The child's readings still in a retired single box, newest first."""
-    from app.models import Measurement
-
-    return (Measurement.query
-            .filter(Measurement.patient_id == patient_id, Measurement.code.in_(list(SPLIT)))
-            .order_by(Measurement.recorded_at.desc(), Measurement.id.desc()).all())
-
-
-def move(row, side, user_id=None):
-    """Move one old reading to an eye: its code becomes that eye's box, its
-    value, visit and time stay. ``False`` for a reading that is not in a
-    retired box or a side that is not r/l."""
-    from app.models.activity_log import ActivityLog
-
-    if side not in SIDES or row is None or row.code not in SPLIT:
-        return False
-    old = row.code
-    row.code = SPLIT[old][SIDES.index(side)]
-    ActivityLog.record("eye_reading_moved", user_id=user_id, entity="measurement",
-                       entity_id=row.id, detail=f"{old} -> {row.code}")
-    return True
+# The old single-box readings moved to an eye by the doctor live in
+# utils/sides.py — the same for the ear's tympanogram (8 Dec 2026).
 
 
 # ----------------------------------------------- amblyopia not better ----

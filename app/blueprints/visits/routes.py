@@ -229,14 +229,15 @@ def _stamp_consultation_start(visit):
     db.session.commit()
 
 
-@visits_bp.route("/<int:visit_id>/eye-reading/<int:measurement_id>", methods=["POST"])
+@visits_bp.route("/<int:visit_id>/side-reading/<int:measurement_id>", methods=["POST"])
 @module_required(MODULE)
-def move_eye_reading(visit_id, measurement_id):
-    """An old single-box eye reading moved to the eye the doctor says it was
-    (the owner, 8 Dec 2026: «الطبيب ينقلها بإيده»). Only this child's
-    readings, only from a retired box; the value, visit and time stay."""
+def move_side_reading(visit_id, measurement_id):
+    """An old single-box reading moved to the side (eye or ear) the doctor
+    says it was — the owner, 8 Dec 2026: «الطبيب ينقلها بإيده». Only this
+    child's readings, only from a box the catalogue split; the value, visit
+    and time stay (utils/sides)."""
     from app.models import Measurement
-    from app.utils import eyes
+    from app.utils import sides
     from app.utils.privacy import can_see_visit
 
     visit = db.get_or_404(Visit, visit_id)
@@ -245,11 +246,11 @@ def move_eye_reading(visit_id, measurement_id):
         return redirect(url_for("visits.index"))
     row = db.session.get(Measurement, measurement_id)
     side = request.form.get("side")
-    if row is not None and row.patient_id == visit.patient_id and eyes.move(row, side, current_user.id):
+    if row is not None and row.patient_id == visit.patient_id and sides.move(row, side, current_user.id):
         db.session.commit()
-        flash(t("eyes.moved", eye=t("eyes." + side)), "success")
+        flash(t("sides.moved", side=t("sides." + side)), "success")
     else:
-        flash(t("eyes.not_moved"), "warning")
+        flash(t("sides.not_moved"), "warning")
     return redirect(url_for("visits.record", visit_id=visit.id) + "#panel")
 
 
@@ -447,6 +448,7 @@ def record(visit_id):
     from app.utils import endo as _endo
     from app.utils import neonatal as _neonatal
     from app.utils import eyes as _eyes
+    from app.utils import sides as _sides
     from app.utils import peak_flow as _peak
     from app.utils import scorad as _scorad_calc
     from app.utils import easi as _easi_calc
@@ -699,7 +701,9 @@ def record(visit_id):
         # single-box readings the doctor moves to an eye by hand.
         eyes_key=_eyes.panel_asking(mine) if panel_on else None,
         eyes_se=(_eyes.read(visit) if panel_on and _eyes.panel_asking(mine) else None),
-        eyes_old=(_eyes.unassigned(visit.patient_id) if panel_on and _eyes.panel_asking(mine) else []),
+        # Old single-box readings of a field split by side, per panel — each
+        # moved to its side by the doctor (utils/sides, 8 Dec).
+        side_old=(_sides.for_visit(visit.patient_id, mine) if panel_on else []),
         neo_key=_neonatal.panel_asking(mine) if panel_on else None,
         neo=(_neonatal.read(visit) if panel_on and _neonatal.panel_asking(mine) else None),
         # Today's PEF as a share of the child's own best (30 Nov) — the

@@ -783,6 +783,370 @@
         }
       ],
       "bands_reference": "GINA: none of the four = well controlled, 1–2 = partly controlled, 3–4 = uncontrolled."
+    },
+    {
+      "key": "psq",
+      "code": "score_psq",
+      "licensed": true,
+      "scoring": "proportion",
+      "name_ar": "استبيان نوم الأطفال (PSQ) — اضطراب التنفس أثناء النوم",
+      "name_en": "Pediatric Sleep Questionnaire (PSQ) — sleep-related breathing disorder scale",
+      "min": 0,
+      "max": 1,
+      "for": [
+        "ent"
+      ],
+      "fills": {
+        "field": "psq_score"
+      },
+      "reference": "Chervin RD, Hedger K, Dillon JE, Pituch KJ. Pediatric Sleep Questionnaire (PSQ): validity and reliability of scales for sleep-disordered breathing, snoring, sleepiness, and behavioral problems. Sleep Med 2000;1:21–32.",
+      "scoring_reference": "Umano GR et al., Children (Basel) 2022;9:1303 (PMC9497855): 22 items, «yes» = 1, «no» = 0, «don't know» = missing; score = yeses ÷ items answered; ≥ 0.33 indicative.",
+      "licence_note_ar": "الأسئلة وصياغتها محمية بحقوق (جامعة ميشيجان). البرنامج فيه شكل الأداة بس — ٢٢ سؤال، كل واحد أيوه/لأ/مش عارف، وطريقة الحساب — والعيادة اللي معاها ترخيص بتدخل النص الرسمي بنفسها.",
+      "items": [
+        {
+          "code": "q1",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q2",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q3",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q4",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q5",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q6",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q7",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q8",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q9",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q10",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q11",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q12",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q13",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q14",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q15",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q16",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q17",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q18",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q19",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q20",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q21",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        },
+        {
+          "code": "q22",
+          "options": [
+            {
+              "points": 1
+            },
+            {
+              "points": 0
+            },
+            {
+              "points": 0,
+              "missing": true
+            }
+          ]
+        }
+      ],
+      "bands": [
+        {
+          "max": 0.329999,
+          "ar": "أقل من حد الفحص",
+          "en": "Below the screening cut-off"
+        },
+        {
+          "max": 1,
+          "ar": "عند حد الفحص أو فوقه — اشتباه اضطراب تنفس أثناء النوم",
+          "en": "At or above the screening cut-off — suspected sleep-related breathing disorder"
+        }
+      ],
+      "bands_reference": "Chervin RD et al., Sleep Med 2000 (cut-off 0.33), as Umano GR et al. 2022 prints it."
     }
   ]
 }
