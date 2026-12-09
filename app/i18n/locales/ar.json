@@ -7300,7 +7300,12 @@
     "va_not_better": "العين {eye}: {then} يوم {then_on} ← {now} يوم {now_on} — بعد {weeks} أسبوع من بداية الرقعة",
     "when_persists": "وبينبّه لما نفس الإجابة تتكرر في القراءات الأخيرة مدة كذا شهر أو أكتر",
     "unit_persists": "أقل مدة بالشهور",
-    "persists": "{box}: {value} {n} مرات متتالية من {since} لـ {on} ({months} شهر)"
+    "persists": "{box}: {value} {n} مرات متتالية من {since} لـ {on} ({months} شهر)",
+    "when_fever_low": "الحرارة من الرقم ده فأكتر والعدلات أقل من التاني، والاتنين في آخر كام يوم",
+    "unit_fever_low": "الحرارة من (°م) فأكتر",
+    "high_fever_low": "العدلات أقل من (بوحدة المعمل)",
+    "both_within_days": "الاتنين في آخر كام يوم",
+    "fever_low_detail": "حرارة {temp}° يوم {temp_on} · عدلات {anc} يوم {anc_on}"
   },
   "cpharm": {
     "title": "مراجعة علاج المنوّمين",

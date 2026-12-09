@@ -4482,7 +4482,13 @@
         {
           "code": "fever_neutropenia",
           "label_ar": "حمى مع نقص العدلات — حالة طارئة",
-          "needs": "cross_check"
+          "needs": "number",
+          "watches": {
+            "source": "vital",
+            "of": "temperature_c",
+            "lab": "anc",
+            "when": "fever_low"
+          }
         },
         {
           "code": "anc_low",
@@ -4519,7 +4525,8 @@
             "when": "drop"
           }
         }
-      ]
+      ],
+      "bsa": "Mosteller"
     },
     "immunology": {
       "name_ar": "المناعة ونقص المناعة",

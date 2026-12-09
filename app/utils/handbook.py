@@ -1021,6 +1021,15 @@ SECTIONS = [
              "direction (towards minus or plus); and axial length with its rate a year — with a table of "
              "every visit. The program does not call a refraction change «better» or «worse» — that depends "
              "on the child and is the doctor's — and says «unchanged» only when the figure did not move."),
+            ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
+             "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
+             "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، والعدلات أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "
+             "يوم؛ تحت التنبيه الحرارة والعدلات وتاريخ كل واحدة.",
+             "<b>The oncology panel (review of 9 Dec):</b> the <b>body surface area</b> shows on the panel by the "
+             "Mosteller formula from the nurse's weight and height today (none without both). The <b>«fever with "
+             "neutropenia»</b> alert works once the clinic writes three numbers on the alerts screen: the "
+             "temperature from, the neutrophils below (in the lab's unit), and within how many days both were "
+             "taken; under the alert, the temperature and the count with the date of each."),
             ("<b>روشتة النظارة (٩ ديسمبر):</b> في لوح العيون اكتب المقاس لكل عين (Sph وCyl وAxis — الاستجماتيزم "
              "هو الـ Cyl بمحوره) والـ ADD والـ PD ونوع العدسة وملاحظاتها، وبعدين دوس <b>«اطبع روشتة النظارة»</b> تحت "
              "اللوح: ورقة لوحدها بترويسة العيادة وتوقيعها وختمها، بالأرقام زي ما اتكتبت. ولو عايزها في روشتة الأدوية "

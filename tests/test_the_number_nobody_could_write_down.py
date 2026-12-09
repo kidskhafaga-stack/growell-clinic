@@ -345,7 +345,8 @@ def test_the_catalogue_holds_no_clinical_number(specialty):
             # words, never a number (the cardiology review, 28 Nov 2026).
             # ``skip`` the answers that are not a reading at all («لم يُعمل»,
             # the ENT review, 8 Dec 2026) — words too.
-            assert set(watches) <= {"source", "of", "when", "target", "is", "skip"}, (
+            # ``lab``: the second reading of «حمى مع نقص العدلات» (9 Dec).
+            assert set(watches) <= {"source", "of", "when", "target", "is", "skip", "lab"}, (
                 f"{key}.{alert['code']} carries more than what it watches")
             for value in watches.values():
                 for one in (value if isinstance(value, list) else [value]):
@@ -363,7 +364,7 @@ def test_every_watched_alert_names_a_source_the_reader_knows(specialty):
 
     known_sources = {"lab", "vital", "panel", "age_months", "order", "growth", "bp_aap2017",
                      "oral_steroid_courses", "er_respiratory", "dose_per_kg_fall", "amblyopia"}
-    known_whens = {"above", "below", "since", "since_date", "past", "within",
+    known_whens = {"fever_low", "above", "below", "since", "since_date", "past", "within",
                    "rise", "drop", "rise_within", "pending", "outside", "answer", "stage", "count_over", "not_drop", "not_better", "persists"}
     # **Every declared alert, not only the ones offered a box.** `watchable`
     # now leaves out the shapes that need no number, and reading the rule

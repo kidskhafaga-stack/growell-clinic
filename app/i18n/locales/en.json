@@ -7300,7 +7300,12 @@
     "va_not_better": "{eye} eye: {then} on {then_on} → {now} on {now_on} — {weeks} weeks after patching started",
     "when_persists": "and warns when the same answer repeats in the latest readings for that many months or more",
     "unit_persists": "Least period in months",
-    "persists": "{box}: {value} {n} times in a row from {since} to {on} ({months} months)"
+    "persists": "{box}: {value} {n} times in a row from {since} to {on} ({months} months)",
+    "when_fever_low": "Temperature at or above this and neutrophils below the second, both within the last days",
+    "unit_fever_low": "Temperature from (°C)",
+    "high_fever_low": "Neutrophils below (lab's unit)",
+    "both_within_days": "Both within the last how many days",
+    "fever_low_detail": "Temperature {temp}° on {temp_on} · neutrophils {anc} on {anc_on}"
   },
   "cpharm": {
     "title": "Inpatient chart review",
