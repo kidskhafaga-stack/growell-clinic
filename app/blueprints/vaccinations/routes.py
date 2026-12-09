@@ -132,7 +132,23 @@ def view(patient_id):
         # dose" by name instead of typing a number and hoping.
         dose_options=_dose_options(patient, plan, lang),
         today=local_today().isoformat(),
+        # The live vaccines the CDC table 8-1 row of this child names (the
+        # immunology review, 9 Dec): said above the list, asked on the button.
+        immune_hold=_immune_hold(patient.id, lang),
+        immune_rows=_immune_rows(patient.id),
     )
+
+
+def _immune_hold(patient_id, lang):
+    from app.utils import immune_vaccines
+
+    return immune_vaccines.hold_map(patient_id, lang)
+
+
+def _immune_rows(patient_id):
+    from app.utils import immune_vaccines
+
+    return immune_vaccines.rows_for(patient_id)
 
 
 def _dose_options(patient, plan, lang="ar"):
@@ -387,6 +403,15 @@ def record(patient_id):
     # Read before the record is written — afterwards the newest dose is the one
     # being added, and every check would compare it against itself.
     too_soon = interval_warning(patient.id, vaccine, given_date)
+    # A live vaccine the CDC table 8-1 row of this child names (the
+    # immunology review, 9 Dec): the button asked first; a post without
+    # that answer is sent back with the reason.
+    from app.utils import immune_vaccines as _immune_vx
+
+    immune = _immune_vx.hold_for(patient.id, vaccine)
+    if immune and not request.form.get("immune_confirmed"):
+        flash(_immune_vx.message(vaccine, immune, getattr(g, "lang", "ar")), "danger")
+        return redirect(url_for("vaccinations.view", patient_id=patient.id))
     # A vaccine given as a course counted in days (rabies) is not given
     # without its protocol: with no course open, the form's protocol opens
     # one from this dose. A dose typed in from an old card ("given
@@ -422,6 +447,12 @@ def record(patient_id):
     brand = result            # the resolved brand (for the next-dose reminder)
     dose_number = pv.dose_number
 
+    if immune:
+        ActivityLog.record("vaccine.immune_confirmed", user_id=current_user.id,
+                           entity="patient", entity_id=patient.id,
+                           detail=f"{vaccine.code}: " + ", ".join(
+                               f["row"]["key"] + "/" + f["level"] for f in immune),
+                           ip_address=client_ip())
     ActivityLog.record(
         "vaccine.record", user_id=current_user.id, entity="patient",
         entity_id=patient.id, detail=f"{vaccine.code}#{dose_number}",

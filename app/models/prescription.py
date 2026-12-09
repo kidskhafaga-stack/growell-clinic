@@ -353,6 +353,10 @@ class Drug(db.Model):
     milk_protein = db.Column(db.String(12))
     lactose_source = db.Column(db.String(12))
     maker_verified = db.Column(db.String(3))
+    # The clinic's own mark (the dermatology review, 9 Dec 2026): «كورتيزون
+    # موضعي قوي» — which products count for the «potent topical steroid for
+    # a long time» alert is the clinic's choice, nothing shipped decides it.
+    potent_topical_steroid = db.Column(db.Boolean, default=False)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     notes = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

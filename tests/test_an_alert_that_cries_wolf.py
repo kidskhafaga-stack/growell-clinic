@@ -794,7 +794,8 @@ def test_the_screen_offers_the_second_box_only_where_it_means_something(
         windowed = [a["code"] for key in panels.all_panels()
                     for a in panel_alerts.watchable(key)
                     if a["watches"].get("when") in panel_alerts.WINDOWED_SHAPES]
-    assert sorted(windowed) == ["er", "systemic_steroids", "wt_gain"]
+    # fever_neutropenia (9 Dec): both readings within the clinic's days.
+    assert sorted(windowed) == ["er", "fever_neutropenia", "systemic_steroids", "wt_gain"]
     assert page.count("data-within-days") == len(windowed)
     for code in windowed:
         at = page.index(f'data-alert="{code}"')
@@ -829,7 +830,7 @@ def test_every_unless_names_a_source_the_reader_knows(specialty):
             unless = alert.get("unless")
             if not unless:
                 continue
-            assert unless["source"] in {"panel", "lab"}, alert["code"]
+            assert unless["source"] in {"panel", "lab", "order"}, alert["code"]
             assert unless.get("of"), alert["code"]
 
 
@@ -986,4 +987,8 @@ def test_the_catalogue_still_holds_no_clinical_number(specialty):
                 if not block:
                     continue
                 for value in block.values():
+                    # ``"after": true`` is a switch, not a number (the TB
+                    # contact alert, 9 Dec): a bool is an int to Python.
+                    if isinstance(value, bool):
+                        continue
                     assert not isinstance(value, (int, float)), alert["code"]

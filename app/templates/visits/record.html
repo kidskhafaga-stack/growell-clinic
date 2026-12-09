@@ -569,6 +569,20 @@
                 >{{ fired.detail.date.strftime('%Y-%m-%d') }}
                  · {{ fired.detail.days }}d</span>
               {% endif %}
+              {% if fired.detail and fired.detail.moved is defined and fired.detail.of %}
+              {# Which box moved, from what to what (9 Dec) — with a Cobb
+                 angle per curve the alert has to say which curve. #}
+              <span class="hint" style="margin:0;" data-moved-of="{{ fired.detail.of }}">
+                {{ panel_field_label(fired.detail.of) }}: <bdi dir="ltr">{{ fired.detail['from'] }} → {{ fired.detail.to }}</bdi></span>
+              {% endif %}
+              {% if fired.detail and fired.detail.schedule_row %}
+              <span class="hint" style="margin:0;" data-schedule-row="{{ fired.detail.schedule_row }}">
+                {{ t('eye_schedule.row_used', n=fired.detail.schedule_row, m='%g'|format(fired.detail.limit)) }}</span>
+              {% endif %}
+              {% if fired.detail and fired.detail.anc_below is defined %}{% set fn = fired.detail %}
+              <span class="hint" style="margin:0;" data-fever-low>
+                {{ t('panel_alerts.fever_low_detail', temp=fn.temp, anc=fn.anc, temp_on=fn.temp_on.isoformat(), anc_on=fn.anc_on.isoformat()) }}</span>
+              {% endif %}
               {% if fired.detail and fired.detail.answer and fired.detail.of %}
               {# Which box said it — «تراجع» in language, say (30 Nov). #}
               <span class="hint" style="margin:0;" data-answer-of="{{ fired.detail.of }}">
@@ -601,6 +615,21 @@
               {% if fired.detail and fired.detail.count is defined and fired.detail.since is defined %}{% set ps = fired.detail %}
               <span class="hint" style="margin:0;" data-persists="{{ ps.of }}">
                 {{ t('panel_alerts.persists', box=panel_field_label(ps.of), value='B', n=ps.count, since=ps.since.isoformat(), on=ps.on.isoformat(), months=ps.months) }}</span>
+              {% endif %}
+              {% if fired.detail and fired.detail.visits is defined and fired.detail.drugs is defined %}{% set kr = fired.detail %}
+              {# The marked product, written visit after visit (9 Dec). #}
+              <span class="hint" style="margin:0;" data-kept-on="{{ kr.visits }}">
+                {{ t('panel_alerts.kept_on', n=kr.visits, since=kr.since.isoformat(), on=kr.on.isoformat(), weeks=kr.weeks) }}
+                · <bdi dir="auto">{{ kr.drugs|join('، ' if current_lang == 'ar' else ', ') }}</bdi></span>
+              {% endif %}
+              {% if fired.detail and fired.detail.given is defined and fired.detail.due is defined %}{% set iv = fired.detail %}
+              <span class="hint" style="margin:0;" data-immune-alert="{{ iv.given|length }}/{{ iv.due|length }}">
+                {% for x in iv.given %}<bdi dir="auto">{{ x.vaccine }}</bdi> {{ t('immune_vax.given_on') }} <bdi dir="ltr">{{ x.date.isoformat() }}</bdi> ({{ t('immune_vax.level_' ~ x.level) }} — {{ x.row }}){{ ' · ' if not loop.last }}{% endfor %}
+                {% if iv.given and iv.due %} · {% endif %}
+                {% for x in iv.due %}<bdi dir="auto">{{ x.vaccine }}</bdi> {{ t('immune_vax.due_now') }} ({{ t('immune_vax.level_' ~ x.level) }} — {{ x.row }}){{ ' · ' if not loop.last }}{% endfor %}</span>
+              {% endif %}
+              {% if fired.detail and fired.detail.every_days %}
+              <span class="hint" style="margin:0;" data-ivig-every="{{ fired.detail.every_days }}">{{ t('immune_vax.ivig_from', last=fired.detail.last.isoformat(), every=fired.detail.every_days) }}</span>
               {% endif %}
               {% if fired.detail and fired.detail.stage %}
               <span class="hint" style="margin:0;" data-bp-stage="{{ fired.detail.stage }}">
@@ -899,8 +928,31 @@
                 {% else %}
                 <input class="input" type="number" step="any" dir="ltr" inputmode="decimal" name="m_{{ f.code }}"
                        x-ref="f_{{ f.code }}"
-                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% endif %}
+                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% elif f.calc == 'days_from' %}data-days-from="{{ f['from'].date }}" data-on="{{ visit.visit_date.isoformat() }}"{% elif f.calc in ('difference', 'largest') %}data-from-boxes="{{ f.calc }}:{{ f['from'].of|join(',') }}"{% endif %}
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
+                {% if f.calc == 'difference' %}{% set fb = (from_boxes or {}).get(f.code) or {} %}
+                {# Which leg is the shorter (the orthopaedics review, 9 Dec) —
+                   said in words beside the difference, not as a sign. #}
+                <p class="hint" style="margin:2px 0 0;" data-shorter="{{ fb.shorter if fb.shorter is not none else '' }}"
+                   data-words="{{ panel_field_label(f['from'].of[0]) }}|{{ panel_field_label(f['from'].of[1]) }}"
+                   data-word="{{ t('panels.shorter') }}" {{ 'hidden' if fb.shorter is none else '' }}>
+                  <i class="bi bi-arrows-collapse"></i>
+                  <span data-shorter-text>{% if fb.shorter is not none %}{{ t('panels.shorter', what=panel_field_label(f['from'].of[fb.shorter])) }}{% endif %}</span></p>
+                <p class="hint" style="margin:2px 0 0;">{{ t('panels.difference_how') }}</p>
+                {% elif f.calc == 'largest' %}
+                <p class="hint" style="margin:2px 0 0;" data-largest-how>{{ t('panels.largest_how') }}</p>
+                {% endif %}
+                {% if f.calc in ('jadas10', 'cjadas10') %}{% set js = (jadas_state or {}).get(f.code) or {} %}
+                {# JADAS-10 / cJADAS-10 (9 Dec): the published sum, and the ACR
+                   2021 state for the child's category — or why there is none. #}
+                {% if row and row.value_num is not none %}
+                <p class="hint" style="margin:2px 0 0;" data-jadas-state="{{ js.state or '' }}">
+                  {% if js.state %}<b>{{ t('jadas.state_' ~ js.state) }}</b> — {{ t('jadas.state_of', group=t('jadas.group_' ~ js.group)) }}
+                  {% else %}{{ t('jadas.no_state') }}{% endif %}</p>
+                {% endif %}
+                <p class="hint" style="margin:2px 0 0;">{{ t('jadas.how') if f.calc == 'jadas10' else t('jadas.chow') }}
+                  · <span dir="auto">{{ t('jadas.source') }}</span></p>
+                {% endif %}
                 {% endif %}
 
                 {% if f.calc == 'acfa' and (acfa_state or {}).get(f.code) %}{% set ac = acfa_state[f.code] %}
@@ -1102,6 +1154,22 @@
              "coarctation" and it does not say "critical heart disease" —
              those are the doctor's words after an echo, not a screen's after
              a subtraction. #}
+          {# Body surface area on a panel that names its formula (the
+             oncology review, 9 Dec: «Mosteller») — from the nurse's weight
+             and height today, shown and never stored, the source beside it. #}
+          {% for pb in panel_bsa or [] %}
+          <div x-show="panelKey === {{ pb.key|tojson|forceescape }}" x-cloak>
+            <div class="cardio-calc" data-panel-bsa="{{ pb.key }}">
+              <div class="cardio-calc__head">
+                <i class="bi bi-rulers"></i>
+                <strong>{{ t('cardio.bsa_title') }}</strong>
+                <span class="cardio-calc__n" dir="ltr" data-bsa-formula="{{ pb.formula }}">{{ '%.2f'|format(pb.m2) }} m²</span>
+              </div>
+              <p class="hint" style="margin:0;">{{ t('cardio.bsa_from') }} <span dir="ltr">{{ pb.source }}</span>
+                · <bdi dir="ltr">{{ pb.weight }} kg · {{ pb.height }} cm</bdi></p>
+            </div>
+          </div>
+          {% endfor %}
           <div x-show="panelKey === 'cardiology'" x-cloak>
             {% if cardio and cardio.four_limb %}
             {% set g4 = cardio.four_limb %}
@@ -1330,6 +1398,35 @@
 
           {# The newborn and preterm panel (2 Dec): the ages, said with where
              Fenton ends, and weight gain by the exponential model only. #}
+          {# The immunology panel (9 Dec): the next IVIG day from the last
+             dose and the child's own interval, and the CDC table 8-1 row
+             with the live vaccines it names. #}
+          {% if immune %}
+          <div x-show="panelKey === 'immunology'" x-cloak data-immune>
+            {% if immune.next %}{% set n = immune.next %}
+            <div class="cardio-calc" data-ivig-next="{{ n.date.isoformat() }}">
+              <div class="cardio-calc__head"><i class="bi bi-calendar-check"></i>
+                <strong>{{ t('immune_vax.ivig_next') }}</strong> <bdi dir="ltr">{{ n.date.isoformat() }}</bdi></div>
+              <p class="hint" style="margin:0;">{{ t('immune_vax.ivig_from', last=n.last.isoformat(), every=n.every) }}</p>
+            </div>
+            {% endif %}
+            {% if immune.rows %}
+            <div class="cardio-calc" data-immune-panel-rows>
+              <div class="cardio-calc__head"><i class="bi bi-shield-exclamation"></i>
+                <strong>{{ t('immune_vax.title') }}</strong></div>
+              {% for r in immune.rows %}
+              <p class="hint" style="margin:2px 0;" data-immune-row="{{ r.row.key }}">{{ r.row.label_ar if current_lang != 'en' else r.row.types_en }}
+                — <bdi dir="ltr">{{ r.row.cell_en }}</bdi></p>
+              {% endfor %}
+              {% if immune.named %}
+              <p class="hint" style="margin:4px 0 0;" data-immune-named="{{ immune.named|length }}">
+                {% for x in immune.named %}<bdi dir="auto">{{ x.vaccine }}</bdi>: {{ t('immune_vax.level_' ~ x.level) }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+              {% endif %}
+              <p class="hint" style="margin:4px 0 0;">{{ t('immune_vax.source') }}</p>
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
           {% if neo %}
           <div x-show="panelKey === {{ neo_key|tojson|forceescape }}" x-cloak data-neonatal>
             {% if neo.ages %}{% set a = neo.ages %}
@@ -2816,6 +2913,8 @@
       {% endif %}
     </div>
     <p class="hint" style="margin-top:-2px;">{{ t('visits.vac_intro') }}</p>
+    {% set immune_rows = immune_rows_all %}
+    {% include 'vaccinations/_immune_hold.html' %}
 
     {# Search across every section. It walks the text of the cards on the page,
        so it can only find what the page renders — which is why the whole
@@ -4187,6 +4286,47 @@
     }
     codes.forEach(function (c) { var b = c && box(c); if (b) b.addEventListener('input', work); });
     var w = document.querySelector('input[name="weight_kg"]'); if (w) w.addEventListener('input', work);
+  });
+  // «عدد أيام الحمى» as the first day is picked (9 Dec): the first day is
+  // day 1; the server works it out again on save (utils/days_from).
+  document.querySelectorAll('[data-days-from]').forEach(function (out) {
+    var form = out.closest('form') || document;
+    var box = form.querySelector('input[name="m_' + out.getAttribute('data-days-from') + '"]');
+    if (!box) return;
+    var on = new Date(out.getAttribute('data-on') + 'T00:00:00Z');
+    function work() {
+      if (!box.value) return;
+      var n = Math.round((on - new Date(box.value + 'T00:00:00Z')) / 86400000) + 1;
+      if (isFinite(n) && n >= 1) { out.value = n; out.dispatchEvent(new Event('input', {bubbles: true})); }
+    }
+    box.addEventListener('input', work); box.addEventListener('change', work);
+  });
+  // The leg-length difference and the largest Cobb angle as the boxes they
+  // come from are typed (9 Dec). The server works them out again on save; a
+  // figure typed by hand stays when there is nothing to work from.
+  document.querySelectorAll('[data-from-boxes]').forEach(function (out) {
+    var spec = out.getAttribute('data-from-boxes').split(':');
+    var calc = spec[0], codes = spec[1].split(',');
+    var panel = out.closest('[data-panel-fields]');
+    var note = out.parentNode.querySelector('[data-shorter]');
+    function box(code) { return panel.querySelector('input[name="m_' + code + '"]'); }
+    function work() {
+      var nums = codes.map(function (c) { var b = box(c); return b && b.value !== '' ? Number(b.value) : NaN; });
+      if (calc === 'difference') {
+        if (nums.length !== 2 || isNaN(nums[0]) || isNaN(nums[1])) return;
+        out.value = Math.round(Math.abs(nums[0] - nums[1]) * 100) / 100;
+        if (note) {
+          var words = note.getAttribute('data-words').split('|');
+          note.hidden = nums[0] === nums[1];
+          if (!note.hidden) note.querySelector('[data-shorter-text]').textContent =
+            note.getAttribute('data-word').replace('{what}', words[nums[0] < nums[1] ? 0 : 1]);
+        }
+      } else {
+        var got = nums.filter(function (n) { return !isNaN(n); });
+        if (got.length) out.value = Math.round(Math.max.apply(null, got) * 100) / 100;
+      }
+    }
+    codes.forEach(function (c) { var b = box(c); if (b) b.addEventListener('input', work); });
   });
   // «من غير نوبات من … يوم» as the date is picked (30 Nov).
   document.querySelectorAll('[data-days-since]').forEach(function (note) {

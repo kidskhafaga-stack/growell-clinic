@@ -1246,6 +1246,8 @@ ADDITIONS = [
     ("drugs", "milk_protein", "VARCHAR(12)"),
     ("drugs", "lactose_source", "VARCHAR(12)"),
     ("drugs", "maker_verified", "VARCHAR(3)"),
+    # The clinic's «potent topical steroid» mark (9 Dec 2026).
+    ("drugs", "potent_topical_steroid", "BOOLEAN DEFAULT 0"),
 ]
 
 SPLIT_IMAGING_KEY = "split_done:imaging"

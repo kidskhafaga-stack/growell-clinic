@@ -3774,11 +3774,25 @@
       ],
       "fields": [
         {
+          "code": "fever_start_date",
+          "label_ar": "تاريخ بداية الحمى",
+          "label_en": "Fever started on",
+          "type": "date",
+          "how_ar": "«عدد أيام الحمى» بيتحسب منه لوحده، ويوم البداية نفسه هو اليوم الأول (زي عدّ حمى كاواساكي).",
+          "how_en": "«Days of fever» is worked out from it, the first day counting as day 1 (the way Kawasaki fever is counted)."
+        },
+        {
           "code": "fever_days",
           "label_ar": "عدد أيام الحمى",
           "label_en": "Days of fever",
           "type": "number",
-          "unit": "days"
+          "unit": "days",
+          "calc": "days_from",
+          "from": {
+            "date": "fever_start_date"
+          },
+          "how_ar": "بيتحسب لوحده من «تاريخ بداية الحمى» لو اتكتب (يوم البداية = اليوم ١)؛ من غيره بيفضل زي ما اتكتب بإيد.",
+          "how_en": "Worked out from «Fever started on» when that is written (the first day is day 1); without it, it stays as typed."
         },
         {
           "code": "abx_courses_year",
@@ -3912,7 +3926,20 @@
           "code": "contact_untraced",
           "label_ar": "مخالطة درن ومفيش فحص",
           "needs": "overdue",
-          "blocked_by_ar": "«مخالطة ومفيش فحص» معناها **مفيش طلب أصلاً**، و`order`/`pending` بيجاوب سؤال تاني: طلب اتعمل وما جاش عليه رد. غياب الطلب حاجة تالتة."
+          "watches": {
+            "source": "panel",
+            "of": "contact_history",
+            "when": "answer",
+            "is": [
+              "درن"
+            ]
+          },
+          "unless": {
+            "source": "order",
+            "of": "tst,igra",
+            "after": true
+          },
+          "_note_ar": "صاحب العيادة (٩ ديسمبر ٢٠٢٦): بيرن لو آخر «مخالطة حالة معروفة» مكتوب فيها «درن» ومفيش طلب «اختبار التيوبركلين» ولا «IGRA» للطفل من يوم ما المخالطة اتكتبت — أي طلب بيكفي، اتعمل أو لسه. من غير رقم."
         },
         {
           "code": "culture_pending",
@@ -4071,7 +4098,13 @@
         {
           "code": "steroid_long",
           "label_ar": "كورتيزون موضعي قوي لفترة طويلة — راجع القوة والمكان",
-          "needs": "cross_check"
+          "needs": "number",
+          "watches": {
+            "source": "marked_rx",
+            "of": "potent_topical_steroid",
+            "when": "kept_on"
+          },
+          "_note_ar": "صاحب العيادة (٩ ديسمبر ٢٠٢٦): «اعمله، والعيادة تختار الأدوية والمدة». الأدوية = اللي العيادة علّمت عليها «كورتيزون موضعي قوي» في دليل الأدوية، والمدة بالأسابيع في شاشة التنبيهات. بيتقري من الروشتات: زيارات الطفل اللي فيها روشتة، من الأحدث، طول ما كل واحدة فيها دوا متعلّم؛ لو من أول واحدة لآخر واحدة المدة دي أو أكتر بيرن. زيارة كتبت أدوية تانية من غيره بتقطع. خانة «المدة» في الروشتة نص حر ومش بتتقري."
         },
         {
           "code": "sleep_disturbed",
@@ -4114,18 +4147,68 @@
           ]
         },
         {
-          "code": "leg_length_diff",
-          "label_ar": "فرق طول الساقين",
-          "label_en": "Leg length difference",
+          "code": "leg_length_r",
+          "label_ar": "طول الساق اليمنى",
+          "label_en": "Right leg length",
           "type": "number",
           "unit": "cm"
         },
         {
-          "code": "cobb_angle",
-          "label_ar": "زاوية كوب (الجنف)",
-          "label_en": "Cobb angle",
+          "code": "leg_length_l",
+          "label_ar": "طول الساق اليسرى",
+          "label_en": "Left leg length",
+          "type": "number",
+          "unit": "cm"
+        },
+        {
+          "code": "leg_length_diff",
+          "label_ar": "فرق طول الساقين",
+          "label_en": "Leg length difference",
+          "type": "number",
+          "unit": "cm",
+          "calc": "difference",
+          "from": {
+            "of": [
+              "leg_length_r",
+              "leg_length_l"
+            ]
+          }
+        },
+        {
+          "code": "cobb_pt",
+          "label_ar": "زاوية كوب — الصدري العلوي (PT)",
+          "label_en": "Cobb angle — proximal thoracic (PT)",
           "type": "number",
           "unit": "°"
+        },
+        {
+          "code": "cobb_mt",
+          "label_ar": "زاوية كوب — الصدري الرئيسي (MT)",
+          "label_en": "Cobb angle — main thoracic (MT)",
+          "type": "number",
+          "unit": "°"
+        },
+        {
+          "code": "cobb_tll",
+          "label_ar": "زاوية كوب — الصدري القطني/القطني (TL/L)",
+          "label_en": "Cobb angle — thoracolumbar/lumbar (TL/L)",
+          "type": "number",
+          "unit": "°"
+        },
+        {
+          "code": "cobb_angle",
+          "label_ar": "زاوية كوب — أكبر انحناء",
+          "label_en": "Cobb angle — largest curve",
+          "type": "number",
+          "unit": "°",
+          "calc": "largest",
+          "from": {
+            "of": [
+              "cobb_pt",
+              "cobb_mt",
+              "cobb_tll"
+            ]
+          }
         },
         {
           "code": "gait",
@@ -4204,11 +4287,11 @@
       "alerts": [
         {
           "code": "cobb_progress",
-          "label_ar": "زاوية الجنف زادت عن الزيارة السابقة",
+          "label_ar": "زاوية الجنف زادت عن الزيارة السابقة (أي انحناء)",
           "needs": "trend",
           "watches": {
             "source": "panel",
-            "of": "cobb_angle",
+            "of": "cobb_pt,cobb_mt,cobb_tll,cobb_angle",
             "when": "rise"
           }
         },
@@ -4257,10 +4340,89 @@
       ],
       "fields": [
         {
+          "code": "jia_type",
+          "label_ar": "نوع JIA",
+          "label_en": "JIA category",
+          "type": "choice",
+          "options": [
+            "قليل المفاصل (مستمر)",
+            "قليل المفاصل (ممتد)",
+            "متعدد المفاصل RF سلبي",
+            "متعدد المفاصل RF إيجابي",
+            "جهازي",
+            "مرتبط بالتهاب الأوتار (ERA)",
+            "صدفي",
+            "غير مصنّف"
+          ]
+        },
+        {
+          "code": "ana_status",
+          "label_ar": "ANA",
+          "label_en": "ANA",
+          "type": "choice",
+          "options": [
+            "إيجابي",
+            "سلبي",
+            "لم يُعمل"
+          ]
+        },
+        {
+          "code": "jia_onset_date",
+          "label_ar": "تاريخ بداية المرض",
+          "label_en": "Disease onset",
+          "type": "date"
+        },
+        {
           "code": "active_joints",
           "label_ar": "عدد المفاصل النشطة",
           "label_en": "Active joint count",
           "type": "number"
+        },
+        {
+          "code": "md_global",
+          "label_ar": "تقييم الطبيب العام لنشاط المرض (٠–١٠)",
+          "label_en": "Physician global assessment (0–10)",
+          "type": "number"
+        },
+        {
+          "code": "parent_global",
+          "label_ar": "تقييم الأهل/الطفل العام (٠–١٠)",
+          "label_en": "Parent/child global assessment (0–10)",
+          "type": "number"
+        },
+        {
+          "code": "esr_jadas",
+          "label_ar": "سرعة الترسيب للـ JADAS",
+          "label_en": "ESR for JADAS",
+          "type": "number",
+          "unit": "mm/h"
+        },
+        {
+          "code": "jadas10",
+          "label_ar": "JADAS-10",
+          "label_en": "JADAS-10",
+          "type": "number",
+          "calc": "jadas10",
+          "from": {
+            "md": "md_global",
+            "parent": "parent_global",
+            "joints": "active_joints",
+            "esr": "esr_jadas",
+            "type": "jia_type"
+          }
+        },
+        {
+          "code": "cjadas10",
+          "label_ar": "cJADAS-10 (من غير سرعة الترسيب)",
+          "label_en": "cJADAS-10 (without ESR)",
+          "type": "number",
+          "calc": "cjadas10",
+          "from": {
+            "md": "md_global",
+            "parent": "parent_global",
+            "joints": "active_joints",
+            "type": "jia_type"
+          }
         },
         {
           "code": "limited_joints",
@@ -4355,7 +4517,8 @@
             "source": "panel",
             "of": "uveitis_screen",
             "when": "since"
-          }
+          },
+          "schedule": "rheum_eye"
         },
         {
           "code": "joints_more",
@@ -4495,7 +4658,13 @@
         {
           "code": "fever_neutropenia",
           "label_ar": "حمى مع نقص العدلات — حالة طارئة",
-          "needs": "cross_check"
+          "needs": "number",
+          "watches": {
+            "source": "vital",
+            "of": "temperature_c",
+            "lab": "anc",
+            "when": "fever_low"
+          }
         },
         {
           "code": "anc_low",
@@ -4532,7 +4701,8 @@
             "when": "drop"
           }
         }
-      ]
+      ],
+      "bsa": "Mosteller"
     },
     "immunology": {
       "name_ar": "المناعة ونقص المناعة",
@@ -4566,6 +4736,13 @@
           "type": "date"
         },
         {
+          "code": "ivig_every_days",
+          "label_ar": "الغلوبولين كل كام يوم",
+          "label_en": "IVIG every (days)",
+          "type": "number",
+          "unit": "days"
+        },
+        {
           "code": "hospital_admissions",
           "label_ar": "عدد مرات التنويم",
           "label_en": "Admissions",
@@ -4581,6 +4758,28 @@
             "لا",
             "نعم",
             "غير معروف"
+          ]
+        },
+        {
+          "code": "immune_cdc_row",
+          "label_ar": "نوع نقص المناعة حسب جدول CDC",
+          "label_en": "Immunodeficiency type (CDC table 8-1)",
+          "type": "choice",
+          "options": [
+            "نقص أجسام مضادة شديد (زي XLA وCVID)",
+            "نقص أجسام مضادة أخف (زي نقص IgA ونقص أقسام IgG)",
+            "عيب كامل في الخلايا T (زي SCID وDiGeorge الكامل)",
+            "عيب جزئي في الخلايا T (أغلب DiGeorge، Wiskott-Aldrich، Ataxia-telangiectasia)",
+            "نقص الإنترفيرون ألفا أو جاما",
+            "نقص محور الإنترفيرون جاما/إنترلوكين ١٢",
+            "الورم الحبيبي المزمن (CGD)",
+            "عيوب البلعمة غير المحددة أو مع عيب في T/NK (Chediak-Higashi، LAD، نقص الميلوبيروكسيداز)",
+            "نقص المتممة أو البروبيردين أو العامل B",
+            "HIV/الإيدز",
+            "ورم خبيث منتشر، زرع، علاج مثبط للمناعة أو إشعاعي",
+            "بياخد eculizumab أو ravulizumab",
+            "غياب الطحال أو عدم عمله",
+            "مرض كلوي مزمن"
           ]
         }
       ],
@@ -4625,13 +4824,17 @@
           "watches": {
             "source": "panel",
             "of": "ivig_last",
-            "when": "since_date"
-          }
+            "when": "since_date",
+            "target": "ivig_every_days"
+          },
+          "_note_ar": "لو الطفل له «الغلوبولين كل كام يوم» بيرن لما آخر جرعة + المدة دي تعدّي من غير جرعة. لو مالوش، بيرن بعد عدد الشهور اللي العيادة كتبته."
         },
         {
           "code": "live_vaccine_risk",
           "label_ar": "تطعيم حي مع نقص مناعة — راجع",
-          "needs": "cross_check"
+          "needs": "overdue",
+          "live": true,
+          "_note_ar": "من جدول CDC/ACIP 8-1: صف الطفل (من قايمة المشاكل أو خانة «نوع نقص المناعة») ضد التطعيمات الحية اللي اتسجلت من يوم ما الصف اتكتب، أو اللي عليها الدور دلوقتي في جدوله."
         },
         {
           "code": "igg_low",

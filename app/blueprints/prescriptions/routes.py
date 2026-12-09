@@ -721,6 +721,9 @@ def drug_edit(drug_id):
     d.lactose, d.gluten, d.milk_protein = marks["lactose"], marks["gluten"], marks["milk_protein"]
     d.lactose_source, d.maker_verified = marks["lactose_source"], marks["maker_verified"]
     d.excipient_source = source if any(marks[k] for k in excipients.KINDS) else None
+    # The clinic's «potent topical steroid» mark (9 Dec): read by the
+    # dermatology alert, and nothing else.
+    d.potent_topical_steroid = bool(request.form.get("potent_topical_steroid"))
     db.session.commit()
     flash(t("rx.drug_updated"), "success")
     return redirect(url_for("prescriptions.drugs"))

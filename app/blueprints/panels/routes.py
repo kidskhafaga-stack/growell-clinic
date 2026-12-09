@@ -111,7 +111,8 @@ def alerts():
     return render_template("panels/alerts.html", rows=rows,
                            windowed=panel_alerts.WINDOWED_SHAPES,
                            window_word=panel_alerts.WINDOW_WORD,
-                           ranged=panel_alerts.RANGE_SHAPES)
+                           ranged=panel_alerts.RANGE_SHAPES,
+                           paired=panel_alerts.PAIRED_SHAPES)
 
 
 @panels_bp.route("/alerts/set", methods=["POST"])
@@ -264,3 +265,45 @@ def g6pd_list():
     listed = (GenericDrug.query.filter(GenericDrug.id.in_(ids)).order_by(GenericDrug.name_en).all()
               if ids else [])
     return render_template("panels/g6pd.html", listed=listed, found=found, q=q, ids=set(ids))
+
+
+# --------------------------- the clinic's JIA eye-check table (9 Dec) --
+@panels_bp.route("/eye-schedule", methods=["GET", "POST"])
+@login_required
+@module_required(MODULE)
+@admin_required
+def eye_schedule():
+    """«جدول فحص العين» — the clinic's own rows; the program ships none
+    (utils/eye_schedule). The first matching row sets how many months the
+    rheumatology panel's «فحص العين فات ميعاده» waits for this child."""
+    from flask import flash, redirect, request, url_for
+    from flask_login import current_user
+
+    from app.models.activity_log import ActivityLog
+    from app.utils import eye_schedule as sched
+    from app.utils import panels
+    from app.i18n import t
+
+    types = next((f.get("options") or [] for f in panels.panel("rheumatology")["fields"]
+                  if f["code"] == sched.TYPE_FIELD), [])
+    if request.method == "POST":
+        n = request.form.get("n", type=int) or 0
+        new = []
+        for i in range(min(n, 40)):
+            if request.form.get(f"drop_{i}"):
+                continue
+            new.append({"types": [x for x in request.form.getlist(f"types_{i}") if x in types],
+                        "ana": request.form.get(f"ana_{i}") or "any",
+                        "onset_above": request.form.get(f"onset_above_{i}"),
+                        "onset_upto": request.form.get(f"onset_upto_{i}"),
+                        "years_above": request.form.get(f"years_above_{i}"),
+                        "years_upto": request.form.get(f"years_upto_{i}"),
+                        "months": request.form.get(f"months_{i}")})
+        kept = sched.set_rows(new)
+        ActivityLog.record("rheum_eye_schedule_saved", user_id=current_user.id,
+                           entity="setting", detail=f"{len(kept)} rows")
+        db.session.commit()
+        flash(t("eye_schedule.saved", n=len(kept)), "success")
+        return redirect(url_for("panels.eye_schedule"))
+    rows = sched.rows()
+    return render_template("panels/eye_schedule.html", rows=rows, blank=3, types=types)
