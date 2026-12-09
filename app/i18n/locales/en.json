@@ -7296,7 +7296,10 @@
     "watch_amblyopia": "looks at «Patching started on», the amblyopic eye and its acuity before and after",
     "when_not_better": "and warns when the period has gone by and the acuity is not one line better",
     "unit_not_better": "Period in weeks",
-    "va_not_better": "{eye} eye: {then} on {then_on} → {now} on {now_on} — {weeks} weeks after patching started"
+    "va_not_better": "{eye} eye: {then} on {then_on} → {now} on {now_on} — {weeks} weeks after patching started",
+    "when_persists": "and warns when the same answer repeats in the latest readings for that many months or more",
+    "unit_persists": "Least period in months",
+    "persists": "{box}: {value} {n} times in a row from {since} to {on} ({months} months)"
   },
   "cpharm": {
     "title": "Inpatient chart review",
@@ -18338,12 +18341,16 @@
   "eyes": {
     "se_title": "Spherical equivalent (Sph + Cyl/2)",
     "r": "right",
-    "l": "left",
-    "old_title": "Old readings with no eye",
-    "old_hint": "These were recorded before each eye had its own box. Move each reading to its eye — the program does not guess.",
+    "l": "left"
+  },
+  "sides": {
+    "old_title": "Old readings with no side",
+    "old_hint": "These were recorded before each side had its own box. Move each reading to its side — the program does not guess.",
     "to_r": "This is the right",
     "to_l": "This is the left",
-    "moved": "The reading was moved to the {eye} eye.",
+    "r": "right",
+    "l": "left",
+    "moved": "The reading was moved to the {side}.",
     "not_moved": "That reading was not moved."
   }
 }

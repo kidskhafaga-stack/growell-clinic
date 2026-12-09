@@ -21,9 +21,15 @@ def test_every_tool_is_whole_and_sourced():
     assert {t["key"] for t in tools} >= {"westley", "cds", "mcisaac", "cact", "act"}
     for t in tools:
         assert t["reference"] and t["code"].startswith("score_")
-        lo = sum(min(o["points"] for o in it["options"]) for it in t["items"])
-        hi = sum(max(o["points"] for o in it["options"]) for it in t["items"])
-        assert (lo, hi) == (t["min"], t["max"]), t["key"]
+        if t.get("scoring") == "proportion":
+            # A share of the answered items (the PSQ, 8 Dec 2026): 0 to 1,
+            # every option worth 0 or 1.
+            assert (t["min"], t["max"]) == (0, 1), t["key"]
+            assert {o["points"] for it in t["items"] for o in it["options"]} <= {0, 1}, t["key"]
+        else:
+            lo = sum(min(o["points"] for o in it["options"]) for it in t["items"])
+            hi = sum(max(o["points"] for o in it["options"]) for it in t["items"])
+            assert (lo, hi) == (t["min"], t["max"]), t["key"]
         if t.get("bands"):
             assert t["bands"][-1]["max"] == t["max"] and t.get("bands_reference")
     westley = visit_scores.by_code()["score_westley"]

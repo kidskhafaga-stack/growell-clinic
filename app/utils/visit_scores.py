@@ -133,14 +133,25 @@ def band(tool, total):
 
 def total_of(tool, picks):
     """``picks``: one option position per item, or ``None`` where unanswered.
-    The sum when every item is answered with an option it has, else ``None``."""
+    The sum when every item is answered with an option it has, else ``None``.
+
+    A tool scored as a **proportion** (``"scoring": "proportion"`` — the PSQ,
+    8 Dec 2026) gives its points over the items answered, an option marked
+    ``missing`` («don't know») counting as not answered; to two decimals, and
+    ``None`` when nothing was answered at all."""
     if len(picks) != len(tool["items"]):
         return None
-    total = 0
+    total, answered = 0, 0
     for item, pick in zip(tool["items"], picks):
         if pick is None or not 0 <= pick < len(item["options"]):
             return None
-        total += item["options"][pick]["points"]
+        opt = item["options"][pick]
+        if opt.get("missing"):
+            continue
+        total += opt["points"]
+        answered += 1
+    if tool.get("scoring") == "proportion":
+        return round(total / answered, 2) if answered else None
     return total
 
 
@@ -270,12 +281,14 @@ def state(visit, tools, lang="ar"):
                         Measurement.value_num.isnot(None),
                         Visit.visit_date <= visit.visit_date)
                 .order_by(Visit.visit_date.desc(), Measurement.id.desc()).first())
-        total = int(row.value_num) if row is not None and row.value_num is not None else None
+        # A proportion keeps its two decimals; a sum is a whole number.
+        whole = (lambda v: round(v, 2)) if tool.get("scoring") == "proportion" else int
+        total = whole(row.value_num) if row is not None and row.value_num is not None else None
         b = band(tool, total) if total is not None else None
         out[tool["key"]] = {
             "picks": picks, "total": total,
             "band": (b.get(lang) or b.get("ar")) if b else "",
-            "last": ({"total": int(last.value_num), "date": last.visit.visit_date.isoformat()}
+            "last": ({"total": whole(last.value_num), "date": last.visit.visit_date.isoformat()}
                      if last is not None else None),
             "in_age": in_age(tool, visit.patient),
             "age_found": bool(age_pick(tool, visit.patient)) or not any(

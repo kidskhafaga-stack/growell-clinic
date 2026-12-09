@@ -84,18 +84,18 @@ def test_the_doctor_moves_an_old_reading_to_an_eye(specialty):
     with specialty["app"].app_context():
         mid = Measurement.query.filter_by(code="iop").first().id
     page = _page(specialty)
-    assert f'data-eye-old="{mid}"' in page and f'id="eye-move-{mid}-l"' in page
+    assert f'data-side-old-row="{mid}"' in page and f'id="side-move-{mid}-l"' in page
     doc = specialty["sign_in"]("doc")
-    doc.post(f"/visits/{specialty['ids']['visit']}/eye-reading/{mid}", data={"side": "x"})
+    doc.post(f"/visits/{specialty['ids']['visit']}/side-reading/{mid}", data={"side": "x"})
     with specialty["app"].app_context():
         assert specialty["db"].session.get(Measurement, mid).code == "iop", "no such side"
-    doc.post(f"/visits/{specialty['ids']['visit']}/eye-reading/{mid}", data={"side": "l"})
+    doc.post(f"/visits/{specialty['ids']['visit']}/side-reading/{mid}", data={"side": "l"})
     with specialty["app"].app_context():
         row = specialty["db"].session.get(Measurement, mid)
         assert (row.code, row.value_num) == ("iop_l", 24)
-        assert ActivityLog.query.filter_by(action="eye_reading_moved", entity_id=mid).count() == 1
-    assert f'data-eye-old="{mid}"' not in _page(specialty)
-    doc.post(f"/visits/{specialty['ids']['visit']}/eye-reading/{mid}", data={"side": "r"})
+        assert ActivityLog.query.filter_by(action="side_reading_moved", entity_id=mid).count() == 1
+    assert f'data-side-old-row="{mid}"' not in _page(specialty)
+    doc.post(f"/visits/{specialty['ids']['visit']}/side-reading/{mid}", data={"side": "r"})
     with specialty["app"].app_context():
         assert specialty["db"].session.get(Measurement, mid).code == "iop_l", "moved once, not again"
 
@@ -109,7 +109,7 @@ def test_another_childs_reading_is_not_moved_from_here(specialty):
         specialty["db"].session.add(row)
         specialty["db"].session.commit()
         mid = row.id
-    specialty["sign_in"]("doc").post(f"/visits/{specialty['ids']['visit']}/eye-reading/{mid}",
+    specialty["sign_in"]("doc").post(f"/visits/{specialty['ids']['visit']}/side-reading/{mid}",
                                      data={"side": "r"})
     with specialty["app"].app_context():
         assert specialty["db"].session.get(Measurement, mid).code == "iop"
