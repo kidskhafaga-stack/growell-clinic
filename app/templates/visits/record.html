@@ -1283,6 +1283,42 @@
             <span class="hint" style="margin:0 6px;">{{ t('glasses.print_hint') }}</span>
           </div>
           {% endif %}
+          {# The eye measurements over the visits (9 Dec): the numbers, the
+             change and its rate a year, and the side it moved to — acuity in
+             lines; «unchanged» only when the figure did not move. What the
+             change means is the doctor's. #}
+          {% if eyes_key and eyes_trend %}{% set et = eyes_trend %}
+          <div x-show="panelKey === {{ eyes_key|tojson|forceescape }}" x-cloak>
+            <div class="cardio-calc" data-eyes-trend="{{ et.rows|length }}">
+              <div class="cardio-calc__head"><i class="bi bi-graph-up"></i>
+                <strong>{{ t('eyes.trend_title') }}</strong></div>
+              {% for side in ('r', 'l') %}{% set s = et[side] %}
+              {% if s.va or s.se or s.al %}
+              <p class="hint" style="margin:2px 0;" data-trend-side="{{ side }}"><strong>{{ t('eyes.' ~ side) }}:</strong>
+                {% if s.va %}<span data-trend-va="{{ s.va.lines }}">{{ t('eyes.va') }} {{ t('eyes.from') }} <bdi dir="ltr">{{ s.va['from'] }}</bdi> {{ t('eyes.to') }} <bdi dir="ltr">{{ s.va.to }}</bdi>
+                  ({% if s.va.lines > 0 %}{{ t('eyes.va_better', n=s.va.lines) }}{% elif s.va.lines < 0 %}{{ t('eyes.va_worse', n=-s.va.lines) }}{% else %}{{ t('eyes.same') }}{% endif %})</span>{% endif %}
+                {% if s.se %}{{ t('eyes.sep') if s.va }}<span data-trend-se="{{ s.se.change }}">{{ t('eyes.se') }} {{ t('eyes.from') }} <bdi dir="ltr">{{ '%+.2f'|format(s.se['from']) }}</bdi> {{ t('eyes.to') }} <bdi dir="ltr">{{ '%+.2f D'|format(s.se.to) }}</bdi>
+                  ({% if s.se.change == 0 %}{{ t('eyes.same') }}{% else %}<bdi dir="ltr">{{ '%+.2f D'|format(s.se.change) }}</bdi> {{ t('eyes.in_days', n=s.se.days) }}{% if s.se.per_year is not none %} = <bdi dir="ltr">{{ '%+.2f D'|format(s.se.per_year) }}</bdi> {{ t('eyes.per_year') }}{% endif %}{{ t('eyes.comma') }} {{ t('eyes.toward_minus') if s.se.change < 0 else t('eyes.toward_plus') }}{% endif %})</span>{% endif %}
+                {% if s.al %}{{ t('eyes.sep') if s.va or s.se }}<span data-trend-al="{{ s.al.change }}">{{ t('eyes.al') }} {{ t('eyes.from') }} <bdi dir="ltr">{{ '%g'|format(s.al['from']) }}</bdi> {{ t('eyes.to') }} <bdi dir="ltr">{{ '%g mm'|format(s.al.to) }}</bdi>
+                  ({% if s.al.change == 0 %}{{ t('eyes.same') }}{% else %}<bdi dir="ltr">{{ '%+.2f mm'|format(s.al.change) }}</bdi>{% if s.al.per_year is not none %} = <bdi dir="ltr">{{ '%+.2f mm'|format(s.al.per_year) }}</bdi> {{ t('eyes.per_year') }}{% endif %}{% endif %})</span>{% endif %}</p>
+              {% endif %}
+              {% endfor %}
+              <details style="margin-top:4px;"><summary class="hint" style="cursor:pointer;">{{ t('eyes.trend_table') }}</summary>
+                <div style="overflow-x:auto;"><table class="table" style="font-size:.8rem;min-width:520px;" data-trend-table>
+                  <thead><tr><th>{{ t('eyes.date') }}</th>
+                    {% for side in ('r', 'l') %}<th>{{ t('eyes.va') }} {{ t('eyes.' ~ side) }}</th><th>{{ t('eyes.se_short') }} {{ t('eyes.' ~ side) }}</th><th>{{ t('eyes.al') }} {{ t('eyes.' ~ side) }}</th>{% endfor %}</tr></thead>
+                  <tbody>{% for r in et.rows|reverse %}<tr>
+                    <td dir="ltr">{{ r.date.isoformat() }}</td>
+                    {% for side in ('r', 'l') %}{% set e = r[side] %}
+                    <td dir="ltr">{{ e.va or '—' }}</td>
+                    <td dir="ltr">{{ '%+.2f'|format(e.se) if e.se is not none else '—' }}</td>
+                    <td dir="ltr">{{ '%g'|format(e.al) if e.al is not none else '—' }}</td>{% endfor %}
+                  </tr>{% endfor %}</tbody></table></div>
+              </details>
+              <p class="hint" style="margin:4px 0 0;">{{ t('eyes.trend_note') }}</p>
+            </div>
+          </div>
+          {% endif %}
           {% if eyes_key and eyes_se %}
           <div x-show="panelKey === {{ eyes_key|tojson|forceescape }}" x-cloak data-eyes>
             {% if eyes_se %}

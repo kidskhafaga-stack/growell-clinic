@@ -18348,7 +18348,26 @@
   "eyes": {
     "se_title": "Spherical equivalent (Sph + Cyl/2)",
     "r": "right",
-    "l": "left"
+    "l": "left",
+    "trend_title": "The measurements over the visits",
+    "trend_table": "Every visit",
+    "va": "Acuity",
+    "al": "Axial length",
+    "date": "Date",
+    "va_better": "{n} line(s) better",
+    "va_worse": "{n} line(s) worse",
+    "same": "unchanged",
+    "in_days": "in {n} days",
+    "toward_minus": "towards minus (more myopic)",
+    "toward_plus": "towards plus (more hyperopic)",
+    "trend_note": "From the first measurement to the last. Acuity in lines on the chart; the spherical equivalent and axial length as the change, its rate a year and its direction — what it means for this child is the doctor's, and «unchanged» only when the figure did not move at all.",
+    "from": "from",
+    "to": "to",
+    "se": "Spherical equivalent",
+    "se_short": "SE",
+    "per_year": "a year",
+    "comma": ",",
+    "sep": " · "
   },
   "sides": {
     "old_title": "Old readings with no side",
