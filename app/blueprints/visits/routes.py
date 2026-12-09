@@ -289,6 +289,9 @@ def record(visit_id):
             # (the kidney review, 30 Nov).
             from app.utils import per_kg_hour as _pkh
             _pkh.save(visit, _keys, current_user.id)
+            # Days of fever from the day it began (the infection review, 9 Dec).
+            from app.utils import days_from as _days_from
+            _days_from.save(visit, _keys, current_user.id)
             # The AAPD caries-risk factors ticked (1 Dec), kept beside the
             # level the doctor chose.
             from app.utils import caries_risk as _cra

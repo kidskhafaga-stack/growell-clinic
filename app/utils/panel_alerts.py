@@ -412,6 +412,25 @@ def _already_on_record(patient_id, unless, detail=None):
     يُعمل» as an option, and a record saying so is not the screening.
     """
     source = (unless or {}).get("source")
+    if source == "order":
+        # A test of these codes asked for — «مخالطة درن ومفيش فحص» (the
+        # infection review, 9 Dec 2026): the alert is about no request at
+        # all, so any request counts, answered or not. ``after``: one asked
+        # for on or after the day the contact was written down.
+        from app.models import Investigation, VisitInvestigation
+        from app.utils.clock import local_date
+
+        codes = [c.strip() for c in ((unless or {}).get("of") or "").split(",") if c.strip()]
+        rows = (VisitInvestigation.query
+                .join(Investigation, VisitInvestigation.investigation_id == Investigation.id)
+                .filter(VisitInvestigation.patient_id == patient_id, Investigation.code.in_(codes))
+                .all())
+        if not rows:
+            return False
+        if (unless or {}).get("after") and detail and detail.get("at") is not None:
+            since = _when_date(detail["at"])
+            return any(local_date(r.created_at) >= since for r in rows if r.created_at)
+        return True
     if source == "rx":
         # A prescription of this family on record — «الوزن هبط بعد بدء
         # المنشّط» only for a child actually given a stimulant (ATC N06BA;
@@ -864,7 +883,7 @@ def evaluate(patient_id, keys):
             # something happened are the two halves of every "and then what"
             # in this catalogue.
             if detail and alert.get("unless") and _already_on_record(
-                    patient_id, alert["unless"]):
+                    patient_id, alert["unless"], detail):
                 detail = None
             if detail and alert.get("given") and not _already_on_record(
                     patient_id, alert["given"], detail):

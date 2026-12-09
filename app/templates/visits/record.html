@@ -899,7 +899,7 @@
                 {% else %}
                 <input class="input" type="number" step="any" dir="ltr" inputmode="decimal" name="m_{{ f.code }}"
                        x-ref="f_{{ f.code }}"
-                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% endif %}
+                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% elif f.calc == 'days_from' %}data-days-from="{{ f['from'].date }}" data-on="{{ visit.visit_date.isoformat() }}"{% endif %}
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
                 {% endif %}
 
@@ -4187,6 +4187,20 @@
     }
     codes.forEach(function (c) { var b = c && box(c); if (b) b.addEventListener('input', work); });
     var w = document.querySelector('input[name="weight_kg"]'); if (w) w.addEventListener('input', work);
+  });
+  // «عدد أيام الحمى» as the first day is picked (9 Dec): the first day is
+  // day 1; the server works it out again on save (utils/days_from).
+  document.querySelectorAll('[data-days-from]').forEach(function (out) {
+    var form = out.closest('form') || document;
+    var box = form.querySelector('input[name="m_' + out.getAttribute('data-days-from') + '"]');
+    if (!box) return;
+    var on = new Date(out.getAttribute('data-on') + 'T00:00:00Z');
+    function work() {
+      if (!box.value) return;
+      var n = Math.round((on - new Date(box.value + 'T00:00:00Z')) / 86400000) + 1;
+      if (isFinite(n) && n >= 1) { out.value = n; out.dispatchEvent(new Event('input', {bubbles: true})); }
+    }
+    box.addEventListener('input', work); box.addEventListener('change', work);
   });
   // «من غير نوبات من … يوم» as the date is picked (30 Nov).
   document.querySelectorAll('[data-days-since]').forEach(function (note) {

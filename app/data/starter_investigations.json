@@ -472,6 +472,22 @@
    "kind": "diagnostic",
    "category": "مخ وأعصاب",
    "unit": null
+  },
+  {
+   "code": "tst",
+   "name_ar": "اختبار التيوبركلين (مانتو)",
+   "name_en": "Tuberculin skin test (Mantoux, TST)",
+   "kind": "lab",
+   "category": "التهابات",
+   "unit": "mm"
+  },
+  {
+   "code": "igra",
+   "name_ar": "تحليل إطلاق الإنترفيرون جاما للدرن (IGRA)",
+   "name_en": "Interferon-gamma release assay (IGRA)",
+   "kind": "lab",
+   "category": "التهابات",
+   "unit": null
   }
  ]
 }
