@@ -137,7 +137,9 @@ def _filtered_visits():
 @visits_bp.route("/")
 @module_required(MODULE)
 def index():
-    # The list prints each visit's patient and its diagnoses.
+    # The list prints each visit's patient, its diagnoses and whether it was
+    # referred out — ``is_referred`` reads ``Visit.referrals``, which was one
+    # query per row (25 of a page's 40, 9 Dec 2026) until it came with them.
     from sqlalchemy.orm import selectinload
 
     from app.utils.appointments import list_doctors
@@ -145,7 +147,8 @@ def index():
     pagination = paginate(
         _filtered_visits()
         .options(selectinload(Visit.patient),
-                 selectinload(Visit.diagnoses))
+                 selectinload(Visit.diagnoses),
+                 selectinload(Visit.referrals))
         .order_by(Visit.created_at.desc()))
     return render_template(
         "visits/list.html", visits=pagination.items, pagination=pagination,
