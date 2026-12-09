@@ -3761,11 +3761,25 @@
       ],
       "fields": [
         {
+          "code": "fever_start_date",
+          "label_ar": "تاريخ بداية الحمى",
+          "label_en": "Fever started on",
+          "type": "date",
+          "how_ar": "«عدد أيام الحمى» بيتحسب منه لوحده، ويوم البداية نفسه هو اليوم الأول (زي عدّ حمى كاواساكي).",
+          "how_en": "«Days of fever» is worked out from it, the first day counting as day 1 (the way Kawasaki fever is counted)."
+        },
+        {
           "code": "fever_days",
           "label_ar": "عدد أيام الحمى",
           "label_en": "Days of fever",
           "type": "number",
-          "unit": "days"
+          "unit": "days",
+          "calc": "days_from",
+          "from": {
+            "date": "fever_start_date"
+          },
+          "how_ar": "بيتحسب لوحده من «تاريخ بداية الحمى» لو اتكتب (يوم البداية = اليوم ١)؛ من غيره بيفضل زي ما اتكتب بإيد.",
+          "how_en": "Worked out from «Fever started on» when that is written (the first day is day 1); without it, it stays as typed."
         },
         {
           "code": "abx_courses_year",
@@ -3899,7 +3913,20 @@
           "code": "contact_untraced",
           "label_ar": "مخالطة درن ومفيش فحص",
           "needs": "overdue",
-          "blocked_by_ar": "«مخالطة ومفيش فحص» معناها **مفيش طلب أصلاً**، و`order`/`pending` بيجاوب سؤال تاني: طلب اتعمل وما جاش عليه رد. غياب الطلب حاجة تالتة."
+          "watches": {
+            "source": "panel",
+            "of": "contact_history",
+            "when": "answer",
+            "is": [
+              "درن"
+            ]
+          },
+          "unless": {
+            "source": "order",
+            "of": "tst,igra",
+            "after": true
+          },
+          "_note_ar": "صاحب العيادة (٩ ديسمبر ٢٠٢٦): بيرن لو آخر «مخالطة حالة معروفة» مكتوب فيها «درن» ومفيش طلب «اختبار التيوبركلين» ولا «IGRA» للطفل من يوم ما المخالطة اتكتبت — أي طلب بيكفي، اتعمل أو لسه. من غير رقم."
         },
         {
           "code": "culture_pending",

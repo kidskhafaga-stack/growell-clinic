@@ -1011,6 +1011,17 @@ SECTIONS = [
              "<b>Pediatric Sleep Questionnaire (PSQ)</b> is a licensed tool: once the clinic enters the official "
              "wording in «Licensed tools», the score is the «yes» answers ÷ the questions answered («don't know» "
              "not counted), 0.33 or more is at the screening cut-off, and it fills «PSQ score»."),
+            ("<b>لوح الأمراض المعدية (مراجعة ٩ ديسمبر):</b> اكتب <b>«تاريخ بداية الحمى»</b> و«عدد أيام الحمى» "
+             "بيتحسب لوحده، ويوم البداية نفسه هو اليوم الأول (زي عدّ حمى كاواساكي)؛ من غير التاريخ الرقم بيفضل زي ما "
+             "اتكتب بإيد. وتنبيه <b>«مخالطة درن ومفيش فحص»</b> بقى شغال من غير رقم: بيرن لو آخر «مخالطة حالة معروفة» "
+             "مكتوب فيها «درن» ومفيش طلب «اختبار التيوبركلين (مانتو)» ولا «IGRA» من يوم ما المخالطة اتكتبت؛ أي طلب "
+             "بيسكّته، حتى لو النتيجة لسه ما جاتش.",
+             "<b>The infectious diseases panel (review of 9 Dec):</b> write <b>«Fever started on»</b> and «Days "
+             "of fever» is worked out, the first day counting as day 1 (the way Kawasaki fever is counted); "
+             "without the date the figure stays as typed. The <b>«TB contact, no test»</b> alert now works with no "
+             "number: it fires when the newest «Contact with a known case» says TB and no tuberculin skin test "
+             "(Mantoux) or IGRA was asked for since the contact was written down; any request stops it, even "
+             "before its result comes back."),
             ("<b>روشتة النظارة (٩ ديسمبر):</b> في لوح العيون اكتب المقاس لكل عين (Sph وCyl وAxis — الاستجماتيزم "
              "هو الـ Cyl بمحوره) والـ ADD والـ PD ونوع العدسة وملاحظاتها، وبعدين دوس <b>«اطبع روشتة النظارة»</b> تحت "
              "اللوح: ورقة لوحدها بترويسة العيادة وتوقيعها وختمها، بالأرقام زي ما اتكتبت. ولو عايزها في روشتة الأدوية "

@@ -829,7 +829,7 @@ def test_every_unless_names_a_source_the_reader_knows(specialty):
             unless = alert.get("unless")
             if not unless:
                 continue
-            assert unless["source"] in {"panel", "lab"}, alert["code"]
+            assert unless["source"] in {"panel", "lab", "order"}, alert["code"]
             assert unless.get("of"), alert["code"]
 
 
@@ -986,4 +986,8 @@ def test_the_catalogue_still_holds_no_clinical_number(specialty):
                 if not block:
                     continue
                 for value in block.values():
+                    # ``"after": true`` is a switch, not a number (the TB
+                    # contact alert, 9 Dec): a bool is an int to Python.
+                    if isinstance(value, bool):
+                        continue
                     assert not isinstance(value, (int, float)), alert["code"]
