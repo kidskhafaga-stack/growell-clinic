@@ -4101,18 +4101,68 @@
           ]
         },
         {
-          "code": "leg_length_diff",
-          "label_ar": "فرق طول الساقين",
-          "label_en": "Leg length difference",
+          "code": "leg_length_r",
+          "label_ar": "طول الساق اليمنى",
+          "label_en": "Right leg length",
           "type": "number",
           "unit": "cm"
         },
         {
-          "code": "cobb_angle",
-          "label_ar": "زاوية كوب (الجنف)",
-          "label_en": "Cobb angle",
+          "code": "leg_length_l",
+          "label_ar": "طول الساق اليسرى",
+          "label_en": "Left leg length",
+          "type": "number",
+          "unit": "cm"
+        },
+        {
+          "code": "leg_length_diff",
+          "label_ar": "فرق طول الساقين",
+          "label_en": "Leg length difference",
+          "type": "number",
+          "unit": "cm",
+          "calc": "difference",
+          "from": {
+            "of": [
+              "leg_length_r",
+              "leg_length_l"
+            ]
+          }
+        },
+        {
+          "code": "cobb_pt",
+          "label_ar": "زاوية كوب — الصدري العلوي (PT)",
+          "label_en": "Cobb angle — proximal thoracic (PT)",
           "type": "number",
           "unit": "°"
+        },
+        {
+          "code": "cobb_mt",
+          "label_ar": "زاوية كوب — الصدري الرئيسي (MT)",
+          "label_en": "Cobb angle — main thoracic (MT)",
+          "type": "number",
+          "unit": "°"
+        },
+        {
+          "code": "cobb_tll",
+          "label_ar": "زاوية كوب — الصدري القطني/القطني (TL/L)",
+          "label_en": "Cobb angle — thoracolumbar/lumbar (TL/L)",
+          "type": "number",
+          "unit": "°"
+        },
+        {
+          "code": "cobb_angle",
+          "label_ar": "زاوية كوب — أكبر انحناء",
+          "label_en": "Cobb angle — largest curve",
+          "type": "number",
+          "unit": "°",
+          "calc": "largest",
+          "from": {
+            "of": [
+              "cobb_pt",
+              "cobb_mt",
+              "cobb_tll"
+            ]
+          }
         },
         {
           "code": "gait",
@@ -4191,11 +4241,11 @@
       "alerts": [
         {
           "code": "cobb_progress",
-          "label_ar": "زاوية الجنف زادت عن الزيارة السابقة",
+          "label_ar": "زاوية الجنف زادت عن الزيارة السابقة (أي انحناء)",
           "needs": "trend",
           "watches": {
             "source": "panel",
-            "of": "cobb_angle",
+            "of": "cobb_pt,cobb_mt,cobb_tll,cobb_angle",
             "when": "rise"
           }
         },
