@@ -114,6 +114,35 @@ def _excipient_prescribed(patient_id):
     return excipients.lines(patient_id)
 
 
+def _live_vaccine_immune(patient_id):
+    # The immunology review (9 Dec 2026): a live vaccine the CDC/ACIP table
+    # 8-1 row of this child names — given since the row was written, or due
+    # now on the schedule (utils/immune_vaccines).
+    from app.utils import immune_vaccines
+
+    return immune_vaccines.alert(patient_id)
+
+
+def _own_interval(patient_id, watches, every_days):
+    """«كل كام يوم» for this child: the last date plus the doctor's interval,
+    gone by. The immunology review (9 Dec 2026) — the child's number wins over
+    the clinic's months, and it is in days because that is how a dose is
+    ordered."""
+    from datetime import timedelta
+
+    from app.utils.clock import local_today
+
+    last = _panel_date(patient_id, watches.get("of") or "")
+    if last is None or not every_days or every_days <= 0:
+        return None
+    due = last + timedelta(days=int(every_days))
+    today = local_today()
+    if due >= today:
+        return None
+    return {"date": due, "days": (today - due).days, "last": last,
+            "every_days": int(every_days)}
+
+
 LIVE = {
     "late": _overdue_followup,
     "lost_followup": _overdue_followup,
@@ -125,6 +154,7 @@ LIVE = {
     # The digestive review (2 Dec 2026): a product the drug guide marks as
     # containing gluten or lactose, for a child with that on file.
     "gluten_rx": _excipient_prescribed,
+    "live_vaccine_risk": _live_vaccine_immune,
 }
 
 
@@ -835,7 +865,14 @@ def evaluate(patient_id, keys):
                 # The doctor's figure for this child wins over the clinic's
                 # one number where the alert reads one (``target``).
                 own = _child_target(patient_id, alert["watches"])
-                if own is not None:
+                if own is not None and alert["watches"].get("when") == "since_date":
+                    # «كل كام يوم» (the immunology review, 9 Dec 2026): a
+                    # child's interval is days from the last dose, not the
+                    # clinic's months — its own reader, and the clinic's
+                    # number stays for the child who has none.
+                    limit = None
+                    detail = _own_interval(patient_id, alert["watches"], own)
+                elif own is not None:
                     limit = own
                 if alert["watches"].get("when") in RANGE_SHAPES:
                     high = high_for(key, code, known)

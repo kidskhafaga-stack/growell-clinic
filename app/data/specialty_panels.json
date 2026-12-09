@@ -4553,6 +4553,13 @@
           "type": "date"
         },
         {
+          "code": "ivig_every_days",
+          "label_ar": "الغلوبولين كل كام يوم",
+          "label_en": "IVIG every (days)",
+          "type": "number",
+          "unit": "days"
+        },
+        {
           "code": "hospital_admissions",
           "label_ar": "عدد مرات التنويم",
           "label_en": "Admissions",
@@ -4568,6 +4575,28 @@
             "لا",
             "نعم",
             "غير معروف"
+          ]
+        },
+        {
+          "code": "immune_cdc_row",
+          "label_ar": "نوع نقص المناعة حسب جدول CDC",
+          "label_en": "Immunodeficiency type (CDC table 8-1)",
+          "type": "choice",
+          "options": [
+            "نقص أجسام مضادة شديد (زي XLA وCVID)",
+            "نقص أجسام مضادة أخف (زي نقص IgA ونقص أقسام IgG)",
+            "عيب كامل في الخلايا T (زي SCID وDiGeorge الكامل)",
+            "عيب جزئي في الخلايا T (أغلب DiGeorge، Wiskott-Aldrich، Ataxia-telangiectasia)",
+            "نقص الإنترفيرون ألفا أو جاما",
+            "نقص محور الإنترفيرون جاما/إنترلوكين ١٢",
+            "الورم الحبيبي المزمن (CGD)",
+            "عيوب البلعمة غير المحددة أو مع عيب في T/NK (Chediak-Higashi، LAD، نقص الميلوبيروكسيداز)",
+            "نقص المتممة أو البروبيردين أو العامل B",
+            "HIV/الإيدز",
+            "ورم خبيث منتشر، زرع، علاج مثبط للمناعة أو إشعاعي",
+            "بياخد eculizumab أو ravulizumab",
+            "غياب الطحال أو عدم عمله",
+            "مرض كلوي مزمن"
           ]
         }
       ],
@@ -4612,13 +4641,17 @@
           "watches": {
             "source": "panel",
             "of": "ivig_last",
-            "when": "since_date"
-          }
+            "when": "since_date",
+            "target": "ivig_every_days"
+          },
+          "_note_ar": "لو الطفل له «الغلوبولين كل كام يوم» بيرن لما آخر جرعة + المدة دي تعدّي من غير جرعة. لو مالوش، بيرن بعد عدد الشهور اللي العيادة كتبته."
         },
         {
           "code": "live_vaccine_risk",
           "label_ar": "تطعيم حي مع نقص مناعة — راجع",
-          "needs": "cross_check"
+          "needs": "overdue",
+          "live": true,
+          "_note_ar": "من جدول CDC/ACIP 8-1: صف الطفل (من قايمة المشاكل أو خانة «نوع نقص المناعة») ضد التطعيمات الحية اللي اتسجلت من يوم ما الصف اتكتب، أو اللي عليها الدور دلوقتي في جدوله."
         },
         {
           "code": "igg_low",

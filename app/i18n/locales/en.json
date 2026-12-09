@@ -18385,5 +18385,21 @@
     "print": "Print glasses prescription",
     "print_hint": "A sheet of its own on the clinic letterhead — to print it on the medicines prescription too, choose «Yes» in «Print the glasses on the prescription too».",
     "empty": "This visit wrote no Sph for either eye in the eye panel."
+  },
+  "immune_vax": {
+    "title": "Immunodeficiency and the CDC live-vaccine table",
+    "since": "since",
+    "how_problem": "from the problem list",
+    "how_panel": "from the immunology panel's «immunodeficiency type»",
+    "source": "Source: CDC/ACIP — General Best Practice Guidelines, Altered Immunocompetence, Table 8-1. A warning, not a block: the doctor decides.",
+    "line_contra": "contraindicated by the table for «{row}» ({cell})",
+    "line_review": "review immune status for «{row}» ({cell})",
+    "confirm": "{vaccine}: {lines}. Record it anyway?",
+    "level_contra": "contraindicated by the table",
+    "level_review": "review immune status",
+    "given_on": "given",
+    "due_now": "due now",
+    "ivig_next": "Next IVIG dose",
+    "ivig_from": "last dose {last} + every {every} days"
   }
 }
