@@ -122,3 +122,90 @@ def not_better(patient_id, weeks):
             return {"eye": side, "start": start, "weeks": int(weeks), "limit": weeks,
                     "then": then[1], "now": now[1], "then_on": then[0], "now_on": now[0]}
     return None
+
+
+# --------------------------------------------- the measurements over time --
+# The owner, 9 Dec 2026: «محتاجين يقارن بين القياسات … النظر يتحسن بيسوء كل اد
+# ايه ثابت فى خلال الفترة». Said the way the numbers allow and no further:
+#
+# * **acuity** has a direction everyone agrees on — a better line is better —
+#   so it is said as lines better or worse, or the same;
+# * **the spherical equivalent** has a sign, not a verdict: a drift towards
+#   minus is myopia growing in one child and normal emmetropisation in a
+#   hyperopic one. So the change, its rate a year and the side it moved to;
+#   what that means is the doctor's;
+# * **axial length** the change and its rate a year, in mm;
+# * «unchanged» only for a figure that did not move at all — any band called
+#   «stable» would be a number nobody here was given.
+
+HISTORY_CODES = ("va_right", "va_left", "refraction_sph_r", "refraction_cyl_r",
+                 "refraction_sph_l", "refraction_cyl_l", "axial_length_r", "axial_length_l")
+
+
+def history(patient_id, upto=None, limit=8):
+    """``[{date, r: {va, se, al}, l: {…}}]`` oldest first — one row per visit
+    that measured any of these, up to ``upto`` (a date), the newest ``limit``."""
+    from app.models import Measurement, Visit
+
+    q = (db.session.query(Visit.visit_date, Measurement.visit_id, Measurement.code,
+                          Measurement.value_num, Measurement.value_text)
+         .join(Visit, Measurement.visit_id == Visit.id)
+         .filter(Measurement.patient_id == patient_id, Measurement.code.in_(HISTORY_CODES)))
+    if upto is not None:
+        q = q.filter(Visit.visit_date <= upto)
+    by_visit = {}
+    for day, vid, code, num, text in q.all():
+        row = by_visit.setdefault(vid, {"date": day, "vals": {}})
+        row["vals"][code] = text if code.startswith("va_") else num
+    rows = []
+    for vid, row in by_visit.items():
+        v, out = row["vals"], {"date": row["date"], "visit_id": vid}
+        for side in SIDES:
+            va = v.get(VA_CODE[side])
+            sph, cyl = v.get(f"refraction_sph_{side}"), v.get(f"refraction_cyl_{side}")
+            se = spherical_equivalent(sph, cyl if cyl is not None else 0) if sph is not None else None
+            out[side] = {"va": va if va and va != NOT_MEASURED else None, "se": se,
+                         "al": v.get(f"axial_length_{side}")}
+        if any(out[s][k] is not None for s in SIDES for k in ("va", "se", "al")):
+            rows.append(out)
+    rows.sort(key=lambda r: (r["date"], r["visit_id"]))
+    return rows[-limit:]
+
+
+def _change(rows, side, key):
+    """``{from, to, change, days, per_year, first, last}`` between the first
+    and the last row that hold this figure, or ``None`` with fewer than two."""
+    have = [r for r in rows if r[side][key] is not None]
+    if len(have) < 2:
+        return None
+    a, b = have[0], have[-1]
+    days = (b["date"] - a["date"]).days
+    change = round(b[side][key] - a[side][key], 2)
+    return {"from": a[side][key], "to": b[side][key], "change": change, "days": days,
+            "first": a["date"], "last": b["date"],
+            "per_year": round(change / days * 365.25, 2) if days > 0 else None}
+
+
+def _va_change(rows, side):
+    """Lines of acuity between the first and the last reading: positive is
+    better (a line further up the chart), ``0`` the same."""
+    scale = _va_scale()
+    have = [r for r in rows if r[side]["va"] in scale]
+    if len(have) < 2:
+        return None
+    a, b = have[0], have[-1]
+    return {"from": a[side]["va"], "to": b[side]["va"], "first": a["date"], "last": b["date"],
+            "lines": scale.index(a[side]["va"]) - scale.index(b[side]["va"])}
+
+
+def trend(patient_id, upto=None):
+    """``{"rows": [...], "r": {va, se, al}, "l": {...}}`` for the screen, or
+    ``None`` with fewer than two visits that measured anything."""
+    rows = history(patient_id, upto)
+    if len(rows) < 2:
+        return None
+    out = {"rows": rows}
+    for side in SIDES:
+        out[side] = {"va": _va_change(rows, side), "se": _change(rows, side, "se"),
+                     "al": _change(rows, side, "al")}
+    return out
