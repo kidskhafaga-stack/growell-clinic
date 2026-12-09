@@ -205,12 +205,13 @@ TREND_SHAPES = ("rise", "drop", "rise_within", "not_drop")
 
 #: The shapes that take a **second** number: how long the move may have taken,
 #: or — for ``count_over`` — over how many months to count.
-WINDOWED_SHAPES = ("rise_within", "count_over")
+WINDOWED_SHAPES = ("rise_within", "count_over", "fever_low")
 
 #: What the second box is called on the settings screen, by shape. The column
 #: is ``within_days`` for both; for a count it holds months, because «في
 #: السنة» is how the chest specialty asked for it (30 Nov 2026).
-WINDOW_WORD = {"rise_within": "within_days", "count_over": "within_months"}
+WINDOW_WORD = {"rise_within": "within_days", "count_over": "within_months",
+               "fever_low": "both_within_days"}
 
 #: The sources counted from the record rather than read off one reading, and
 #: the function in ``utils/record_counts`` that counts each.
@@ -219,7 +220,12 @@ COUNTED = {"oral_steroid_courses": "oral_steroid_courses",
 
 #: The shapes that take a band — a low and a high, both the clinic's: «INR
 #: خارج المدى» (the cardiology review, 28 Nov 2026).
-RANGE_SHAPES = ("outside",)
+RANGE_SHAPES = ("outside", "fever_low")
+
+#: The ranged shapes whose two numbers are not a low and a high of one band
+#: but two different readings — «حمى مع نقص العدلات» (the oncology review,
+#: 9 Dec 2026): a temperature from and a neutrophil count below.
+PAIRED_SHAPES = ("fever_low",)
 
 
 def high_for(key, code, known=None):
@@ -924,9 +930,43 @@ def evaluate(patient_id, keys):
     return fired
 
 
+def _fever_low(patient_id, watches, limit, within_days):
+    """«حمى مع نقص العدلات» (the oncology review, 9 Dec 2026): the newest
+    temperature at or above the clinic's first number **and** the newest
+    neutrophil count below its second, both taken within the clinic's days
+    of today. Every number is the clinic's; an old count with a new fever is
+    not this alert."""
+    from datetime import timedelta
+
+    from app.utils.clock import local_date, local_today
+
+    if not isinstance(limit, tuple) or within_days is None:
+        return None
+    fever_at, anc_below = limit
+    if fever_at is None or anc_below is None:
+        return None
+    temp, t_when = _latest_vital(patient_id, watches.get("of") or "temperature_c")
+    anc, a_when = _latest_lab(patient_id, watches.get("lab") or "anc", watches.get("analyte"))
+    if temp is None or anc is None or t_when is None or a_when is None:
+        return None
+    # Both moments are UTC; the day they fell on is the clinic's own — a
+    # visit's vitals are stored at the clinic's midnight, which in UTC is the
+    # evening before.
+    t_on, a_on = local_date(t_when), local_date(a_when)
+    since = local_today() - timedelta(days=within_days)
+    if t_on < since or a_on < since:
+        return None
+    if temp >= fever_at and anc < anc_below:
+        return {"temp": temp, "anc": anc, "fever_at": fever_at, "anc_below": anc_below,
+                "temp_on": t_on, "anc_on": a_on, "window": within_days}
+    return None
+
+
 def _answer(patient_id, alert, limit, within_days=None):
     """Whether this armed alert is firing for this child right now."""
     watches = alert.get("watches") or {}
+    if watches.get("when") == "fever_low":
+        return _fever_low(patient_id, watches, limit, within_days)
     if watches.get("source") == "bp_aap2017":
         # The guideline's own tables decide, not a number of ours or the
         # clinic's: stage 1 or 2 by AAP 2017 for this child's age, sex and

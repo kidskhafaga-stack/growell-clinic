@@ -577,6 +577,9 @@
               {% if fired.detail and fired.detail.schedule_row %}
               <span class="hint" style="margin:0;" data-schedule-row="{{ fired.detail.schedule_row }}">
                 {{ t('eye_schedule.row_used', n=fired.detail.schedule_row, m='%g'|format(fired.detail.limit)) }}</span>
+              {% if fired.detail and fired.detail.anc_below is defined %}{% set fn = fired.detail %}
+              <span class="hint" style="margin:0;" data-fever-low>
+                {{ t('panel_alerts.fever_low_detail', temp=fn.temp, anc=fn.anc, temp_on=fn.temp_on.isoformat(), anc_on=fn.anc_on.isoformat()) }}</span>
               {% endif %}
               {% if fired.detail and fired.detail.answer and fired.detail.of %}
               {# Which box said it — «تراجع» in language, say (30 Nov). #}
@@ -1140,6 +1143,22 @@
              "coarctation" and it does not say "critical heart disease" —
              those are the doctor's words after an echo, not a screen's after
              a subtraction. #}
+          {# Body surface area on a panel that names its formula (the
+             oncology review, 9 Dec: «Mosteller») — from the nurse's weight
+             and height today, shown and never stored, the source beside it. #}
+          {% for pb in panel_bsa or [] %}
+          <div x-show="panelKey === {{ pb.key|tojson|forceescape }}" x-cloak>
+            <div class="cardio-calc" data-panel-bsa="{{ pb.key }}">
+              <div class="cardio-calc__head">
+                <i class="bi bi-rulers"></i>
+                <strong>{{ t('cardio.bsa_title') }}</strong>
+                <span class="cardio-calc__n" dir="ltr" data-bsa-formula="{{ pb.formula }}">{{ '%.2f'|format(pb.m2) }} m²</span>
+              </div>
+              <p class="hint" style="margin:0;">{{ t('cardio.bsa_from') }} <span dir="ltr">{{ pb.source }}</span>
+                · <bdi dir="ltr">{{ pb.weight }} kg · {{ pb.height }} cm</bdi></p>
+            </div>
+          </div>
+          {% endfor %}
           <div x-show="panelKey === 'cardiology'" x-cloak>
             {% if cardio and cardio.four_limb %}
             {% set g4 = cardio.four_limb %}

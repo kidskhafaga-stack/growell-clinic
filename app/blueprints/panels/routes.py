@@ -111,7 +111,8 @@ def alerts():
     return render_template("panels/alerts.html", rows=rows,
                            windowed=panel_alerts.WINDOWED_SHAPES,
                            window_word=panel_alerts.WINDOW_WORD,
-                           ranged=panel_alerts.RANGE_SHAPES)
+                           ranged=panel_alerts.RANGE_SHAPES,
+                           paired=panel_alerts.PAIRED_SHAPES)
 
 
 @panels_bp.route("/alerts/set", methods=["POST"])

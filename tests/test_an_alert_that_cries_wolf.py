@@ -794,7 +794,8 @@ def test_the_screen_offers_the_second_box_only_where_it_means_something(
         windowed = [a["code"] for key in panels.all_panels()
                     for a in panel_alerts.watchable(key)
                     if a["watches"].get("when") in panel_alerts.WINDOWED_SHAPES]
-    assert sorted(windowed) == ["er", "systemic_steroids", "wt_gain"]
+    # fever_neutropenia (9 Dec): both readings within the clinic's days.
+    assert sorted(windowed) == ["er", "fever_neutropenia", "systemic_steroids", "wt_gain"]
     assert page.count("data-within-days") == len(windowed)
     for code in windowed:
         at = page.index(f'data-alert="{code}"')

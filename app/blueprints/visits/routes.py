@@ -647,6 +647,13 @@ def record(visit_id):
         # After an intervention: the date the cardiologist wrote (from any
         # visit) and the days since; and the devices the theatre recorded in
         # this child — shown on the heart panel, never written into it.
+        # BSA on a panel that names its formula (oncology, 9 Dec: Mosteller).
+        panel_bsa=([dict(b, key=k, weight=getattr(visit.vitals, "weight_kg", None),
+                         height=getattr(visit.vitals, "height_cm", None))
+                    for k in mine for meta in [_panels.panel(k) or {}] if meta.get("bsa")
+                    for b in _cardio.bsa(getattr(visit.vitals, "weight_kg", None),
+                                         getattr(visit.vitals, "height_cm", None), meta["bsa"])]
+                   if panel_on else []),
         cardio_after=(_cardio.after_intervention(visit.patient_id, visit.visit_date)
                       if panel_on and "cardiology" in mine else None),
         red_flag=red_flag,
