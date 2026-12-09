@@ -3305,14 +3305,21 @@ SECTIONS = [
              "اختار لكل واحد: مش معروف / ما اتراجعش (الافتراضي)، خالي منه حسب بيانات الشركة، فيه — مادة غير فعالة، أو فيه — "
              "المادة الفعالة؛ واكتب المصدر (النشرة وتاريخها). من غير مصدر الخانة بتفضل «مش معروف». الفاضي عمره ما بيتقري «خالي». "
              "وتنبيه لوح الهضمي «وُصف دواء يحتوي جلوتين/لاكتوز» بيرن لو آخر روشتة فيها منتج فيه جلوتين لطفل مكتوب عنده سيلياك، "
-             "أو لاكتوز لطفل مكتوب عنده عدم تحمّل اللاكتوز أو حساسية بروتين اللبن.",
+             "أو لاكتوز لطفل مكتوب عنده عدم تحمّل اللاكتوز. <b>حساسية بروتين اللبن لوحدها (٩ ديسمبر):</b> فيه خانة تالتة "
+             "«بروتين لبن البقر» بنفس الاختيارات، والتنبيه بيرن لطفل عنده حساسية بروتين اللبن بس لو المنتج متعلّم إن فيه بروتين لبن — "
+             "مش لمجرد إن فيه لاكتوز. ونقص اللاكتاز الخلقي (E73.0) بيطلع سطر لوحده متعلّم «تحذير شديد». وجنب اللاكتوز بتختار "
+             "مصدره (بقري / مش بقري / مش معروف) وهل الشركة أكّدت التركيبة، وبيظهروا جنب سطر التنبيه.",
              "<b>Lactose and gluten in a medicine (2 Dec):</b> in the drug guide open a product's edit box and, under "
              "«Lactose and gluten», choose for each: not known / not reviewed (the default), free per the maker's data, "
              "contains — inactive ingredient, or contains — active substance; and write the source (the leaflet and its "
              "date). Without a source the box stays «not known», and empty is never read as «free». The digestive "
              "panel's alert «a medicine with gluten/lactose prescribed» fires when the latest prescription has a "
              "product with gluten for a child with coeliac disease on file, or lactose for a child with lactose "
-             "intolerance or cow's milk protein allergy on file."),
+             "intolerance on file. <b>Cow's milk protein allergy on its own (9 Dec):</b> a third box, «cow's milk "
+             "protein», takes the same answers, and a child with cow's milk protein allergy is warned only about a "
+             "product marked as containing milk protein — never merely for lactose. Congenital lactase deficiency "
+             "(E73.0) is its own line, marked as a severe warning. Beside lactose you choose its source (bovine / "
+             "non-bovine / not known) and whether the maker confirmed the composition; both show on the alert's line."),
             ("<b>أدوية من غير حساب جرعة:</b> من «دليل الأدوية» ← «أدوية من غير حساب جرعة»: من "
              "روشتات العيادة نفسها، الأدوية اللي اتكتبت ومفيش ورا مادتها الفعّالة جرعة بالكيلو، "
              "الأكتر كتابة الأول، ونسبة التغطية فوق. جنب كل مادة «اكتب القاعدة»: الدكتور يكتب "

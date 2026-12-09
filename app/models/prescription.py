@@ -346,6 +346,13 @@ class Drug(db.Model):
     lactose = db.Column(db.String(12))
     gluten = db.Column(db.String(12))
     excipient_source = db.Column(db.String(160))
+    # Cow's milk protein, kept apart from lactose (the owner, 9 Dec 2026):
+    # the same three statuses, empty «not known». Where the lactose comes
+    # from (bovine / non_bovine / unknown) and whether the maker confirmed
+    # the composition (yes / no) — empty when nobody wrote it.
+    milk_protein = db.Column(db.String(12))
+    lactose_source = db.Column(db.String(12))
+    maker_verified = db.Column(db.String(3))
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     notes = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

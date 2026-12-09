@@ -718,8 +718,9 @@ def drug_edit(drug_id):
         db.session.rollback()
         flash(t("rx.excipient_needs_source"), "danger")
         return redirect(url_for("prescriptions.drugs", q=d.trade_name))
-    d.lactose, d.gluten = marks["lactose"], marks["gluten"]
-    d.excipient_source = source if any(marks.values()) else None
+    d.lactose, d.gluten, d.milk_protein = marks["lactose"], marks["gluten"], marks["milk_protein"]
+    d.lactose_source, d.maker_verified = marks["lactose_source"], marks["maker_verified"]
+    d.excipient_source = source if any(marks[k] for k in excipients.KINDS) else None
     db.session.commit()
     flash(t("rx.drug_updated"), "success")
     return redirect(url_for("prescriptions.drugs"))

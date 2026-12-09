@@ -82,7 +82,9 @@
           {# Shown under the name rather than as a column: it is context, not
              a field anybody scans down. #}
           {% if d.drug_class %}<div style="font-size:0.74rem;color:var(--muted);" dir="ltr">{{ d.drug_class }}</div>{% endif %}
-          {% for kind in ('lactose', 'gluten') if d[kind] %}<span class="badge {{ 'badge--muted' if d[kind] == 'free' else 'badge--warning' }}" style="font-size:.7rem;" data-exc="{{ kind }}:{{ d[kind] }}">{{ t('rx.exc_' ~ kind ~ '_' ~ d[kind]) }}</span>{% endfor %}</td>
+          {% for kind in ('lactose', 'gluten', 'milk_protein') if d[kind] %}<span class="badge {{ 'badge--muted' if d[kind] == 'free' else 'badge--warning' }}" style="font-size:.7rem;" data-exc="{{ kind }}:{{ d[kind] }}">{{ t('rx.exc_' ~ kind ~ '_' ~ d[kind]) }}</span>{% endfor %}
+          {% if d.lactose_source %}<span class="badge badge--muted" style="font-size:.7rem;" data-lactose-source="{{ d.lactose_source }}">{{ t('rx.lactose_source_' ~ d.lactose_source) }}</span>{% endif %}
+          {% if d.maker_verified %}<span class="badge badge--muted" style="font-size:.7rem;" data-maker-verified="{{ d.maker_verified }}">{{ t('rx.maker_verified_' ~ d.maker_verified) }}</span>{% endif %}</td>
         <td style="color:var(--muted);">{{ d.generic_name or '—' }}</td>
         <td>{{ t('drug_forms.' ~ d.form) if d.form else '—' }}</td>
         <td dir="ltr">{{ d.strength or '—' }}</td>
@@ -106,13 +108,25 @@
                  anything else needs the source it was read from. #}
               <fieldset class="form-row" data-excipients="{{ d.id }}" style="border:1px dashed var(--line);border-radius:8px;padding:6px 8px;">
                 <legend class="hint" style="margin:0;padding:0 4px;">{{ t('rx.excipients') }}</legend>
-                {% for kind in ('lactose', 'gluten') %}
+                {% for kind in ('lactose', 'gluten', 'milk_protein') %}
                 <label class="hint" style="display:block;">{{ t('rx.' ~ kind) }}
                   <select class="select" name="{{ kind }}">
                     <option value="">{{ t('rx.exc_unknown') }}</option>
                     {% for st in ('free', 'excipient', 'active') %}<option value="{{ st }}" {{ 'selected' if d[kind] == st else '' }}>{{ t('rx.exc_' ~ kind ~ '_' ~ st) }}</option>{% endfor %}
                   </select></label>
                 {% endfor %}
+                {# Cow's milk protein apart from lactose (9 Dec): where the
+                   lactose comes from, and whether the maker confirmed it. #}
+                <label class="hint" style="display:block;">{{ t('rx.lactose_source') }}
+                  <select class="select" name="lactose_source">
+                    <option value="">—</option>
+                    {% for v in ('bovine', 'non_bovine', 'unknown') %}<option value="{{ v }}" {{ 'selected' if d.lactose_source == v else '' }}>{{ t('rx.lactose_source_' ~ v) }}</option>{% endfor %}
+                  </select></label>
+                <label class="hint" style="display:block;">{{ t('rx.maker_verified') }}
+                  <select class="select" name="maker_verified">
+                    <option value="">—</option>
+                    {% for v in ('yes', 'no') %}<option value="{{ v }}" {{ 'selected' if d.maker_verified == v else '' }}>{{ t('rx.maker_verified_' ~ v) }}</option>{% endfor %}
+                  </select></label>
                 <label class="hint" style="display:block;">{{ t('rx.excipient_source') }}
                   <input class="input" name="excipient_source" maxlength="160" value="{{ d.excipient_source or '' }}" placeholder="{{ t('rx.excipient_source_ph') }}"></label>
               </fieldset>
