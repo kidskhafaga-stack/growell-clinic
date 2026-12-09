@@ -20,10 +20,10 @@ from app.blueprints.growth import growth_bp
 from app.extensions import db
 from app.i18n import t
 from app.models import ActivityLog, GrowthRecord, Patient
-from app.utils.decorators import client_ip, module_required
+from app.utils.decorators import admin_required, client_ip, module_required
 from app.utils.paging import paginate
 from app.utils.patients import apply_patient_search
-from app.utils import rcpch
+from app.utils import fenton, rcpch
 from app.utils.clock import local_today
 from app.utils.growth import (
     INDICATORS,
@@ -55,7 +55,9 @@ def _all_references():
     CDC (2–20) and RCPCH — fuller ranges than the bundled LMS — so we use those.
     Otherwise we fall back to the bundled WHO (0–5) / CDC LMS tables."""
     pkg = rcpch.sources()
-    return pkg if pkg else references()
+    # Fenton for the preterm, once the clinic has loaded its official file
+    # (utils/fenton): one entry per chart, never mixed with WHO.
+    return (pkg if pkg else references()) + fenton.references()
 
 
 def _records(patient):
@@ -100,6 +102,11 @@ def view(patient_id):
         default_ref=reference_for(patient),
         has_records=bool(records),
         records=records,
+        # Fenton (9 Dec 2026): the child's postmenstrual age today, and
+        # whether this clinic has loaded a chart — said on the screen rather
+        # than left as a missing entry in the list.
+        pma_today=fenton.pma_weeks(patient, local_today()),
+        fenton_loaded=bool(fenton.loaded()),
         today=local_today().isoformat(),
     )
 
@@ -114,6 +121,8 @@ def data(patient_id):
         indicator = "wfa"
 
     field = INDICATORS[indicator]["field"]
+    if fenton.chart_of(ref):
+        return jsonify(_fenton_data(patient, fenton.chart_of(ref), indicator, field))
     is_rcpch = rcpch.is_rcpch(ref)
     if is_rcpch:
         curves = rcpch.reference_curves(ref, indicator, patient.gender)
@@ -158,6 +167,86 @@ def data(patient_id):
         "curves": curves, "points": points, "corrected": corrected_any,
         "unit": INDICATORS[indicator]["unit"], "gender": patient.gender,
     })
+
+
+def _fenton_data(patient, chart, indicator, field):
+    """The same answer as :func:`data`, on Fenton: x is postmenstrual age in
+    weeks (``"x": "weeks"``), and each weight-to-weight gain is given in
+    g/kg/day. A measurement outside the file's weeks is not drawn — the
+    screen says the child has moved on to WHO at corrected age."""
+    curves = fenton.curves(chart, indicator, patient.gender)
+    points, later = [], 0
+    if patient.birth_weight_kg and indicator == "wfa":
+        pt = fenton.point(chart, indicator, patient.gender,
+                          fenton.pma_weeks(patient, patient.date_of_birth), patient.birth_weight_kg)
+        if pt:
+            pt.update(date=patient.date_of_birth.isoformat(), status=status_for_z(pt["z"]),
+                      source="birth", age_months=pt["weeks"])
+            points.append(pt)
+    weights = []
+    for rec in _records(patient):
+        weeks = fenton.pma_weeks(patient, rec.record_date)
+        value = getattr(rec, field, None)
+        if rec.weight_kg:
+            weights.append((rec.record_date, rec.weight_kg))
+        if weeks is None or not value:
+            continue
+        pt = fenton.point(chart, indicator, patient.gender, weeks, value)
+        if pt is None:
+            later += 1
+            continue
+        pt.update(date=rec.record_date.isoformat(), status=status_for_z(pt["z"]), age_months=pt["weeks"])
+        points.append(pt)
+    if patient.birth_weight_kg and patient.date_of_birth:
+        weights.append((patient.date_of_birth, patient.birth_weight_kg))
+    gv = fenton.velocities(weights) if indicator == "wfa" else []
+    return {
+        "curves": ({"months": curves.pop("weeks"), **curves} if curves else None),
+        "points": points, "corrected": False, "x": "weeks",
+        "unit": INDICATORS[indicator]["unit"], "gender": patient.gender,
+        "no_ga": patient.gestation_total_days is None,
+        "past_fenton": later,
+        "velocity": [dict(v, **{"from": v["from"].isoformat(), "to": v["to"].isoformat()}) for v in gv],
+    }
+
+
+@growth_bp.route("/fenton", methods=["GET", "POST"])
+@module_required(MODULE)
+@admin_required
+def fenton_file():
+    """«جداول Fenton» — the clinic's own copy of the official LMS file.
+
+    Nothing ships: the Fenton data is free to individual hospitals and
+    licensed for commercial use (utils/fenton), so the clinic downloads it
+    from www.ucalgary.ca/fenton and loads it here."""
+    if request.method == "POST":
+        if request.form.get("action") == "remove":
+            chart = fenton.chart_of(request.form.get("chart"))
+            if chart:
+                fenton.remove(chart)
+                ActivityLog.record("growth.fenton_remove", user_id=current_user.id,
+                                   detail=chart, ip_address=client_ip())
+                db.session.commit()
+                flash(t("fenton.removed"), "success")
+            return redirect(url_for("growth.fenton_file"))
+        upload = request.files.get("file")
+        raw = upload.read(5_000_000) if upload else b""
+        try:
+            text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            text = ""
+        chart, tables, why = fenton.parse(text)
+        if why:
+            flash(t(why), "danger")
+            return redirect(url_for("growth.fenton_file"))
+        meta = fenton.save(chart, tables, getattr(upload, "filename", "") or "",
+                           current_user.full_name or current_user.username)
+        ActivityLog.record("growth.fenton_load", user_id=current_user.id,
+                           detail=f"{chart} {meta['file']}", ip_address=client_ip())
+        db.session.commit()
+        flash(t("fenton.loaded", chart=fenton.CHARTS[chart]["en"]), "success")
+        return redirect(url_for("growth.fenton_file"))
+    return render_template("growth/fenton.html", loaded=fenton.loaded(), charts=fenton.CHARTS)
 
 
 def _birth_point(patient, indicator, ref, is_rcpch, rng):

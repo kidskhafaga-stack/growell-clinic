@@ -8,6 +8,7 @@
 {% block content %}
 <h1 class="page-title gc-animate">{{ t('growth.title') }}</h1>
 <p class="page-sub gc-animate" style="animation-delay:0.05s;">{{ t('growth.select_patient') }}</p>
+{% if current_user.is_admin %}<p class="gc-animate" style="margin:0 0 12px;"><a class="btn btn-sm btn-outline gc-press" href="{{ url_for('growth.fenton_file') }}" data-to-fenton><i class="bi bi-graph-up-arrow"></i> {{ t('fenton.title') }}</a></p>{% endif %}
 
 <form data-live-search="#gc-results" method="get" class="gc-animate" style="margin-bottom:16px;animation-delay:0.06s;">
   <div class="search-box">

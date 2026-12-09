@@ -394,6 +394,21 @@ SECTIONS = [
              "<b>Vitals</b> (weight, height, head circumference, temperature, "
              "pulse, respiration, saturation) with instant BMI — and the "
              "measurements flow into the growth chart automatically."),
+            ("<b>منحنيات Fenton للخُدَّج (٩ ديسمبر):</b> بتتضاف لمخطط النمو نفسه كمرجع في قايمة «المرجع» جنب "
+             "WHO وCDC — Fenton 2013 و2025 كل واحد لوحده ومن غير خلط. أرقامها مش بتيجي مع البرنامج (الاستخدام "
+             "التجاري محتاج ترخيص)، فالمدير بينزّل الملف الرسمي من www.ucalgary.ca/fenton ويحمّله من <b>مخططات "
+             "النمو ← جداول Fenton للخُدَّج</b>. المحور هو العمر بعد آخر دورة بالأسابيع (عمر الحمل + الأيام من "
+             "الولادة)، والخطوط P3 وP10 وP25 وP50 وP75 وP90 وP97، ووزن الولادة عند عمر حمله، وتحت منحنى الوزن "
+             "زيادة الوزن بين كل وزنين بالجم/كجم/يوم (Patel). بعد آخر أسبوع في الملف الطفل بيتقري على WHO بالعمر "
+             "المصحّح. قبل الاعتماد قارن ٣ قياسات بالآلة الحاسبة الرسمية.",
+             "<b>Fenton charts for the preterm (9 Dec):</b> added to the growth chart itself as a reference in the "
+             "«Reference» list beside WHO and CDC — Fenton 2013 and 2025 each on its own, never mixed. Their "
+             "numbers do not ship with the program (commercial use needs a licence), so the admin downloads the "
+             "official file from www.ucalgary.ca/fenton and loads it from <b>Growth charts → Fenton preterm "
+             "tables</b>. The axis is postmenstrual age in weeks (gestation plus days since birth), the lines P3, "
+             "P10, P25, P50, P75, P90 and P97, the birth weight at its gestation, and under the weight chart the "
+             "gain between each two weights in g/kg/day (Patel). Past the file's last week the child is read on WHO "
+             "at corrected age. Before relying on it, compare 3 measurements with the official calculator."),
             ("<b>التشخيص ICD-10</b> ببحث فوري بالاسم أو الكود، عربي أو "
              "إنجليزي، مع تصنيف أولي/ثانوي/نهائي.",
              "<b>ICD-10 diagnosis</b> with instant search by name or code, in "
