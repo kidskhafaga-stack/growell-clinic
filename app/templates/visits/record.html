@@ -619,6 +619,14 @@
               <span class="hint" style="margin:0;" data-kept-on="{{ kr.visits }}">
                 {{ t('panel_alerts.kept_on', n=kr.visits, since=kr.since.isoformat(), on=kr.on.isoformat(), weeks=kr.weeks) }}
                 · <bdi dir="auto">{{ kr.drugs|join('، ' if current_lang == 'ar' else ', ') }}</bdi></span>
+              {% if fired.detail and fired.detail.given is defined and fired.detail.due is defined %}{% set iv = fired.detail %}
+              <span class="hint" style="margin:0;" data-immune-alert="{{ iv.given|length }}/{{ iv.due|length }}">
+                {% for x in iv.given %}<bdi dir="auto">{{ x.vaccine }}</bdi> {{ t('immune_vax.given_on') }} <bdi dir="ltr">{{ x.date.isoformat() }}</bdi> ({{ t('immune_vax.level_' ~ x.level) }} — {{ x.row }}){{ ' · ' if not loop.last }}{% endfor %}
+                {% if iv.given and iv.due %} · {% endif %}
+                {% for x in iv.due %}<bdi dir="auto">{{ x.vaccine }}</bdi> {{ t('immune_vax.due_now') }} ({{ t('immune_vax.level_' ~ x.level) }} — {{ x.row }}){{ ' · ' if not loop.last }}{% endfor %}</span>
+              {% endif %}
+              {% if fired.detail and fired.detail.every_days %}
+              <span class="hint" style="margin:0;" data-ivig-every="{{ fired.detail.every_days }}">{{ t('immune_vax.ivig_from', last=fired.detail.last.isoformat(), every=fired.detail.every_days) }}</span>
               {% endif %}
               {% if fired.detail and fired.detail.stage %}
               <span class="hint" style="margin:0;" data-bp-stage="{{ fired.detail.stage }}">
@@ -1387,6 +1395,35 @@
 
           {# The newborn and preterm panel (2 Dec): the ages, said with where
              Fenton ends, and weight gain by the exponential model only. #}
+          {# The immunology panel (9 Dec): the next IVIG day from the last
+             dose and the child's own interval, and the CDC table 8-1 row
+             with the live vaccines it names. #}
+          {% if immune %}
+          <div x-show="panelKey === 'immunology'" x-cloak data-immune>
+            {% if immune.next %}{% set n = immune.next %}
+            <div class="cardio-calc" data-ivig-next="{{ n.date.isoformat() }}">
+              <div class="cardio-calc__head"><i class="bi bi-calendar-check"></i>
+                <strong>{{ t('immune_vax.ivig_next') }}</strong> <bdi dir="ltr">{{ n.date.isoformat() }}</bdi></div>
+              <p class="hint" style="margin:0;">{{ t('immune_vax.ivig_from', last=n.last.isoformat(), every=n.every) }}</p>
+            </div>
+            {% endif %}
+            {% if immune.rows %}
+            <div class="cardio-calc" data-immune-panel-rows>
+              <div class="cardio-calc__head"><i class="bi bi-shield-exclamation"></i>
+                <strong>{{ t('immune_vax.title') }}</strong></div>
+              {% for r in immune.rows %}
+              <p class="hint" style="margin:2px 0;" data-immune-row="{{ r.row.key }}">{{ r.row.label_ar if current_lang != 'en' else r.row.types_en }}
+                — <bdi dir="ltr">{{ r.row.cell_en }}</bdi></p>
+              {% endfor %}
+              {% if immune.named %}
+              <p class="hint" style="margin:4px 0 0;" data-immune-named="{{ immune.named|length }}">
+                {% for x in immune.named %}<bdi dir="auto">{{ x.vaccine }}</bdi>: {{ t('immune_vax.level_' ~ x.level) }}{{ ' · ' if not loop.last }}{% endfor %}</p>
+              {% endif %}
+              <p class="hint" style="margin:4px 0 0;">{{ t('immune_vax.source') }}</p>
+            </div>
+            {% endif %}
+          </div>
+          {% endif %}
           {% if neo %}
           <div x-show="panelKey === {{ neo_key|tojson|forceescape }}" x-cloak data-neonatal>
             {% if neo.ages %}{% set a = neo.ages %}
@@ -2873,6 +2910,8 @@
       {% endif %}
     </div>
     <p class="hint" style="margin-top:-2px;">{{ t('visits.vac_intro') }}</p>
+    {% set immune_rows = immune_rows_all %}
+    {% include 'vaccinations/_immune_hold.html' %}
 
     {# Search across every section. It walks the text of the cards on the page,
        so it can only find what the page renders — which is why the whole

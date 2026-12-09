@@ -458,6 +458,7 @@ def record(visit_id):
     from app.utils import cardio as _cardio
     from app.utils import endo as _endo
     from app.utils import neonatal as _neonatal
+    from app.utils import immune_vaccines as _immune_vx
     from app.utils import eyes as _eyes
     from app.utils import sides as _sides
     from app.utils import glasses as _glasses
@@ -732,6 +733,12 @@ def record(visit_id):
         # moved to its side by the doctor (utils/sides, 8 Dec).
         side_old=(_sides.for_visit(visit.patient_id, mine) if panel_on else []),
         neo_key=_neonatal.panel_asking(mine) if panel_on else None,
+        # The immunology review (9 Dec): the next IVIG day from the child's
+        # own interval, and the CDC table 8-1 row with the live vaccines it
+        # names (utils/immune_vaccines).
+        immune=(_immune_vx.for_visit(visit.patient_id, mine) if panel_on else None),
+        immune_hold=_immune_vx.hold_map(visit.patient_id, getattr(g, "lang", "ar")),
+        immune_rows_all=_immune_vx.rows_for(visit.patient_id),
         neo=(_neonatal.read(visit) if panel_on and _neonatal.panel_asking(mine) else None),
         # Today's PEF as a share of the child's own best (30 Nov) — the
         # panel that asks names it in the catalogue's ``calcs``.
@@ -1607,6 +1614,16 @@ def give_vaccine(visit_id):
     # two doses go into one visit without a word. Read before the record is
     # written, because afterwards "the last dose" is the one being given.
     too_soon = interval_warning(visit.patient_id, vaccine)
+    # A live vaccine the CDC table 8-1 row of this child names (the
+    # immunology review, 9 Dec): never silently. The button asked first; a
+    # post without that answer — an old tab, a script — is sent back with
+    # the reason, and an answered one is logged with who answered it.
+    from app.utils import immune_vaccines as _immune_vx
+
+    immune = _immune_vx.hold_for(visit.patient_id, vaccine)
+    if immune and not request.form.get("immune_confirmed"):
+        flash(_immune_vx.message(vaccine, immune, getattr(g, "lang", "ar")), "danger")
+        return redirect(url_for("visits.record", visit_id=visit.id) + "#vac")
     # A course vaccine (rabies) is given from its course: opened on the card
     # in this same tab, with the protocol the doctor chooses.
     from app.utils import vaccine_protocols
@@ -1628,6 +1645,12 @@ def give_vaccine(visit_id):
 
     if too_soon:
         flash(_interval_message(vaccine, too_soon), "warning")
+    if immune:
+        ActivityLog.record("vaccine.immune_confirmed", user_id=current_user.id,
+                           entity="patient", entity_id=visit.patient_id,
+                           detail=f"{vaccine.code}: " + ", ".join(
+                               f["row"]["key"] + "/" + f["level"] for f in immune),
+                           ip_address=client_ip())
     ActivityLog.record("visit.give_vaccine", user_id=current_user.id, entity="visit",
                        entity_id=visit.id, detail=f"{vaccine.code}#{pv.dose_number}",
                        ip_address=client_ip())

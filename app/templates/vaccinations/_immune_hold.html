@@ -1,0 +1,39 @@
+{# «تطعيم حي مع نقص مناعة» (the immunology review, 9 Dec 2026). The rows of
+   CDC/ACIP table 8-1 this child's file puts them in, said above the list;
+   and every give button on the page asks before it posts a vaccine the row
+   names. The server refuses a post without the answer, so a stale tab cannot
+   slip past it. Needs ``immune_hold`` ({vaccine_id: text}) and ``immune_rows``. #}
+{% if immune_rows %}
+<div class="cardio-calc" data-immune-rows style="margin:8px 0;padding:10px 14px;border-inline-start:4px solid var(--danger,#c0392b);">
+  <strong><i class="bi bi-shield-exclamation"></i> {{ t('immune_vax.title') }}</strong>
+  {% for r in immune_rows %}
+  <p class="hint" style="margin:4px 0;" data-immune-row="{{ r.row.key }}">
+    {{ r.row.types_en if current_lang == 'en' else r.row.label_ar }}
+    — <bdi dir="ltr">{{ r.row.cell_en }}</bdi>
+    {% if r.since %}· {{ t('immune_vax.since') }} <bdi dir="ltr">{{ r.since.isoformat() }}</bdi>{% endif %}
+    · {{ t('immune_vax.how_' ~ r.how) }}</p>
+  {% endfor %}
+  <p class="hint" style="margin:4px 0;">{{ t('immune_vax.source') }}</p>
+</div>
+{% endif %}
+{% if immune_hold %}
+<script type="application/json" id="immuneHold">{{ immune_hold|tojson }}</script>
+<script>
+(function () {
+  var el = document.getElementById('immuneHold');
+  if (!el) return;
+  var hold = JSON.parse(el.textContent || '{}');
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (!f || !f.querySelector) return;
+    var v = f.querySelector('[name=vaccine_id]');
+    var text = v && hold[String(v.value)];
+    if (!text || f.querySelector('[name=immune_confirmed]')) return;
+    if (!window.confirm(text)) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    var ok = document.createElement('input');
+    ok.type = 'hidden'; ok.name = 'immune_confirmed'; ok.value = '1';
+    f.appendChild(ok);
+  }, true);
+})();
+</script>
+{% endif %}

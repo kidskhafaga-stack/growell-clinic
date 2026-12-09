@@ -18468,5 +18468,21 @@
     "group_poly": "متعدد المفاصل",
     "no_state": "حدود ACR 2021 اتعملت لقليل المفاصل (مستمر) وللممتد ومتعدد المفاصل RF سلبي بس — لنوع الطفل ده مفيش حالة.",
     "source": "المعادلة: Consolaro 2009 — الحدود: Trincianti 2021 (ACR)"
+  },
+  "immune_vax": {
+    "title": "نقص المناعة وجدول CDC للتطعيمات الحية",
+    "since": "من",
+    "how_problem": "من قايمة المشاكل",
+    "how_panel": "من خانة «نوع نقص المناعة» في لوح المناعة",
+    "source": "المصدر: CDC/ACIP, General Best Practice Guidelines — Altered Immunocompetence, Table 8-1. ده تحذير مش منع، والطبيب هو اللي يقرر.",
+    "line_contra": "ممنوع حسب الجدول لـ «{row}» ({cell})",
+    "line_review": "راجع حالة المناعة لـ «{row}» ({cell})",
+    "confirm": "{vaccine}: {lines}. متأكد إنك عايز تسجّله؟",
+    "level_contra": "ممنوع حسب الجدول",
+    "level_review": "راجع حالة المناعة",
+    "given_on": "اتدّى",
+    "due_now": "عليه الدور دلوقتي",
+    "ivig_next": "جرعة الغلوبولين الجاية",
+    "ivig_from": "آخر جرعة {last} + كل {every} يوم"
   }
 }

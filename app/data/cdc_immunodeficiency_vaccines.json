@@ -1,0 +1,306 @@
+{
+  "_about": "ACIP General Best Practice Guidelines for Immunization — Altered Immunocompetence, TABLE 8-1. Vaccination of persons with primary and secondary immunodeficiencies. English cells copied verbatim from the page on 9 Dec 2026; the Arabic labels are this program's translation of the 'Specific types' column. The machine lists (contra / review / all_live / live_bacterial) are the cell read literally, with live bacterial and live viral as the table's own footnotes (g) and (h) define them.",
+  "source": {
+    "title": "ACIP General Best Practice Guidelines for Immunization: Altered Immunocompetence — Table 8-1",
+    "url": "https://www.cdc.gov/vaccines/hcp/imz-best-practices/altered-immunocompetence.html",
+    "read_on": "2026-12-09"
+  },
+  "live_bacterial": [
+    "BCG",
+    "TY21A"
+  ],
+  "live_viral": [
+    "MMR",
+    "MMRV",
+    "OPV",
+    "LAIV",
+    "YELLOWFEVER",
+    "ROTA",
+    "VARICELLA",
+    "SMALLPOX"
+  ],
+  "_codes_note": "Which vaccine codes in this program's catalogue each name in the table stands for. MEASLES (the single measles or MR vaccine) is read as the table's MMR because it is the same live measles component; every other name maps to its own code only. A clinic vaccine marked live that is not named here still counts wherever the table says 'All live vaccines'.",
+  "codes": {
+    "OPV": [
+      "OPV"
+    ],
+    "BCG": [
+      "BCG"
+    ],
+    "YELLOWFEVER": [
+      "YELLOWFEVER"
+    ],
+    "MMR": [
+      "MMR",
+      "MEASLES"
+    ],
+    "MMRV": [
+      "MMRV"
+    ],
+    "VARICELLA": [
+      "VARICELLA"
+    ],
+    "ROTA": [
+      "ROTA"
+    ],
+    "LAIV": [
+      "LAIV"
+    ],
+    "TY21A": [
+      "TY21A"
+    ],
+    "DEN4CYD": [
+      "DEN4CYD"
+    ],
+    "SMALLPOX": [
+      "SMALLPOX"
+    ]
+  },
+  "footnotes": {
+    "b": "OPV is no longer available in the United States.",
+    "c": "This table refers to contraindications for nonemergency vaccination (i.e., the ACIP recommendations); emergency response recommendations are addressed in the clinical guidance for smallpox vaccine use in an emergency.",
+    "f": "There are no data to support IgA deficiency as a contraindication for yellow fever vaccine.",
+    "g": "Live bacterial vaccines: BCG and oral Ty21a Salmonella Typhi vaccine.",
+    "h": "Live viral vaccines: MMR, MMRV, OPV, LAIV, yellow fever, rotavirus, varicella, and vaccinia (smallpox). Nonemergency smallpox vaccination is not recommended for children younger than 18 years or the general public.",
+    "i": "Regarding T-lymphocyte immunodeficiency as a contraindication for rotavirus vaccine, data exist only for SCID.",
+    "j": "Symptomatic HIV infection or CD4+ T-lymphocyte count of <200/mm3 or <15% of total lymphocytes for children aged <6 years is a contraindication to yellow fever vaccine administration. Asymptomatic HIV infection with CD4+ T-lymphocyte count of 200-499/mm3 for persons aged ≥6 years or 15%-24% of total lymphocytes for children aged <6 years is a precaution for yellow fever vaccine administration. Details of yellow fever vaccine recommendations are available from CDC .",
+    "m": "Withholding non-live vaccines also is recommended with some forms of immunosuppressive therapy, like anti-CD20 antibodies, induction or consolidation chemotherapy, or patients with major antibody deficiencies receiving immunoglobulins. Inactivated influenza vaccine is an exception, but consideration should be given to repeating doses of any non-live vaccine administered during these therapies."
+  },
+  "rows": [
+    {
+      "key": "b_severe",
+      "category_en": "Primary: B-lymphocyte (humoral)",
+      "types_en": "Severe antibody deficiencies (e.g., X-linked agammaglobulinemia and common variable immunodeficiency)",
+      "label_ar": "نقص أجسام مضادة شديد (زي XLA وCVID)",
+      "cell_en": "OPV (b) Smallpox (c) LAIV BCG Ty21a (live typhoid) Yellow fever MMR MMRV DEN4CYD",
+      "contra": [
+        "OPV",
+        "SMALLPOX",
+        "LAIV",
+        "BCG",
+        "TY21A",
+        "YELLOWFEVER",
+        "MMR",
+        "MMRV",
+        "DEN4CYD"
+      ],
+      "comment_en": "The effectiveness of any vaccine is uncertain if it depends only on the humoral response (e.g., PPSV23) IGIV interferes with the immune response to measles vaccine and possibly varicella vaccine",
+      "chips": [
+        "cvid"
+      ],
+      "review": [],
+      "all_live": false,
+      "live_bacterial": false,
+      "review_all_live": false
+    },
+    {
+      "key": "b_mild",
+      "category_en": "Primary: B-lymphocyte (humoral)",
+      "types_en": "Less severe antibody deficiencies (e.g., selective IgA deficiency and IgG subclass deficiency)",
+      "label_ar": "نقص أجسام مضادة أخف (زي نقص IgA ونقص أقسام IgG)",
+      "cell_en": "OPV (b) BCG DEN4CYD Yellow fever (f) Other live vaccines appear to be safe",
+      "contra": [
+        "OPV",
+        "BCG",
+        "DEN4CYD",
+        "YELLOWFEVER"
+      ],
+      "comment_en": "All vaccines likely effective; immune response might be attenuated",
+      "chips": [
+        "iga_def"
+      ],
+      "review": [],
+      "all_live": false,
+      "live_bacterial": false,
+      "review_all_live": false
+    },
+    {
+      "key": "t_complete",
+      "category_en": "Primary: T-lymphocyte (cell-mediated and humoral)",
+      "types_en": "Complete defects (e.g., SCID disease, complete DiGeorge syndrome)",
+      "label_ar": "عيب كامل في الخلايا T (زي SCID وDiGeorge الكامل)",
+      "cell_en": "All live vaccines (g),(h),(i)",
+      "all_live": true,
+      "comment_en": "Vaccines unlikely to be effective",
+      "chips": [
+        "scid"
+      ],
+      "contra": [],
+      "review": [],
+      "live_bacterial": false,
+      "review_all_live": false
+    },
+    {
+      "key": "t_partial",
+      "category_en": "Primary: T-lymphocyte (cell-mediated and humoral)",
+      "types_en": "Partial defects (e.g., most patients with DiGeorge syndrome, Wiskott-Aldrich syndrome, ataxia- telangiectasia)",
+      "label_ar": "عيب جزئي في الخلايا T (أغلب DiGeorge، Wiskott-Aldrich، Ataxia-telangiectasia)",
+      "cell_en": "All live vaccines (g),(h),(i)",
+      "all_live": true,
+      "comment_en": "Effectiveness of any vaccine depends on degree of immune suppression",
+      "contra": [],
+      "review": [],
+      "chips": [],
+      "live_bacterial": false,
+      "review_all_live": false
+    },
+    {
+      "key": "ifn",
+      "category_en": "Primary: T-lymphocyte (cell-mediated and humoral)",
+      "types_en": "Interferon-alpha deficiencies, interferon-gamma deficiencies",
+      "label_ar": "نقص الإنترفيرون ألفا أو جاما",
+      "cell_en": "All live vaccines (g),(h)",
+      "all_live": true,
+      "comment_en": "",
+      "contra": [],
+      "review": [],
+      "chips": [],
+      "live_bacterial": false,
+      "review_all_live": false
+    },
+    {
+      "key": "ifng_il12",
+      "category_en": "Primary: T-lymphocyte (cell-mediated and humoral)",
+      "types_en": "Interferon-gamma/interleukin-12 axis deficiencies",
+      "label_ar": "نقص محور الإنترفيرون جاما/إنترلوكين ١٢",
+      "cell_en": "Live bacterial vaccines (g)",
+      "live_bacterial": true,
+      "comment_en": "",
+      "contra": [],
+      "review": [],
+      "chips": [],
+      "all_live": false,
+      "review_all_live": false
+    },
+    {
+      "key": "cgd",
+      "category_en": "Primary: phagocytic function",
+      "types_en": "Chronic granulomatous disease",
+      "label_ar": "الورم الحبيبي المزمن (CGD)",
+      "cell_en": "Live bacterial vaccines (g)",
+      "live_bacterial": true,
+      "comment_en": "Live viral vaccines likely safe and effective",
+      "chips": [
+        "cgd"
+      ],
+      "contra": [],
+      "review": [],
+      "all_live": false,
+      "review_all_live": false
+    },
+    {
+      "key": "phago_other",
+      "category_en": "Primary: phagocytic function",
+      "types_en": "Phagocytic deficiencies that are undefined or accompanied by defects in T-cell and NK cell dysfunction (such as a Chediak- Higashi syndrome, Leukocyte Adhesion Deficiency [LAD], and myeloperoxidase deficiency)",
+      "label_ar": "عيوب البلعمة غير المحددة أو مع عيب في T/NK (Chediak-Higashi، LAD، نقص الميلوبيروكسيداز)",
+      "cell_en": "Live vaccines (g),(h)",
+      "all_live": true,
+      "comment_en": "All non-live vaccines safe and likely effective",
+      "contra": [],
+      "review": [],
+      "chips": [],
+      "live_bacterial": false,
+      "review_all_live": false
+    },
+    {
+      "key": "complement",
+      "category_en": "Primary: complement",
+      "types_en": "Persistent complement, properdin, or Factor B deficiency",
+      "label_ar": "نقص المتممة أو البروبيردين أو العامل B",
+      "cell_en": "None",
+      "comment_en": "All routine vaccines likely effective",
+      "chips": [
+        "complement_def"
+      ],
+      "contra": [],
+      "review": [],
+      "all_live": false,
+      "live_bacterial": false,
+      "review_all_live": false
+    },
+    {
+      "key": "hiv",
+      "category_en": "Secondary",
+      "types_en": "HIV/AIDS",
+      "label_ar": "HIV/الإيدز",
+      "cell_en": "OPV (b) Smallpox BCG LAIV Ty21a MMRV DEN4-CYD Withhold MMR, and varicella in severely immunocompromised persons Yellow fever vaccine might have a contraindication or a precaution depending on clinical parameters of immune function (j)",
+      "contra": [
+        "OPV",
+        "SMALLPOX",
+        "BCG",
+        "LAIV",
+        "TY21A",
+        "MMRV",
+        "DEN4CYD"
+      ],
+      "review": [
+        "MMR",
+        "VARICELLA",
+        "YELLOWFEVER"
+      ],
+      "comment_en": "MMR and Varicella vaccine in those with mild immunosuppression, rotavirus, and all non-live vaccines, including inactivated influenza as per routine vaccination schedule, might be effective (l)",
+      "chips": [],
+      "all_live": false,
+      "live_bacterial": false,
+      "review_all_live": false
+    },
+    {
+      "key": "malignancy_tx",
+      "category_en": "Secondary",
+      "types_en": "Generalized malignant neoplasm, transplantation, immunosuppressive or radiation therapy",
+      "label_ar": "ورم خبيث منتشر، زرع، علاج مثبط للمناعة أو إشعاعي",
+      "cell_en": "Live viral and bacterial, depending on immune status (g),(h),(m)",
+      "review_all_live": true,
+      "comment_en": "Effectiveness of any vaccine depends on degree of immune suppression",
+      "contra": [],
+      "review": [],
+      "chips": [],
+      "all_live": false,
+      "live_bacterial": false
+    },
+    {
+      "key": "eculizumab",
+      "category_en": "Secondary",
+      "types_en": "Taking eculizumab (Solaris), and/or ravulizumab (Ultomiris)",
+      "label_ar": "بياخد eculizumab أو ravulizumab",
+      "cell_en": "None",
+      "comment_en": "",
+      "contra": [],
+      "review": [],
+      "chips": [],
+      "all_live": false,
+      "live_bacterial": false,
+      "review_all_live": false
+    },
+    {
+      "key": "asplenia",
+      "category_en": "Secondary",
+      "types_en": "Asplenia",
+      "label_ar": "غياب الطحال أو عدم عمله",
+      "cell_en": "LAIV",
+      "contra": [
+        "LAIV"
+      ],
+      "comment_en": "",
+      "review": [],
+      "chips": [],
+      "all_live": false,
+      "live_bacterial": false,
+      "review_all_live": false
+    },
+    {
+      "key": "renal",
+      "category_en": "Secondary",
+      "types_en": "Chronic renal disease",
+      "label_ar": "مرض كلوي مزمن",
+      "cell_en": "None",
+      "comment_en": "All routine vaccines likely effective",
+      "contra": [],
+      "review": [],
+      "chips": [],
+      "all_live": false,
+      "live_bacterial": false,
+      "review_all_live": false
+    }
+  ]
+}
