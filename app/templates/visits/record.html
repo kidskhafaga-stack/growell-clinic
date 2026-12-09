@@ -574,9 +574,11 @@
                  angle per curve the alert has to say which curve. #}
               <span class="hint" style="margin:0;" data-moved-of="{{ fired.detail.of }}">
                 {{ panel_field_label(fired.detail.of) }}: <bdi dir="ltr">{{ fired.detail['from'] }} → {{ fired.detail.to }}</bdi></span>
+              {% endif %}
               {% if fired.detail and fired.detail.schedule_row %}
               <span class="hint" style="margin:0;" data-schedule-row="{{ fired.detail.schedule_row }}">
                 {{ t('eye_schedule.row_used', n=fired.detail.schedule_row, m='%g'|format(fired.detail.limit)) }}</span>
+              {% endif %}
               {% if fired.detail and fired.detail.anc_below is defined %}{% set fn = fired.detail %}
               <span class="hint" style="margin:0;" data-fever-low>
                 {{ t('panel_alerts.fever_low_detail', temp=fn.temp, anc=fn.anc, temp_on=fn.temp_on.isoformat(), anc_on=fn.anc_on.isoformat()) }}</span>
@@ -619,6 +621,7 @@
               <span class="hint" style="margin:0;" data-kept-on="{{ kr.visits }}">
                 {{ t('panel_alerts.kept_on', n=kr.visits, since=kr.since.isoformat(), on=kr.on.isoformat(), weeks=kr.weeks) }}
                 · <bdi dir="auto">{{ kr.drugs|join('، ' if current_lang == 'ar' else ', ') }}</bdi></span>
+              {% endif %}
               {% if fired.detail and fired.detail.given is defined and fired.detail.due is defined %}{% set iv = fired.detail %}
               <span class="hint" style="margin:0;" data-immune-alert="{{ iv.given|length }}/{{ iv.due|length }}">
                 {% for x in iv.given %}<bdi dir="auto">{{ x.vaccine }}</bdi> {{ t('immune_vax.given_on') }} <bdi dir="ltr">{{ x.date.isoformat() }}</bdi> ({{ t('immune_vax.level_' ~ x.level) }} — {{ x.row }}){{ ' · ' if not loop.last }}{% endfor %}
@@ -925,8 +928,7 @@
                 {% else %}
                 <input class="input" type="number" step="any" dir="ltr" inputmode="decimal" name="m_{{ f.code }}"
                        x-ref="f_{{ f.code }}"
-                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% elif f.calc == 'days_from' %}data-days-from="{{ f['from'].date }}" data-on="{{ visit.visit_date.isoformat() }}"{% endif %}
-                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% elif f.calc in ('difference', 'largest') %}data-from-boxes="{{ f.calc }}:{{ f['from'].of|join(',') }}"{% endif %}
+                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% elif f.calc == 'days_from' %}data-days-from="{{ f['from'].date }}" data-on="{{ visit.visit_date.isoformat() }}"{% elif f.calc in ('difference', 'largest') %}data-from-boxes="{{ f.calc }}:{{ f['from'].of|join(',') }}"{% endif %}
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
                 {% if f.calc == 'difference' %}{% set fb = (from_boxes or {}).get(f.code) or {} %}
                 {# Which leg is the shorter (the orthopaedics review, 9 Dec) —
@@ -939,6 +941,7 @@
                 <p class="hint" style="margin:2px 0 0;">{{ t('panels.difference_how') }}</p>
                 {% elif f.calc == 'largest' %}
                 <p class="hint" style="margin:2px 0 0;" data-largest-how>{{ t('panels.largest_how') }}</p>
+                {% endif %}
                 {% if f.calc in ('jadas10', 'cjadas10') %}{% set js = (jadas_state or {}).get(f.code) or {} %}
                 {# JADAS-10 / cJADAS-10 (9 Dec): the published sum, and the ACR
                    2021 state for the child's category — or why there is none. #}
@@ -4297,6 +4300,7 @@
       if (isFinite(n) && n >= 1) { out.value = n; out.dispatchEvent(new Event('input', {bubbles: true})); }
     }
     box.addEventListener('input', work); box.addEventListener('change', work);
+  });
   // The leg-length difference and the largest Cobb angle as the boxes they
   // come from are typed (9 Dec). The server works them out again on save; a
   // figure typed by hand stays when there is nothing to work from.
