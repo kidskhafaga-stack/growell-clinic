@@ -574,6 +574,9 @@
                  angle per curve the alert has to say which curve. #}
               <span class="hint" style="margin:0;" data-moved-of="{{ fired.detail.of }}">
                 {{ panel_field_label(fired.detail.of) }}: <bdi dir="ltr">{{ fired.detail['from'] }} → {{ fired.detail.to }}</bdi></span>
+              {% if fired.detail and fired.detail.schedule_row %}
+              <span class="hint" style="margin:0;" data-schedule-row="{{ fired.detail.schedule_row }}">
+                {{ t('eye_schedule.row_used', n=fired.detail.schedule_row, m='%g'|format(fired.detail.limit)) }}</span>
               {% endif %}
               {% if fired.detail and fired.detail.answer and fired.detail.of %}
               {# Which box said it — «تراجع» in language, say (30 Nov). #}
@@ -925,6 +928,16 @@
                 <p class="hint" style="margin:2px 0 0;">{{ t('panels.difference_how') }}</p>
                 {% elif f.calc == 'largest' %}
                 <p class="hint" style="margin:2px 0 0;" data-largest-how>{{ t('panels.largest_how') }}</p>
+                {% if f.calc in ('jadas10', 'cjadas10') %}{% set js = (jadas_state or {}).get(f.code) or {} %}
+                {# JADAS-10 / cJADAS-10 (9 Dec): the published sum, and the ACR
+                   2021 state for the child's category — or why there is none. #}
+                {% if row and row.value_num is not none %}
+                <p class="hint" style="margin:2px 0 0;" data-jadas-state="{{ js.state or '' }}">
+                  {% if js.state %}<b>{{ t('jadas.state_' ~ js.state) }}</b> — {{ t('jadas.state_of', group=t('jadas.group_' ~ js.group)) }}
+                  {% else %}{{ t('jadas.no_state') }}{% endif %}</p>
+                {% endif %}
+                <p class="hint" style="margin:2px 0 0;">{{ t('jadas.how') if f.calc == 'jadas10' else t('jadas.chow') }}
+                  · <span dir="auto">{{ t('jadas.source') }}</span></p>
                 {% endif %}
                 {% endif %}
 

@@ -4327,10 +4327,89 @@
       ],
       "fields": [
         {
+          "code": "jia_type",
+          "label_ar": "نوع JIA",
+          "label_en": "JIA category",
+          "type": "choice",
+          "options": [
+            "قليل المفاصل (مستمر)",
+            "قليل المفاصل (ممتد)",
+            "متعدد المفاصل RF سلبي",
+            "متعدد المفاصل RF إيجابي",
+            "جهازي",
+            "مرتبط بالتهاب الأوتار (ERA)",
+            "صدفي",
+            "غير مصنّف"
+          ]
+        },
+        {
+          "code": "ana_status",
+          "label_ar": "ANA",
+          "label_en": "ANA",
+          "type": "choice",
+          "options": [
+            "إيجابي",
+            "سلبي",
+            "لم يُعمل"
+          ]
+        },
+        {
+          "code": "jia_onset_date",
+          "label_ar": "تاريخ بداية المرض",
+          "label_en": "Disease onset",
+          "type": "date"
+        },
+        {
           "code": "active_joints",
           "label_ar": "عدد المفاصل النشطة",
           "label_en": "Active joint count",
           "type": "number"
+        },
+        {
+          "code": "md_global",
+          "label_ar": "تقييم الطبيب العام لنشاط المرض (٠–١٠)",
+          "label_en": "Physician global assessment (0–10)",
+          "type": "number"
+        },
+        {
+          "code": "parent_global",
+          "label_ar": "تقييم الأهل/الطفل العام (٠–١٠)",
+          "label_en": "Parent/child global assessment (0–10)",
+          "type": "number"
+        },
+        {
+          "code": "esr_jadas",
+          "label_ar": "سرعة الترسيب للـ JADAS",
+          "label_en": "ESR for JADAS",
+          "type": "number",
+          "unit": "mm/h"
+        },
+        {
+          "code": "jadas10",
+          "label_ar": "JADAS-10",
+          "label_en": "JADAS-10",
+          "type": "number",
+          "calc": "jadas10",
+          "from": {
+            "md": "md_global",
+            "parent": "parent_global",
+            "joints": "active_joints",
+            "esr": "esr_jadas",
+            "type": "jia_type"
+          }
+        },
+        {
+          "code": "cjadas10",
+          "label_ar": "cJADAS-10 (من غير سرعة الترسيب)",
+          "label_en": "cJADAS-10 (without ESR)",
+          "type": "number",
+          "calc": "cjadas10",
+          "from": {
+            "md": "md_global",
+            "parent": "parent_global",
+            "joints": "active_joints",
+            "type": "jia_type"
+          }
         },
         {
           "code": "limited_joints",
@@ -4425,7 +4504,8 @@
             "source": "panel",
             "of": "uveitis_screen",
             "when": "since"
-          }
+          },
+          "schedule": "rheum_eye"
         },
         {
           "code": "joints_more",

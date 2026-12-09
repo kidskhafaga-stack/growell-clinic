@@ -1070,6 +1070,20 @@ SECTIONS = [
              "alert reads every curve and says which one moved, from what to what. The <b>leg-length "
              "difference</b> is worked out from each leg's length, the shorter leg said beside it; measured "
              "another way (blocks), type it by hand and leave the two lengths empty."),
+            ("<b>لوح الروماتيزم (مراجعة ٩ ديسمبر):</b> اكتب <b>تقييم الطبيب العام</b> و<b>تقييم الأهل/الطفل العام</b> "
+             "(٠–١٠) و«سرعة الترسيب للـ JADAS» مع المفاصل النشطة، و<b>JADAS-10</b> بيتحسب لوحده وقت الحفظ (المفاصل لحد "
+             "١٠، وسرعة الترسيب (س.ت − ٢٠) ÷ ١٠ بين ٠ و١٠)؛ ومن غير سرعة الترسيب بيتحسب <b>cJADAS-10</b>. جنب الرقم الحالة "
+             "بحدود ACR 2021 لو نوع JIA قليل المفاصل أو متعدد المفاصل RF سلبي. و<b>جدول فحص العين</b> بتاع العيادة (الإعدادات "
+             "← لوحات التخصص ← التنبيهات ← «جدول فحص العين لـ JIA»): كل سطر أنواع وANA وسن بداية ومدة وكل كام شهر، وأول سطر "
+             "ينطبق على الطفل بيحدد ميعاد تنبيه «فحص العين فات ميعاده».",
+             "<b>The rheumatology panel (review of 9 Dec):</b> write the <b>physician global</b> and the <b>parent/"
+             "child global</b> (0–10) and «ESR for JADAS» with the active joints, and <b>JADAS-10</b> is worked out "
+             "on saving (joints up to 10, the ESR as (ESR − 20) ÷ 10 between 0 and 10); without the ESR "
+             "<b>cJADAS-10</b> is worked out. Beside it, the ACR 2021 state when the JIA category is "
+             "oligoarthritis or RF-negative polyarthritis. The clinic's <b>eye-check table</b> (Settings → "
+             "specialty panels → alerts → «JIA eye-check schedule»): each row categories, ANA, age at onset, "
+             "years since onset and every how many months; the first row matching the child sets when «Eye "
+             "check overdue» fires."),
             ("<b>روشتة النظارة (٩ ديسمبر):</b> في لوح العيون اكتب المقاس لكل عين (Sph وCyl وAxis — الاستجماتيزم "
              "هو الـ Cyl بمحوره) والـ ADD والـ PD ونوع العدسة وملاحظاتها، وبعدين دوس <b>«اطبع روشتة النظارة»</b> تحت "
              "اللوح: ورقة لوحدها بترويسة العيادة وتوقيعها وختمها، بالأرقام زي ما اتكتبت. ولو عايزها في روشتة الأدوية "

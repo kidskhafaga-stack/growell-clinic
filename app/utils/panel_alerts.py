@@ -821,6 +821,25 @@ def _fires(watches, value, when, threshold):   # noqa: C901
     return None
 
 
+def _schedule_for(alert, patient_id):
+    """``{"months", "row"}`` from the clinic's table this alert names, or
+    ``None`` (no table, no row for this child)."""
+    if alert.get("schedule") == "rheum_eye":
+        from app.utils import eye_schedule
+
+        return eye_schedule.months_for(patient_id)
+    return None
+
+
+def has_schedule(alert):
+    """Whether the clinic has written the table this alert reads."""
+    if alert.get("schedule") == "rheum_eye":
+        from app.utils import eye_schedule
+
+        return bool(eye_schedule.rows())
+    return False
+
+
 def evaluate(patient_id, keys):
     """``[{key, code, label, detail}]`` — the alerts that actually fired.
 
@@ -851,6 +870,12 @@ def evaluate(patient_id, keys):
                 # fresh install is in and stays in until somebody decides.
                 limit = armed(key, code, known)
                 window = window_for(key, code, known)
+                # The clinic's own table for this child, where the alert
+                # names one (``schedule`` — the JIA eye checks, 9 Dec): the
+                # first matching row's months win over the one number.
+                sched = _schedule_for(alert, patient_id)
+                if sched is not None:
+                    limit = sched["months"]
                 # The doctor's figure for this child wins over the clinic's
                 # one number where the alert reads one (``target``).
                 own = _child_target(patient_id, alert["watches"])
@@ -869,6 +894,8 @@ def evaluate(patient_id, keys):
                                               and window is None):
                     detail = _answer(patient_id, _with_line(alert, key, known),
                                      limit, window)
+                    if detail and sched is not None:
+                        detail = dict(detail, schedule_row=sched["row"])
 
             # **One gate for both kinds, and both polarities.** A live alert
             # and an armed one can each be about something the record already
@@ -1011,6 +1038,8 @@ def waiting(keys):
                 continue
             if alert.get("watches") and not needs_a_number(alert):
                 continue        # answers itself; waiting on nobody
+            if has_schedule(alert):
+                continue        # the clinic wrote its table
             if alert.get("watches") and armed(key, alert["code"],
                                               known) is not None:
                 if (alert["watches"].get("when") in WINDOWED_SHAPES
