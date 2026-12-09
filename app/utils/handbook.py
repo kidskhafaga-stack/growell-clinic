@@ -1011,6 +1011,17 @@ SECTIONS = [
              "<b>Pediatric Sleep Questionnaire (PSQ)</b> is a licensed tool: once the clinic enters the official "
              "wording in «Licensed tools», the score is the «yes» answers ÷ the questions answered («don't know» "
              "not counted), 0.33 or more is at the screening cut-off, and it fills «PSQ score»."),
+            ("<b>روشتة النظارة (٩ ديسمبر):</b> في لوح العيون اكتب المقاس لكل عين (Sph وCyl وAxis — الاستجماتيزم "
+             "هو الـ Cyl بمحوره) والـ ADD والـ PD ونوع العدسة وملاحظاتها، وبعدين دوس <b>«اطبع روشتة النظارة»</b> تحت "
+             "اللوح: ورقة لوحدها بترويسة العيادة وتوقيعها وختمها، بالأرقام زي ما اتكتبت. ولو عايزها في روشتة الأدوية "
+             "كمان اختار «نعم» في «اطبع مقاس النظارة في الروشتة كمان»؛ ومكانها في الروشتة بيتغيّر من شاشة تصميم "
+             "الروشتة زي باقي الأجزاء.",
+             "<b>The glasses prescription (9 Dec):</b> on the eye panel write each eye's refraction (Sph, Cyl "
+             "and Axis — astigmatism is the Cyl with its axis), the ADD, the PD, the lens type and its notes, "
+             "then press <b>«Print glasses prescription»</b> under the panel: a sheet of its own with the "
+             "clinic's letterhead, signature and stamp, the numbers as written. To have it on the medicines "
+             "prescription too, choose «Yes» in «Print the glasses on the prescription too»; its place on the "
+             "prescription is moved on the prescription layout screen like the other parts."),
             ("<b>لوح العيون (مراجعة ٨ ديسمبر):</b> المقاس (Sph/Cyl/Axis) وضغط العين وطول المحور بقى لكل عين "
              "خانة لوحدها زي الحدة. تحت اللوح <b>المكافئ الكروي</b> لكل عين (Sph + Cyl/2). القراءات القديمة اللي "
              "اتسجلت في خانة واحدة بتظهر تحت «قراءات قديمة من غير عين» — دوس «دي اليمنى» أو «دي اليسرى» "

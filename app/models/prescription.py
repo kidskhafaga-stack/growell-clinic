@@ -154,7 +154,7 @@ class RxPrintTemplate(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     BLOCKS = ["patient", "complaint", "alerts", "growth", "meds",
-              "investigations", "vaccines", "next_appointment", "referrals",
+              "investigations", "glasses", "vaccines", "next_appointment", "referrals",
               "notes", "general_note"]
     GENERAL_NOTE_MAX = 1000
 

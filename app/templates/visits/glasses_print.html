@@ -1,0 +1,50 @@
+{% extends "shell.html" %}
+{% from "prescriptions/_letterhead.html" import letterhead, signature with context %}
+{% from "visits/_glasses_table.html" import glasses_table with context %}
+{% set active_module = 'visits' %}
+{% block title %}{{ t('glasses.title') }}{% endblock %}
+{% block page_heading %}{{ t('glasses.title') }}{% endblock %}
+
+{% block content %}
+{# The glasses prescription on a sheet of its own (the owner, 9 Dec 2026), on
+   the doctor's prescription layout — the same letterhead, margins, signature
+   and stamp as the prescription and the certificate. The numbers are this
+   visit's eye panel, as typed. #}
+<div class="no-print" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+  <a class="btn btn-outline gc-press" href="{{ url_for('visits.record', visit_id=visit.id) }}">
+    <i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('cert.back_to_visit') }}</a>
+  {% if gl %}<button class="btn btn-primary gc-press gc-ripple" onclick="window.print()" data-glasses-print><i class="bi bi-printer"></i> {{ t('common.print') }}</button>{% endif %}
+</div>
+
+{% if not gl %}
+<div class="card" data-glasses-empty><p class="hint" style="margin:0;">{{ t('glasses.empty') }}</p></div>
+{% else %}
+{% set doc = visit.doctor %}
+{% if not tpl.show_program_line %}<style>@media print { .print-footer { display: none !important; } }</style>{% endif %}
+<div class="card gc-scale-in print-area glasses-paper" data-glasses-sheet style="font-size:{{ tpl.font_size }}px;">
+  {% call letterhead(tpl, doc) %}{{ t('glasses.date') }}: <strong dir="ltr">{{ visit.visit_date.isoformat() }}</strong>{% endcall %}
+  <h2 class="glasses-title">{{ t('glasses.title') }}</h2>
+  <p style="margin:0 0 1em;">{{ t('glasses.patient') }}: <strong>{{ visit.patient.display_name(current_lang) }}</strong>
+    {% if visit.patient.date_of_birth %}{% set yrs, mos = visit.patient.age_parts %} · {{ t('glasses.age') }}: {{ t('glasses.age_ym', y=yrs, m=mos) }}{% endif %}</p>
+  {{ glasses_table(gl) }}
+  {{ signature(tpl, doc) }}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/cairo/cairo.css') }}">
+<style>
+  @page { size: {{ tpl.page_size or 'A4' }}; margin: {{ tpl.m_top }}mm {{ tpl.m_right }}mm {{ tpl.m_bottom }}mm {{ tpl.m_left }}mm; }
+  @media print {
+    .sidebar,.topbar,.no-print,.flashes{display:none!important;}
+    .main{margin:0!important;}.content{padding:0!important;}
+    .card{box-shadow:none!important;border:none!important;}
+    body{background:#fff!important;}
+  }
+  .glasses-paper, .glasses-paper h2 { font-family: "Cairo Local", "Cairo", "Segoe UI", Tahoma, sans-serif; }
+  .glasses-paper { max-width:820px; margin-inline:auto; }
+  .glasses-title { text-align:center; margin:0.4em 0 0.6em; font-size:1.5em; font-weight:800; }
+  .glasses-table th, .glasses-table td { font-size:1.08em; }
+</style>
+{% endblock %}

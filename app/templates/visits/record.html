@@ -1269,6 +1269,14 @@
 
           {# The eye panel (8 Dec): each eye's spherical equivalent — the
              number only. #}
+          {% if eyes_key and glasses_ready %}
+          {# The glasses prescription on its own sheet (9 Dec). #}
+          <div x-show="panelKey === {{ eyes_key|tojson|forceescape }}" x-cloak style="margin:6px 0;">
+            <a class="btn btn-outline btn-sm gc-press" href="{{ url_for('visits.glasses_print', visit_id=visit.id) }}" target="_blank" data-to-glasses>
+              <i class="bi bi-eyeglasses"></i> {{ t('glasses.print') }}</a>
+            <span class="hint" style="margin:0 6px;">{{ t('glasses.print_hint') }}</span>
+          </div>
+          {% endif %}
           {% if eyes_key and eyes_se %}
           <div x-show="panelKey === {{ eyes_key|tojson|forceescape }}" x-cloak data-eyes>
             {% if eyes_se %}

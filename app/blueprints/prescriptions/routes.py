@@ -1273,8 +1273,10 @@ def view(rx_id):
 
     gaps = (rx_complete.incomplete(rx)
             if rx.created_at and local_date(rx.created_at) == local_today() else [])
+    from app.utils import glasses as _glasses
+
     return render_template("prescriptions/view.html", rx=rx, warnings=warnings,
-                           gaps=gaps,
+                           gaps=gaps, rx_glasses=_glasses.for_rx(rx),
                            tpl=tpl, rx_vaccines=rx_vaccines, digital=digital,
                            next_appt=_next_appt(rx), rx_referrals=_rx_referrals(rx),
                            templates=RxPrintTemplate.query.order_by(RxPrintTemplate.name).all())
@@ -1543,7 +1545,9 @@ def public_copy(token):
                                           getattr(g, "lang", "ar"))
     except Exception:  # noqa: BLE001
         rx_vaccines = []
-    return render_template("prescriptions/public.html", rx=rx, tpl=tpl,
+    from app.utils import glasses as _glasses
+
+    return render_template("prescriptions/public.html", rx=rx, tpl=tpl, rx_glasses=_glasses.for_rx(rx),
                            rx_vaccines=rx_vaccines, digital=True,
                            next_appt=_next_appt(rx), rx_referrals=_rx_referrals(rx))
 
