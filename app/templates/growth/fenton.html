@@ -1,0 +1,53 @@
+{% extends "shell.html" %}
+{% set active_module = 'growth' %}
+{% block title %}{{ t('fenton.title') }}{% endblock %}
+{% block page_heading %}{{ t('fenton.title') }}{% endblock %}
+
+{% block content %}
+{# The clinic's own copy of the official Fenton file (9 Dec 2026). Nothing
+   ships: the data is free to individual hospitals and licensed for
+   commercial use (utils/fenton). #}
+<div class="gc-animate" style="margin-bottom:14px;">
+  <h1 class="page-title"><i class="bi bi-graph-up-arrow"></i> {{ t('fenton.title') }}</h1>
+  <p class="page-sub" style="margin:0;max-width:78ch;">{{ t('fenton.sub') }}</p>
+</div>
+
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-fenton-loaded="{{ loaded|length }}">
+  <h2 class="section-title"><i class="bi bi-check2-circle"></i> {{ t('fenton.loaded_title') }}</h2>
+  {% for chart, label in charts.items() %}{% set m = loaded.get(chart) %}
+  <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line);flex-wrap:wrap;" data-fenton-chart="{{ chart }}">
+    <strong style="min-width:190px;"><bdi dir="ltr">{{ label[current_lang] }}</bdi></strong>
+    {% if m %}
+    <span class="hint" style="flex:1;margin:0;">{{ t('fenton.loaded_line', weeks_from='%g'|format(m.min_weeks), weeks_to='%g'|format(m.max_weeks), by=m.by, at=m.at[:10]) }}
+      {% if m.file %}· <bdi dir="ltr">{{ m.file }}</bdi>{% endif %}</span>
+    <form method="post" onsubmit="return confirm('{{ t('common.confirm') }}?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="chart" value="{{ chart }}">
+      <input type="hidden" name="action" value="remove">
+      <button class="btn btn-sm btn-outline gc-press" type="submit">{{ t('fenton.remove') }}</button>
+    </form>
+    {% else %}
+    <span class="hint" style="flex:1;margin:0;">{{ t('fenton.not_loaded') }}</span>
+    {% endif %}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card gc-scale-in" style="margin-bottom:14px;">
+  <h2 class="section-title"><i class="bi bi-upload"></i> {{ t('fenton.load_title') }}</h2>
+  <ol class="hint" style="margin:0 0 10px;padding-inline-start:20px;line-height:1.9;">
+    <li>{{ t('fenton.step_download') }} <bdi dir="ltr">www.ucalgary.ca/fenton</bdi></li>
+    <li>{{ t('fenton.step_terms') }}</li>
+    <li>{{ t('fenton.step_csv') }}</li>
+  </ol>
+  <pre dir="ltr" style="font-size:.8rem;background:var(--surface-2, #f1f5f9);padding:8px 10px;border-radius:8px;overflow-x:auto;margin:0 0 12px;">"chart","age","age_units","gender","measure","measure_units","L","M","S"
+"fenton_2025",22.5,"weeks","f","head_circ","cm",1,19.45,0.0675</pre>
+  <form method="post" enctype="multipart/form-data" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;" data-fenton-upload>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="form-row" style="margin:0;"><label>{{ t('fenton.file') }}</label>
+      <input class="input" type="file" name="file" accept=".csv,text/csv" required></div>
+    <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-upload"></i> {{ t('fenton.load') }}</button>
+  </form>
+  <p class="hint" style="margin:10px 0 0;">{{ t('fenton.check') }}</p>
+</div>
+{% endblock %}
