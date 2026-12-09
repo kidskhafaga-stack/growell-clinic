@@ -702,6 +702,9 @@ def record(visit_id):
         # single-box readings the doctor moves to an eye by hand.
         eyes_key=_eyes.panel_asking(mine) if panel_on else None,
         eyes_se=(_eyes.read(visit) if panel_on and _eyes.panel_asking(mine) else None),
+        # The measurements over the visits (9 Dec): acuity in lines, the
+        # spherical equivalent and axial length with their rate a year.
+        eyes_trend=(_eyes.trend(visit.patient_id, visit.visit_date) if panel_on and _eyes.panel_asking(mine) else None),
         # The glasses prescription has a sheet of its own (9 Dec): a door to
         # it when this visit wrote a Sph for either eye.
         glasses_ready=(_glasses.read(visit) is not None if panel_on and _eyes.panel_asking(mine) else False),
