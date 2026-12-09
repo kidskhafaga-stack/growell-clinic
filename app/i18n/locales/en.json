@@ -3064,7 +3064,9 @@
     "exc_gluten_active": "Contains gluten/wheat derivatives — active substance",
     "excipient_source": "Source:",
     "excipient_source_ph": "Leaflet / its date",
-    "excipient_needs_source": "Write the source the composition was read from (the leaflet or the maker's data) — without it the box stays «not known»."
+    "excipient_needs_source": "Write the source the composition was read from (the leaflet or the maker's data) — without it the box stays «not known».",
+    "potent_topical_steroid": "Potent topical steroid (for the dermatology alert)",
+    "potent_badge": "Potent topical steroid"
   },
   "drug_forms": {
     "tablet": "Tablet",
@@ -7300,7 +7302,11 @@
     "va_not_better": "{eye} eye: {then} on {then_on} → {now} on {now_on} — {weeks} weeks after patching started",
     "when_persists": "and warns when the same answer repeats in the latest readings for that many months or more",
     "unit_persists": "Least period in months",
-    "persists": "{box}: {value} {n} times in a row from {since} to {on} ({months} months)"
+    "persists": "{box}: {value} {n} times in a row from {since} to {on} ({months} months)",
+    "watch_marked_rx": "looks at the medicines the clinic marked «potent topical steroid» in the drug guide, on visit after visit's prescriptions",
+    "when_kept_on": "and warns when it is written visit after visit for this long or longer",
+    "unit_kept_on": "Period in weeks",
+    "kept_on": "written on {n} visits in a row from {since} to {on} ({weeks} weeks)"
   },
   "cpharm": {
     "title": "Inpatient chart review",

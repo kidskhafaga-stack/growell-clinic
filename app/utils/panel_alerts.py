@@ -900,6 +900,19 @@ def _answer(patient_id, alert, limit, within_days=None):
         from app.utils import eyes
 
         return eyes.not_better(patient_id, limit)
+    if watches.get("source") == "marked_rx":
+        # A product the clinic marked in the drug guide, written visit after
+        # visit (utils/marked_rx; the dermatology review, 9 Dec 2026). The
+        # number is the period in weeks; the run is read from the
+        # prescriptions, not the free «duration» text.
+        from app.utils import marked_rx
+
+        if limit is None:
+            return None
+        got = marked_rx.run(patient_id, watches.get("of") or marked_rx.MARK)
+        if got and got["visits"] > 1 and got["span_days"] >= limit * 7:
+            return dict(got, weeks=round(got["span_days"] / 7, 1), limit=limit)
+        return None
     if watches.get("source") == "dose_per_kg_fall":
         # The same milligrams over more kilograms (utils/dose_per_kg): the
         # fall in mg/kg since the regimen was written, against the clinic's

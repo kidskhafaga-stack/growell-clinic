@@ -1011,6 +1011,18 @@ SECTIONS = [
              "<b>Pediatric Sleep Questionnaire (PSQ)</b> is a licensed tool: once the clinic enters the official "
              "wording in «Licensed tools», the score is the «yes» answers ÷ the questions answered («don't know» "
              "not counted), 0.33 or more is at the screening cut-off, and it fills «PSQ score»."),
+            ("<b>تنبيه «كورتيزون موضعي قوي لفترة طويلة» (لوح الجلدية، ٩ ديسمبر):</b> العيادة بتختار الأدوية — في "
+             "<b>دليل الأدوية</b> افتح «تعديل» الدوا وعلّم «كورتيزون موضعي قوي (لتنبيه الجلدية)» — وبتكتب المدة "
+             "بالأسابيع في شاشة التنبيهات. البرنامج مش بيقرر قوة أي كورتيزون. بيرن لما دوا متعلّم يتكتب زيارة ورا "
+             "زيارة من أول مرة لآخر مرة المدة دي أو أكتر، وبيقول اتكتب في كام زيارة ومن إمتى لإمتى. زيارة كتبت "
+             "أدوية تانية من غيره بتقطع العدّ، وخانة «المدة» في الروشتة مش بتتقري.",
+             "<b>The «potent topical steroid for a long time» alert (dermatology panel, 9 Dec):</b> the clinic "
+             "chooses the medicines — in the <b>drug guide</b> open the drug's «Edit» and tick «Potent topical "
+             "steroid (for the dermatology alert)» — and writes the period in weeks on the alerts screen. The "
+             "program does not decide any steroid's potency. It fires when a marked medicine was written visit "
+             "after visit for that long or longer, first to last, and says on how many visits and from when to "
+             "when. A visit that wrote other medicines without it ends the count; the prescription's «duration» "
+             "text is not read."),
             ("<b>روشتة النظارة (٩ ديسمبر):</b> في لوح العيون اكتب المقاس لكل عين (Sph وCyl وAxis — الاستجماتيزم "
              "هو الـ Cyl بمحوره) والـ ADD والـ PD ونوع العدسة وملاحظاتها، وبعدين دوس <b>«اطبع روشتة النظارة»</b> تحت "
              "اللوح: ورقة لوحدها بترويسة العيادة وتوقيعها وختمها، بالأرقام زي ما اتكتبت. ولو عايزها في روشتة الأدوية "
