@@ -4655,7 +4655,7 @@
         },
         {
           "code": "anc_low",
-          "label_ar": "العدلات تحت الرقم اللي كتبته",
+          "label_ar": "عدد العدلات المطلق (ANC) تحت الرقم اللي كتبته",
           "needs": "number",
           "watches": {
             "source": "lab",

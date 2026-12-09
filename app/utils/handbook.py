@@ -1100,12 +1100,12 @@ SECTIONS = [
              "check overdue» fires."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
-             "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، والعدلات أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "
+             "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "
              "يوم؛ تحت التنبيه الحرارة والعدلات وتاريخ كل واحدة.",
              "<b>The oncology panel (review of 9 Dec):</b> the <b>body surface area</b> shows on the panel by the "
              "Mosteller formula from the nurse's weight and height today (none without both). The <b>«fever with "
              "neutropenia»</b> alert works once the clinic writes three numbers on the alerts screen: the "
-             "temperature from, the neutrophils below (in the lab's unit), and within how many days both were "
+             "temperature from, the absolute neutrophil count (ANC) below (in the lab's unit), and within how many days both were "
              "taken; under the alert, the temperature and the count with the date of each."),
             ("<b>لوح المناعة وجدول CDC للتطعيمات الحية (٩ ديسمبر):</b> في لوح المناعة اكتب «الغلوبولين كل كام يوم» "
              "مع «تاريخ آخر جرعة IVIG»، والجرعة الجاية بتظهر تحت اللوح؛ وتنبيه «جرعة الغلوبولين فات ميعادها» بيرن "
