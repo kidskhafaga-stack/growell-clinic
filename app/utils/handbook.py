@@ -1059,6 +1059,17 @@ SECTIONS = [
              "direction (towards minus or plus); and axial length with its rate a year — with a table of "
              "every visit. The program does not call a refraction change «better» or «worse» — that depends "
              "on the child and is the doctor's — and says «unchanged» only when the figure did not move."),
+            ("<b>لوح العظام (مراجعة ٩ ديسمبر):</b> اكتب <b>زاوية كوب لكل انحناء</b> — الصدري العلوي (PT) "
+             "والصدري الرئيسي (MT) والصدري القطني/القطني (TL/L) — و«أكبر انحناء» بيتحسب منهم لوحده؛ لو انحناء واحد "
+             "بس اكتبه في خانته أو في «أكبر انحناء». تنبيه «زاوية الجنف زادت» بيقرا كل انحناء وبيقول أنهي واحد اتحرك "
+             "ومن كام لكام. و<b>فرق طول الساقين</b> بيتحسب من طول كل ساق والأقصر مكتوبة جنبه؛ لو اتقاس بطريقة تانية "
+             "(البلوكات) اكتبه بإيدك وسيب الخانتين فاضيين.",
+             "<b>The orthopaedics panel (review of 9 Dec):</b> write <b>a Cobb angle for each curve</b> — proximal "
+             "thoracic (PT), main thoracic (MT) and thoracolumbar/lumbar (TL/L) — and «largest curve» is worked "
+             "out from them; with one curve only, type it in its box or in «largest curve». The «Cobb angle rose» "
+             "alert reads every curve and says which one moved, from what to what. The <b>leg-length "
+             "difference</b> is worked out from each leg's length, the shorter leg said beside it; measured "
+             "another way (blocks), type it by hand and leave the two lengths empty."),
             ("<b>روشتة النظارة (٩ ديسمبر):</b> في لوح العيون اكتب المقاس لكل عين (Sph وCyl وAxis — الاستجماتيزم "
              "هو الـ Cyl بمحوره) والـ ADD والـ PD ونوع العدسة وملاحظاتها، وبعدين دوس <b>«اطبع روشتة النظارة»</b> تحت "
              "اللوح: ورقة لوحدها بترويسة العيادة وتوقيعها وختمها، بالأرقام زي ما اتكتبت. ولو عايزها في روشتة الأدوية "

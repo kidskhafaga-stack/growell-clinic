@@ -6136,7 +6136,10 @@
     "range_hint": "Sensible range",
     "days_since": "{n} days seizure-free up to the visit",
     "screening": "Screening, not a diagnosis",
-    "screening_hint": "A screening tool's result: it says who needs an assessment; the diagnosis is the doctor's. The program never adds a diagnosis from this number."
+    "screening_hint": "A screening tool's result: it says who needs an assessment; the diagnosis is the doctor's. The program never adds a diagnosis from this number.",
+    "shorter": "Shorter: {what}",
+    "difference_how": "Worked out from the two boxes above (the gap between them); measured another way, type it by hand and leave them empty.",
+    "largest_how": "Worked out: the largest of the curves typed; with one curve only, type it here or in its own box."
   },
   "curves": {
     "src_lab": "Lab",

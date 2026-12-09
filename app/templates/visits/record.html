@@ -569,6 +569,12 @@
                 >{{ fired.detail.date.strftime('%Y-%m-%d') }}
                  · {{ fired.detail.days }}d</span>
               {% endif %}
+              {% if fired.detail and fired.detail.moved is defined and fired.detail.of %}
+              {# Which box moved, from what to what (9 Dec) — with a Cobb
+                 angle per curve the alert has to say which curve. #}
+              <span class="hint" style="margin:0;" data-moved-of="{{ fired.detail.of }}">
+                {{ panel_field_label(fired.detail.of) }}: <bdi dir="ltr">{{ fired.detail['from'] }} → {{ fired.detail.to }}</bdi></span>
+              {% endif %}
               {% if fired.detail and fired.detail.answer and fired.detail.of %}
               {# Which box said it — «تراجع» in language, say (30 Nov). #}
               <span class="hint" style="margin:0;" data-answer-of="{{ fired.detail.of }}">
@@ -906,7 +912,20 @@
                 <input class="input" type="number" step="any" dir="ltr" inputmode="decimal" name="m_{{ f.code }}"
                        x-ref="f_{{ f.code }}"
                        {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% elif f.calc == 'days_from' %}data-days-from="{{ f['from'].date }}" data-on="{{ visit.visit_date.isoformat() }}"{% endif %}
+                       {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% elif f.calc in ('difference', 'largest') %}data-from-boxes="{{ f.calc }}:{{ f['from'].of|join(',') }}"{% endif %}
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
+                {% if f.calc == 'difference' %}{% set fb = (from_boxes or {}).get(f.code) or {} %}
+                {# Which leg is the shorter (the orthopaedics review, 9 Dec) —
+                   said in words beside the difference, not as a sign. #}
+                <p class="hint" style="margin:2px 0 0;" data-shorter="{{ fb.shorter if fb.shorter is not none else '' }}"
+                   data-words="{{ panel_field_label(f['from'].of[0]) }}|{{ panel_field_label(f['from'].of[1]) }}"
+                   data-word="{{ t('panels.shorter') }}" {{ 'hidden' if fb.shorter is none else '' }}>
+                  <i class="bi bi-arrows-collapse"></i>
+                  <span data-shorter-text>{% if fb.shorter is not none %}{{ t('panels.shorter', what=panel_field_label(f['from'].of[fb.shorter])) }}{% endif %}</span></p>
+                <p class="hint" style="margin:2px 0 0;">{{ t('panels.difference_how') }}</p>
+                {% elif f.calc == 'largest' %}
+                <p class="hint" style="margin:2px 0 0;" data-largest-how>{{ t('panels.largest_how') }}</p>
+                {% endif %}
                 {% endif %}
 
                 {% if f.calc == 'acfa' and (acfa_state or {}).get(f.code) %}{% set ac = acfa_state[f.code] %}
@@ -4207,6 +4226,32 @@
       if (isFinite(n) && n >= 1) { out.value = n; out.dispatchEvent(new Event('input', {bubbles: true})); }
     }
     box.addEventListener('input', work); box.addEventListener('change', work);
+  // The leg-length difference and the largest Cobb angle as the boxes they
+  // come from are typed (9 Dec). The server works them out again on save; a
+  // figure typed by hand stays when there is nothing to work from.
+  document.querySelectorAll('[data-from-boxes]').forEach(function (out) {
+    var spec = out.getAttribute('data-from-boxes').split(':');
+    var calc = spec[0], codes = spec[1].split(',');
+    var panel = out.closest('[data-panel-fields]');
+    var note = out.parentNode.querySelector('[data-shorter]');
+    function box(code) { return panel.querySelector('input[name="m_' + code + '"]'); }
+    function work() {
+      var nums = codes.map(function (c) { var b = box(c); return b && b.value !== '' ? Number(b.value) : NaN; });
+      if (calc === 'difference') {
+        if (nums.length !== 2 || isNaN(nums[0]) || isNaN(nums[1])) return;
+        out.value = Math.round(Math.abs(nums[0] - nums[1]) * 100) / 100;
+        if (note) {
+          var words = note.getAttribute('data-words').split('|');
+          note.hidden = nums[0] === nums[1];
+          if (!note.hidden) note.querySelector('[data-shorter-text]').textContent =
+            note.getAttribute('data-word').replace('{what}', words[nums[0] < nums[1] ? 0 : 1]);
+        }
+      } else {
+        var got = nums.filter(function (n) { return !isNaN(n); });
+        if (got.length) out.value = Math.round(Math.max.apply(null, got) * 100) / 100;
+      }
+    }
+    codes.forEach(function (c) { var b = box(c); if (b) b.addEventListener('input', work); });
   });
   // «من غير نوبات من … يوم» as the date is picked (30 Nov).
   document.querySelectorAll('[data-days-since]').forEach(function (note) {
