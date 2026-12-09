@@ -114,6 +114,35 @@ def _excipient_prescribed(patient_id):
     return excipients.lines(patient_id)
 
 
+def _live_vaccine_immune(patient_id):
+    # The immunology review (9 Dec 2026): a live vaccine the CDC/ACIP table
+    # 8-1 row of this child names — given since the row was written, or due
+    # now on the schedule (utils/immune_vaccines).
+    from app.utils import immune_vaccines
+
+    return immune_vaccines.alert(patient_id)
+
+
+def _own_interval(patient_id, watches, every_days):
+    """«كل كام يوم» for this child: the last date plus the doctor's interval,
+    gone by. The immunology review (9 Dec 2026) — the child's number wins over
+    the clinic's months, and it is in days because that is how a dose is
+    ordered."""
+    from datetime import timedelta
+
+    from app.utils.clock import local_today
+
+    last = _panel_date(patient_id, watches.get("of") or "")
+    if last is None or not every_days or every_days <= 0:
+        return None
+    due = last + timedelta(days=int(every_days))
+    today = local_today()
+    if due >= today:
+        return None
+    return {"date": due, "days": (today - due).days, "last": last,
+            "every_days": int(every_days)}
+
+
 LIVE = {
     "late": _overdue_followup,
     "lost_followup": _overdue_followup,
@@ -125,6 +154,7 @@ LIVE = {
     # The digestive review (2 Dec 2026): a product the drug guide marks as
     # containing gluten or lactose, for a child with that on file.
     "gluten_rx": _excipient_prescribed,
+    "live_vaccine_risk": _live_vaccine_immune,
 }
 
 
@@ -205,12 +235,13 @@ TREND_SHAPES = ("rise", "drop", "rise_within", "not_drop")
 
 #: The shapes that take a **second** number: how long the move may have taken,
 #: or — for ``count_over`` — over how many months to count.
-WINDOWED_SHAPES = ("rise_within", "count_over")
+WINDOWED_SHAPES = ("rise_within", "count_over", "fever_low")
 
 #: What the second box is called on the settings screen, by shape. The column
 #: is ``within_days`` for both; for a count it holds months, because «في
 #: السنة» is how the chest specialty asked for it (30 Nov 2026).
-WINDOW_WORD = {"rise_within": "within_days", "count_over": "within_months"}
+WINDOW_WORD = {"rise_within": "within_days", "count_over": "within_months",
+               "fever_low": "both_within_days"}
 
 #: The sources counted from the record rather than read off one reading, and
 #: the function in ``utils/record_counts`` that counts each.
@@ -219,7 +250,12 @@ COUNTED = {"oral_steroid_courses": "oral_steroid_courses",
 
 #: The shapes that take a band — a low and a high, both the clinic's: «INR
 #: خارج المدى» (the cardiology review, 28 Nov 2026).
-RANGE_SHAPES = ("outside",)
+RANGE_SHAPES = ("outside", "fever_low")
+
+#: The ranged shapes whose two numbers are not a low and a high of one band
+#: but two different readings — «حمى مع نقص العدلات» (the oncology review,
+#: 9 Dec 2026): a temperature from and a neutrophil count below.
+PAIRED_SHAPES = ("fever_low",)
 
 
 def high_for(key, code, known=None):
@@ -412,6 +448,25 @@ def _already_on_record(patient_id, unless, detail=None):
     يُعمل» as an option, and a record saying so is not the screening.
     """
     source = (unless or {}).get("source")
+    if source == "order":
+        # A test of these codes asked for — «مخالطة درن ومفيش فحص» (the
+        # infection review, 9 Dec 2026): the alert is about no request at
+        # all, so any request counts, answered or not. ``after``: one asked
+        # for on or after the day the contact was written down.
+        from app.models import Investigation, VisitInvestigation
+        from app.utils.clock import local_date
+
+        codes = [c.strip() for c in ((unless or {}).get("of") or "").split(",") if c.strip()]
+        rows = (VisitInvestigation.query
+                .join(Investigation, VisitInvestigation.investigation_id == Investigation.id)
+                .filter(VisitInvestigation.patient_id == patient_id, Investigation.code.in_(codes))
+                .all())
+        if not rows:
+            return False
+        if (unless or {}).get("after") and detail and detail.get("at") is not None:
+            since = _when_date(detail["at"])
+            return any(local_date(r.created_at) >= since for r in rows if r.created_at)
+        return True
     if source == "rx":
         # A prescription of this family on record — «الوزن هبط بعد بدء
         # المنشّط» only for a child actually given a stimulant (ATC N06BA;
@@ -802,6 +857,25 @@ def _fires(watches, value, when, threshold):   # noqa: C901
     return None
 
 
+def _schedule_for(alert, patient_id):
+    """``{"months", "row"}`` from the clinic's table this alert names, or
+    ``None`` (no table, no row for this child)."""
+    if alert.get("schedule") == "rheum_eye":
+        from app.utils import eye_schedule
+
+        return eye_schedule.months_for(patient_id)
+    return None
+
+
+def has_schedule(alert):
+    """Whether the clinic has written the table this alert reads."""
+    if alert.get("schedule") == "rheum_eye":
+        from app.utils import eye_schedule
+
+        return bool(eye_schedule.rows())
+    return False
+
+
 def evaluate(patient_id, keys):
     """``[{key, code, label, detail}]`` — the alerts that actually fired.
 
@@ -832,10 +906,23 @@ def evaluate(patient_id, keys):
                 # fresh install is in and stays in until somebody decides.
                 limit = armed(key, code, known)
                 window = window_for(key, code, known)
+                # The clinic's own table for this child, where the alert
+                # names one (``schedule`` — the JIA eye checks, 9 Dec): the
+                # first matching row's months win over the one number.
+                sched = _schedule_for(alert, patient_id)
+                if sched is not None:
+                    limit = sched["months"]
                 # The doctor's figure for this child wins over the clinic's
                 # one number where the alert reads one (``target``).
                 own = _child_target(patient_id, alert["watches"])
-                if own is not None:
+                if own is not None and alert["watches"].get("when") == "since_date":
+                    # «كل كام يوم» (the immunology review, 9 Dec 2026): a
+                    # child's interval is days from the last dose, not the
+                    # clinic's months — its own reader, and the clinic's
+                    # number stays for the child who has none.
+                    limit = None
+                    detail = _own_interval(patient_id, alert["watches"], own)
+                elif own is not None:
                     limit = own
                 if alert["watches"].get("when") in RANGE_SHAPES:
                     high = high_for(key, code, known)
@@ -850,6 +937,8 @@ def evaluate(patient_id, keys):
                                               and window is None):
                     detail = _answer(patient_id, _with_line(alert, key, known),
                                      limit, window)
+                    if detail and sched is not None:
+                        detail = dict(detail, schedule_row=sched["row"])
 
             # **One gate for both kinds, and both polarities.** A live alert
             # and an armed one can each be about something the record already
@@ -864,7 +953,7 @@ def evaluate(patient_id, keys):
             # something happened are the two halves of every "and then what"
             # in this catalogue.
             if detail and alert.get("unless") and _already_on_record(
-                    patient_id, alert["unless"]):
+                    patient_id, alert["unless"], detail):
                 detail = None
             if detail and alert.get("given") and not _already_on_record(
                     patient_id, alert["given"], detail):
@@ -878,9 +967,43 @@ def evaluate(patient_id, keys):
     return fired
 
 
+def _fever_low(patient_id, watches, limit, within_days):
+    """«حمى مع نقص العدلات» (the oncology review, 9 Dec 2026): the newest
+    temperature at or above the clinic's first number **and** the newest
+    neutrophil count below its second, both taken within the clinic's days
+    of today. Every number is the clinic's; an old count with a new fever is
+    not this alert."""
+    from datetime import timedelta
+
+    from app.utils.clock import local_date, local_today
+
+    if not isinstance(limit, tuple) or within_days is None:
+        return None
+    fever_at, anc_below = limit
+    if fever_at is None or anc_below is None:
+        return None
+    temp, t_when = _latest_vital(patient_id, watches.get("of") or "temperature_c")
+    anc, a_when = _latest_lab(patient_id, watches.get("lab") or "anc", watches.get("analyte"))
+    if temp is None or anc is None or t_when is None or a_when is None:
+        return None
+    # Both moments are UTC; the day they fell on is the clinic's own — a
+    # visit's vitals are stored at the clinic's midnight, which in UTC is the
+    # evening before.
+    t_on, a_on = local_date(t_when), local_date(a_when)
+    since = local_today() - timedelta(days=within_days)
+    if t_on < since or a_on < since:
+        return None
+    if temp >= fever_at and anc < anc_below:
+        return {"temp": temp, "anc": anc, "fever_at": fever_at, "anc_below": anc_below,
+                "temp_on": t_on, "anc_on": a_on, "window": within_days}
+    return None
+
+
 def _answer(patient_id, alert, limit, within_days=None):
     """Whether this armed alert is firing for this child right now."""
     watches = alert.get("watches") or {}
+    if watches.get("when") == "fever_low":
+        return _fever_low(patient_id, watches, limit, within_days)
     if watches.get("source") == "bp_aap2017":
         # The guideline's own tables decide, not a number of ours or the
         # clinic's: stage 1 or 2 by AAP 2017 for this child's age, sex and
@@ -900,6 +1023,19 @@ def _answer(patient_id, alert, limit, within_days=None):
         from app.utils import eyes
 
         return eyes.not_better(patient_id, limit)
+    if watches.get("source") == "marked_rx":
+        # A product the clinic marked in the drug guide, written visit after
+        # visit (utils/marked_rx; the dermatology review, 9 Dec 2026). The
+        # number is the period in weeks; the run is read from the
+        # prescriptions, not the free «duration» text.
+        from app.utils import marked_rx
+
+        if limit is None:
+            return None
+        got = marked_rx.run(patient_id, watches.get("of") or marked_rx.MARK)
+        if got and got["visits"] > 1 and got["span_days"] >= limit * 7:
+            return dict(got, weeks=round(got["span_days"] / 7, 1), limit=limit)
+        return None
     if watches.get("source") == "dose_per_kg_fall":
         # The same milligrams over more kilograms (utils/dose_per_kg): the
         # fall in mg/kg since the regimen was written, against the clinic's
@@ -979,6 +1115,8 @@ def waiting(keys):
                 continue
             if alert.get("watches") and not needs_a_number(alert):
                 continue        # answers itself; waiting on nobody
+            if has_schedule(alert):
+                continue        # the clinic wrote its table
             if alert.get("watches") and armed(key, alert["code"],
                                               known) is not None:
                 if (alert["watches"].get("when") in WINDOWED_SHAPES

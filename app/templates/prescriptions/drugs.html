@@ -82,7 +82,7 @@
           {# Shown under the name rather than as a column: it is context, not
              a field anybody scans down. #}
           {% if d.drug_class %}<div style="font-size:0.74rem;color:var(--muted);" dir="ltr">{{ d.drug_class }}</div>{% endif %}
-          {% for kind in ('lactose', 'gluten') if d[kind] %}<span class="badge {{ 'badge--muted' if d[kind] == 'free' else 'badge--warning' }}" style="font-size:.7rem;" data-exc="{{ kind }}:{{ d[kind] }}">{{ t('rx.exc_' ~ kind ~ '_' ~ d[kind]) }}</span>{% endfor %}</td>
+          {% if d.potent_topical_steroid %}<span class="badge badge--warning" style="font-size:.7rem;" data-potent="{{ d.id }}">{{ t('rx.potent_badge') }}</span>{% endif %}{% for kind in ('lactose', 'gluten') if d[kind] %}<span class="badge {{ 'badge--muted' if d[kind] == 'free' else 'badge--warning' }}" style="font-size:.7rem;" data-exc="{{ kind }}:{{ d[kind] }}">{{ t('rx.exc_' ~ kind ~ '_' ~ d[kind]) }}</span>{% endfor %}</td>
         <td style="color:var(--muted);">{{ d.generic_name or '—' }}</td>
         <td>{{ t('drug_forms.' ~ d.form) if d.form else '—' }}</td>
         <td dir="ltr">{{ d.strength or '—' }}</td>
@@ -116,6 +116,9 @@
                 <label class="hint" style="display:block;">{{ t('rx.excipient_source') }}
                   <input class="input" name="excipient_source" maxlength="160" value="{{ d.excipient_source or '' }}" placeholder="{{ t('rx.excipient_source_ph') }}"></label>
               </fieldset>
+              {# The clinic's own mark (9 Dec): which products the «potent
+                 topical steroid for a long time» alert counts. #}
+              <div class="form-row checkbox" data-potent-mark="{{ d.id }}"><input type="checkbox" id="pts_{{ d.id }}" name="potent_topical_steroid" value="1" {{ 'checked' if d.potent_topical_steroid else '' }}><label for="pts_{{ d.id }}" style="margin:0;font-weight:400;">{{ t('rx.potent_topical_steroid') }}</label></div>
               <div class="form-row checkbox"><input type="checkbox" id="da_{{ d.id }}" name="is_active" value="1" {{ 'checked' if d.is_active else '' }}><label for="da_{{ d.id }}" style="margin:0;font-weight:400;">{{ t('common.active') }}</label></div>
               <button class="btn btn-primary btn-sm gc-press" type="submit">{{ t('common.save') }}</button>
             </form>

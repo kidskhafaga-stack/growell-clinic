@@ -137,7 +137,9 @@ def _filtered_visits():
 @visits_bp.route("/")
 @module_required(MODULE)
 def index():
-    # The list prints each visit's patient and its diagnoses.
+    # The list prints each visit's patient, its diagnoses and whether it was
+    # referred out — ``is_referred`` reads ``Visit.referrals``, which was one
+    # query per row (25 of a page's 40, 9 Dec 2026) until it came with them.
     from sqlalchemy.orm import selectinload
 
     from app.utils.appointments import list_doctors
@@ -145,7 +147,8 @@ def index():
     pagination = paginate(
         _filtered_visits()
         .options(selectinload(Visit.patient),
-                 selectinload(Visit.diagnoses))
+                 selectinload(Visit.diagnoses),
+                 selectinload(Visit.referrals))
         .order_by(Visit.created_at.desc()))
     return render_template(
         "visits/list.html", visits=pagination.items, pagination=pagination,
@@ -289,6 +292,17 @@ def record(visit_id):
             # (the kidney review, 30 Nov).
             from app.utils import per_kg_hour as _pkh
             _pkh.save(visit, _keys, current_user.id)
+            # Days of fever from the day it began (the infection review, 9 Dec).
+            from app.utils import days_from as _days_from
+            _days_from.save(visit, _keys, current_user.id)
+            # The leg-length difference from each leg, the largest Cobb angle
+            # from each curve (the orthopaedics review, 9 Dec).
+            from app.utils import from_boxes as _fb
+            _fb.save(visit, _keys, current_user.id)
+            # JADAS-10 and cJADAS-10 from their parts (the rheumatology
+            # review, 9 Dec).
+            from app.utils import jadas as _jadas
+            _jadas.save(visit, _keys, current_user.id)
             # The AAPD caries-risk factors ticked (1 Dec), kept beside the
             # level the doctor chose.
             from app.utils import caries_risk as _cra
@@ -447,12 +461,15 @@ def record(visit_id):
     from app.utils import cardio as _cardio
     from app.utils import endo as _endo
     from app.utils import neonatal as _neonatal
+    from app.utils import immune_vaccines as _immune_vx
     from app.utils import eyes as _eyes
     from app.utils import sides as _sides
     from app.utils import glasses as _glasses
     from app.utils import peak_flow as _peak
     from app.utils import scorad as _scorad_calc
     from app.utils import easi as _easi_calc
+    from app.utils import from_boxes as _from_boxes
+    from app.utils import jadas as _jadas_calc
     from app.utils.growth import acfa as _growth_acfa
     from app.utils import blood_care as _blood_care
     from app.utils import caries_risk as _cra_form
@@ -634,6 +651,13 @@ def record(visit_id):
         # After an intervention: the date the cardiologist wrote (from any
         # visit) and the days since; and the devices the theatre recorded in
         # this child — shown on the heart panel, never written into it.
+        # BSA on a panel that names its formula (oncology, 9 Dec: Mosteller).
+        panel_bsa=([dict(b, key=k, weight=getattr(visit.vitals, "weight_kg", None),
+                         height=getattr(visit.vitals, "height_cm", None))
+                    for k in mine for meta in [_panels.panel(k) or {}] if meta.get("bsa")
+                    for b in _cardio.bsa(getattr(visit.vitals, "weight_kg", None),
+                                         getattr(visit.vitals, "height_cm", None), meta["bsa"])]
+                   if panel_on else []),
         cardio_after=(_cardio.after_intervention(visit.patient_id, visit.visit_date)
                       if panel_on and "cardiology" in mine else None),
         red_flag=red_flag,
@@ -712,12 +736,22 @@ def record(visit_id):
         # moved to its side by the doctor (utils/sides, 8 Dec).
         side_old=(_sides.for_visit(visit.patient_id, mine) if panel_on else []),
         neo_key=_neonatal.panel_asking(mine) if panel_on else None,
+        # The immunology review (9 Dec): the next IVIG day from the child's
+        # own interval, and the CDC table 8-1 row with the live vaccines it
+        # names (utils/immune_vaccines).
+        immune=(_immune_vx.for_visit(visit.patient_id, mine) if panel_on else None),
+        immune_hold=_immune_vx.hold_map(visit.patient_id, getattr(g, "lang", "ar")),
+        immune_rows_all=_immune_vx.rows_for(visit.patient_id),
         neo=(_neonatal.read(visit) if panel_on and _neonatal.panel_asking(mine) else None),
         # Today's PEF as a share of the child's own best (30 Nov) — the
         # panel that asks names it in the catalogue's ``calcs``.
         # SCORAD's parts and result for the boxes the catalogue works out.
         scorad_state=_scorad_calc.state(visit, mine) if panel_on else {},
         easi_state=_easi_calc.state(visit, mine) if panel_on else {},
+        # Boxes worked out from other boxes (the orthopaedics review, 9 Dec):
+        # for the leg-length difference, which leg is the shorter.
+        from_boxes=_from_boxes.for_visit(visit, mine) if panel_on else {},
+        jadas_state=_jadas_calc.for_visit(visit, mine) if panel_on else {},
         easi_regions=_easi_calc.REGIONS, easi_signs=_easi_calc.SIGNS,
         easi_sign_values=_easi_calc.SIGN_VALUES, easi_source=_easi_calc.SOURCE,
         easi_bands_source=_easi_calc.BANDS_SOURCE,
@@ -1583,6 +1617,16 @@ def give_vaccine(visit_id):
     # two doses go into one visit without a word. Read before the record is
     # written, because afterwards "the last dose" is the one being given.
     too_soon = interval_warning(visit.patient_id, vaccine)
+    # A live vaccine the CDC table 8-1 row of this child names (the
+    # immunology review, 9 Dec): never silently. The button asked first; a
+    # post without that answer — an old tab, a script — is sent back with
+    # the reason, and an answered one is logged with who answered it.
+    from app.utils import immune_vaccines as _immune_vx
+
+    immune = _immune_vx.hold_for(visit.patient_id, vaccine)
+    if immune and not request.form.get("immune_confirmed"):
+        flash(_immune_vx.message(vaccine, immune, getattr(g, "lang", "ar")), "danger")
+        return redirect(url_for("visits.record", visit_id=visit.id) + "#vac")
     # A course vaccine (rabies) is given from its course: opened on the card
     # in this same tab, with the protocol the doctor chooses.
     from app.utils import vaccine_protocols
@@ -1604,6 +1648,12 @@ def give_vaccine(visit_id):
 
     if too_soon:
         flash(_interval_message(vaccine, too_soon), "warning")
+    if immune:
+        ActivityLog.record("vaccine.immune_confirmed", user_id=current_user.id,
+                           entity="patient", entity_id=visit.patient_id,
+                           detail=f"{vaccine.code}: " + ", ".join(
+                               f["row"]["key"] + "/" + f["level"] for f in immune),
+                           ip_address=client_ip())
     ActivityLog.record("visit.give_vaccine", user_id=current_user.id, entity="visit",
                        entity_id=visit.id, detail=f"{vaccine.code}#{pv.dose_number}",
                        ip_address=client_ip())

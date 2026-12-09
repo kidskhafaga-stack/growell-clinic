@@ -26,6 +26,8 @@
   <p class="hint" style="margin:0;">{{ t('panel_alerts.why') }}</p>
   {# The clinic's own G6PD list behind the blood panel's alert (1 Dec). #}
   <p class="hint" style="margin:6px 0 0;"><a href="{{ url_for('panels.g6pd_list') }}" data-to-g6pd><i class="bi bi-shield-exclamation"></i> {{ t('blood_care.g6pd_link') }}</a></p>
+  {# The clinic's own JIA eye-check table behind «فحص العين فات ميعاده» (9 Dec). #}
+  <p class="hint" style="margin:6px 0 0;"><a href="{{ url_for('panels.eye_schedule') }}" data-to-eye-schedule><i class="bi bi-eye"></i> {{ t('eye_schedule.link') }}</a></p>
 </div>
 
 {% if not rows %}
@@ -83,7 +85,7 @@
     {% if alert.watches.when in ranged %}
     {# المدى رقمين: «INR خارج المدى» — الأول فوق هو الأقل، ودي الأعلى. #}
     <div class="form-row" style="margin-bottom:0;min-width:110px;">
-      <label for="hi_{{ row.key }}_{{ alert.code }}">{{ t('panel_alerts.high') }}</label>
+      <label for="hi_{{ row.key }}_{{ alert.code }}">{{ t('panel_alerts.high_' ~ alert.watches.when) if alert.watches.when in paired else t('panel_alerts.high') }}</label>
       <input class="input" dir="ltr" id="hi_{{ row.key }}_{{ alert.code }}"
              name="threshold_high" data-threshold-high
              value="{{ rule.threshold_high if rule and rule.threshold_high is not none else '' }}"

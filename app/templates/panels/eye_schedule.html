@@ -1,0 +1,48 @@
+{% extends "shell.html" %}
+{% set active_module = 'panels' %}
+{% block title %}{{ t('eye_schedule.title') }}{% endblock %}
+{% block page_heading %}{{ t('eye_schedule.title') }}{% endblock %}
+
+{% block content %}
+{# The clinic's own JIA eye-check table (9 Dec 2026) — the program ships no
+   row; the first row that matches the child wins (utils/eye_schedule). #}
+<div class="gc-animate" style="margin-bottom:14px;">
+  <h1 class="page-title"><i class="bi bi-eye"></i> {{ t('eye_schedule.title') }}</h1>
+  <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('eye_schedule.sub') }}</p>
+</div>
+
+<form method="post" class="card gc-scale-in" data-eye-schedule="{{ rows|length }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% set all = rows + [{}] * blank %}
+  <input type="hidden" name="n" value="{{ all|length }}">
+  {% if not rows %}<p class="hint" style="margin:0 0 10px;" data-eye-schedule-empty>{{ t('eye_schedule.empty') }}</p>{% endif %}
+  {% for r in all %}{% set i = loop.index0 %}
+  <fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;" data-eye-row="{{ i }}">
+    <legend class="hint" style="padding:0 6px;">{{ t('eye_schedule.row', n=loop.index) }}{% if not r %} — {{ t('eye_schedule.new') }}{% endif %}</legend>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px;">
+      <span class="hint" style="width:100%;margin:0;">{{ t('eye_schedule.types') }}</span>
+      {% for ty in types %}
+      <label style="display:inline-flex;gap:6px;align-items:center;font-size:.92rem;">
+        <input type="checkbox" name="types_{{ i }}" value="{{ ty }}" {{ 'checked' if ty in (r.types or []) else '' }}> {{ ty }}</label>
+      {% endfor %}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
+      <div class="form-row" style="margin:0;"><label for="ana_{{ i }}">ANA</label>
+        <select class="input" id="ana_{{ i }}" name="ana_{{ i }}">
+          {% for a in ('any', 'pos', 'neg') %}<option value="{{ a }}" {{ 'selected' if (r.ana or 'any') == a else '' }}>{{ t('eye_schedule.ana_' ~ a) }}</option>{% endfor %}
+        </select></div>
+      {% for k in ('onset_above', 'onset_upto', 'years_above', 'years_upto') %}
+      <div class="form-row" style="margin:0;"><label for="{{ k }}_{{ i }}">{{ t('eye_schedule.' ~ k) }}</label>
+        <input class="input" type="number" step="any" min="0" dir="ltr" id="{{ k }}_{{ i }}" name="{{ k }}_{{ i }}" value="{{ r[k] if r[k] is defined else '' }}"></div>
+      {% endfor %}
+      <div class="form-row" style="margin:0;"><label for="months_{{ i }}"><b>{{ t('eye_schedule.months') }}</b></label>
+        <input class="input" type="number" step="any" min="0" dir="ltr" id="months_{{ i }}" name="months_{{ i }}" value="{{ r.months if r.months is defined else '' }}"></div>
+    </div>
+    {% if r %}<label class="hint" style="display:inline-flex;gap:6px;align-items:center;margin:8px 0 0;">
+      <input type="checkbox" name="drop_{{ i }}" value="1"> {{ t('eye_schedule.drop') }}</label>{% endif %}
+  </fieldset>
+  {% endfor %}
+  <p class="hint" style="margin:0 0 10px;">{{ t('eye_schedule.how') }}</p>
+  <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-check2"></i> {{ t('eye_schedule.save') }}</button>
+</form>
+{% endblock %}
