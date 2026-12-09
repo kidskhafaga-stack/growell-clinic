@@ -1011,6 +1011,16 @@ SECTIONS = [
              "<b>Pediatric Sleep Questionnaire (PSQ)</b> is a licensed tool: once the clinic enters the official "
              "wording in «Licensed tools», the score is the «yes» answers ÷ the questions answered («don't know» "
              "not counted), 0.33 or more is at the screening cut-off, and it fills «PSQ score»."),
+            ("<b>القياسات عبر الزيارات (لوح العيون، ٩ ديسمبر):</b> لما الطفل يتقاس في زيارتين أو أكتر، تحت اللوح بيظهر "
+             "لكل عين: الحدة اتحسنت أو قلّت كام سطر؛ والمكافئ الكروي من كام لكام، والتغيّر في كام يوم ومعدله في السنة "
+             "واتجاهه (ناحية السالب أو الموجب)؛ وطول المحور ومعدله في السنة. ومعاه جدول بكل الزيارات. البرنامج ما "
+             "بيقولش «أحسن» أو «أوحش» على المقاس — ده حسب حالة الطفل وقرار الطبيب — و«زي ما هي» بس لو الرقم ما اتحركش.",
+             "<b>The measurements over the visits (eye panel, 9 Dec):</b> once a child has been measured on two "
+             "visits or more, under the panel for each eye: acuity better or worse by how many lines; the "
+             "spherical equivalent from and to, the change over how many days, its rate a year and its "
+             "direction (towards minus or plus); and axial length with its rate a year — with a table of "
+             "every visit. The program does not call a refraction change «better» or «worse» — that depends "
+             "on the child and is the doctor's — and says «unchanged» only when the figure did not move."),
             ("<b>روشتة النظارة (٩ ديسمبر):</b> في لوح العيون اكتب المقاس لكل عين (Sph وCyl وAxis — الاستجماتيزم "
              "هو الـ Cyl بمحوره) والـ ADD والـ PD ونوع العدسة وملاحظاتها، وبعدين دوس <b>«اطبع روشتة النظارة»</b> تحت "
              "اللوح: ورقة لوحدها بترويسة العيادة وتوقيعها وختمها، بالأرقام زي ما اتكتبت. ولو عايزها في روشتة الأدوية "
