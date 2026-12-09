@@ -602,6 +602,12 @@
               <span class="hint" style="margin:0;" data-persists="{{ ps.of }}">
                 {{ t('panel_alerts.persists', box=panel_field_label(ps.of), value='B', n=ps.count, since=ps.since.isoformat(), on=ps.on.isoformat(), months=ps.months) }}</span>
               {% endif %}
+              {% if fired.detail and fired.detail.visits is defined and fired.detail.drugs is defined %}{% set kr = fired.detail %}
+              {# The marked product, written visit after visit (9 Dec). #}
+              <span class="hint" style="margin:0;" data-kept-on="{{ kr.visits }}">
+                {{ t('panel_alerts.kept_on', n=kr.visits, since=kr.since.isoformat(), on=kr.on.isoformat(), weeks=kr.weeks) }}
+                · <bdi dir="auto">{{ kr.drugs|join('، ' if current_lang == 'ar' else ', ') }}</bdi></span>
+              {% endif %}
               {% if fired.detail and fired.detail.stage %}
               <span class="hint" style="margin:0;" data-bp-stage="{{ fired.detail.stage }}">
                 {{ t('bp_aap.' ~ fired.detail.stage) }} · <bdi dir="ltr">{{ fired.detail.sbp or '—' }}/{{ fired.detail.dbp or '—' }} · {{ fired.detail.on.isoformat() }}</bdi>
