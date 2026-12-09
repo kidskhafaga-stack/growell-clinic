@@ -125,8 +125,11 @@ def tools_for(panel_keys=()):
 
 
 def band(tool, total):
+    """The first band holding ``total``: ``below`` is a strict limit
+    («PUCAI < 10»), ``max`` an inclusive one — each band written the way its
+    source prints it."""
     for b in tool.get("bands") or []:
-        if total <= b["max"]:
+        if ("below" in b and total < b["below"]) or ("max" in b and total <= b["max"]):
             return b
     return None
 
@@ -257,6 +260,11 @@ def _fill_panel(visit, tool, total, user_id=None):
         row.value_num, row.value_text, row.recorded_by = num, text, user_id
 
 
+def _as_written(value):
+    value = round(value, 2)
+    return int(value) if value == int(value) else value
+
+
 def state(visit, tools, lang="ar"):
     """What the visit screen needs for each tool: the answers already saved
     on this visit (or the age-given one), the saved total and its band, the
@@ -281,8 +289,10 @@ def state(visit, tools, lang="ar"):
                         Measurement.value_num.isnot(None),
                         Visit.visit_date <= visit.visit_date)
                 .order_by(Visit.visit_date.desc(), Measurement.id.desc()).first())
-        # A proportion keeps its two decimals; a sum is a whole number.
-        whole = (lambda v: round(v, 2)) if tool.get("scoring") == "proportion" else int
+        # A proportion keeps its two decimals; a sum is a whole number —
+        # unless its points have halves (wPCDAI's 7.5, 9 Dec 2026), which
+        # are kept: 117.5 cut to 117 would also read in the wrong band.
+        whole = (lambda v: round(v, 2)) if tool.get("scoring") == "proportion" else _as_written
         total = whole(row.value_num) if row is not None and row.value_num is not None else None
         b = band(tool, total) if total is not None else None
         out[tool["key"]] = {

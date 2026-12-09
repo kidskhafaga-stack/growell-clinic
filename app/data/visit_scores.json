@@ -1147,6 +1147,388 @@
         }
       ],
       "bands_reference": "Chervin RD et al., Sleep Med 2000 (cut-off 0.33), as Umano GR et al. 2022 prints it."
+    },
+    {
+      "key": "pucai",
+      "code": "score_pucai",
+      "name_ar": "نشاط القولون التقرحي عند الأطفال (PUCAI)",
+      "name_en": "Paediatric Ulcerative Colitis Activity Index (PUCAI)",
+      "min": 0,
+      "max": 85,
+      "for": [
+        "gastroenterology"
+      ],
+      "reference": "Turner D, Otley AR, Mack D, et al. Development, validation, and evaluation of a pediatric ulcerative colitis activity index: a prospective multicenter study. Gastroenterology. 2007;133(2):423–432. doi:10.1053/j.gastro.2007.05.029. PMID 17681163. Points as reprinted (CC BY 4.0) in: Expert consensus on diagnostic guidelines for pediatric inflammatory bowel disease in Japan. J Gastroenterol. 2025 (PMC12378499).",
+      "items": [
+        {
+          "code": "pain",
+          "label_ar": "ألم البطن",
+          "label_en": "Abdominal pain",
+          "options": [
+            {
+              "ar": "مفيش ألم",
+              "en": "No pain",
+              "points": 0
+            },
+            {
+              "ar": "ألم ممكن يتجاهله",
+              "en": "Pain can be ignored",
+              "points": 5
+            },
+            {
+              "ar": "ألم ما يقدرش يتجاهله",
+              "en": "Pain cannot be ignored",
+              "points": 10
+            }
+          ]
+        },
+        {
+          "code": "bleeding",
+          "label_ar": "نزيف من الشرج",
+          "label_en": "Rectal bleeding",
+          "options": [
+            {
+              "ar": "مفيش",
+              "en": "None",
+              "points": 0
+            },
+            {
+              "ar": "كمية صغيرة، في أقل من ٥٠٪ من مرات البراز",
+              "en": "Small amount only, in less than 50% of stools",
+              "points": 10
+            },
+            {
+              "ar": "كمية صغيرة مع أغلب مرات البراز",
+              "en": "Small amount with most stools",
+              "points": 20
+            },
+            {
+              "ar": "كمية كبيرة (أكتر من ٥٠٪ من محتوى البراز)",
+              "en": "Large amount (> 50% of the stool content)",
+              "points": 30
+            }
+          ]
+        },
+        {
+          "code": "consistency",
+          "label_ar": "قوام أغلب البراز",
+          "label_en": "Stool consistency of most stools",
+          "options": [
+            {
+              "ar": "متشكّل",
+              "en": "Formed",
+              "points": 0
+            },
+            {
+              "ar": "متشكّل جزئياً",
+              "en": "Partially formed",
+              "points": 5
+            },
+            {
+              "ar": "مش متشكّل خالص",
+              "en": "Completely unformed",
+              "points": 10
+            }
+          ]
+        },
+        {
+          "code": "number",
+          "label_ar": "عدد مرات البراز في ٢٤ ساعة",
+          "label_en": "Number of stools per 24 hours",
+          "options": [
+            {
+              "ar": "٠–٢",
+              "en": "0–2",
+              "points": 0
+            },
+            {
+              "ar": "٣–٥",
+              "en": "3–5",
+              "points": 5
+            },
+            {
+              "ar": "٦–٨",
+              "en": "6–8",
+              "points": 10
+            },
+            {
+              "ar": "أكتر من ٨",
+              "en": "> 8",
+              "points": 15
+            }
+          ]
+        },
+        {
+          "code": "nocturnal",
+          "label_ar": "براز بالليل (أي مرة بتصحّيه)",
+          "label_en": "Nocturnal stools (any episode causing wakening)",
+          "options": [
+            {
+              "ar": "لأ",
+              "en": "No",
+              "points": 0
+            },
+            {
+              "ar": "أيوه",
+              "en": "Yes",
+              "points": 10
+            }
+          ]
+        },
+        {
+          "code": "activity",
+          "label_ar": "مستوى النشاط",
+          "label_en": "Activity level",
+          "options": [
+            {
+              "ar": "مفيش تقييد",
+              "en": "No limitation of activity",
+              "points": 0
+            },
+            {
+              "ar": "تقييد أحياناً",
+              "en": "Occasional limitation of activity",
+              "points": 5
+            },
+            {
+              "ar": "تقييد شديد",
+              "en": "Severe restricted activity",
+              "points": 10
+            }
+          ]
+        }
+      ],
+      "bands": [
+        {
+          "below": 10,
+          "ar": "هدوء (Remission)",
+          "en": "Remission"
+        },
+        {
+          "below": 35,
+          "ar": "خفيف",
+          "en": "Mild"
+        },
+        {
+          "below": 65,
+          "ar": "متوسط",
+          "en": "Moderate"
+        },
+        {
+          "max": 85,
+          "ar": "شديد",
+          "en": "Severe"
+        }
+      ],
+      "bands_reference": "Remission < 10, mild 10–34, moderate 35–64, severe ≥ 65: Management of paediatric ulcerative colitis, part 1: Ambulatory care — an updated evidence-based consensus guideline (ECCO/ESPGHAN). J Pediatr Gastroenterol Nutr. 2025 (PMC12408984), practice point 3.2.1."
+    },
+    {
+      "key": "wpcdai",
+      "code": "score_wpcdai",
+      "name_ar": "نشاط مرض كرون عند الأطفال — الموزون (wPCDAI)",
+      "name_en": "Weighted Paediatric Crohn's Disease Activity Index (wPCDAI)",
+      "min": 0,
+      "max": 125,
+      "for": [
+        "gastroenterology"
+      ],
+      "reference": "Turner D, Griffiths AM, Walters TD, et al. Mathematical weighting of the pediatric Crohn's disease activity index (PCDAI) and comparison with its other short versions. Inflamm Bowel Dis. 2012;18(1):55–62. doi:10.1002/ibd.21649. PMID 21351206. Points as reprinted (CC BY 4.0) in: Expert consensus on diagnostic guidelines for pediatric inflammatory bowel disease in Japan. J Gastroenterol. 2025 (PMC12378499). Not the PCDAI and not a short version.",
+      "items": [
+        {
+          "code": "pain",
+          "label_ar": "ألم البطن",
+          "label_en": "Abdominal pain",
+          "options": [
+            {
+              "ar": "مفيش",
+              "en": "None",
+              "points": 0
+            },
+            {
+              "ar": "خفيف: قصير، ومش بيعطّل النشاط",
+              "en": "Mild: brief, does not interfere with activities",
+              "points": 10
+            },
+            {
+              "ar": "متوسط/شديد: يومي أو طويل، بيعطّل النشاط، أو بالليل",
+              "en": "Moderate/severe: daily, longer lasting, affects activities, nocturnal",
+              "points": 20
+            }
+          ]
+        },
+        {
+          "code": "wellbeing",
+          "label_ar": "الحالة العامة والنشاط",
+          "label_en": "Patient functioning, general well-being",
+          "options": [
+            {
+              "ar": "كويس، ومفيش تقييد للنشاط",
+              "en": "No limitation of activities, well",
+              "points": 0
+            },
+            {
+              "ar": "صعوبة أحياناً في نشاط سنه، أقل من العادي",
+              "en": "Occasional difficulty in maintaining age-appropriate activities, below par",
+              "points": 10
+            },
+            {
+              "ar": "تقييد متكرر للنشاط، حالته وحشة جداً",
+              "en": "Frequent limitation of activity, very poor",
+              "points": 20
+            }
+          ]
+        },
+        {
+          "code": "stools",
+          "label_ar": "البراز (في اليوم)",
+          "label_en": "Stools (per day)",
+          "options": [
+            {
+              "ar": "٠–١ سايل، من غير دم",
+              "en": "0–1 liquid stools, no blood",
+              "points": 0
+            },
+            {
+              "ar": "لحد ٢ نص متشكّل بدم قليل، أو ٢–٥ سايل",
+              "en": "Up to 2 semi-formed with small blood, or 2–5 liquid",
+              "points": 7.5
+            },
+            {
+              "ar": "نزيف واضح، أو ٦ سايل أو أكتر، أو إسهال بالليل",
+              "en": "Gross bleeding, or ≥ 6 liquid, or nocturnal diarrhoea",
+              "points": 15
+            }
+          ]
+        },
+        {
+          "code": "esr",
+          "label_ar": "سرعة الترسيب (مم/ساعة)",
+          "label_en": "ESR (mm/h)",
+          "options": [
+            {
+              "ar": "أقل من ٢٠",
+              "en": "< 20",
+              "points": 0
+            },
+            {
+              "ar": "٢٠–٥٠",
+              "en": "20–50",
+              "points": 7.5
+            },
+            {
+              "ar": "أكتر من ٥٠",
+              "en": "> 50",
+              "points": 15
+            }
+          ]
+        },
+        {
+          "code": "albumin",
+          "label_ar": "الألبومين (جم/دسل)",
+          "label_en": "Albumin (g/dL)",
+          "options": [
+            {
+              "ar": "٣٫٥ أو أكتر",
+              "en": "≥ 3.5",
+              "points": 0
+            },
+            {
+              "ar": "٣٫١–٣٫٤",
+              "en": "3.1–3.4",
+              "points": 10
+            },
+            {
+              "ar": "٣٫٠ أو أقل",
+              "en": "≤ 3.0",
+              "points": 20
+            }
+          ]
+        },
+        {
+          "code": "weight",
+          "label_ar": "الوزن",
+          "label_en": "Weight",
+          "options": [
+            {
+              "ar": "زاد، أو ثابت/نزل بإرادته",
+              "en": "Weight gain or voluntary weight stable/loss",
+              "points": 0
+            },
+            {
+              "ar": "ثابت من غير إرادته، أو نزل ١–٩٪",
+              "en": "Involuntary weight stable, weight loss 1–9%",
+              "points": 5
+            },
+            {
+              "ar": "نزل ١٠٪ أو أكتر",
+              "en": "Weight loss ≥ 10%",
+              "points": 10
+            }
+          ]
+        },
+        {
+          "code": "perirectal",
+          "label_ar": "حوالين الشرج",
+          "label_en": "Perirectal disease",
+          "options": [
+            {
+              "ar": "مفيش، أو زوائد جلدية من غير أعراض",
+              "en": "None, asymptomatic tags",
+              "points": 0
+            },
+            {
+              "ar": "١–٢ ناسور هادي، إفراز قليل، من غير ألم",
+              "en": "1–2 indolent fistula, scant drainage, no tenderness",
+              "points": 7.5
+            },
+            {
+              "ar": "ناسور نشط بإفراز أو ألم، أو خُرّاج",
+              "en": "Active fistula, drainage, tenderness, or abscess",
+              "points": 15
+            }
+          ]
+        },
+        {
+          "code": "eim",
+          "label_ar": "أعراض برّه الأمعاء (حرارة ٣٨٫٥ أو أكتر ٣ أيام في الأسبوع اللي فات، التهاب مفاصل مؤكد، التهاب العنبية، الحمامي العقدية، تقيّح الجلد الغنغريني)",
+          "label_en": "Extra-intestinal manifestations (fever ≥ 38.5 °C for 3 days over the past week, definite arthritis, uveitis, erythema nodosum, pyoderma gangrenosum)",
+          "options": [
+            {
+              "ar": "مفيش",
+              "en": "None",
+              "points": 0
+            },
+            {
+              "ar": "واحدة أو أكتر",
+              "en": "≥ 1",
+              "points": 10
+            }
+          ]
+        }
+      ],
+      "bands": [
+        {
+          "below": 12.5,
+          "ar": "هدوء (Remission)",
+          "en": "Remission"
+        },
+        {
+          "max": 40,
+          "ar": "خفيف",
+          "en": "Mild"
+        },
+        {
+          "max": 57.5,
+          "ar": "متوسط",
+          "en": "Moderate"
+        },
+        {
+          "max": 125,
+          "ar": "شديد",
+          "en": "Severe"
+        }
+      ],
+      "bands_reference": "Remission < 12.5, mild 12.5–40, moderate 40–57.5, severe > 57.5: J Pediatr Gastroenterol Nutr. 2026 (PMC12780479), after Turner 2012. A score of exactly 40 is read as mild and 57.5 as moderate (each upper limit inclusive, as «severe > 57.5» is printed)."
     }
   ]
 }
