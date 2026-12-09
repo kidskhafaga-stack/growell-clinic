@@ -18385,5 +18385,40 @@
     "print": "Print glasses prescription",
     "print_hint": "A sheet of its own on the clinic letterhead — to print it on the medicines prescription too, choose «Yes» in «Print the glasses on the prescription too».",
     "empty": "This visit wrote no Sph for either eye in the eye panel."
+  },
+  "eye_schedule": {
+    "title": "JIA eye-check schedule",
+    "sub": "The clinic writes the table it follows — the program ships no row. Each row: the JIA categories (none ticked = all), ANA, age at onset, years since onset, and every how many months. The first row that matches the child is used, so write the narrower rows first. A row asking about something the file does not hold (ANA not written, no onset date) does not match — the program assumes nothing.",
+    "empty": "No table yet — «Eye check overdue» works with the one number on the alerts screen, as before.",
+    "row": "Row {n}",
+    "new": "new",
+    "types": "JIA categories (none = all)",
+    "ana_any": "Any ANA",
+    "ana_pos": "ANA positive",
+    "ana_neg": "ANA negative",
+    "onset_above": "Age at onset above (years)",
+    "onset_upto": "Age at onset up to ≤ (years)",
+    "years_above": "Since onset more than (years)",
+    "years_upto": "Since onset up to ≤ (years)",
+    "months": "Every how many months",
+    "drop": "Remove this row",
+    "how": "An empty box means «any». A row without «every how many months» is not kept.",
+    "save": "Save the table",
+    "saved": "Table saved: {n} rows",
+    "link": "JIA eye-check schedule",
+    "row_used": "From the clinic's table — row {n}: every {m} months"
+  },
+  "jadas": {
+    "how": "The sum: physician (0–10) + parent (0–10) + active joints (up to 10) + ESR on 0–10 ((ESR − 20) ÷ 10, below 20 = 0, above 120 = 10).",
+    "chow": "JADAS-10 without the ESR (0–30).",
+    "state_inactive": "Inactive",
+    "state_minimal": "Minimal activity",
+    "state_moderate": "Moderate activity",
+    "state_high": "High activity",
+    "state_of": "by the ACR 2021 cutoffs for {group}",
+    "group_oligo": "oligoarthritis",
+    "group_poly": "polyarthritis",
+    "no_state": "The ACR 2021 cutoffs were made for persistent oligoarthritis and for extended oligoarthritis and RF-negative polyarthritis only — no state for this child's category.",
+    "source": "Formula: Consolaro 2009 — cutoffs: Trincianti 2021 (ACR)"
   }
 }

@@ -289,6 +289,10 @@ def record(visit_id):
             # (the kidney review, 30 Nov).
             from app.utils import per_kg_hour as _pkh
             _pkh.save(visit, _keys, current_user.id)
+            # JADAS-10 and cJADAS-10 from their parts (the rheumatology
+            # review, 9 Dec).
+            from app.utils import jadas as _jadas
+            _jadas.save(visit, _keys, current_user.id)
             # The AAPD caries-risk factors ticked (1 Dec), kept beside the
             # level the doctor chose.
             from app.utils import caries_risk as _cra
@@ -453,6 +457,7 @@ def record(visit_id):
     from app.utils import peak_flow as _peak
     from app.utils import scorad as _scorad_calc
     from app.utils import easi as _easi_calc
+    from app.utils import jadas as _jadas_calc
     from app.utils.growth import acfa as _growth_acfa
     from app.utils import blood_care as _blood_care
     from app.utils import caries_risk as _cra_form
@@ -718,6 +723,7 @@ def record(visit_id):
         # SCORAD's parts and result for the boxes the catalogue works out.
         scorad_state=_scorad_calc.state(visit, mine) if panel_on else {},
         easi_state=_easi_calc.state(visit, mine) if panel_on else {},
+        jadas_state=_jadas_calc.for_visit(visit, mine) if panel_on else {},
         easi_regions=_easi_calc.REGIONS, easi_signs=_easi_calc.SIGNS,
         easi_sign_values=_easi_calc.SIGN_VALUES, easi_source=_easi_calc.SOURCE,
         easi_bands_source=_easi_calc.BANDS_SOURCE,

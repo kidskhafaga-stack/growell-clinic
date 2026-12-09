@@ -569,6 +569,10 @@
                 >{{ fired.detail.date.strftime('%Y-%m-%d') }}
                  · {{ fired.detail.days }}d</span>
               {% endif %}
+              {% if fired.detail and fired.detail.schedule_row %}
+              <span class="hint" style="margin:0;" data-schedule-row="{{ fired.detail.schedule_row }}">
+                {{ t('eye_schedule.row_used', n=fired.detail.schedule_row, m='%g'|format(fired.detail.limit)) }}</span>
+              {% endif %}
               {% if fired.detail and fired.detail.answer and fired.detail.of %}
               {# Which box said it — «تراجع» in language, say (30 Nov). #}
               <span class="hint" style="margin:0;" data-answer-of="{{ fired.detail.of }}">
@@ -901,6 +905,17 @@
                        x-ref="f_{{ f.code }}"
                        {% if f.calc == 'per_kg_hour' %}data-per-kg-hour="{{ f['from'].amount }},{{ f['from'].hours }}"{% elif f.calc == 'per_kg_day' %}data-per-kg-hour="{{ f['from'].amount }},"{% endif %}
                        value="{{ row.value_num if row and row.value_num is not none else '' }}">
+                {% if f.calc in ('jadas10', 'cjadas10') %}{% set js = (jadas_state or {}).get(f.code) or {} %}
+                {# JADAS-10 / cJADAS-10 (9 Dec): the published sum, and the ACR
+                   2021 state for the child's category — or why there is none. #}
+                {% if row and row.value_num is not none %}
+                <p class="hint" style="margin:2px 0 0;" data-jadas-state="{{ js.state or '' }}">
+                  {% if js.state %}<b>{{ t('jadas.state_' ~ js.state) }}</b> — {{ t('jadas.state_of', group=t('jadas.group_' ~ js.group)) }}
+                  {% else %}{{ t('jadas.no_state') }}{% endif %}</p>
+                {% endif %}
+                <p class="hint" style="margin:2px 0 0;">{{ t('jadas.how') if f.calc == 'jadas10' else t('jadas.chow') }}
+                  · <span dir="auto">{{ t('jadas.source') }}</span></p>
+                {% endif %}
                 {% endif %}
 
                 {% if f.calc == 'acfa' and (acfa_state or {}).get(f.code) %}{% set ac = acfa_state[f.code] %}
