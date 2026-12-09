@@ -3960,7 +3960,7 @@
       var done = answered === groups.length && (!proportion || counted > 0);
       if (proportion && done) total = Math.round(total / counted * 100) / 100;
       var band = '';
-      if (done) { for (var i = 0; i < bands.length; i++) { if (total <= bands[i].max) { band = bands[i][document.documentElement.lang] || bands[i].ar; break; } } }
+      if (done) { for (var i = 0; i < bands.length; i++) { if ((bands[i].below != null && total < bands[i].below) || (bands[i].max != null && total <= bands[i].max)) { band = bands[i][document.documentElement.lang] || bands[i].ar; break; } } }
       tool.querySelector('[data-total]').textContent = done ? (total + ' / ' + tool.getAttribute('data-max')) : '';
       tool.querySelector('[data-band]').textContent = band;
       tool.querySelector('[data-score-progress]').textContent = done ? WORDS.done :
