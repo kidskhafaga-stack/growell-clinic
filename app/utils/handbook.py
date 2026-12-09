@@ -896,6 +896,20 @@ SECTIONS = [
              "the doctor wrote, and a finished c-ACT or ACT writes its total into «control "
              "score» by itself. The <b>four GINA questions</b> are a licensed tool like c-ACT: "
              "they appear once the clinic enters the official wording and who gave permission."),
+            ("<b>PUCAI وwPCDAI (لوح الهضمي، ٩ ديسمبر):</b> مع لوح الجهاز الهضمي بيظهر في «أدوات التقييم» مقياسين، "
+             "كل واحد لوحده: <b>PUCAI</b> للقولون التقرحي (٦ بنود، ٠–٨٥؛ Turner 2007) و<b>wPCDAI</b> لكرون (٨ بنود، "
+             "٠–١٢٥؛ Turner 2012 — مش PCDAI العادي ولا نسخة مختصرة). اختار إجابة كل بند، والبرنامج بيجمع وبيكتب "
+             "الفئة المنشورة جنب الدرجة: PUCAI أقل من ١٠ هدوء، ١٠–٣٤ خفيف، ٣٥–٦٤ متوسط، ٦٥ أو أكتر شديد؛ wPCDAI "
+             "أقل من ١٢٫٥ هدوء، لحد ٤٠ خفيف، لحد ٥٧٫٥ متوسط، وأكتر شديد. سرعة الترسيب والألبومين في wPCDAI بتختارهم "
+             "من التحليل. بند ناقص = مفيش درجة، والمرجع مكتوب تحت كل مقياس.",
+             "<b>PUCAI and wPCDAI (digestive panel, 9 Dec):</b> with the digestive panel, «Assessment tools» "
+             "offers two scales, each on its own: <b>PUCAI</b> for ulcerative colitis (6 items, 0–85; Turner "
+             "2007) and <b>wPCDAI</b> for Crohn's disease (8 items, 0–125; Turner 2012 — not the PCDAI and not "
+             "a short version). Pick each item's answer; the program adds them up and writes the published "
+             "band beside the score: PUCAI below 10 remission, 10–34 mild, 35–64 moderate, 65 or more severe; "
+             "wPCDAI below 12.5 remission, up to 40 mild, up to 57.5 moderate, above that severe. ESR and "
+             "albumin in the wPCDAI are picked from the lab result. A missing item means no score, and the "
+             "source is written under each scale."),
             ("<b>EASI بيتحسب (لوح الجلدية، ٢ ديسمبر):</b> تحت خانة «شدّة الأكزيما EASI» افتح «احسب EASI من "
              "أجزائه»: لكل منطقة من الأربعة (الرأس والرقبة، الجذع، الذراعين، الرجلين) اكتب نسبة الإصابة والأربع "
              "علامات من ٠ لـ ٣. البرنامج بيحوّل النسبة لدرجة مساحة وبيضرب في مُعامل المنطقة — مُعاملات الأطفال لأقل "
