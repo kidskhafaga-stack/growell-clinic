@@ -3224,7 +3224,8 @@
     "block_next_appointment": "Next appointment",
     "block_referrals": "Referral to another doctor",
     "block_notes": "Prescription notes",
-    "block_general_note": "Standing instructions"
+    "block_general_note": "Standing instructions",
+    "block_glasses": "Glasses (when the doctor asks)"
   },
   "store": {
     "title": "General store",
@@ -18352,5 +18353,18 @@
     "l": "left",
     "moved": "The reading was moved to the {side}.",
     "not_moved": "That reading was not moved."
+  },
+  "glasses": {
+    "title": "Glasses prescription",
+    "r": "right",
+    "l": "left",
+    "lens": "Lens type",
+    "date": "Date",
+    "patient": "Name",
+    "age": "Age",
+    "age_ym": "{y} y {m} m",
+    "print": "Print glasses prescription",
+    "print_hint": "A sheet of its own on the clinic letterhead — to print it on the medicines prescription too, choose «Yes» in «Print the glasses on the prescription too».",
+    "empty": "This visit wrote no Sph for either eye in the eye panel."
   }
 }

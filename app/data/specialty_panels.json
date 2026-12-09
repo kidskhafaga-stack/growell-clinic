@@ -3175,6 +3175,65 @@
           "max": 180
         },
         {
+          "code": "add_r",
+          "label_ar": "إضافة للقراية ADD (اليمنى)",
+          "label_en": "Reading addition ADD (right)",
+          "type": "number",
+          "unit": "D",
+          "min": 0,
+          "max": 4
+        },
+        {
+          "code": "add_l",
+          "label_ar": "إضافة للقراية ADD (اليسرى)",
+          "label_en": "Reading addition ADD (left)",
+          "type": "number",
+          "unit": "D",
+          "min": 0,
+          "max": 4
+        },
+        {
+          "code": "pd_mm",
+          "label_ar": "المسافة بين الحدقتين PD",
+          "label_en": "Pupillary distance (PD)",
+          "type": "number",
+          "unit": "mm",
+          "min": 30,
+          "max": 80
+        },
+        {
+          "code": "lens_type",
+          "label_ar": "نوع العدسة",
+          "label_en": "Lens type",
+          "type": "choice",
+          "options": [
+            "فردية البعد",
+            "ثنائية البؤرة",
+            "متعددة البؤر"
+          ]
+        },
+        {
+          "code": "lens_notes",
+          "label_ar": "ملاحظات العدسة",
+          "label_en": "Lens notes",
+          "type": "text",
+          "how_ar": "كلام الطبيب زي ما هو — مثلاً «بولي كربونيت»، «للاستعمال الدائم» — وبيتطبع في روشتة النظارة.",
+          "how_en": "The doctor's words as written — e.g. «polycarbonate», «for constant wear» — printed on the glasses prescription."
+        },
+        {
+          "code": "glasses_on_rx",
+          "label_ar": "اطبع مقاس النظارة في الروشتة كمان",
+          "label_en": "Print the glasses on the prescription too",
+          "type": "choice",
+          "options": [
+            "لأ",
+            "نعم"
+          ],
+          "carry": false,
+          "how_ar": "روشتة النظارة ليها ورقة لوحدها من زرار «اطبع روشتة النظارة» تحت اللوح؛ «نعم» هنا بتطبع نفس الجدول في روشتة الأدوية كمان.",
+          "how_en": "The glasses have their own sheet from «Print glasses prescription» under the panel; «Yes» here prints the same table on the medicines prescription as well."
+        },
+        {
           "code": "ocular_motility",
           "label_ar": "حركة عضلات العين",
           "label_en": "Ocular motility",

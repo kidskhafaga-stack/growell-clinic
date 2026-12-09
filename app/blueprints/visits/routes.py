@@ -449,6 +449,7 @@ def record(visit_id):
     from app.utils import neonatal as _neonatal
     from app.utils import eyes as _eyes
     from app.utils import sides as _sides
+    from app.utils import glasses as _glasses
     from app.utils import peak_flow as _peak
     from app.utils import scorad as _scorad_calc
     from app.utils import easi as _easi_calc
@@ -701,6 +702,9 @@ def record(visit_id):
         # single-box readings the doctor moves to an eye by hand.
         eyes_key=_eyes.panel_asking(mine) if panel_on else None,
         eyes_se=(_eyes.read(visit) if panel_on and _eyes.panel_asking(mine) else None),
+        # The glasses prescription has a sheet of its own (9 Dec): a door to
+        # it when this visit wrote a Sph for either eye.
+        glasses_ready=(_glasses.read(visit) is not None if panel_on and _eyes.panel_asking(mine) else False),
         # Old single-box readings of a field split by side, per panel — each
         # moved to its side by the doctor (utils/sides, 8 Dec).
         side_old=(_sides.for_visit(visit.patient_id, mine) if panel_on else []),
@@ -3537,6 +3541,22 @@ def cert_new(visit_id):
                            kinds=CERT_KINDS, lang=_cert_lang(),
                            dx=certificates.diagnosis_of(visit, _cert_lang()),
                            issued=certificates.for_patient(visit.patient_id)[:10])
+
+
+@visits_bp.route("/<int:visit_id>/glasses")
+@module_required(MODULE)
+def glasses_print(visit_id):
+    """The glasses prescription on its own sheet (9 Dec 2026), on the
+    doctor's prescription layout, from this visit's eye panel."""
+    from app.blueprints.prescriptions.routes import resolve_template
+    from app.utils import glasses
+    from app.utils.privacy import can_see_visit
+
+    visit = db.get_or_404(Visit, visit_id)
+    if not can_see_visit(visit):
+        abort(404)
+    return render_template("visits/glasses_print.html", visit=visit, gl=glasses.read(visit),
+                           tpl=resolve_template(visit.doctor))
 
 
 @visits_bp.route("/certificates/<int:cert_id>")

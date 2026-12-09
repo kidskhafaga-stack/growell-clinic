@@ -1,0 +1,29 @@
+{# The glasses as an optician reads them (8–9 Dec 2026): right and left, Sph,
+   Cyl, Axis and ADD, then PD, the lens type and the doctor's notes. Used by
+   the glasses sheet (visits/glasses_print.html) and by the medicines
+   prescription when the doctor asked for it (prescriptions/_paper.html). #}
+{% macro glasses_table(g) %}
+{% from "visits/_glasses_fmt.html" import pw %}
+<table class="glasses-table" data-glasses-table style="width:100%;border-collapse:collapse;direction:ltr;text-align:center;font-variant-numeric:tabular-nums;">
+  <thead><tr style="border-bottom:1.5px solid var(--line);">
+    <th style="text-align:start;padding:6px;"></th><th style="padding:6px;">Sph</th><th style="padding:6px;">Cyl</th>
+    <th style="padding:6px;">Axis</th><th style="padding:6px;">ADD</th></tr></thead>
+  <tbody>
+  {% for side in ('r', 'l') %}{% set e = g.get(side) %}
+  <tr style="border-bottom:1px solid var(--line);" data-glasses-eye="{{ side }}">
+    <th style="text-align:start;padding:6px;">{{ 'R (OD)' if side == 'r' else 'L (OS)' }} · {{ t('glasses.' ~ side) }}</th>
+    {% if e %}
+    <td style="padding:6px;"><strong>{{ pw(e.sph) }}</strong></td>
+    <td style="padding:6px;">{{ pw(e.cyl) if e.cyl is not none else '—' }}</td>
+    <td style="padding:6px;">{{ (e.axis ~ '°') if e.axis is not none else '—' }}</td>
+    <td style="padding:6px;">{{ pw(e.add) if e.add is not none else '—' }}</td>
+    {% else %}<td colspan="4" style="padding:6px;color:var(--muted);">—</td>{% endif %}
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<p style="margin:.6em 0 0;">
+  <strong><bdi dir="ltr">PD</bdi>:</strong> <bdi dir="ltr">{{ ('%g mm'|format(g.pd)) if g.pd is not none else '—' }}</bdi>
+  {% if g.lens %} · <strong>{{ t('glasses.lens') }}:</strong> {{ g.lens }}{% endif %}</p>
+{% if g.notes %}<p style="margin:.3em 0 0;" data-glasses-notes>{{ g.notes }}</p>{% endif %}
+{% endmacro %}

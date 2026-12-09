@@ -402,6 +402,16 @@
     </div>
   </div>
   {% endif %}
+  {% elif block == 'glasses' %}
+  {# The glasses (9 Dec 2026) — only when the doctor said «print them on the
+     prescription too» on the eye panel; the same table as the glasses sheet. #}
+  {% if rx_glasses %}
+  {% from "visits/_glasses_table.html" import glasses_table with context %}
+  <div class="rx-block" style="margin-top:1.15em;" data-paper-glasses>
+    {{ rx_section('eyeglasses', t('glasses.title')) }}
+    {{ glasses_table(rx_glasses) }}
+  </div>
+  {% endif %}
   {% elif block == 'referrals' %}
   {# Referred to another doctor (ب-٨) — only when the doctor ticked it. #}
   {% if rx_referrals %}
