@@ -88,8 +88,28 @@ def test_saving_the_panel_fills_the_post_op_day(specialty):
     _add(specialty, 4, "استئصال الزائدة")
     specialty["sign_in"]("doc").post(
         f"/visits/{specialty['ids']['visit']}/record",
-        data={"m_post_op_day": "1", "m_wound_status": "ملتئم"})
-    assert _pod_on_record(specialty) == 4, "the record wins over a stale typed figure"
+        data={"m_post_op_day": "", "m_wound_status": "ملتئم"})
+    assert _pod_on_record(specialty) == 4, "an empty box gets the worked-out day"
+
+
+def test_a_figure_the_doctor_typed_is_not_overwritten(specialty):
+    # Code review, 10 Dec: an old recorded operation must not turn the POD of
+    # an operation done elsewhere (not recorded yet) into its own age.
+    _setup(specialty)
+    _add(specialty, 700, "إصلاح فتق أربي")
+    doc = specialty["sign_in"]("doc")
+    url = f"/visits/{specialty['ids']['visit']}/record"
+    doc.post(url, data={"m_post_op_day": "3"})
+    assert _pod_on_record(specialty) == 3
+    doc.post(url, data={"m_post_op_day": "3"})
+    assert _pod_on_record(specialty) == 3, "a re-save keeps it"
+
+
+def test_a_delete_without_a_row_is_refused(specialty):
+    _setup(specialty)
+    resp = specialty["sign_in"]("doc").post(f"/patients/{specialty['ids']['child']}/surgeries",
+                                            data={"action": "delete"})
+    assert resp.status_code == 400
 
 
 def test_without_an_operation_the_typed_figure_stays(specialty):
@@ -137,23 +157,33 @@ def test_edit_and_delete_are_logged(specialty):
 
 def test_a_theatre_case_is_read_beside_them(specialty):
     from app.extensions import db
-    from app.models import Operation, Theatre
+    from app.models import Operation, Setting, Theatre
     from app.utils import surgeries
+    from app.utils.request_cache import forget
 
+    day = _visit_date(specialty)
     with specialty["app"].app_context():
+        Setting.set("mod_enabled:theatres", "1")
         room = Theatre(name="غرفة ١")
         db.session.add(room)
         db.session.flush()
         db.session.add(Operation(patient_id=specialty["ids"]["child"], theatre_id=room.id,
-                                 on_date=_visit_date(specialty) - timedelta(days=2),
+                                 on_date=day - timedelta(days=2),
                                  procedure="تثبيت كسر", status="done"))
         db.session.add(Operation(patient_id=specialty["ids"]["child"], theatre_id=room.id,
-                                 on_date=_visit_date(specialty) + timedelta(days=5),
+                                 on_date=day + timedelta(days=5),
                                  procedure="مجدولة", status="scheduled"))
         db.session.commit()
-        rows = surgeries.operations(specialty["ids"]["child"], _visit_date(specialty))
-    assert [(r["name"], r["pod"], r["from_theatre"]) for r in rows] == [
-        ("تثبيت كسر", 2, True)]
+        forget()
+        rows = surgeries.operations(specialty["ids"]["child"], day)
+    assert [(r["name"], r["pod"], r["from_theatre"], r["op_type"]) for r in rows] == [
+        ("تثبيت كسر", 2, True, "")]
+    # Theatres switched off: a hospital part, not shown (CLAUDE.md).
+    with specialty["app"].app_context():
+        Setting.set("mod_enabled:theatres", "0")
+        db.session.commit()
+        forget()
+        assert surgeries.operations(specialty["ids"]["child"], day) == []
 
 
 def test_the_doors(specialty):

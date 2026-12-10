@@ -43,16 +43,22 @@ def _parse_date(text):
 
 
 def _theatre_rows(patient_id):
-    """Cases done in this hospital's own theatre, as plain dicts."""
+    """Cases done in this hospital's own theatre, as plain dicts — only
+    where the theatres module is on (a hospital part, CLAUDE.md)."""
     from app.models import Operation
+    from app.utils.facility import module_enabled
 
+    if not module_enabled("theatres"):
+        return []
     out = []
     for op in (Operation.query.filter_by(patient_id=patient_id, status="done")
                .order_by(Operation.on_date.desc()).all()):
         surgeon = getattr(op, "surgeon", None)
         out.append({
             "id": None, "theatre_id": op.id, "op_date": op.on_date,
-            "name": op.procedure, "op_type": op.case_type or "",
+            # ``case_type`` is the theatre's price category (private /
+            # hospital / emergency), not the kind of operation.
+            "name": op.procedure, "op_type": "",
             "hospital": "", "surgeon": getattr(surgeon, "full_name", "") or "",
             "notes": "", "from_theatre": True,
         })
@@ -130,15 +136,32 @@ def remove(surgery, user):
     db.session.delete(surgery)
 
 
-def fill_visit(visit, keys, user_id=None):
+def _num(text):
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return None
+
+
+def fill_visit(visit, keys, user_id=None, typed=None):
     """After the panel is saved: «اليوم بعد العملية» from the latest operation
-    on or before this visit's date. Returns the value written, or ``None``."""
+    on or before this visit's date. Returns the value written, or ``None``.
+
+    **A number the doctor typed stays** (code review, 10 Dec 2026):
+    ``typed`` is what the box posted. A figure different from the worked-out
+    day is the doctor's — an operation done elsewhere and not recorded yet —
+    and is not overwritten. An empty box, or the same figure, gets the
+    worked-out day. (The box is not carried between visits, so what it posts
+    is this visit's own figure.)"""
     from app.models import Measurement
 
     if PANEL not in (keys or ()):
         return None
     latest = latest_on(visit.patient_id, visit.visit_date)
     if latest is None:
+        return None
+    mine = _num(typed)
+    if mine is not None and mine != latest["pod"]:
         return None
     row = Measurement.query.filter_by(visit_id=visit.id, code=FIELD).first()
     if row is None:

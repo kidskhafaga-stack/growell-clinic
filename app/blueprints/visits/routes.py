@@ -298,7 +298,8 @@ def record(visit_id):
             # The post-operative day from the child's latest operation (the
             # surgery review, 10 Dec): day 0 is the day of the operation.
             from app.utils import surgeries as _surgeries
-            _surgeries.fill_visit(visit, _keys, current_user.id)
+            _surgeries.fill_visit(visit, _keys, current_user.id,
+                                  typed=request.form.get("m_" + _surgeries.FIELD))
             # The leg-length difference from each leg, the largest Cobb angle
             # from each curve (the orthopaedics review, 9 Dec).
             from app.utils import from_boxes as _fb

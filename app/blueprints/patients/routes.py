@@ -4160,6 +4160,8 @@ def surgeries(patient_id):
             row = db.get_or_404(PatientSurgery, sid)
             if row.patient_id != patient.id:
                 abort(404)
+        if request.form.get("action") == "delete" and row is None:
+            abort(400)      # a delete names the row it deletes
         try:
             if request.form.get("action") == "delete" and row is not None:
                 _surg.remove(row, current_user)

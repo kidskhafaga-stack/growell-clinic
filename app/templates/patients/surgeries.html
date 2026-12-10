@@ -39,7 +39,7 @@
       <td><bdi dir="auto">{{ r.name }}</bdi>{% if r.notes %}<div class="hint"><bdi dir="auto">{{ r.notes }}</bdi></div>{% endif %}</td>
       <td><bdi dir="auto">{{ r.op_type or '—' }}</bdi></td>
       <td><bdi dir="auto">{{ r.hospital or '' }}</bdi>{% if r.hospital and r.surgeon %} · {% endif %}<bdi dir="auto">{{ r.surgeon or '' }}</bdi>{% if not r.hospital and not r.surgeon %}—{% endif %}</td>
-      <td dir="ltr" data-pod="{{ r.pod }}">POD {{ r.pod }}</td>
+      <td dir="ltr" data-pod="{{ r.pod if r.pod is not none else '' }}">{% if r.pod is not none %}POD {{ r.pod }}{% else %}—{% endif %}</td>
       <td style="white-space:nowrap;">
         {% if r.from_theatre %}<span class="badge">{{ t('surgeries.from_theatre') }}</span>
         {% else %}
