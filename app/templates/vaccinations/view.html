@@ -79,6 +79,41 @@
   </div>
   {% endif %}
 
+  {# Measles, mumps, rubella and varicella counted one component at a time,
+     by CDC's rules, for comparison — the schedule above is the reference and
+     this changes no date on it (`utils/vaccine_components`). #}
+  {% if components %}
+  <div class="card gc-scale-in" style="margin-top:18px;" data-components-card="{{ 'complete' if components.complete else 'open' }}">
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <h2 style="margin:0;font-size:1.05rem;"><i class="bi bi-diagram-3"></i> {{ t('vcomp.title') }}</h2>
+      <span class="badge {{ 'badge--green' if components.complete else 'badge--warn' }}" data-components-done="{{ components.done }}">{{ t('vcomp.done', n=components.done, of=components.total) }}</span>
+    </div>
+    <p class="hint" style="margin:6px 0 10px;">{{ t('vcomp.hint') }}</p>
+    <div class="table-wrap"><table class="table">
+      <thead><tr><th>{{ t('vcomp.col_component') }}</th><th>{{ t('vcomp.col_counted') }}</th><th>{{ t('vcomp.col_next') }}</th></tr></thead>
+      <tbody>
+      {% for r in components.rows %}
+      <tr data-component-row="{{ r.component }}" data-component-count="{{ r.counted|length }}">
+        <td><b>{{ t('vcomp.c_' ~ r.component) }}</b></td>
+        <td>{{ r.counted|length if r.counted|length < r.need else r.need }} / {{ r.need }}
+          {% if r.counted %}<span class="hint">({% for row in r.counted %}{{ row.vaccine.display_name(current_lang) if row.vaccine else '' }} <span dir="ltr" style="white-space:nowrap;">{{ row.given_date }}</span>{% if not loop.last %} · {% endif %}{% endfor %})</span>{% endif %}
+          {% for nc in r.not_counted %}<div class="hint" data-component-not-counted="{{ nc.why }}">{{ t('vcomp.nc') }}: {{ nc.row.vaccine.display_name(current_lang) if nc.row.vaccine else '' }} <span dir="ltr">{{ nc.row.given_date }}</span> — {{ t('vcomp.nc_' ~ nc.why) }}</div>{% endfor %}
+          {% for fl in r.flags %}<div style="color:#b45309;" data-component-flag="{{ fl.why }}"><i class="bi bi-info-circle"></i> {{ t('vcomp.flag_' ~ fl.why) }} (<span dir="ltr">{{ fl.row.given_date }}</span>)</div>{% endfor %}
+        </td>
+        <td>{% if r.complete %}<span class="badge badge--green">{{ t('vcomp.complete') }}</span>{% else %}{{ t('vcomp.missing', n=r.missing) }} — {{ t('vcomp.from') }} <span dir="ltr" style="white-space:nowrap;" data-component-next="{{ r.component }}">{{ r.next }}</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% if components.missing %}
+    <p style="margin:8px 0 0;" data-components-covering>{{ t('vcomp.missing_list') }}: {% for c in components.missing %}{{ t('vcomp.c_' ~ c) }}{% if not loop.last %}، {% endif %}{% endfor %}.
+      {% if components.covering %}{{ t('vcomp.covering') }}: {% for v in components.covering %}<b data-covering="{{ v.code }}">{{ v.display_name(current_lang) }}</b>{% if not loop.last %}، {% endif %}{% endfor %}.{% endif %}</p>
+    {% endif %}
+    <p class="hint" style="margin:8px 0 0;">{{ t('vcomp.rules') }} · {{ t('vcomp.national') }} · {{ t('polio.source') }}:
+      <a href="{{ components.source.url }}" target="_blank" rel="noopener">{{ components.source.title }}</a> ({{ components.source.updated }})</p>
+  </div>
+  {% endif %}
+
   {% include 'vaccinations/_immune_hold.html' %}
 
   <!-- The agreed plan: what the doctor and the family settled on -->
