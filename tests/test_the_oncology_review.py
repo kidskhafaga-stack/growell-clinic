@@ -122,7 +122,7 @@ def test_the_screen_says_both_readings(specialty):
 
 def test_the_settings_screen_names_the_two_numbers(specialty):
     page = specialty["sign_in"]("boss").get("/panels/alerts").get_data(as_text=True)
-    assert "الحرارة من (°م) فأكتر" in page and "العدلات أقل من (بوحدة المعمل)" in page
+    assert "الحرارة من (°م) فأكتر" in page and "عدد العدلات المطلق (ANC) أقل من (بوحدة المعمل)" in page
     assert "الاتنين في آخر كام يوم" in page
 
 
