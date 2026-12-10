@@ -454,6 +454,8 @@ from app.models.phototherapy import PhotoSession
 # LAB_GLAB360_PLAN م-٢ أ — the analysers and their result files.
 from app.models.lab_device import LabDevice, LabDeviceCode, LabImportLine, LabImportRun
 from app.models.interop import FhirReceiver, FhirShare
+# SPECIALTY_REVIEW «جراحة الأطفال» — the child's own operations.
+from app.models.surgery_history import PatientSurgery
 
 __all__ = [
     "FluidEntry",
@@ -1032,4 +1034,5 @@ __all__ = [
     "SOURCE_KINDS",
     "FhirReceiver",
     "FhirShare",
+    "PatientSurgery",
 ]
