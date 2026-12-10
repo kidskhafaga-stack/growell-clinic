@@ -1645,6 +1645,7 @@
             <span class="vs-name">{{ tool['name_' ~ current_lang] or tool.name_ar }}</span>
             <span class="vs-total" data-total dir="ltr">{% if st.total is not none %}{{ st.total }} / {{ tool.max }}{% endif %}</span>
             <span class="vs-band" data-band>{{ st.band }}</span>
+            {% if tool.bands_clinic %}<span class="badge badge--warning" style="font-size:.68rem;" data-bands-clinic title="{{ t('vs.bands_sub') }}">{{ t('vs.bands_clinic') }}</span>{% endif %}
             {% if st.last %}<span class="hint vs-last" style="margin:0;" data-score-last>{{ t('vs.last', total=st.last.total, date='\u2066' ~ st.last.date ~ '\u2069') }}</span>{% endif %}
           </summary>
           {% if not st.in_age %}<p class="hint vs-warn" data-score-age>{{ t('vs.age_out', a=tool.age_months[0], b=tool.age_months[1]) }}</p>{% endif %}
@@ -1668,7 +1669,7 @@
             <span class="hint" style="margin:0;" data-score-progress></span>
             <input type="hidden" name="sc_{{ tool.key }}_clear" value="" data-score-clear-flag>
           </div>
-          <p class="hint vs-ref">{{ t('vs.reference') }}: <span dir="ltr">{{ tool.reference }}</span>{% if tool.licence_holder %}<br>{{ t('vs.lic_holder') }}: {{ tool.licence_holder }}{% if tool.licence_ref %} · <span dir="ltr">{{ tool.licence_ref }}</span>{% endif %}{% endif %}{% if tool.bands_reference %}<br>{{ t('vs.bands_reference') }}: <span dir="ltr">{{ tool.bands_reference }}</span>{% endif %}</p>
+          <p class="hint vs-ref">{{ t('vs.reference') }}: <span dir="ltr">{{ tool.reference }}</span>{% if tool.licence_holder %}<br>{{ t('vs.lic_holder') }}: {{ tool.licence_holder }}{% if tool.licence_ref %} · <span dir="ltr">{{ tool.licence_ref }}</span>{% endif %}{% endif %}{% if tool.bands_reference %}<br>{{ t('vs.bands_reference') }}: <span dir="ltr">{{ tool.bands_reference }}</span>{% endif %}{% if tool.bands_clinic %}<br>{{ t('vs.bands_clinic') }}: <span dir="ltr" data-bands-clinic-limits>{% for b in tool.bands[:-1] %}{{ '<' if 'below' in b else '≤' }} {{ b.below if 'below' in b else b.max }}{{ ', ' if not loop.last }}{% endfor %}</span>{% endif %}{% if current_user.is_admin and tool.bands and tool.bands|length > 1 %} · <a href="{{ url_for('visits.score_bands') }}#bands-{{ tool.key }}" data-to-score-bands>{{ t('vs.bands_link') }}</a>{% endif %}</p>
         </details>
         {% endfor %}
       </div>
