@@ -123,6 +123,15 @@ def _live_vaccine_immune(patient_id):
     return immune_vaccines.alert(patient_id)
 
 
+def _cardio_followup_late(patient_id):
+    # The owner, 10 Dec 2026: the clinic sets the intervals for ASD / VSD /
+    # PDA / AVSD, the doctor may move the date, the program reminds
+    # (utils/cardio_followup). No table and no doctor's date: silent.
+    from app.utils import cardio_followup
+
+    return cardio_followup.late(patient_id)
+
+
 def _own_interval(patient_id, watches, every_days):
     """«كل كام يوم» for this child: the last date plus the doctor's interval,
     gone by. The immunology review (9 Dec 2026) — the child's number wins over
@@ -155,6 +164,7 @@ LIVE = {
     # containing gluten or lactose, for a child with that on file.
     "gluten_rx": _excipient_prescribed,
     "live_vaccine_risk": _live_vaccine_immune,
+    "cardio_fu_late": _cardio_followup_late,
 }
 
 

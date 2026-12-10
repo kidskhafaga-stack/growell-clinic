@@ -28,6 +28,8 @@
   <p class="hint" style="margin:6px 0 0;"><a href="{{ url_for('panels.g6pd_list') }}" data-to-g6pd><i class="bi bi-shield-exclamation"></i> {{ t('blood_care.g6pd_link') }}</a></p>
   {# The clinic's own JIA eye-check table behind «فحص العين فات ميعاده» (9 Dec). #}
   <p class="hint" style="margin:6px 0 0;"><a href="{{ url_for('panels.eye_schedule') }}" data-to-eye-schedule><i class="bi bi-eye"></i> {{ t('eye_schedule.link') }}</a></p>
+  {# The clinic's own heart follow-up table behind «متابعة القلب فات ميعادها» (10 Dec). #}
+  <p class="hint" style="margin:6px 0 0;"><a href="{{ url_for('panels.cardio_followup') }}" data-to-cardio-followup><i class="bi bi-calendar2-heart"></i> {{ t('cardio_fu.link') }}</a></p>
 </div>
 
 {% if not rows %}

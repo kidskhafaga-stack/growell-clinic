@@ -660,6 +660,8 @@ def record(visit_id):
                    if panel_on else []),
         cardio_after=(_cardio.after_intervention(visit.patient_id, visit.visit_date)
                       if panel_on and "cardiology" in mine else None),
+        cardio_next=(_cardio_next(visit.patient_id)
+                     if panel_on and "cardiology" in mine else None),
         red_flag=red_flag,
         med_safety=med_safety, prescribed_names=prescribed_names,
         study_devices=study_devices, consent=consent,
@@ -3899,3 +3901,17 @@ def my_habits():
                            clinic_use=doctor_patterns.usage() if is_admin else None,
                            is_admin=is_admin, min_visits=min_visits, share=share,
                            sometimes=doctor_patterns.SOMETIMES_SHARE)
+
+
+def _cardio_next(patient_id):
+    """The next heart review for the card under the panel — by the clinic's
+    table or the doctor's own date (utils/cardio_followup, 10 Dec 2026)."""
+    from app.utils import cardio_followup
+    from app.utils.clock import local_today
+
+    got = cardio_followup.next_for(patient_id)
+    if got is None:
+        return {"due": None, "has_table": bool(cardio_followup.rows()),
+                "facts": cardio_followup.facts(patient_id)}
+    return dict(got, has_table=True,
+                days_left=(got["due"] - local_today()).days)

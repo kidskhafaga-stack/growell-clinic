@@ -579,6 +579,10 @@
               <span class="hint" style="margin:0;" data-schedule-row="{{ fired.detail.schedule_row }}">
                 {{ t('eye_schedule.row_used', n=fired.detail.schedule_row, m='%g'|format(fired.detail.limit)) }}</span>
               {% endif %}
+              {% if fired.code == 'cardio_fu_late' and fired.detail %}
+              <span class="hint" style="margin:0;" data-cardio-fu-by="{{ fired.detail.by }}">
+                {% if fired.detail.by == 'doctor' %}{{ t('cardio_fu.by_doctor') }}{% else %}{{ t('cardio_fu.by_row', n=fired.detail.row, m='%g'|format(fired.detail.months)) }}{% endif %}</span>
+              {% endif %}
               {% if fired.detail and fired.detail.anc_below is defined %}{% set fn = fired.detail %}
               <span class="hint" style="margin:0;" data-fever-low>
                 {{ t('panel_alerts.fever_low_detail', temp=fn.temp, anc=fn.anc, temp_on=fn.temp_on.isoformat(), anc_on=fn.anc_on.isoformat()) }}</span>
@@ -1218,6 +1222,33 @@
                  but the screening words do not apply to it. #}
               <p class="hint" style="margin:0;">{{ t('cardio.not_a_newborn') }}</p>
               {% endif %}
+            </div>
+            {% endif %}
+
+            {# The next heart review (10 Dec 2026): the clinic's table, or
+               the doctor's own date, which wins. The program writes no
+               interval of its own. #}
+            {% if cardio_next %}{% set cn = cardio_next %}
+            <div class="cardio-calc" data-cardio-next="{{ cn.by or 'none' }}">
+              <div class="cardio-calc__head">
+                <i class="bi bi-calendar2-heart"></i>
+                <strong>{{ t('cardio_fu.title') }}</strong>
+                {% if cn.due %}<span class="cardio-calc__n" dir="ltr" data-cardio-next-due>{{ cn.due.isoformat() }}</span>{% endif %}
+              </div>
+              {% if cn.due %}
+              <p class="hint" style="margin:0;">
+                {% if cn.days_left < 0 %}<b style="color:var(--danger, #b42318);" data-cardio-next-late>{{ t('cardio_fu.late_by', n=-cn.days_left) }}</b>
+                {% elif cn.days_left == 0 %}{{ t('cardio_fu.today') }}
+                {% else %}{{ t('cardio_fu.in_days', n=cn.days_left) }}{% endif %}
+                · {{ t('cardio_fu.last') }} <span dir="ltr">{{ cn.last.isoformat() }}</span></p>
+              <p class="hint" style="margin:2px 0 0;" data-cardio-next-basis>
+                {% if cn.by == 'doctor' %}{{ t('cardio_fu.by_doctor') }}{% else %}{{ t('cardio_fu.by_row', n=cn.row, m='%g'|format(cn.months)) }}{% endif %}</p>
+              {% elif not cn.has_table %}
+              <p class="hint" style="margin:0;" data-cardio-next-no-table>{{ t('cardio_fu.no_table') }}</p>
+              {% else %}
+              <p class="hint" style="margin:0;" data-cardio-next-no-row>{{ t('cardio_fu.no_row') }}</p>
+              {% endif %}
+              {% if current_user.is_admin %}<p class="hint" style="margin:4px 0 0;"><a href="{{ url_for('panels.cardio_followup') }}" data-to-cardio-followup><i class="bi bi-table"></i> {{ t('cardio_fu.link') }}</a></p>{% endif %}
             </div>
             {% endif %}
 
