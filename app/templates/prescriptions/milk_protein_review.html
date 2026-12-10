@@ -1,0 +1,40 @@
+{% extends "shell.html" %}
+{% set active_module = 'prescriptions' %}
+{% block title %}{{ t('milk_review.title') }}{% endblock %}
+{% block page_heading %}{{ t('milk_review.title') }}{% endblock %}
+
+{% block content %}
+{# The owner, 10 Dec 2026: only what was actually prescribed to a child with
+   cow's milk protein allergy and has no milk protein mark yet — a short list
+   read once (`utils/excipients.review_list`). Marking happens in the guide. #}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-cup-straw"></i> {{ t('milk_review.title') }}</h1>
+    <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('milk_review.sub') }}</p>
+  </div>
+  <a class="btn btn-outline gc-press" href="{{ url_for('prescriptions.drugs') }}"><i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('rx.catalogue') }}</a>
+</div>
+
+<div class="card gc-scale-in">
+  {% if rows %}
+  <div style="overflow-x:auto;">
+  <table class="table" style="min-width:560px;" data-milk-review>
+    <thead><tr><th>{{ t('milk_review.drug') }}</th><th>{{ t('milk_review.lactose') }}</th>
+      <th>{{ t('milk_review.children') }}</th><th>{{ t('milk_review.last') }}</th><th></th></tr></thead>
+    <tbody>{% for r in rows %}
+      <tr data-review-drug="{{ r.drug.id }}">
+        <td dir="auto"><b>{{ r.drug.trade_name }}</b>
+          {% if r.drug.generic_name %}<div class="hint" style="margin:0;" dir="ltr">{{ r.drug.generic_name }}</div>{% endif %}</td>
+        <td>{% if r.lactose %}<span class="badge {{ 'badge--muted' if r.lactose == 'free' else 'badge--warning' }}" data-review-lactose="{{ r.lactose }}">{{ t('rx.exc_lactose_' ~ r.lactose) }}</span>
+          {% else %}<span class="badge badge--muted" data-review-lactose="">{{ t('milk_review.lactose_unknown') }}</span>{% endif %}</td>
+        <td dir="ltr" style="font-variant-numeric:tabular-nums;" data-review-children>{{ r.children }}</td>
+        <td dir="ltr">{{ r.last.isoformat() if r.last else '' }}</td>
+        <td><a class="btn btn-sm btn-primary gc-press" data-review-open href="{{ url_for('prescriptions.drugs', q=r.drug.trade_name) }}">
+          <i class="bi bi-pencil-square"></i> {{ t('milk_review.open') }}</a></td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="hint" style="margin:0;" data-no-milk-review>{{ t('milk_review.none') }}</p>{% endif %}
+</div>
+{% endblock %}

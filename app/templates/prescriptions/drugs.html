@@ -17,6 +17,9 @@
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
     {# The tests and scans a doctor orders from — the clinic's list, like
        this one. #}
+    {# Products prescribed to children with cow's milk protein allergy whose
+       milk protein nobody has reviewed yet (10 Dec). #}
+    <a class="btn btn-outline gc-press" data-to-milk-review href="{{ url_for('prescriptions.milk_protein_review') }}"><i class="bi bi-cup-straw"></i> {{ t('milk_review.door') }}</a>
     <a class="btn btn-outline gc-press" data-to-investigations href="{{ url_for('prescriptions.investigations') }}"><i class="bi bi-clipboard2-pulse"></i> {{ t('inv_list.title') }}</a>
     <a class="btn btn-outline gc-press" href="{{ url_for('prescriptions.index') }}"><i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('rx.title') }}</a>
   </div>

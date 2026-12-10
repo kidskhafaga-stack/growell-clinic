@@ -670,6 +670,18 @@ def drugs():
                            class_id=class_id)
 
 
+@prescriptions_bp.route("/drugs/milk-protein-review")
+@admin_required
+def milk_protein_review():
+    """«أدوية محتاجة مراجعة بروتين اللبن» (the owner, 10 Dec 2026): products
+    prescribed to a child with cow's milk protein allergy whose milk protein
+    mark is still empty — read once by the pharmacist or the manager, then
+    marked in the guide (``utils/excipients.review_list``)."""
+    from app.utils import excipients
+    return render_template("prescriptions/milk_protein_review.html",
+                           rows=excipients.review_list())
+
+
 @prescriptions_bp.route("/drugs/new", methods=["POST"])
 @admin_required
 def drug_new():

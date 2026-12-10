@@ -182,5 +182,87 @@ def lines(patient_id):
                              "source": drug.excipient_source,
                              "lactose_source": getattr(drug, "lactose_source", None) or "unknown",
                              "maker_verified": getattr(drug, "maker_verified", None)})
+    # Not reviewed yet (the owner, 10 Dec): «اعمل السطر الأصفر». A child with
+    # cow's milk protein allergy, a product holding lactose, and nobody has
+    # read whether it holds milk protein — the empty mark is «not known», so
+    # the red CMPA line cannot fire on it, and a busy clinic will not go back
+    # through the guide. Lactose marked non-bovine answers the question already.
+    # A quiet yellow line instead, which says only that:
+    # lactose, milk protein not reviewed. It is not the CMPA warning; once
+    # somebody marks the product it turns into that or goes away.
+    if "cmpa" in on_file:
+        for m in rows:
+            drug = _drug_of(m)
+            where = status(drug, "lactose")
+            if where in CONTAINS and status(drug, "milk_protein") is None \
+                    and getattr(drug, "lactose_source", None) != "non_bovine" \
+                    and not any(h["name"] == m.name and h["condition"] in ("cmpa", "cmpa_severe")
+                                for h in hits):
+                hits.append({"name": m.name, "kind": "lactose", "where": where,
+                             "condition": "cmpa_unreviewed", "severe": False, "review": True,
+                             "on_file": on_file["cmpa"], "source": drug.excipient_source,
+                             "lactose_source": getattr(drug, "lactose_source", None),
+                             "maker_verified": getattr(drug, "maker_verified", None)})
     hits.sort(key=lambda h: not h["severe"])
     return {"date": latest[0], "hits": hits, "severe": any(h["severe"] for h in hits)} if hits else None
+
+
+# -------------------------------------------------- the review list ---------
+def _cmpa_patients():
+    """Ids of children whose file records cow's milk protein allergy — read
+    the same way as on the visit (words or ICD), resolved problems left out.
+    Narrowed in SQL by the words first, then confirmed one by one."""
+    from sqlalchemy import or_
+
+    from app.models import Patient, PatientProblem
+
+    rule = CONDITIONS["cmpa"]
+    ids = {pid for (pid,) in db.session.query(Patient.id).filter(
+        or_(*[Patient.chronic_diseases.ilike(f"%{w}%") for w in rule["words"]]))}
+    probs = PatientProblem.query.filter(
+        PatientProblem.status != "resolved",
+        or_(*([PatientProblem.title.ilike(f"%{w}%") for w in rule["words"]]
+              + [PatientProblem.title_en.ilike(f"%{w}%") for w in rule["words"]]
+              + [PatientProblem.icd_code.ilike(f"{c}%") for c in rule["icd"]])))
+    ids |= {p.patient_id for p in probs.all()}
+    return {pid for pid in ids if "cmpa" in conditions_on_file(pid)}
+
+
+def review_list():
+    """The drug guide's «محتاج مراجعة بروتين اللبن» (the owner, 10 Dec): only
+    products actually prescribed to a child with cow's milk protein allergy
+    on file whose milk protein mark is still empty — a short list somebody
+    reads once. Lactose-holding products first (they are the ones showing a
+    yellow line), then by how many such children had them.
+
+    ``[{"drug", "children", "last", "lactose"}]``."""
+    from sqlalchemy import func
+
+    from app.models import Drug, Visit, VisitMedication
+
+    pids = _cmpa_patients()
+    if not pids:
+        return []
+    got = (db.session.query(VisitMedication.drug_id,
+                            func.count(func.distinct(VisitMedication.patient_id)),
+                            func.max(Visit.visit_date))
+           .join(Visit, VisitMedication.visit_id == Visit.id)
+           .join(Drug, VisitMedication.drug_id == Drug.id)
+           .filter(VisitMedication.patient_id.in_(pids),
+                   or_none(Drug.milk_protein))
+           .group_by(VisitMedication.drug_id).all())
+    out = []
+    for drug_id, children, last in got:
+        drug = db.session.get(Drug, drug_id)
+        out.append({"drug": drug, "children": children, "last": last,
+                    "lactose": status(drug, "lactose")})
+    out.sort(key=lambda r: (r["lactose"] not in CONTAINS, -r["children"],
+                            (r["drug"].trade_name or "").lower()))
+    return out
+
+
+def or_none(column):
+    """Empty means «not known»: NULL, or an empty string an old form left."""
+    from sqlalchemy import or_
+
+    return or_(column.is_(None), column == "")

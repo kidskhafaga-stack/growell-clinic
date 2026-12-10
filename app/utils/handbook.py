@@ -3398,7 +3398,11 @@ SECTIONS = [
              "أو لاكتوز لطفل مكتوب عنده عدم تحمّل اللاكتوز. <b>حساسية بروتين اللبن لوحدها (٩ ديسمبر):</b> فيه خانة تالتة "
              "«بروتين لبن البقر» بنفس الاختيارات، والتنبيه بيرن لطفل عنده حساسية بروتين اللبن بس لو المنتج متعلّم إن فيه بروتين لبن — "
              "مش لمجرد إن فيه لاكتوز. ونقص اللاكتاز الخلقي (E73.0) بيطلع سطر لوحده متعلّم «تحذير شديد». وجنب اللاكتوز بتختار "
-             "مصدره (بقري / مش بقري / مش معروف) وهل الشركة أكّدت التركيبة، وبيظهروا جنب سطر التنبيه.",
+             "مصدره (بقري / مش بقري / مش معروف) وهل الشركة أكّدت التركيبة، وبيظهروا جنب سطر التنبيه. "
+             "<b>السطر الأصفر (١٠ ديسمبر):</b> لطفل عنده حساسية بروتين اللبن، أي دوا متعلّم إن فيه لاكتوز وخانة بروتين "
+             "اللبن فيه لسه «مش معروف» بيطلّع سطر أصفر «فيه لاكتوز، وبروتين اللبن ما اتراجعش» — مش تحذير الحساسية ومش بيوقف "
+             "الروشتة. ومن «دليل الأدوية» ← «أدوية محتاجة مراجعة بروتين اللبن» قايمة قصيرة بالأدوية اللي اتكتبت فعلاً "
+             "لأطفال عندهم الحساسية دي ومحدش راجعها؛ الصيدلي أو المدير يراجعها مرة ويعلّم الخانة.",
              "<b>Lactose and gluten in a medicine (2 Dec):</b> in the drug guide open a product's edit box and, under "
              "«Lactose and gluten», choose for each: not known / not reviewed (the default), free per the maker's data, "
              "contains — inactive ingredient, or contains — active substance; and write the source (the leaflet and its "
@@ -3409,7 +3413,12 @@ SECTIONS = [
              "protein», takes the same answers, and a child with cow's milk protein allergy is warned only about a "
              "product marked as containing milk protein — never merely for lactose. Congenital lactase deficiency "
              "(E73.0) is its own line, marked as a severe warning. Beside lactose you choose its source (bovine / "
-             "non-bovine / not known) and whether the maker confirmed the composition; both show on the alert's line."),
+             "non-bovine / not known) and whether the maker confirmed the composition; both show on the alert's line. "
+             "<b>The yellow line (10 Dec):</b> for a child with cow's milk protein allergy, a product marked as "
+             "containing lactose whose milk protein box is still «not known» shows a yellow line «contains lactose; "
+             "milk protein not reviewed» — not the allergy warning, and it does not stop the prescription. From the "
+             "drug guide, «Medicines needing a milk protein review» lists only the products actually prescribed to "
+             "such children that nobody has reviewed; the pharmacist or the manager reads them once and marks the box."),
             ("<b>أدوية من غير حساب جرعة:</b> من «دليل الأدوية» ← «أدوية من غير حساب جرعة»: من "
              "روشتات العيادة نفسها، الأدوية اللي اتكتبت ومفيش ورا مادتها الفعّالة جرعة بالكيلو، "
              "الأكتر كتابة الأول، ونسبة التغطية فوق. جنب كل مادة «اكتب القاعدة»: الدكتور يكتب "
