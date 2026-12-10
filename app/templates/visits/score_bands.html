@@ -1,0 +1,50 @@
+{% extends "shell.html" %}
+{% set active_module = 'visits' %}
+{% block title %}{{ t('vs.bands_title') }}{% endblock %}
+{% block page_heading %}{{ t('vs.bands_title') }}{% endblock %}
+
+{% block content %}
+{# The owner, 10 Dec 2026: «ويقدر يعدله». The clinic moves a band's upper
+   limit; the band's name, the points and the tool's maximum are the source's.
+   The published limit sits beside every box (`utils/visit_scores`). #}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-sliders"></i> {{ t('vs.bands_title') }}</h1>
+    <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('vs.bands_sub') }}</p>
+  </div>
+  <a class="btn btn-outline gc-press" href="{{ url_for('settings.index') }}"><i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('nav.settings') }}</a>
+</div>
+
+{% for r in rows %}{% set tool = r.tool %}
+<form method="post" action="{{ url_for('visits.score_bands') }}" class="card gc-scale-in" id="bands-{{ tool.key }}" data-bands-tool="{{ tool.key }}" style="margin-bottom:14px;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="tool" value="{{ tool.key }}">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+    <h3 style="margin:0;">{{ tool['name_' ~ current_lang] or tool.name_ar }}</h3>
+    {% if r.mine %}<span class="badge badge--warning" data-bands-clinic>{{ t('vs.bands_clinic') }}</span>
+    {% else %}<span class="badge badge--muted" data-bands-published>{{ t('vs.bands_published') }}</span>{% endif %}
+  </div>
+  <div style="overflow-x:auto;">
+  <table class="table" style="min-width:420px;">
+    <thead><tr><th>{{ t('vs.bands_band') }}</th><th>{{ t('vs.bands_up_to') }}</th><th>{{ t('vs.bands_source') }}</th></tr></thead>
+    <tbody>{% for b in tool.bands %}{% set i = loop.index0 %}
+      <tr>
+        <td>{{ b[current_lang] or b.ar }}</td>
+        <td>{% if not loop.last %}
+          <span class="hint" style="margin:0;">{{ t('vs.bands_below') if 'below' in b else t('vs.bands_max') }}</span>
+          <input class="input" name="b_{{ i }}" inputmode="decimal" dir="ltr" style="max-width:110px;display:inline-block;"
+                 value="{{ r.shown[i] }}" data-band-limit="{{ i }}">
+          {% else %}<span dir="ltr">≤ {{ r.published[i] }}</span> <span class="hint" style="margin:0;">({{ t('vs.bands_max_fixed') }})</span>{% endif %}</td>
+        <td dir="ltr">{% if not loop.last %}{{ '<' if 'below' in b else '≤' }} {{ r.published[i] }}{% else %}≤ {{ r.published[i] }}{% endif %}</td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if tool.bands_reference %}<p class="hint" style="margin:6px 0;">{{ t('vs.bands_reference') }}: <span dir="ltr">{{ tool.bands_reference }}</span></p>{% endif %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-check-lg"></i> {{ t('common.save') }}</button>
+    {% if r.mine %}<button class="btn btn-outline gc-press" type="submit" name="reset" value="1" data-bands-reset><i class="bi bi-arrow-counterclockwise"></i> {{ t('vs.bands_reset') }}</button>{% endif %}
+  </div>
+</form>
+{% endfor %}
+{% endblock %}

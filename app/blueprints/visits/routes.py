@@ -3721,6 +3721,65 @@ def licensed_tools():
     return render_template("visits/licensed_tools.html", rows=rows)
 
 
+# ------------------------------------- the clinic's band limits (10 Dec) ---
+@visits_bp.route("/scores/bands", methods=["GET", "POST"])
+@module_required(MODULE)
+def score_bands():
+    """«ويقدر يعدله» (the owner, 10 Dec 2026): the upper limit of each band
+    of an assessment tool, as the clinic wants it. The published limit stays
+    beside it and is one press away; each change is in the activity log with
+    the old and the new numbers. A medical setting — the clinic's managers."""
+    import json
+
+    from app.models import ActivityLog
+    from app.utils import visit_scores
+
+    if not current_user.is_admin:
+        abort(403)
+    tools = visit_scores.editable_tools()
+    if request.method == "POST":
+        key = request.form.get("tool")
+        tool = next((tl for tl in tools if tl["key"] == key), None)
+        if tool is None:
+            abort(404)
+        before = visit_scores.clinic_bands(key)
+        if request.form.get("reset"):
+            limits = None
+        else:
+            limits = []
+            for i in range(len(tool["bands"]) - 1):
+                raw = (request.form.get(f"b_{i}") or "").strip().replace(",", ".")
+                try:
+                    limits.append(visit_scores._as_written(float(raw)))
+                except ValueError:
+                    flash(t("vs.bands_number"), "danger")
+                    return redirect(url_for("visits.score_bands") + f"#bands-{key}")
+            published = [visit_scores._limit(b) for b in tool["bands"][:-1]]
+            if limits == published:
+                limits = None
+            else:
+                problem = visit_scores.check_bands(tool, limits)
+                if problem:
+                    flash(t(problem), "danger")
+                    return redirect(url_for("visits.score_bands") + f"#bands-{key}")
+        if limits != before:
+            visit_scores.save_bands(key, limits)
+            ActivityLog.record("score_bands", user_id=current_user.id, entity="score_tool",
+                               detail=json.dumps({"tool": key, "from": before, "to": limits}))
+            db.session.commit()
+        flash(t("common.saved"), "success")
+        return redirect(url_for("visits.score_bands") + f"#bands-{key}")
+    rows = []
+    for tl in tools:
+        mine = visit_scores.clinic_bands(tl["key"])
+        if mine and visit_scores.check_bands(tl, mine):
+            mine = None
+        published = [visit_scores._as_written(visit_scores._limit(b)) for b in tl["bands"]]
+        rows.append({"tool": tl, "mine": mine, "published": published,
+                     "shown": [visit_scores._as_written(x) for x in (mine or published[:-1])]})
+    return render_template("visits/score_bands.html", rows=rows)
+
+
 # ------------------------------------------------ after the visit (ب-٦) ----
 @visits_bp.route("/<int:visit_id>/aftercare", methods=["POST"])
 @module_required(MODULE)

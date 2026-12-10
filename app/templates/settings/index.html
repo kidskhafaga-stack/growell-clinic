@@ -87,6 +87,9 @@
     {# Licensed assessment tools (c-ACT, ACT): their wording is the clinic's to enter. #}
     <a class="btn btn-outline gc-press" href="{{ url_for('visits.licensed_tools') }}" data-to-licensed>
       <i class="bi bi-patch-check"></i> {{ t('vs.lic_link') }}</a>
+    {# The band limits of the assessment tools — the clinic's to move (10 Dec). #}
+    <a class="btn btn-outline gc-press" href="{{ url_for('visits.score_bands') }}" data-to-score-bands>
+      <i class="bi bi-sliders"></i> {{ t('vs.bands_title') }}</a>
     {# The wording of the certificates doctors issue from the visit (ب-٣). #}
     <a class="btn btn-outline gc-press" href="{{ url_for('visits.cert_texts') }}" data-to-cert-texts>
       <i class="bi bi-file-earmark-text"></i> {{ t('cert.texts_title') }}</a>
