@@ -75,6 +75,49 @@
   </form>
 </details>
 
+{# What is in each product, as data (utils/vaccine_antigens; the owner,
+   10 Dec 2026). One small form per product: the Hexaxim and the government
+   pentavalent are both on some clinic's shelf and do not carry the same
+   antigens. Read-only for whoever may not set a medical fact. #}
+<section class="card gc-scale-in" id="antigens" style="margin-bottom:18px;" data-antigens-section>
+  <h2 class="section-title" style="margin:0 0 4px;"><i class="bi bi-diagram-3"></i> {{ t('vantigen.title') }}</h2>
+  <p class="hint" style="margin:0 0 10px;">{{ t('vantigen.intro') }}</p>
+  {% for b in vaccine.brands %}
+  {% set got = antigens_read.get(b.id) or {'keys': [], 'source': none} %}
+  <div style="border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:10px;" data-antigen-brand="{{ b.id }}">
+    <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline;">
+      <strong>{{ b.display_name(current_lang) }}</strong>
+      <span class="hint" data-antigen-source="{{ got.source or 'none' }}">
+        {% if got.source in ('brand', 'vaccine') %}<i class="bi bi-check2-circle"></i> {{ t('vantigen.src_' ~ got.source) }}
+        {% elif got.source %}<i class="bi bi-eye"></i> {{ t('vantigen.src_' ~ got.source) }} — {{ t('vantigen.confirm_hint') }}
+        {% else %}{{ t('vantigen.src_none') }}{% endif %}</span>
+    </div>
+    {% if b.valency %}<div class="hint" style="margin:2px 0 6px;" dir="ltr">{{ b.valency }}</div>{% endif %}
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px;" data-antigen-chips>
+      {% for k in got['keys'] %}<span class="badge" data-antigen-chip="{{ k }}" title="{{ t('vantigen.a_' ~ k) }}">{{ t('vantigen.a_' ~ k) }}</span>{% else %}<span class="hint">—</span>{% endfor %}
+    </div>
+    {% if 'pertussis' in got['keys'] %}<p class="hint" style="margin:0 0 6px;color:var(--warning, #a15c00);" data-pertussis-unknown><i class="bi bi-exclamation-circle"></i> {{ t('vantigen.pertussis_unknown') }}</p>{% endif %}
+    {% if can_set_antigens %}
+    <details>
+      <summary class="hint" style="cursor:pointer;">{{ t('vantigen.edit') }}</summary>
+      <form method="post" action="{{ url_for('vaccinations.brand_antigens', brand_id=b.id) }}" style="margin-top:8px;" data-antigen-form="{{ b.id }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div style="display:flex;gap:6px 16px;flex-wrap:wrap;">
+          {% for k in antigen_keys %}
+          <label class="checkbox" style="font-weight:400;"><input type="checkbox" name="antigens" value="{{ k }}" {{ 'checked' if k in got['keys'] else '' }} data-antigen-box="{{ k }}"> {{ t('vantigen.a_' ~ k) }}</label>
+          {% endfor %}
+        </div>
+        <p class="hint" style="margin:6px 0;">{{ t('vantigen.save_hint') }}</p>
+        <button class="btn btn-primary btn-sm gc-press" type="submit" data-antigen-save><i class="bi bi-check-lg"></i> {{ t('vantigen.save') }}</button>
+      </form>
+    </details>
+    {% endif %}
+  </div>
+  {% else %}
+  <p class="hint" data-antigens-none>{{ t('vantigen.no_brands') }}</p>
+  {% endfor %}
+</section>
+
 {# A vaccine given as a course counted in days (rabies): the clinic's own
    protocols — names, days from day 0, and whether the immunoglobulin
    question is asked. A course already open keeps the days it opened with. #}
@@ -233,6 +276,8 @@
     </form>
   </details>
 
+  {# Scrolls in its own box on a phone instead of widening the page. #}
+  <div style="overflow-x:auto;" data-dose-table-wrap>
   <table class="table" style="margin-top:10px;">
     <thead><tr>
       <th>{{ t('vaccinations.dose_no') }}</th><th>{{ t('vaccinations.reco_age') }}</th>
@@ -303,6 +348,7 @@
       {% endfor %}
     </tbody>
   </table>
+  </div>
 
   <form method="post" action="{{ url_for('vaccinations.template_dose_add', template_id=tpl.id) }}"
         style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px;">

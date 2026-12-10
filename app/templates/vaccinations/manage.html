@@ -264,6 +264,8 @@
         {% if brand.max_discount %}· {{ t('vaccinations.max_discount') }} {{ brand.max_discount }}{% endif %}
         {% if not vaccine.is_mandatory %}· <span class="badge {{ 'badge--green' if brand.stock > 5 else ('badge--muted' if brand.stock == 0 else 'badge--role') }}">{{ t('vaccinations.stock_available') }}: {{ brand.stock }}</span>{% endif %}
         {% if brand.manufacturer %}<span style="color:var(--muted);">({{ brand.manufacturer }})</span>{% endif %}
+        {% set ag = brand_antigens.get(brand.id) %}
+        {% if ag and ag[0] %}· <a href="{{ url_for('vaccinations.schedule_templates', vaccine_id=vaccine.id) }}#antigens" class="hint" style="text-decoration:none;" title="{{ t('vantigen.title') }}{% if ag[1] not in ('brand', 'vaccine') %} — {{ t('vantigen.src_' ~ ag[1]) }}{% endif %}" data-brand-antigens="{{ brand.id }}" dir="ltr">{{ ag[0]|join('·') }}{% if ag[1] not in ('brand', 'vaccine') %} <i class="bi bi-eye"></i>{% endif %}</a>{% endif %}
       </span>
       <span style="display:flex;gap:6px;align-items:center;">
         {% if brand.is_default %}
