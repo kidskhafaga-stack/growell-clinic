@@ -883,6 +883,12 @@ def has_schedule(alert):
         from app.utils import eye_schedule
 
         return bool(eye_schedule.rows())
+    if alert.get("schedule") == "dev_progress":
+        # A live alert that reads the clinic's table (10 Dec 2026): until a
+        # row is written it can never fire, so it stays in the waiting count.
+        from app.utils import dev_progress
+
+        return bool(dev_progress.rows())
     return False
 
 
@@ -1121,8 +1127,8 @@ def waiting(keys):
     counts, known = {}, rules()
     for key in keys:
         for alert in declared(key):
-            if alert.get("live"):
-                continue
+            if alert.get("live") and not (alert.get("schedule") and not has_schedule(alert)):
+                continue        # live, and any table it reads is written
             if alert.get("watches") and not needs_a_number(alert):
                 continue        # answers itself; waiting on nobody
             if has_schedule(alert):

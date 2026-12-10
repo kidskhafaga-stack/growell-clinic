@@ -298,8 +298,10 @@ def dev_progress():
         db.session.commit()
         flash(t("dev_progress.saved", n=len(kept)), "success")
         return redirect(url_for("panels.dev_progress"))
-    return render_template("panels/dev_progress.html", rows=table.rows(), blank=3,
-                           scales=table.scales())
+    rows = table.rows()
+    # The handler reads 40 rows at most; no blank row past that.
+    return render_template("panels/dev_progress.html", rows=rows,
+                           blank=max(0, min(3, 40 - len(rows))), scales=table.scales())
 
 
 # --------------------------- the clinic's JIA eye-check table (9 Dec) --

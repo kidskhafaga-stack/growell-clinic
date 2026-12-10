@@ -105,7 +105,8 @@ def facts(patient_id):
 def readings(patient_id, scale):
     """``[(day, value)]`` oldest first, one per visit (the newest of that
     visit). The day is the visit's own date; a reading with no visit falls
-    on the clinic's local day it was written."""
+    on the clinic's local day it was written, and those of one day count as
+    one session (the newest of the day)."""
     from app.extensions import db
     from app.models import Measurement, Visit
     from app.utils.clock import local_date
@@ -118,7 +119,7 @@ def readings(patient_id, scale):
     by_visit = {}
     for m, visit_day in got:
         day = visit_day or local_date(m.recorded_at)
-        by_visit[m.visit_id or ("free", m.id)] = (day, m.value_num)
+        by_visit[m.visit_id or ("day", day)] = (day, m.value_num)
     return sorted(by_visit.values(), key=lambda r: r[0])
 
 

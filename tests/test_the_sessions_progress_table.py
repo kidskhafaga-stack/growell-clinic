@@ -18,7 +18,9 @@ What is held:
 * fewer sessions than the row asks, no start date or no baseline: silent;
 * a programme's own row wins over the general one wherever it sits, and a
   row for another programme does not touch this child;
-* the visit says the two scores, their days and the row.
+* the visit says the two scores, their days and the row;
+* until a row is written it counts as waiting for the admin, and readings
+  of one day without a visit are one session.
 """
 import os
 import sys
@@ -189,3 +191,24 @@ def test_the_visit_says_the_scores_and_the_row(dev):
     assert 'data-dev-progress="therapy_score"' in page
     assert 'data-dev-progress-row="1"' in page
     assert "درجة تقييم الجلسة" in page
+
+
+def test_it_counts_as_waiting_until_the_clinic_writes_a_row(dev):
+    from app.utils import panel_alerts
+
+    with dev["app"].app_context():
+        before = panel_alerts.waiting(["developmental"]).get("trend", 0)
+    assert before >= 1, "silent with no table — the admin is told it waits"
+    _table(dev, [ROW])
+    with dev["app"].app_context():
+        assert panel_alerts.waiting(["developmental"]).get("trend", 0) == before - 1
+
+
+def test_two_readings_of_one_day_without_a_visit_are_one_session(dev):
+    _table(dev, [ROW])
+    _start(dev, 60)
+    _scores(dev, (61, 10), (20, 11))
+    _put(dev, "therapy_score", num=12, days_ago=20)   # same day, a correction
+    assert not _fires(dev), "one day is one session, not two"
+    _scores(dev, (10, 12))
+    assert _fires(dev)
