@@ -168,6 +168,18 @@ LIVE = {
 }
 
 
+def _metabolic_live():
+    # The genetics and metabolic review (10 Dec 2026): the newborn screen's
+    # state, each with its own alert, and a metabolic child with no
+    # emergency plan (utils/metabolic).
+    from app.utils import metabolic
+
+    return metabolic.LIVE
+
+
+LIVE.update(_metabolic_live())
+
+
 # --------------------------------------------------- the clinic's numbers ---
 def rules():
     """``{(panel, code): rule}`` — every threshold this clinic has written.
