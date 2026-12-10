@@ -1,0 +1,44 @@
+{% extends "shell.html" %}
+{% from "patients/_macros.html" import age_label with context %}
+{% from "_print_header.html" import print_header with context %}
+{% set active_module = 'patients' %}
+{% block title %}{{ t('metabolic.plan') }}{% endblock %}
+{% block page_heading %}{{ t('metabolic.plan') }}{% endblock %}
+
+{% block content %}
+{# The facts of the centre's plan, on one page to hand over at an emergency
+   department. The instructions themselves are the centre's file — this page
+   points to it and never stands in for it. #}
+<div class="no-print" style="display:flex;justify-content:space-between;gap:10px;margin-bottom:14px;">
+  <a class="btn btn-outline gc-press" href="{{ url_for('patients.metabolic', patient_id=patient.id) }}#plan">
+    <i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('common.back') }}</a>
+  <button class="btn btn-primary gc-press gc-ripple" onclick="window.print()"><i class="bi bi-printer"></i> {{ t('common.print') }}</button>
+</div>
+
+<div class="card gc-scale-in print-area" data-plan-sheet>
+  {{ print_header(t('metabolic.plan'), t('metabolic.reviewed_on') ~ ': <strong>' ~ ((plan.reviewed_on or plan.issued_on).isoformat() if (plan.reviewed_on or plan.issued_on) else '—') ~ '</strong>') }}
+
+  <div class="info-grid" style="margin-bottom:18px;">
+    <div class="info-item"><div class="k">{{ t('appointments.patient') }}</div><div class="v">{{ patient.display_name(current_lang) }}</div></div>
+    <div class="info-item"><div class="k">{{ t('patients.file_number') }}</div><div class="v">{{ patient.patient_number }}</div></div>
+    <div class="info-item"><div class="k">{{ t('patients.age') }}</div><div class="v">{{ age_label(patient) }}</div></div>
+    <div class="info-item"><div class="k">{{ t('patients.gender') }}</div><div class="v">{{ t('genders.' ~ patient.gender) }}</div></div>
+  </div>
+
+  <div class="info-grid" style="margin-bottom:18px;">
+    <div class="info-item"><div class="k">{{ t('metabolic.condition') }}</div><div class="v" dir="auto" data-sheet-condition>{{ plan.condition }}</div></div>
+    <div class="info-item"><div class="k">{{ t('metabolic.severity') }}</div><div class="v">{{ t('metabolic.sev_' ~ plan.severity) if plan.severity else '—' }}</div></div>
+    <div class="info-item"><div class="k">{{ t('metabolic.centre') }}</div><div class="v" dir="auto">{{ plan.centre or '—' }}</div></div>
+    <div class="info-item"><div class="k">{{ t('metabolic.contact') }}</div><div class="v" dir="auto">{{ plan.contact or '—' }}</div></div>
+    <div class="info-item"><div class="k">{{ t('metabolic.issued_by') }}</div><div class="v" dir="auto">{{ plan.issued_by or '—' }}</div></div>
+    <div class="info-item"><div class="k">{{ t('metabolic.issued_on') }}</div><div class="v" dir="ltr">{{ plan.issued_on.isoformat() if plan.issued_on else '—' }}</div></div>
+  </div>
+
+  <div class="info-note" data-sheet-follow><i class="bi bi-info-circle"></i>
+    {% if plan.attachment %}{{ t('metabolic.sheet_follow_file') }}{% else %}{{ t('metabolic.sheet_follow_issuer') }}{% endif %}</div>
+  {% if plan.attachment %}
+  <p class="no-print" style="margin-top:10px;"><a class="btn btn-outline btn-sm gc-press" target="_blank"
+     href="{{ url_for('static', filename='uploads/patient_docs/' ~ plan.attachment.filename) }}"><i class="bi bi-file-earmark-arrow-down"></i> {{ t('metabolic.open_file') }}</a></p>
+  {% endif %}
+</div>
+{% endblock %}
