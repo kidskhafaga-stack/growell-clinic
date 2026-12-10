@@ -40,6 +40,20 @@
       <div class="form-row"><label>{{ t('vaccinations.min_interval_days_v') }}</label>
         <input class="input" type="number" name="min_interval_days" value="{{ vaccine.min_interval_days if vaccine.min_interval_days is not none else '' }}"></div>
     </div>
+    {# What is in the vial, per component (utils/vaccine_components). Blank
+       = read by the vaccine's code from the file; tick only for a clinic
+       vaccine under another code. #}
+    <div class="form-row" data-components-field>
+      <label>{{ t('vcomp.field') }}</label>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;">
+        {% set own = (vaccine.components or '').split(',') %}
+        {% for c in component_keys %}
+        <label class="checkbox" style="font-weight:400;"><input type="checkbox" name="components" value="{{ c }}" {{ 'checked' if c in own else '' }} data-component-box="{{ c }}"> {{ t('vcomp.c_' ~ c) }}</label>
+        {% endfor %}
+      </div>
+      <p class="hint" style="margin:4px 0 0;" data-components-read>{{ t('vcomp.field_hint') }}
+        {% if components_read %}— {{ t('vcomp.read_now') }}: {% for c in components_read %}{{ t('vcomp.c_' ~ c) }}{% if not loop.last %}، {% endif %}{% endfor %}{% if not vaccine.components %} ({{ t('vcomp.by_code') }}){% endif %}{% else %}— {{ t('vcomp.read_none') }}{% endif %}</p>
+    </div>
     <div style="display:flex;gap:18px;flex-wrap:wrap;margin:6px 0;">
       <label class="checkbox" style="font-weight:400;"><input type="checkbox" name="booster_required" value="1" {{ 'checked' if vaccine.booster_required else '' }}> {{ t('vaccinations.booster_required') }}</label>
       <label class="checkbox" style="font-weight:400;"><input type="checkbox" name="is_seasonal" value="1" {{ 'checked' if vaccine.is_seasonal else '' }}> {{ t('vaccinations.seasonal') }}</label>

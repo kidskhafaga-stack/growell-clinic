@@ -101,7 +101,22 @@ def rows_for(patient_id):
 def _names_for(vaccine):
     """The table's names this catalogue vaccine answers to."""
     code = (vaccine.code or "").upper()
-    return {name for name, codes in table()["codes"].items() if code in codes}
+    names = {name for name, codes in table()["codes"].items() if code in codes}
+    if names:
+        return names
+    # A clinic vaccine under a code the table does not know (an MR, say) is
+    # read by what is in it (``utils/vaccine_components``): a live measles,
+    # mumps or rubella component is the table's MMR, varicella its VARICELLA.
+    from app.utils.vaccine_components import components_of
+
+    comps = set(components_of(vaccine))
+    if comps >= {"measles", "mumps", "rubella", "varicella"}:
+        return {"MMRV"}
+    if comps & {"measles", "mumps", "rubella"}:
+        names.add("MMR")
+    if "varicella" in comps:
+        names.add("VARICELLA")
+    return names
 
 
 def _is_live(vaccine):

@@ -73,6 +73,13 @@ class Vaccine(db.Model):
     coadministration_notes = db.Column(db.Text)       # إمكانية الإعطاء مع لقاحات أخرى
     precautions = db.Column(db.Text)                  # الاحتياطات
     reference = db.Column(db.String(255))             # المصدر / المرجع للمعلومات
+    # What is in the vial, one component at a time — comma-separated keys from
+    # ``app/data/vaccine_components.json`` (measles, mumps, rubella,
+    # varicella). Blank = read from that file by the vaccine's code (M, MR,
+    # MMR, MMRV, VARICELLA); filled only for a clinic vaccine under another
+    # code. Counted per component beside the schedule, never instead of it
+    # (``utils/vaccine_components``, the owner's decision of 10 Dec 2026).
+    components = db.Column(db.String(80))
 
     # **How far this schedule describes people — not how old is too old.**
     #

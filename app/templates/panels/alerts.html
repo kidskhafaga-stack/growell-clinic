@@ -24,6 +24,8 @@
    half is any use without the other. #}
 <div class="card gc-scale-in" style="margin-bottom:14px;">
   <p class="hint" style="margin:0;">{{ t('panel_alerts.why') }}</p>
+  {# The clinic's own sessions table behind «الدرجة ما اتحسنتش بعد جلستين» (10 Dec). #}
+  <p class="hint" style="margin:6px 0 0;"><a href="{{ url_for('panels.dev_progress') }}" data-to-dev-progress><i class="bi bi-graph-up-arrow"></i> {{ t('dev_progress.link') }}</a></p>
   {# The clinic's own G6PD list behind the blood panel's alert (1 Dec). #}
   <p class="hint" style="margin:6px 0 0;"><a href="{{ url_for('panels.g6pd_list') }}" data-to-g6pd><i class="bi bi-shield-exclamation"></i> {{ t('blood_care.g6pd_link') }}</a></p>
   {# The clinic's own JIA eye-check table behind «فحص العين فات ميعاده» (9 Dec). #}
