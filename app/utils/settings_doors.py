@@ -50,6 +50,7 @@ CARDS = (
     ("medical", "panel_alerts", "panels.alerts", {}, "admin", "panels"),
     ("medical", "g6pd", "panels.g6pd_list", {}, "admin", "panels"),
     ("medical", "eye_schedule", "panels.eye_schedule", {}, "admin", "panels"),
+    ("medical", "dev_progress", "panels.dev_progress", {}, "admin", "panels"),
     ("medical", "score_bands", "visits.score_bands", {}, "module", "visits"),
     ("medical", "licensed_tools", "visits.licensed_tools", {}, "module", "visits"),
     ("medical", "drugs", "prescriptions.drugs", {}, "admin", "prescriptions"),

@@ -18701,6 +18701,8 @@
     "h_g6pd": "The drugs that warn for a child with G6PD deficiency.",
     "c_eye_schedule": "Eye-check schedule (rheumatology)",
     "h_eye_schedule": "How often the eye check is due by disease type, ANA and age.",
+    "c_dev_progress": "Sessions progress table",
+    "h_dev_progress": "The scale, which way is better and the smallest change that counts, for «no improvement after two sessions».",
     "c_score_bands": "Score bands",
     "h_score_bands": "PUCAI, wPCDAI and other bands where the clinic changed the published ones.",
     "c_licensed_tools": "Licensed tools",
