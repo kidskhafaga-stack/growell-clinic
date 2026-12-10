@@ -120,7 +120,10 @@ def test_a_row_asking_for_what_the_file_lacks_does_not_match(heart):
 def test_the_doctors_own_date_wins_and_an_old_one_does_not(heart):
     _put(heart, "defect_kind", text="PDA", days_ago=30)
     _table(heart, [{"months": 12}])
-    own = (date.today() + timedelta(days=20)).isoformat()
+    from app.utils.clock import local_today
+
+    with heart["app"].app_context():
+        own = (local_today() + timedelta(days=20)).isoformat()
     _put(heart, "next_cardio_review", text=own, days_ago=30)
     got = _next(heart)
     assert got["by"] == "doctor" and got["due"].isoformat() == own
@@ -164,3 +167,33 @@ def test_the_visit_shows_the_card_and_its_basis(heart):
     assert 'data-cardio-next="table"' in page
     assert "data-cardio-next-late" in page
     assert "سطر 1" in page
+
+
+def test_no_defect_on_file_is_no_row_and_no_card(heart):
+    # Kawasaki or an arrhythmia: the panel is filled, no ASD/VSD/PDA/AVSD.
+    _put(heart, "murmur_grade", text="2/6", days_ago=400)
+    _table(heart, [{"months": 12}])
+    assert _next(heart) is None
+    assert "cardio_fu_late" not in _fired(heart, ["cardiology"])
+    page = heart["sign_in"]("doc").get(f"/visits/{heart['ids']['visit']}/record").get_data(as_text=True)
+    assert "data-cardio-next" not in page
+
+
+def test_an_echo_number_from_a_study_does_not_restart_the_interval(heart):
+    from app.utils.clock import local_today
+
+    _put(heart, "defect_kind", text="VSD", days_ago=30)
+    with heart["app"].app_context():
+        own = (local_today() + timedelta(days=60)).isoformat()
+    _put(heart, "next_cardio_review", text=own, days_ago=30)
+    _put(heart, "ef_pct", num=65, days_ago=3)      # pulled in from an echo
+    got = _next(heart)
+    assert got["by"] == "doctor" and got["due"].isoformat() == own
+
+
+def test_a_months_typo_is_not_kept(heart):
+    from app.utils import cardio_followup
+
+    _table(heart, [{"months": 100000}, {"months": "inf"}, {"months": 6}])
+    with heart["app"].app_context():
+        assert [r["months"] for r in cardio_followup.rows()] == [6.0]

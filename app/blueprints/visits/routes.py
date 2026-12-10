@@ -3916,7 +3916,13 @@ def _cardio_next(patient_id):
 
     got = cardio_followup.next_for(patient_id)
     if got is None:
+        facts = cardio_followup.facts(patient_id)
+        if not facts["kind"]:
+            # No septal defect on file (Kawasaki, an arrhythmia …): the card
+            # is not about this child — saying «no row matches» would tell the
+            # doctor something is missing when nothing is.
+            return None
         return {"due": None, "has_table": bool(cardio_followup.rows()),
-                "facts": cardio_followup.facts(patient_id)}
-    return dict(got, has_table=True,
+                "facts": facts}
+    return dict(got, has_table=bool(cardio_followup.rows()) or got["by"] == "table",
                 days_left=(got["due"] - local_today()).days)

@@ -25,6 +25,7 @@ written at or after that review, wins over the table — the clinic's interval
 is the default, the doctor's assessment of this child is the answer.
 """
 import json
+import math
 from datetime import timedelta
 
 SETTING = "cardio_followup_schedule"
@@ -33,6 +34,21 @@ DEFECTS = ("ASD", "VSD", "PDA", "AVSD")
 SYMPTOMS = ("any", "none", "some")
 KIND_FIELD, SIZE_FIELD, OWN_FIELD = "defect_kind", "defect_size_mm", "next_cardio_review"
 SYMPTOM_PREFIX = "sym_"
+MAX_MONTHS = 240
+
+
+def _study_codes():
+    from app.utils import panels
+
+    return {f["code"] for f in panels.panel(PANEL)["fields"] if f.get("from_study")}
+
+
+def _is_review(code, study=None):
+    """A heart review is the doctor filling the panel. A number an echo
+    study pulled into it (``from_study`` — EF, LVEDD) does not restart the
+    interval, and does not drop the doctor's own next date (code review,
+    10 Dec 2026)."""
+    return code not in (_study_codes() if study is None else study)
 
 
 def _num(v):
@@ -40,7 +56,7 @@ def _num(v):
         v = float(v)
     except (TypeError, ValueError):
         return None
-    return v if v == v and v >= 0 else None
+    return v if math.isfinite(v) and v >= 0 else None
 
 
 def rows():
@@ -50,13 +66,15 @@ def rows():
         got = json.loads(Setting.get(SETTING) or "[]")
     except (TypeError, ValueError):
         return []
-    return [r for r in got if isinstance(r, dict) and _num(r.get("months"))]
+    return [r for r in got if isinstance(r, dict) and _num(r.get("months"))
+            and _num(r.get("months")) <= MAX_MONTHS]
 
 
 def clean(row):
-    """One row as kept, or ``None`` when it has no months."""
+    """One row as kept, or ``None`` when it has no months (or more than
+    ``MAX_MONTHS`` — a typo there would put the date past any calendar)."""
     months = _num(row.get("months"))
-    if not months:
+    if not months or months > MAX_MONTHS:
         return None
     out = {"defects": [d for d in (row.get("defects") or []) if d in DEFECTS],
            "symptoms": row.get("symptoms") if row.get("symptoms") in SYMPTOMS else "any",
@@ -109,7 +127,8 @@ def facts(patient_id):
     last review, the last review's day and the doctor's own date."""
     from app.utils.panel_alerts import _date_in
 
-    found = _panel_rows(patient_id)
+    study = _study_codes()
+    found = [r for r in _panel_rows(patient_id) if _is_review(r.code, study)]
     if not found:
         return {"kind": None, "size": None, "symptoms": None, "last": None,
                 "own": None}
@@ -118,8 +137,8 @@ def facts(patient_id):
                  if r.code == KIND_FIELD and r.value_text), None)
     size = next((r.value_num for r in found
                  if r.code == SIZE_FIELD and r.value_num is not None), None)
-    # The symptoms asked at the last review (the newest day the panel wrote
-    # anything) — a «yes» from a year ago is not today's answer.
+    # The symptoms asked at the last review (the newest day a review box was
+    # written) — a «yes» from a year ago is not today's answer.
     on_last = [r for r in found if _day(r) == last]
     asked = [r for r in on_last if r.code.startswith(SYMPTOM_PREFIX) and r.value_text]
     from app.utils.panels import FLAG_YES
@@ -136,6 +155,10 @@ def facts(patient_id):
 
 
 def matches(row, got):
+    # No ASD / VSD / PDA / AVSD on file: no row is about this child, not even
+    # a row with no defect ticked («any defect» is not «no defect»).
+    if not got.get("kind"):
+        return False
     if row.get("defects") and (got.get("kind") or "") not in row["defects"]:
         return False
     if row.get("symptoms", "any") != "any" and got.get("symptoms") != row["symptoms"]:

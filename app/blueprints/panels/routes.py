@@ -306,8 +306,10 @@ def cardio_followup():
         db.session.commit()
         flash(t("cardio_fu.saved", n=len(kept)), "success")
         return redirect(url_for("panels.cardio_followup"))
-    return render_template("panels/cardio_followup.html", rows=sched.rows(),
-                           blank=3, defects=sched.DEFECTS,
+    rows = sched.rows()
+    # The handler reads 40 rows at most; no blank row past that.
+    return render_template("panels/cardio_followup.html", rows=rows,
+                           blank=max(0, min(3, 40 - len(rows))), defects=sched.DEFECTS,
                            symptoms=sched.SYMPTOMS)
 
 
