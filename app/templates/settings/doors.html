@@ -1,0 +1,79 @@
+{% extends "shell.html" %}
+{% set active_module = 'settings' %}
+{% block title %}{{ t('settings_doors.title') }}{% endblock %}
+{% block page_heading %}{{ t('settings_doors.title') }}{% endblock %}
+
+{% block head %}
+<style>
+  .sd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px;}
+  .sd-card{display:block;border:1px solid var(--border,#e2e8f0);border-radius:12px;padding:12px 14px;
+           text-decoration:none;color:inherit;background:var(--surface,#fff);min-width:0;}
+  .sd-card:hover{border-color:var(--primary,#2563eb);}
+  .sd-card b{display:block;margin-bottom:4px;overflow-wrap:anywhere;}
+  .sd-card .hint{margin:0;overflow-wrap:anywhere;}
+  .sd-who{display:inline-block;margin-top:8px;font-size:.78rem;padding:2px 8px;border-radius:999px;
+          background:var(--surface-2,#f1f5f9);}
+  .sd-card.is-shut{opacity:.55;cursor:not-allowed;}
+  .sd-card.is-shut .sd-who{background:transparent;border:1px dashed currentColor;}
+  .sd-door{margin-bottom:18px;}
+  .sd-door h2{display:flex;gap:8px;align-items:center;}
+  [x-cloak]{display:none!important;}
+</style>
+{% endblock %}
+
+{% block content %}
+{# Each card's words, lower-cased, so the search box can hide what does not
+   match — and hide a whole door when none of its cards does. #}
+{% set ns = namespace(all=[]) %}
+{% for door in doors %}{% for c in door.cards %}{% set ns.all = ns.all + [(t('settings_doors.c_' ~ c.key) ~ ' ' ~ t('settings_doors.h_' ~ c.key)) | lower] %}{% endfor %}{% endfor %}
+<div x-data="{ q: '', m(s) { const q = this.q.trim().toLowerCase(); return !q || s.includes(q); } }" data-settings-doors>
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+  <div style="min-width:0;">
+    <h1 class="page-title">{{ t('settings_doors.title') }}</h1>
+    <p class="page-sub" style="margin:0;">{{ t('settings_doors.sub') }}</p>
+  </div>
+  {% if current_user.is_admin %}
+  <a class="btn btn-outline gc-press" href="{{ url_for('settings.index') }}"><i class="bi bi-gear"></i> {{ t('settings.title') }}</a>
+  {% endif %}
+</div>
+
+<div class="card gc-scale-in" style="margin-bottom:16px;">
+  <input id="sd-q" class="input" type="search" x-model="q" data-settings-search
+         aria-label="{{ t('settings_doors.search') }}"
+         placeholder="{{ t('settings_doors.search') }}" autocomplete="off" style="width:100%;">
+</div>
+
+{% for door in doors %}
+{% set words = [] %}{% for c in door.cards %}{% set _ = words.append((t('settings_doors.c_' ~ c.key) ~ ' ' ~ t('settings_doors.h_' ~ c.key)) | lower) %}{% endfor %}
+<section class="card sd-door gc-scale-in" data-door="{{ door.key }}"
+         x-show="{{ words | tojson | forceescape }}.some(s => m(s))">
+  <h2 class="section-title"><i class="bi bi-{{ door.icon }}"></i> {{ t('settings_doors.door_' ~ door.key) }}</h2>
+  <p class="hint" style="margin-top:0;">{{ t('settings_doors.door_' ~ door.key ~ '_hint') }}</p>
+  <div class="sd-grid">
+    {% for c in door.cards %}
+    {% set title = t('settings_doors.c_' ~ c.key) %}
+    {% set hint = t('settings_doors.h_' ~ c.key) %}
+    {% if c.can %}
+    <a class="sd-card gc-press" data-card="{{ c.key }}" href="{{ url_for(c.endpoint, **c.args) }}"
+       x-show="m({{ (title ~ ' ' ~ hint) | lower | tojson | forceescape }})">
+      <b>{{ title }}</b>
+      <p class="hint">{{ hint }}</p>
+      <span class="sd-who">{{ t('settings_doors.who_' ~ c.who) }}</span>
+    </a>
+    {% else %}
+    <div class="sd-card is-shut" data-card="{{ c.key }}" data-shut aria-disabled="true"
+         x-show="m({{ (title ~ ' ' ~ hint) | lower | tojson | forceescape }})">
+      <b>{{ title }}</b>
+      <p class="hint">{{ hint }}</p>
+      <span class="sd-who">{{ t('settings_doors.shut_' ~ c.who) }}</span>
+    </div>
+    {% endif %}
+    {% endfor %}
+  </div>
+</section>
+{% endfor %}
+
+<p class="hint" x-cloak x-show="!{{ ns.all | tojson | forceescape }}.some(s => m(s))" data-settings-nothing>
+  {{ t('settings_doors.nothing') }}</p>
+</div>
+{% endblock %}
