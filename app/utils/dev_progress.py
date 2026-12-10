@@ -30,7 +30,6 @@ row wins.
 import json
 
 SETTING = "dev_progress_rules"
-PANEL = "developmental"
 DIRECTIONS = ("lower", "higher")
 PROGRAMME_FIELD, START_FIELD = "rehab_programme", "rehab_start"
 DEFAULT_SESSIONS = 2
@@ -44,12 +43,23 @@ def _num(v):
     return v if v == v and v >= 0 else None
 
 
+def _panel():
+    """The panel that carries «تاريخ بداية الجلسات» — found by its box, not
+    by its name: the program does not know what a specialty is
+    (tests/test_the_rest_of_the_specialties.py)."""
+    from app.utils import panels
+
+    for meta in panels.all_panels().values():
+        if any(f.get("code") == START_FIELD for f in meta.get("fields", [])):
+            return meta
+    return None
+
+
 def scales():
     """The developmental panel's number boxes a row may name, in panel
     order: ``[(code, label_ar)]``. Retired boxes are left out."""
-    from app.utils import panels
-
-    return [(f["code"], f.get("label_ar") or f["code"]) for f in panels.panel(PANEL)["fields"]
+    meta = _panel()
+    return [(f["code"], f.get("label_ar") or f["code"]) for f in (meta or {}).get("fields", [])
             if f.get("type") == "number" and not f.get("retired")]
 
 
