@@ -97,9 +97,80 @@ def _with_text(tool):
     return out
 
 
+# ---- the clinic's band limits (the owner, 10 Dec 2026) -----------------
+# «حدود wPCDAI: ٤٠ خفيف و٥٧٫٥ متوسط — اه ويقدر يعدله». The published limits
+# stay the default; the clinic may move a band's upper limit (never its name,
+# never the points, never the tool's maximum). Kept as Setting
+# ``score_bands:<key>`` — one number per band but the last — and a moved band
+# says so on the visit, beside the published one.
+def editable_tools():
+    """Tools whose source prints bands: the ones a clinic may adjust."""
+    return [t for t in catalogue_tools() if len(t.get("bands") or []) > 1]
+
+
+def _limit(b):
+    return b["below"] if "below" in b else b.get("max")
+
+
+def clinic_bands(key):
+    """The clinic's limits for ``key`` (``[number, ...]``) or ``None``."""
+    from app.models import Setting
+
+    try:
+        data = json.loads(Setting.get(f"score_bands:{key}") or "null")
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(data, list) or not all(isinstance(x, (int, float)) for x in data):
+        return None
+    return data
+
+
+def check_bands(tool, limits):
+    """``None`` when ``limits`` fit ``tool`` — one per band but the last,
+    each above the one before, inside the tool's range — else what is wrong
+    (an i18n key)."""
+    bands = tool.get("bands") or []
+    if len(limits) != len(bands) - 1:
+        return "vs.bands_count"
+    lo, hi = tool.get("min", 0), tool.get("max")
+    prev = None
+    for x in limits:
+        if x <= lo or (hi is not None and x >= hi):
+            return "vs.bands_range"
+        if prev is not None and x <= prev:
+            return "vs.bands_order"
+        prev = x
+    return None
+
+
+def _with_bands(tool):
+    """The tool with the clinic's limits put into its bands, when it has
+    written valid ones; ``bands_clinic`` marks it, ``bands_published`` keeps
+    the source's."""
+    limits = clinic_bands(tool["key"]) if tool.get("bands") else None
+    if not limits or check_bands(tool, limits):
+        return tool
+    out = dict(tool, bands_published=tool["bands"], bands_clinic=True)
+    bands = []
+    for b, x in zip(tool["bands"], limits + [None]):
+        b = dict(b)
+        if x is not None:
+            b[("below" if "below" in b else "max")] = x
+        bands.append(b)
+    out["bands"] = bands
+    return out
+
+
+def save_bands(key, limits):
+    from app.models import Setting
+
+    Setting.set(f"score_bands:{key}", json.dumps(limits) if limits else "")
+
+
 def all_tools():
-    """Every tool ready to use: a licensed one only once its wording is in."""
-    return [t for t in (_with_text(t) for t in catalogue_tools()) if t is not None]
+    """Every tool ready to use: a licensed one only once its wording is in,
+    and with the clinic's band limits where it has moved them."""
+    return [_with_bands(t) for t in (_with_text(t) for t in catalogue_tools()) if t is not None]
 
 
 def save_licence(key, holder, ref, items):
@@ -298,6 +369,7 @@ def state(visit, tools, lang="ar"):
         out[tool["key"]] = {
             "picks": picks, "total": total,
             "band": (b.get(lang) or b.get("ar")) if b else "",
+            "bands_clinic": bool(tool.get("bands_clinic")),
             "last": ({"total": whole(last.value_num), "date": last.visit.visit_date.isoformat()}
                      if last is not None else None),
             "in_age": in_age(tool, visit.patient),
