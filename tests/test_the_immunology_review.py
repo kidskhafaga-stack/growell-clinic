@@ -9,7 +9,7 @@ recorded** (both vaccine screens) and **on the immunology panel**.
 
 import os
 import sys
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -17,6 +17,15 @@ import pytest  # noqa: E402
 
 from tests.test_an_alert_that_cries_wolf import (  # noqa: E402,F401
     _fired, _number, _reading, specialty)
+
+
+def _clinic_today():
+    # The clinic's day, not the machine's: a row written at 00:50 in Cairo
+    # is the 10th while the server's date.today() still says the 9th — the
+    # screen writes a dose on the clinic's day, so the test does too.
+    from app.utils.clock import local_today
+
+    return local_today()
 
 
 def _date_reading(specialty, code, when):
@@ -33,7 +42,7 @@ def _problem(specialty, title, noted=None):
     with specialty["app"].app_context():
         specialty["db"].session.add(PatientProblem(
             patient_id=specialty["ids"]["child"], title=title,
-            noted_date=noted or date.today()))
+            noted_date=noted or _clinic_today()))
         specialty["db"].session.commit()
 
 
@@ -177,7 +186,7 @@ def test_a_live_vaccine_given_after_the_row_fires(specialty):
         specialty["db"].session.add(PatientVaccine(
             patient_id=specialty["ids"]["child"], vaccine_id=specialty["ids"]["opv"],
             brand_id=specialty["ids"]["gov_brand"], dose_number=1,
-            event_type="given", given_date=date.today()))
+            event_type="given", given_date=_clinic_today()))
         specialty["db"].session.commit()
 
     assert "live_vaccine_risk" in _fired(specialty, ["immunology"])
@@ -186,12 +195,12 @@ def test_a_live_vaccine_given_after_the_row_fires(specialty):
 def test_a_dose_from_before_the_row_was_written_is_history(specialty):
     from app.models import PatientVaccine
 
-    _problem(specialty, "نقص IgA", noted=date.today())
+    _problem(specialty, "نقص IgA", noted=_clinic_today())
     with specialty["app"].app_context():
         specialty["db"].session.add(PatientVaccine(
             patient_id=specialty["ids"]["child"], vaccine_id=specialty["ids"]["opv"],
             brand_id=specialty["ids"]["gov_brand"], dose_number=1,
-            event_type="given", given_date=date.today() - timedelta(days=400)))
+            event_type="given", given_date=_clinic_today() - timedelta(days=400)))
         specialty["db"].session.commit()
     with specialty["app"].app_context():
         from app.utils import immune_vaccines
