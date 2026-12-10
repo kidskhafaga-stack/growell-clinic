@@ -1151,6 +1151,22 @@ SECTIONS = [
              "neutropenia»</b> alert works once the clinic writes three numbers on the alerts screen: the "
              "temperature from, the absolute neutrophil count (ANC) below (in the lab's unit), and within how many days both were "
              "taken; under the alert, the temperature and the count with the date of each."),
+            ("<b>لوح التطور والسلوك — «الدرجة ما اتحسنتش بعد جلستين» (١٠ ديسمبر):</b> اكتب في اللوح «برنامج التأهيل "
+             "/ الجلسات» و«تاريخ بداية الجلسات»، والدرجة في «درجة تقييم الجلسة» (أو في خانة المقياس اللي العيادة "
+             "ماشية بيه زي M-CHAT أو Vanderbilt). التنبيه ساكت لحد ما العيادة تكتب <b>جدول متابعة الجلسات</b> "
+             "(الإعدادات ← لوحات التخصص ← التنبيهات ← «جدول متابعة الجلسات (التطور)»): كل سطر المقياس، والتحسن "
+             "معناه الدرجة تقل ولا تزيد، وأقل تغيير له معنى، وبعد كام جلسة (٢ لو فاضية)، والبرنامج (فاضي = كل "
+             "البرامج). خط الأساس آخر درجة يوم البداية أو قبله، وكل زيارة بعده فيها درجة جلسة؛ ولو التغيير أقل "
+             "من رقم العيادة في الاتجاه اللي كتبته بيرن، وتحته الدرجتين بتاريخهم ورقم السطر.",
+             "<b>The developmental panel — «score not better after two sessions» (10 Dec):</b> write «therapy "
+             "programme» and «sessions started on» in the panel, and the score in «session assessment score» "
+             "(or in the box of the scale the clinic uses, such as M-CHAT or Vanderbilt). The alert stays silent "
+             "until the clinic writes its <b>sessions progress table</b> (Settings → specialty panels → alerts → "
+             "«Sessions progress table (development)»): each row the scale, whether better means the score goes "
+             "down or up, the smallest meaningful change, after how many sessions (2 if empty) and the programme "
+             "(empty = every programme). The baseline is the last score on or before the start day and each "
+             "later visit with a score is a session; a change smaller than the clinic's number in its direction "
+             "fires, with both scores, their dates and the row number under it."),
             ("<b>لوح المناعة وجدول CDC للتطعيمات الحية (٩ ديسمبر):</b> في لوح المناعة اكتب «الغلوبولين كل كام يوم» "
              "مع «تاريخ آخر جرعة IVIG»، والجرعة الجاية بتظهر تحت اللوح؛ وتنبيه «جرعة الغلوبولين فات ميعادها» بيرن "
              "لما اليوم ده يعدّي. الطفل اللي مالوش مدة بيفضل التنبيه بتاعه بعدد الشهور اللي العيادة كتبته في شاشة "
