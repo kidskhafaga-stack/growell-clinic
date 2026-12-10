@@ -267,6 +267,41 @@ def g6pd_list():
     return render_template("panels/g6pd.html", listed=listed, found=found, q=q, ids=set(ids))
 
 
+# --------------------- the clinic's sessions-progress table (10 Dec) --
+@panels_bp.route("/dev-progress", methods=["GET", "POST"])
+@login_required
+@module_required(MODULE)
+@admin_required
+def dev_progress():
+    """«جدول متابعة الجلسات» — the scale, which way is better, the smallest
+    change that means something, after how many sessions, and for which
+    programme. The program ships no row (utils/dev_progress); without one
+    «الدرجة ما اتحسنتش بعد جلستين» stays silent."""
+    from flask import flash, redirect, request, url_for
+    from flask_login import current_user
+
+    from app.i18n import t
+    from app.models.activity_log import ActivityLog
+    from app.utils import dev_progress as table
+
+    if request.method == "POST":
+        n = request.form.get("n", type=int) or 0
+        new = []
+        for i in range(min(n, 40)):
+            if request.form.get(f"drop_{i}"):
+                continue
+            new.append({k: request.form.get(f"{k}_{i}")
+                        for k in ("scale", "better", "min_change", "sessions", "programme")})
+        kept = table.set_rows(new)
+        ActivityLog.record("dev_progress_saved", user_id=current_user.id,
+                           entity="setting", detail=f"{len(kept)} rows")
+        db.session.commit()
+        flash(t("dev_progress.saved", n=len(kept)), "success")
+        return redirect(url_for("panels.dev_progress"))
+    return render_template("panels/dev_progress.html", rows=table.rows(), blank=3,
+                           scales=table.scales())
+
+
 # --------------------------- the clinic's JIA eye-check table (9 Dec) --
 @panels_bp.route("/eye-schedule", methods=["GET", "POST"])
 @login_required

@@ -1,0 +1,48 @@
+{% extends "shell.html" %}
+{% set active_module = 'panels' %}
+{% block title %}{{ t('dev_progress.title') }}{% endblock %}
+{% block page_heading %}{{ t('dev_progress.title') }}{% endblock %}
+
+{% block content %}
+{# The clinic's own table behind «الدرجة ما اتحسنتش بعد جلستين» (10 Dec 2026)
+   — the program ships no row; per scale, the first row whose programme is
+   empty or the child's wins (utils/dev_progress). #}
+<div class="gc-animate" style="margin-bottom:14px;">
+  <h1 class="page-title"><i class="bi bi-graph-up-arrow"></i> {{ t('dev_progress.title') }}</h1>
+  <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('dev_progress.sub') }}</p>
+</div>
+
+<form method="post" class="card gc-scale-in" data-dev-progress-table="{{ rows|length }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% set all = rows + [{}] * blank %}
+  <input type="hidden" name="n" value="{{ all|length }}">
+  {% if not rows %}<p class="hint" style="margin:0 0 10px;" data-dev-progress-empty>{{ t('dev_progress.empty') }}</p>{% endif %}
+  {% for r in all %}{% set i = loop.index0 %}
+  <fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;" data-dev-row="{{ i }}">
+    <legend class="hint" style="padding:0 6px;">{{ t('dev_progress.row', n=loop.index) }}{% if not r %} — {{ t('dev_progress.new') }}{% endif %}</legend>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;">
+      <div class="form-row" style="margin:0;"><label for="scale_{{ i }}"><b>{{ t('dev_progress.scale') }}</b></label>
+        <select class="input" id="scale_{{ i }}" name="scale_{{ i }}">
+          <option value="">—</option>
+          {% for code, label in scales %}<option value="{{ code }}" {{ 'selected' if r.scale == code else '' }}>{{ label }}</option>{% endfor %}
+        </select></div>
+      <div class="form-row" style="margin:0;"><label for="better_{{ i }}"><b>{{ t('dev_progress.better') }}</b></label>
+        <select class="input" id="better_{{ i }}" name="better_{{ i }}">
+          <option value="">—</option>
+          {% for b in ('lower', 'higher') %}<option value="{{ b }}" {{ 'selected' if r.better == b else '' }}>{{ t('dev_progress.better_' ~ b) }}</option>{% endfor %}
+        </select></div>
+      <div class="form-row" style="margin:0;"><label for="min_change_{{ i }}"><b>{{ t('dev_progress.min_change') }}</b></label>
+        <input class="input" type="number" step="any" min="0" dir="ltr" id="min_change_{{ i }}" name="min_change_{{ i }}" value="{{ '%g'|format(r.min_change) if r.min_change is defined else '' }}"></div>
+      <div class="form-row" style="margin:0;"><label for="sessions_{{ i }}">{{ t('dev_progress.sessions') }}</label>
+        <input class="input" type="number" step="1" min="1" max="50" dir="ltr" id="sessions_{{ i }}" name="sessions_{{ i }}" value="{{ r.sessions if r.sessions is defined else '' }}" placeholder="2"></div>
+      <div class="form-row" style="margin:0;"><label for="programme_{{ i }}">{{ t('dev_progress.programme') }}</label>
+        <input class="input" type="text" maxlength="80" id="programme_{{ i }}" name="programme_{{ i }}" value="{{ r.programme or '' }}" placeholder="{{ t('dev_progress.programme_any') }}"></div>
+    </div>
+    {% if r %}<label class="hint" style="display:inline-flex;gap:6px;align-items:center;margin:8px 0 0;">
+      <input type="checkbox" name="drop_{{ i }}" value="1"> {{ t('dev_progress.drop') }}</label>{% endif %}
+  </fieldset>
+  {% endfor %}
+  <p class="hint" style="margin:0 0 10px;">{{ t('dev_progress.how') }}</p>
+  <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-check2"></i> {{ t('dev_progress.save') }}</button>
+</form>
+{% endblock %}

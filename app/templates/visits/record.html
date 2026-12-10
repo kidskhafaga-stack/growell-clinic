@@ -612,6 +612,12 @@
               <span class="hint" style="margin:0;" data-va-not-better="{{ ab.eye }}">
                 {{ t('panel_alerts.va_not_better', eye=t('eyes.' ~ ab.eye), then=ab.then, now=ab.now, then_on=ab.then_on.isoformat(), now_on=ab.now_on.isoformat(), weeks=ab.weeks) }}</span>
               {% endif %}
+              {% if fired.detail and fired.detail.min_change is defined and fired.detail.base_on is defined %}{% set dp = fired.detail %}
+              {# «الدرجة ما اتحسنتش» — the clinic's row, the baseline and the
+                 newest score, each with its day (10 Dec 2026). #}
+              <span class="hint" style="margin:0;" data-dev-progress="{{ dp.scale }}" data-dev-progress-row="{{ dp.row }}">
+                {{ t('dev_progress.fired', scale=dp.label, base='%g'|format(dp.base), base_on=dp.base_on.isoformat(), now='%g'|format(dp.now), now_on=dp.now_on.isoformat(), n=dp.sessions, need='%g'|format(dp.min_change), way=t('dev_progress.better_' ~ dp.better), row=dp.row) }}</span>
+              {% endif %}
               {% if fired.detail and fired.detail.count is defined and fired.detail.since is defined %}{% set ps = fired.detail %}
               <span class="hint" style="margin:0;" data-persists="{{ ps.of }}">
                 {{ t('panel_alerts.persists', box=panel_field_label(ps.of), value='B', n=ps.count, since=ps.since.isoformat(), on=ps.on.isoformat(), months=ps.months) }}</span>

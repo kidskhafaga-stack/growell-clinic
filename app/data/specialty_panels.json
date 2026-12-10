@@ -2111,6 +2111,30 @@
           "carry": false
         },
         {
+          "code": "rehab_programme",
+          "label_ar": "برنامج التأهيل / الجلسات",
+          "label_en": "Therapy programme",
+          "type": "text",
+          "how_ar": "اسم البرنامج زي ما العيادة بتسمّيه — مثلاً «تخاطب» أو «تعديل سلوك». جدول العيادة لتنبيه «الدرجة ما اتحسنتش» بيقرا السطر اللي بنفس الاسم.",
+          "how_en": "The programme as the clinic names it — e.g. «speech therapy». The clinic's table for «score not better» reads the row with the same name."
+        },
+        {
+          "code": "rehab_start",
+          "label_ar": "تاريخ بداية الجلسات",
+          "label_en": "Sessions started on",
+          "type": "date",
+          "how_ar": "خط الأساس هو آخر درجة اتسجلت في اليوم ده أو قبله، وكل زيارة بعده فيها درجة بتتعد جلسة.",
+          "how_en": "The baseline is the last score on or before this day; each later visit with a score counts as a session."
+        },
+        {
+          "code": "therapy_score",
+          "label_ar": "درجة تقييم الجلسة",
+          "label_en": "Session assessment score",
+          "type": "number",
+          "how_ar": "درجة المقياس اللي البرنامج ماشي بيه، زي ما هي. اتجاه التحسن وأقل تغيير له معنى بتكتبهم العيادة في جدولها — البرنامج مش بيفترض إن النزول تحسن.",
+          "how_en": "The programme's own scale score, as it is. Which way is better and the smallest meaningful change are the clinic's, in its table."
+        },
+        {
           "code": "se_appetite",
           "label_ar": "قلة الشهية",
           "label_en": "Poor appetite",
@@ -2258,7 +2282,9 @@
         {
           "code": "no_improvement",
           "label_ar": "الدرجة لم تتحسّن بعد جلستين",
-          "needs": "trend"
+          "needs": "trend",
+          "live": true,
+          "_note_ar": "قرار صاحب العيادة (١٠ ديسمبر ٢٠٢٦): ساكت لحد ما العيادة تكتب في «جدول متابعة الجلسات» المقياس واتجاه التحسن وأقل تغيير له معنى (utils/dev_progress). خط الأساس آخر درجة يوم «تاريخ بداية الجلسات» أو قبله، وبعد عدد الجلسات اللي العيادة كتبته (٢ لو ما كتبتش) بيقارن آخر درجة بيه."
         },
         {
           "code": "lost_followup",

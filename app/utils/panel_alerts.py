@@ -114,6 +114,15 @@ def _excipient_prescribed(patient_id):
     return excipients.lines(patient_id)
 
 
+def _dev_no_improvement(patient_id):
+    # The owner, 10 Dec 2026: kept, but silent until the clinic names the
+    # scale, which way is better and the smallest change that means
+    # something — per programme (utils/dev_progress).
+    from app.utils import dev_progress
+
+    return dev_progress.check(patient_id)
+
+
 def _live_vaccine_immune(patient_id):
     # The immunology review (9 Dec 2026): a live vaccine the CDC/ACIP table
     # 8-1 row of this child names — given since the row was written, or due
@@ -144,6 +153,7 @@ def _own_interval(patient_id, watches, every_days):
 
 
 LIVE = {
+    "no_improvement": _dev_no_improvement,
     "late": _overdue_followup,
     "lost_followup": _overdue_followup,
     # The blood review (1 Dec 2026): the transfusion's day gone by, from the

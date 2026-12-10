@@ -18486,6 +18486,27 @@
     "link": "JIA eye-check schedule",
     "row_used": "From the clinic's table — row {n}: every {m} months"
   },
+  "dev_progress": {
+    "title": "Sessions progress table (development & behaviour)",
+    "sub": "The clinic writes here when «score not better after two sessions» fires — the program ships no row. Each row: the scale (a number box of the developmental panel), which way is better, the smallest change that means something in the scale's own points, after how many sessions (2 if left empty), and the programme it is for (empty = every programme). Per scale, a row written for the child's own programme wins over a general row (no programme), wherever it sits.",
+    "empty": "No table yet — the alert stays silent until the clinic writes a row.",
+    "row": "Row {n}",
+    "new": "new",
+    "scale": "Scale",
+    "better": "Better means",
+    "better_lower": "the score goes down",
+    "better_higher": "the score goes up",
+    "min_change": "Smallest meaningful change (points)",
+    "sessions": "After how many sessions",
+    "programme": "Programme",
+    "programme_any": "every programme",
+    "drop": "Delete this row",
+    "how": "The baseline is the last score on or before «sessions started on»; each later visit with a score counts as a session. A row without the scale, the direction or the smallest change is not saved.",
+    "save": "Save the table",
+    "saved": "Table saved: {n} rows",
+    "link": "Sessions progress table (development)",
+    "fired": "{scale}: {base} on {base_on} → {now} on {now_on}, after {n} sessions — the clinic asks for a change of at least {need}, «{way}» (row {row})"
+  },
   "jadas": {
     "how": "The sum: physician (0–10) + parent (0–10) + active joints (up to 10) + ESR on 0–10 ((ESR − 20) ÷ 10, below 20 = 0, above 120 = 10).",
     "chow": "JADAS-10 without the ESR (0–30).",
