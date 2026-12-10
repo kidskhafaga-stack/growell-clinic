@@ -4138,3 +4138,96 @@ def sibling_auto_link(patient_id):
         flash(t("siblings.auto_linked").replace(
             "{name}", other.display_name(getattr(g, "lang", "ar"))), "success")
     return redirect(url_for("patients.view", patient_id=patient.id) + "#family")
+
+
+# --------------------------------------------------- the child's operations -
+@patients_bp.route("/<int:patient_id>/surgeries", methods=["GET", "POST"])
+@module_required(MODULE)
+@capability_required("patient_medical")
+def surgeries(patient_id):
+    """The child's operations — several, each with its date, name, type and
+    hospital or surgeon (the surgery review, 10 Dec 2026). The visit works out
+    the post-operative day from them (``utils/surgeries``)."""
+    from app.models import PatientSurgery
+    from app.utils import surgeries as _surg
+
+    patient = db.get_or_404(Patient, patient_id)
+    back = _safe_next(request.values.get("next"))
+    if request.method == "POST":
+        sid = request.form.get("surgery_id", type=int)
+        row = None
+        if sid:
+            row = db.get_or_404(PatientSurgery, sid)
+            if row.patient_id != patient.id:
+                abort(404)
+        if request.form.get("action") == "delete" and row is None:
+            abort(400)      # a delete names the row it deletes
+        try:
+            if request.form.get("action") == "delete" and row is not None:
+                _surg.remove(row, current_user)
+                flash(t("surgeries.deleted"), "info")
+            else:
+                _surg.save(patient, request.form, current_user, row)
+                flash(t("surgeries.saved"), "success")
+            db.session.commit()
+        except _surg.SurgeryError as exc:
+            db.session.rollback()
+            flash(t("surgeries.err_" + str(exc)), "danger")
+        return redirect(url_for("patients.surgeries", patient_id=patient.id,
+                                next=back) if back else
+                        url_for("patients.surgeries", patient_id=patient.id))
+    edit = request.args.get("edit", type=int)
+    return render_template("patients/surgeries.html", patient=patient,
+                           rows=_surg.operations(patient.id), back=back,
+                           edit=edit)
+
+
+# ------------------------------------- newborn screen + emergency plan -----
+# The genetics and metabolic review (10 Dec 2026): one record per child for
+# each, edited here and shown beside the genetics and newborn panels.
+@patients_bp.route("/<int:patient_id>/metabolic", methods=["GET", "POST"])
+@module_required(MODULE)
+@capability_required("patient_medical")
+def metabolic(patient_id):
+    from app.models import PLAN_SEVERITIES, SCREEN_STATUSES
+    from app.utils import metabolic as _met
+
+    patient = db.get_or_404(Patient, patient_id)
+    back = _safe_next(request.values.get("next"))
+    if request.method == "POST":
+        what = request.form.get("what")
+        if what == "screen":
+            err = _met.save_screen(patient.id, request.form, current_user.id)
+        elif what == "plan":
+            err = _met.save_plan(patient.id, request.form, request.files.get("file"),
+                                 current_user.id)
+        else:
+            abort(400)
+        if err:
+            flash(t(err), "warning")
+        else:
+            flash(t("metabolic.saved"), "success")
+        here = url_for("patients.metabolic", patient_id=patient.id,
+                       **({"next": back} if back else {}))
+        return redirect(here + ("#plan" if what == "plan" else "#screen"))
+    status, screen_row = _met.status_of(patient.id)
+    return render_template(
+        "patients/metabolic.html", patient=patient, back=back,
+        status=status, screen=screen_row, plan=_met.plan_of(patient.id),
+        needs_plan=_met.metabolic_reason(patient.id),
+        statuses=SCREEN_STATUSES, severities=PLAN_SEVERITIES,
+        source_nbs=_met.SOURCE_NBS, source_plan=_met.SOURCE_PLAN)
+
+
+@patients_bp.route("/<int:patient_id>/emergency-plan/print")
+@module_required(MODULE)
+@capability_required("patient_medical")
+def emergency_plan_print(patient_id):
+    from app.utils import metabolic as _met
+
+    patient = db.get_or_404(Patient, patient_id)
+    plan = _met.plan_of(patient.id)
+    if plan is None:
+        abort(404)
+    return render_template("patients/emergency_plan_print.html",
+                           patient=patient, plan=plan)

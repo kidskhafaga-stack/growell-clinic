@@ -634,6 +634,14 @@
                 {% if iv.given and iv.due %} · {% endif %}
                 {% for x in iv.due %}<bdi dir="auto">{{ x.vaccine }}</bdi> {{ t('immune_vax.due_now') }} ({{ t('immune_vax.level_' ~ x.level) }} — {{ x.row }}){{ ' · ' if not loop.last }}{% endfor %}</span>
               {% endif %}
+              {% if fired.detail and fired.detail.screen %}{% set sd = fired.detail %}
+              <span class="hint" style="margin:0;" data-nbs-alert="{{ sd.screen }}">{{ t('metabolic.st_' ~ sd.screen) }}{% if not sd.recorded %} — {{ t('metabolic.no_record') }}{% endif %}{% if sd.sample_date %} · {{ t('metabolic.sample_date') }} <bdi dir="ltr">{{ sd.sample_date.isoformat() }}</bdi>{% endif %}{% if sd.findings %} · <bdi dir="auto">{{ sd.findings }}</bdi>{% endif %}
+                · <a href="{{ url_for('patients.metabolic', patient_id=visit.patient_id, next=request.path) }}#screen">{{ t('metabolic.card_open') }}</a></span>
+              {% endif %}
+              {% if fired.detail and fired.detail.plan_missing %}{% set pm = fired.detail %}
+              <span class="hint" style="margin:0;" data-plan-alert="{{ pm.reason.kind }}">{{ t('metabolic.needs_plan_' ~ pm.reason.kind, what=pm.reason.what) }}
+                · <a href="{{ url_for('patients.metabolic', patient_id=visit.patient_id, next=request.path) }}#plan">{{ t('metabolic.card_open') }}</a></span>
+              {% endif %}
               {% if fired.detail and fired.detail.every_days %}
               <span class="hint" style="margin:0;" data-ivig-every="{{ fired.detail.every_days }}">{{ t('immune_vax.ivig_from', last=fired.detail.last.isoformat(), every=fired.detail.every_days) }}</span>
               {% endif %}
@@ -1469,6 +1477,62 @@
           </div>
           {% endif %}
 
+          {# The genetics and metabolic review (10 Dec): one newborn-screen
+             record per child — in full by the genetics panel, a summary with
+             a door by the newborn panel — and the centre's emergency plan. #}
+          {% if metabolic %}{% set mb = metabolic %}{% set mb_url = url_for('patients.metabolic', patient_id=visit.patient_id, next=request.path) %}
+          {% set mb_cls = 'badge--danger' if mb.status in ['abnormal', 'not_done'] else ('badge--warn' if mb.status in ['unknown', 'pending', 'repeat'] else 'badge--muted') %}
+          {% if mb.full %}
+          <div x-show="panelKey === {{ mb.full|tojson|forceescape }}" x-cloak>
+            <div class="cardio-calc" data-nbs-full="{{ mb.status }}">
+              <div class="cardio-calc__head"><i class="bi bi-droplet-half"></i>
+                <strong>{{ t('metabolic.screen') }}</strong>
+                <span class="badge {{ mb_cls }}">{{ t('metabolic.st_' ~ mb.status) }}</span></div>
+              {% if mb.screen %}{% set sc = mb.screen %}
+              <p class="hint" style="margin:0;">{{ t('metabolic.sample_date') }} <bdi dir="ltr">{{ sc.sample_date.isoformat() if sc.sample_date else '—' }}</bdi>
+                · {{ t('metabolic.result_date') }} <bdi dir="ltr">{{ sc.result_date.isoformat() if sc.result_date else '—' }}</bdi>{% if sc.lab %} · <bdi dir="auto">{{ sc.lab }}</bdi>{% endif %}</p>
+              {% if sc.conditions %}<p class="hint" style="margin:0;">{{ t('metabolic.conditions') }}: <bdi dir="auto">{{ sc.conditions }}</bdi></p>{% endif %}
+              {% if sc.findings %}<p class="hint" style="margin:0;" data-nbs-findings-shown><strong>{{ t('metabolic.findings') }}:</strong> <bdi dir="auto">{{ sc.findings }}</bdi></p>{% endif %}
+              {% else %}<p class="hint" style="margin:0;">{{ t('metabolic.no_record') }}</p>{% endif %}
+              <p style="margin:4px 0 0;"><a href="{{ mb_url }}#screen" data-to-metabolic>{{ t('metabolic.card_open') }}</a></p>
+            </div>
+          </div>
+          {% endif %}
+          {% if mb.summary %}
+          <div x-show="panelKey === {{ mb.summary|tojson|forceescape }}" x-cloak>
+            <div class="cardio-calc" data-nbs-summary="{{ mb.status }}">
+              <div class="cardio-calc__head"><i class="bi bi-droplet-half"></i>
+                <strong>{{ t('metabolic.card_summary') }}</strong>
+                <span class="badge {{ mb_cls }}">{{ t('metabolic.st_' ~ mb.status) }}</span></div>
+              {% if mb.screen %}<p class="hint" style="margin:0;">{{ t('metabolic.sample_date') }} <bdi dir="ltr">{{ mb.screen.sample_date.isoformat() if mb.screen.sample_date else '—' }}</bdi>
+                · {{ t('metabolic.result_date') }} <bdi dir="ltr">{{ mb.screen.result_date.isoformat() if mb.screen.result_date else '—' }}</bdi></p>{% endif %}
+              <p style="margin:4px 0 0;"><a href="{{ mb_url }}#screen" data-to-metabolic-summary>{{ t('metabolic.card_open') }}</a></p>
+            </div>
+          </div>
+          {% endif %}
+          {% if mb.plan_key %}
+          <div x-show="panelKey === {{ mb.plan_key|tojson|forceescape }}" x-cloak>
+            <div class="cardio-calc" data-plan-visit="{{ 'yes' if mb.plan and mb.plan.stands else 'no' }}">
+              <div class="cardio-calc__head"><i class="bi bi-file-earmark-medical"></i>
+                <strong>{{ t('metabolic.plan') }}</strong>
+                {% if mb.plan and mb.plan.stands %}<span class="badge badge--role">{{ t('metabolic.plan_on_file') }}</span>
+                {% else %}<span class="badge {{ 'badge--danger' if mb.needs_plan else 'badge--muted' }}">{{ t('metabolic.plan_none') }}</span>{% endif %}</div>
+              {% if mb.plan %}{% set pl = mb.plan %}
+              <p class="hint" style="margin:0;"><bdi dir="auto"><strong>{{ pl.condition }}</strong></bdi>{% if pl.severity %} · {{ t('metabolic.severity') }}: {{ t('metabolic.sev_' ~ pl.severity) }}{% endif %}{% if pl.centre %} · <bdi dir="auto">{{ pl.centre }}</bdi>{% endif %}
+                {% if pl.reviewed_on or pl.issued_on %} · {{ t('metabolic.reviewed_on') }} <bdi dir="ltr">{{ (pl.reviewed_on or pl.issued_on).isoformat() }}</bdi>{% endif %}</p>
+              <p style="margin:4px 0 0;display:flex;gap:10px;flex-wrap:wrap;">
+                {% if pl.attachment %}<a target="_blank" href="{{ url_for('static', filename='uploads/patient_docs/' ~ pl.attachment.filename) }}" data-plan-visit-file>{{ t('metabolic.open_file') }}</a>{% endif %}
+                <a target="_blank" href="{{ url_for('patients.emergency_plan_print', patient_id=visit.patient_id) }}">{{ t('metabolic.print') }}</a>
+                <a href="{{ mb_url }}#plan">{{ t('metabolic.card_open') }}</a></p>
+              {% else %}
+              {% if mb.needs_plan %}<p class="hint" style="margin:0;">{{ t('metabolic.needs_plan_' ~ mb.needs_plan.kind, what=mb.needs_plan.what) }}</p>{% endif %}
+              <p style="margin:4px 0 0;"><a href="{{ mb_url }}#plan" data-to-plan>{{ t('metabolic.card_open') }}</a></p>
+              {% endif %}
+            </div>
+          </div>
+          {% endif %}
+          {% endif %}
+
           {# A medicine family per kg on the newest weight (1 Dec): the
              chelator on the blood panel. The number, no verdict. #}
           {% for pk in per_kg_of or [] %}{% if pk.rows %}
@@ -1483,6 +1547,30 @@
             </div>
           </div>
           {% endif %}{% endfor %}
+
+          {# The child's operations and the post-operative day of each, on
+             this visit's date (the surgery review, 10 Dec): the day of the
+             operation is POD 0. The box below is filled from the latest one
+             on save (utils/surgeries). #}
+          {% if surgeries %}
+          <div x-show="panelKey === 'surgery'" x-cloak data-surgeries-visit="{{ surgeries.rows|length }}">
+            <div class="cardio-calc">
+              <div class="cardio-calc__head"><i class="bi bi-scissors"></i>
+                <strong>{{ t('surgeries.title') }}</strong>
+                {% if surgeries.latest %}<span class="cardio-calc__n" dir="ltr" data-pod-latest="{{ surgeries.latest.pod }}">POD {{ surgeries.latest.pod }}</span>{% endif %}</div>
+              {% for r in surgeries.rows[:5] %}
+              <p class="hint" style="margin:0;" data-surgery-row="{{ r.pod if r.pod is not none else '' }}"><bdi dir="auto">{{ r.name }}</bdi> — <span dir="ltr" style="white-space:nowrap;">{{ r.op_date }}</span>
+                {% if r.pod is not none %}· {{ t('surgeries.pod_n', n=r.pod) }}{% endif %}
+                {% if r.op_type %}· <bdi dir="auto">{{ r.op_type }}</bdi>{% endif %}
+                {% if r.from_theatre %}<span class="badge">{{ t('surgeries.from_theatre') }}</span>{% endif %}</p>
+              {% else %}
+              <p class="hint" style="margin:0;" data-surgeries-none>{{ t('surgeries.none') }}</p>
+              {% endfor %}
+              <p class="hint" style="margin:6px 0 0;">{{ t('surgeries.pod_rule') }} ·
+                <a href="{{ url_for('patients.surgeries', patient_id=visit.patient_id, next=request.path) }}" data-to-surgeries>{{ t('surgeries.open') }}</a></p>
+            </div>
+          </div>
+          {% endif %}
 
           {# PEF over the personal best the doctor wrote (30 Nov). A share,
              not a zone: where yellow starts is the action plan's line. #}

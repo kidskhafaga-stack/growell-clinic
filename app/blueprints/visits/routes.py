@@ -295,6 +295,11 @@ def record(visit_id):
             # Days of fever from the day it began (the infection review, 9 Dec).
             from app.utils import days_from as _days_from
             _days_from.save(visit, _keys, current_user.id)
+            # The post-operative day from the child's latest operation (the
+            # surgery review, 10 Dec): day 0 is the day of the operation.
+            from app.utils import surgeries as _surgeries
+            _surgeries.fill_visit(visit, _keys, current_user.id,
+                                  typed=request.form.get("m_" + _surgeries.FIELD))
             # The leg-length difference from each leg, the largest Cobb angle
             # from each curve (the orthopaedics review, 9 Dec).
             from app.utils import from_boxes as _fb
@@ -462,6 +467,7 @@ def record(visit_id):
     from app.utils import endo as _endo
     from app.utils import neonatal as _neonatal
     from app.utils import immune_vaccines as _immune_vx
+    from app.utils import metabolic as _metabolic
     from app.utils import eyes as _eyes
     from app.utils import sides as _sides
     from app.utils import glasses as _glasses
@@ -743,6 +749,10 @@ def record(visit_id):
         immune_hold=_immune_vx.hold_map(visit.patient_id, getattr(g, "lang", "ar")),
         immune_rows_all=_immune_vx.rows_for(visit.patient_id),
         neo=(_neonatal.read(visit) if panel_on and _neonatal.panel_asking(mine) else None),
+        # The genetics and metabolic review (10 Dec): the child's one newborn-
+        # screen record — in full by genetics, a summary by the newborn
+        # panel — and the centre's emergency plan (utils/metabolic).
+        metabolic=(_metabolic.for_visit(visit.patient_id, mine) if panel_on else None),
         # Today's PEF as a share of the child's own best (30 Nov) — the
         # panel that asks names it in the catalogue's ``calcs``.
         # SCORAD's parts and result for the boxes the catalogue works out.
@@ -770,6 +780,8 @@ def record(visit_id):
                     for k in mine for meta in [_panels.panel(k) or {}] if meta.get("per_kg_of")]
                    if panel_on else []),
         cra=_cra_form.state(visit, mine, getattr(g, "lang", "ar")) if panel_on else None,
+        # The child's operations with their post-operative day (10 Dec).
+        surgeries=(_surgeries_for_visit(visit, mine) if panel_on else None),
         # A box's name by its code, for an alert that says which box spoke.
         panel_field_label=lambda code: ((_panels.field_labels().get(code) or {}).get(
             "label_" + getattr(g, "lang", "ar")) or (_panels.field_labels().get(code) or {}).get("label_ar")
@@ -3899,3 +3911,9 @@ def my_habits():
                            clinic_use=doctor_patterns.usage() if is_admin else None,
                            is_admin=is_admin, min_visits=min_visits, share=share,
                            sometimes=doctor_patterns.SOMETIMES_SHARE)
+
+
+def _surgeries_for_visit(visit, keys):
+    from app.utils import surgeries
+
+    return surgeries.for_visit(visit.patient_id, keys, visit.visit_date)

@@ -152,6 +152,12 @@ from app.models.patient import (
     PanelHistory,
     PatientProblem,
 )
+from app.models.metabolic import (
+    PLAN_SEVERITIES,
+    SCREEN_STATUSES,
+    EmergencyPlan,
+    NewbornScreen,
+)
 from app.models.patient_flag import FLAG_LEVELS, PatientFlag
 from app.models.patient_medication import PatientMedication
 from app.models.medication_review import (MedicationReview,
@@ -448,6 +454,8 @@ from app.models.phototherapy import PhotoSession
 # LAB_GLAB360_PLAN م-٢ أ — the analysers and their result files.
 from app.models.lab_device import LabDevice, LabDeviceCode, LabImportLine, LabImportRun
 from app.models.interop import FhirReceiver, FhirShare
+# SPECIALTY_REVIEW «جراحة الأطفال» — the child's own operations.
+from app.models.surgery_history import PatientSurgery
 
 __all__ = [
     "FluidEntry",
@@ -478,6 +486,10 @@ __all__ = [
     "PRIVILEGE_KINDS",
     "MAX_REVIEW_YEARS",
     "PanelHistory",
+    "NewbornScreen",
+    "EmergencyPlan",
+    "SCREEN_STATUSES",
+    "PLAN_SEVERITIES",
     "Observation",
     "Unit",
     "Space",
@@ -1022,4 +1034,5 @@ __all__ = [
     "SOURCE_KINDS",
     "FhirReceiver",
     "FhirShare",
+    "PatientSurgery",
 ]
