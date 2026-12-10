@@ -466,6 +466,7 @@ def record(visit_id):
     from app.utils import endo as _endo
     from app.utils import neonatal as _neonatal
     from app.utils import immune_vaccines as _immune_vx
+    from app.utils import metabolic as _metabolic
     from app.utils import eyes as _eyes
     from app.utils import sides as _sides
     from app.utils import glasses as _glasses
@@ -747,6 +748,10 @@ def record(visit_id):
         immune_hold=_immune_vx.hold_map(visit.patient_id, getattr(g, "lang", "ar")),
         immune_rows_all=_immune_vx.rows_for(visit.patient_id),
         neo=(_neonatal.read(visit) if panel_on and _neonatal.panel_asking(mine) else None),
+        # The genetics and metabolic review (10 Dec): the child's one newborn-
+        # screen record — in full by genetics, a summary by the newborn
+        # panel — and the centre's emergency plan (utils/metabolic).
+        metabolic=(_metabolic.for_visit(visit.patient_id, mine) if panel_on else None),
         # Today's PEF as a share of the child's own best (30 Nov) — the
         # panel that asks names it in the catalogue's ``calcs``.
         # SCORAD's parts and result for the boxes the catalogue works out.

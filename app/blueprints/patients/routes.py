@@ -4179,3 +4179,53 @@ def surgeries(patient_id):
                            rows=_surg.operations(patient.id), back=back,
                            edit=edit)
 
+
+# ------------------------------------- newborn screen + emergency plan -----
+# The genetics and metabolic review (10 Dec 2026): one record per child for
+# each, edited here and shown beside the genetics and newborn panels.
+@patients_bp.route("/<int:patient_id>/metabolic", methods=["GET", "POST"])
+@module_required(MODULE)
+@capability_required("patient_medical")
+def metabolic(patient_id):
+    from app.models import PLAN_SEVERITIES, SCREEN_STATUSES
+    from app.utils import metabolic as _met
+
+    patient = db.get_or_404(Patient, patient_id)
+    back = _safe_next(request.values.get("next"))
+    if request.method == "POST":
+        what = request.form.get("what")
+        if what == "screen":
+            err = _met.save_screen(patient.id, request.form, current_user.id)
+        elif what == "plan":
+            err = _met.save_plan(patient.id, request.form, request.files.get("file"),
+                                 current_user.id)
+        else:
+            abort(400)
+        if err:
+            flash(t(err), "warning")
+        else:
+            flash(t("metabolic.saved"), "success")
+        here = url_for("patients.metabolic", patient_id=patient.id,
+                       **({"next": back} if back else {}))
+        return redirect(here + ("#plan" if what == "plan" else "#screen"))
+    status, screen_row = _met.status_of(patient.id)
+    return render_template(
+        "patients/metabolic.html", patient=patient, back=back,
+        status=status, screen=screen_row, plan=_met.plan_of(patient.id),
+        needs_plan=_met.metabolic_reason(patient.id),
+        statuses=SCREEN_STATUSES, severities=PLAN_SEVERITIES,
+        source_nbs=_met.SOURCE_NBS, source_plan=_met.SOURCE_PLAN)
+
+
+@patients_bp.route("/<int:patient_id>/emergency-plan/print")
+@module_required(MODULE)
+@capability_required("patient_medical")
+def emergency_plan_print(patient_id):
+    from app.utils import metabolic as _met
+
+    patient = db.get_or_404(Patient, patient_id)
+    plan = _met.plan_of(patient.id)
+    if plan is None:
+        abort(404)
+    return render_template("patients/emergency_plan_print.html",
+                           patient=patient, plan=plan)

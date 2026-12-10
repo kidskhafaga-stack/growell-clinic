@@ -152,6 +152,12 @@ from app.models.patient import (
     PanelHistory,
     PatientProblem,
 )
+from app.models.metabolic import (
+    PLAN_SEVERITIES,
+    SCREEN_STATUSES,
+    EmergencyPlan,
+    NewbornScreen,
+)
 from app.models.patient_flag import FLAG_LEVELS, PatientFlag
 from app.models.patient_medication import PatientMedication
 from app.models.medication_review import (MedicationReview,
@@ -480,6 +486,10 @@ __all__ = [
     "PRIVILEGE_KINDS",
     "MAX_REVIEW_YEARS",
     "PanelHistory",
+    "NewbornScreen",
+    "EmergencyPlan",
+    "SCREEN_STATUSES",
+    "PLAN_SEVERITIES",
     "Observation",
     "Unit",
     "Space",

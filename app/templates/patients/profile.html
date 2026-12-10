@@ -119,7 +119,8 @@
   </details>
 
   <!-- Prominent, animated safety banner: allergies / chronic / growth concern -->
-  {% if current_user.can('patient_medical') and (patient.allergies or patient.chronic_diseases or growth_alert or implants_in) %}
+  {% set eplan = patient.emergency_plan %}
+  {% if current_user.can('patient_medical') and (patient.allergies or patient.chronic_diseases or growth_alert or implants_in or eplan) %}
   <div class="alert-banner gc-scale-in">
     {% if patient.allergies %}
     <div class="alert-banner__item ab-danger">
@@ -145,6 +146,16 @@
         <div class="ab-body">{% for item in implants_in %}{{ item.name }}
           <span dir="ltr">({{ item.lot or item.serial }})</span>{{ ' · ' if not loop.last else '' }}{% endfor %}</div></div>
     </div>
+    {% endif %}
+    {# The centre's emergency plan (10 Dec 2026): what it is for, how
+       serious, who to call, and the file — on the file, where somebody is
+       standing when the family telephones from an emergency department. #}
+    {% if eplan %}
+    <a class="alert-banner__item ab-danger" data-plan-banner href="{{ url_for('patients.metabolic', patient_id=patient.id) }}#plan">
+      <span class="ab-ico"><i class="bi bi-file-earmark-medical-fill"></i></span>
+      <div><div class="ab-title">{{ t('metabolic.plan') }}{% if eplan.severity %} · {{ t('metabolic.sev_' ~ eplan.severity) }}{% endif %}</div>
+        <div class="ab-body"><bdi dir="auto">{{ eplan.condition }}</bdi>{% if eplan.centre %} · <bdi dir="auto">{{ eplan.centre }}</bdi>{% endif %}{% if eplan.contact %} · <bdi dir="auto">{{ eplan.contact }}</bdi>{% endif %}</div></div>
+    </a>
     {% endif %}
     {% if growth_alert %}
     <a class="alert-banner__item ab-growth" href="{{ url_for('growth.view', patient_id=patient.id) }}">
@@ -269,6 +280,9 @@
             <i class="bi bi-filetype-json"></i> {{ t('fhir.export') }}</a>
           <a data-ips-export href="{{ url_for('patients.fhir_export', patient_id=patient.id, format='ips') }}" title="{{ t('fhir.ips_hint') }}">
             <i class="bi bi-globe2"></i> {{ t('fhir.ips') }}</a>
+          {# The newborn screen and the emergency plan (10 Dec 2026). #}
+          <a data-to-metabolic-file href="{{ url_for('patients.metabolic', patient_id=patient.id) }}">
+            <i class="bi bi-droplet-half"></i> {{ t('metabolic.title') }}</a>
           {# Read by another system over the FHIR interface — only once the
              administrator turned it on (utils/fhir_api). #}
           {% if fhir_api_on() %}
@@ -3029,7 +3043,7 @@
           <tr>
             <td><i class="bi bi-file-earmark-{{ 'pdf' if a.filename.endswith('.pdf') else 'image' }}" style="color:var(--green-700);"></i>
               <a target="_blank" style="color:inherit;" href="{{ url_for('static', filename='uploads/patient_docs/' ~ a.filename) }}">{{ a.label or a.original_name }}</a></td>
-            <td><span class="badge {{ 'badge--role' if a.kind in ['lab','imaging'] else 'badge--muted' }}">{{ t('visits.att_' ~ a.kind) if a.kind in ['lab','imaging','report','other'] else a.kind }}</span></td>
+            <td><span class="badge {{ 'badge--role' if a.kind in ['lab','imaging'] else 'badge--muted' }}">{{ t('visits.att_' ~ a.kind) if a.kind in ['lab','imaging','report','other'] else (t('metabolic.att_kind') if a.kind == 'emergency_plan' else a.kind) }}</span></td>
             <td dir="ltr">{{ a.created_at.strftime('%Y-%m-%d') }}</td>
             <td style="text-align:end;">
               <form method="post" action="{{ url_for('patients.delete_document', att_id=a.id) }}" style="display:inline;" onsubmit="return confirm('{{ t('common.confirm') }}?');">
