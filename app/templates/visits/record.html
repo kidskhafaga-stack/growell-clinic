@@ -1478,6 +1478,30 @@
           </div>
           {% endif %}{% endfor %}
 
+          {# The child's operations and the post-operative day of each, on
+             this visit's date (the surgery review, 10 Dec): the day of the
+             operation is POD 0. The box below is filled from the latest one
+             on save (utils/surgeries). #}
+          {% if surgeries %}
+          <div x-show="panelKey === 'surgery'" x-cloak data-surgeries-visit="{{ surgeries.rows|length }}">
+            <div class="cardio-calc">
+              <div class="cardio-calc__head"><i class="bi bi-scissors"></i>
+                <strong>{{ t('surgeries.title') }}</strong>
+                {% if surgeries.latest %}<span class="cardio-calc__n" dir="ltr" data-pod-latest="{{ surgeries.latest.pod }}">POD {{ surgeries.latest.pod }}</span>{% endif %}</div>
+              {% for r in surgeries.rows[:5] %}
+              <p class="hint" style="margin:0;" data-surgery-row="{{ r.pod if r.pod is not none else '' }}"><bdi dir="auto">{{ r.name }}</bdi> — <span dir="ltr" style="white-space:nowrap;">{{ r.op_date }}</span>
+                {% if r.pod is not none %}· {{ t('surgeries.pod_n', n=r.pod) }}{% endif %}
+                {% if r.op_type %}· <bdi dir="auto">{{ r.op_type }}</bdi>{% endif %}
+                {% if r.from_theatre %}<span class="badge">{{ t('surgeries.from_theatre') }}</span>{% endif %}</p>
+              {% else %}
+              <p class="hint" style="margin:0;" data-surgeries-none>{{ t('surgeries.none') }}</p>
+              {% endfor %}
+              <p class="hint" style="margin:6px 0 0;">{{ t('surgeries.pod_rule') }} ·
+                <a href="{{ url_for('patients.surgeries', patient_id=visit.patient_id, next=request.path) }}" data-to-surgeries>{{ t('surgeries.open') }}</a></p>
+            </div>
+          </div>
+          {% endif %}
+
           {# PEF over the personal best the doctor wrote (30 Nov). A share,
              not a zone: where yellow starts is the action plan's line. #}
           {% if peak %}

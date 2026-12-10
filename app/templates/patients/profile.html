@@ -262,6 +262,9 @@
           {% if current_user.can('patient_medical') %}
           <a href="{{ url_for('patients.report', patient_id=patient.id) }}" target="_blank">
             <i class="bi bi-file-medical"></i> {{ t('report.title') }}</a>
+          {# The child's operations — POD worked out in the visit (10 Dec). #}
+          <a data-to-surgeries-file href="{{ url_for('patients.surgeries', patient_id=patient.id) }}">
+            <i class="bi bi-scissors"></i> {{ t('surgeries.title') }}</a>
           <a data-fhir-export href="{{ url_for('patients.fhir_export', patient_id=patient.id) }}" title="{{ t('fhir.export_hint') }}">
             <i class="bi bi-filetype-json"></i> {{ t('fhir.export') }}</a>
           <a data-ips-export href="{{ url_for('patients.fhir_export', patient_id=patient.id, format='ips') }}" title="{{ t('fhir.ips_hint') }}">

@@ -4138,3 +4138,44 @@ def sibling_auto_link(patient_id):
         flash(t("siblings.auto_linked").replace(
             "{name}", other.display_name(getattr(g, "lang", "ar"))), "success")
     return redirect(url_for("patients.view", patient_id=patient.id) + "#family")
+
+
+# --------------------------------------------------- the child's operations -
+@patients_bp.route("/<int:patient_id>/surgeries", methods=["GET", "POST"])
+@module_required(MODULE)
+@capability_required("patient_medical")
+def surgeries(patient_id):
+    """The child's operations — several, each with its date, name, type and
+    hospital or surgeon (the surgery review, 10 Dec 2026). The visit works out
+    the post-operative day from them (``utils/surgeries``)."""
+    from app.models import PatientSurgery
+    from app.utils import surgeries as _surg
+
+    patient = db.get_or_404(Patient, patient_id)
+    back = _safe_next(request.values.get("next"))
+    if request.method == "POST":
+        sid = request.form.get("surgery_id", type=int)
+        row = None
+        if sid:
+            row = db.get_or_404(PatientSurgery, sid)
+            if row.patient_id != patient.id:
+                abort(404)
+        try:
+            if request.form.get("action") == "delete" and row is not None:
+                _surg.remove(row, current_user)
+                flash(t("surgeries.deleted"), "info")
+            else:
+                _surg.save(patient, request.form, current_user, row)
+                flash(t("surgeries.saved"), "success")
+            db.session.commit()
+        except _surg.SurgeryError as exc:
+            db.session.rollback()
+            flash(t("surgeries.err_" + str(exc)), "danger")
+        return redirect(url_for("patients.surgeries", patient_id=patient.id,
+                                next=back) if back else
+                        url_for("patients.surgeries", patient_id=patient.id))
+    edit = request.args.get("edit", type=int)
+    return render_template("patients/surgeries.html", patient=patient,
+                           rows=_surg.operations(patient.id), back=back,
+                           edit=edit)
+

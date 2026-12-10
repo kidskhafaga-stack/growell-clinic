@@ -1033,6 +1033,22 @@ SECTIONS = [
              "from the last weight before the visit and today's, with both weights and the interval "
              "beside it. <b>Feeding in ml/kg/day</b> is worked out from «total milk in 24 hours» and "
              "the visit's weight; typed by hand without the total, it stays as typed."),
+            ("<b>العمليات واليوم بعد العملية (مراجعة الجراحة، ١٠ ديسمبر):</b> من ملف الطفل ← «العمليات» "
+             "(أو من لوح الجراحة في الزيارة) تسجّل كل عمليات الطفل: التاريخ والاسم والنوع (بكلام العيادة) "
+             "والمستشفى أو الجرّاح. لوح الجراحة بيعرض كل عملية واليوم بعدها على تاريخ الزيارة، وخانة "
+             "«اليوم بعد العملية» بتتملي لوحدها وقت الحفظ من آخر عملية قبل الزيارة. يوم العملية = اليوم "
+             "صفر (POD 0): عملية ١ ديسمبر وزيارة ٥ ديسمبر = POD 4. من غير عمليات متسجلة الرقم اللي "
+             "اتكتب بإيد بيفضل. العمليات اللي خلصت في غرفة عمليات المستشفى بتظهر جنبهم من غير ما "
+             "تتنسخ، والعملية اللي لسه مكانها «العملية المخطط لها».",
+             "<b>Operations and the post-operative day (surgery review, 10 Dec):</b> from the child's "
+             "file → «Operations» (or from the surgery panel in the visit) record every operation: the "
+             "date, the name, the type (in the clinic's words) and the hospital or surgeon. The surgery "
+             "panel shows each with its post-operative day on the visit's date, and the «Post-operative "
+             "day» box fills itself on save from the latest operation before the visit. The day of the "
+             "operation is day 0 (POD 0): operated on 1 December, seen on 5 December = POD 4. With no "
+             "operations recorded, a figure typed by hand stays. Cases finished in this hospital's own "
+             "theatre show beside them without being copied, and one not done yet goes in «Planned "
+             "procedure»."),
             ("<b>لوح الأنف والأذن (مراجعة ٨ ديسمبر):</b> الرسم الطبلي بقى لكل أذن خانة، والقراءات القديمة بتظهر تحت "
              "«قراءات قديمة من غير جهة» والطبيب بينقل كل واحدة لأذنها. تنبيه <b>«الرسم الطبلي B مستمر»</b>: العيادة بتكتب "
              "أقل مدة بالشهور، وبيرن لو أذن آخر قراءاتها المتتالية B ومدتها المدة دي أو أكتر («لم يُعمل» مش قراءة). "

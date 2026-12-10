@@ -1,0 +1,91 @@
+{% extends "shell.html" %}
+{% set active_module = 'patients' %}
+{% block title %}{{ t('surgeries.title') }}{% endblock %}
+{% block page_heading %}{{ t('surgeries.title') }}{% endblock %}
+
+{% block content %}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+  <div>
+    <h1 class="page-title">{{ t('surgeries.title') }} — <bdi>{{ patient.display_name(current_lang) }}</bdi></h1>
+    <p class="page-sub" style="margin:0;">{{ t('surgeries.sub') }}</p>
+  </div>
+  <a class="btn btn-outline gc-press" data-surgeries-back
+     href="{{ back or url_for('patients.view', patient_id=patient.id) }}">
+    <i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i>
+    {{ t('surgeries.back_visit') if back else t('surgeries.back_file') }}</a>
+</div>
+
+{# The child's operations, newest first, each with its post-operative day
+   today (POD 0 = the day of the operation). Cases from this hospital's own
+   theatre are read from the theatre list and are edited there. #}
+<div class="card gc-scale-in" style="padding:0;overflow:hidden;" data-surgeries-list="{{ rows|length }}">
+  {% if not rows %}
+  <p class="hint" style="margin:0;padding:18px;" data-surgeries-empty>{{ t('surgeries.none') }}</p>
+  {% else %}
+  <div style="overflow-x:auto;">
+  <table class="table">
+    <thead><tr>
+      <th>{{ t('surgeries.op_date') }}</th>
+      <th>{{ t('surgeries.name') }}</th>
+      <th>{{ t('surgeries.op_type') }}</th>
+      <th>{{ t('surgeries.where') }}</th>
+      <th>{{ t('surgeries.pod_today') }}</th>
+      <th></th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}
+    <tr data-surgery="{{ r.id or ('t' ~ r.theatre_id) }}">
+      <td dir="ltr" style="white-space:nowrap;">{{ r.op_date }}</td>
+      <td><bdi dir="auto">{{ r.name }}</bdi>{% if r.notes %}<div class="hint"><bdi dir="auto">{{ r.notes }}</bdi></div>{% endif %}</td>
+      <td><bdi dir="auto">{{ r.op_type or '—' }}</bdi></td>
+      <td><bdi dir="auto">{{ r.hospital or '' }}</bdi>{% if r.hospital and r.surgeon %} · {% endif %}<bdi dir="auto">{{ r.surgeon or '' }}</bdi>{% if not r.hospital and not r.surgeon %}—{% endif %}</td>
+      <td dir="ltr" data-pod="{{ r.pod }}">POD {{ r.pod }}</td>
+      <td style="white-space:nowrap;">
+        {% if r.from_theatre %}<span class="badge">{{ t('surgeries.from_theatre') }}</span>
+        {% else %}
+        <a class="btn btn-sm btn-outline" href="{{ url_for('patients.surgeries', patient_id=patient.id, edit=r.id, next=back) }}#form" data-surgery-edit="{{ r.id }}"><i class="bi bi-pencil"></i></a>
+        <form method="post" style="display:inline;" onsubmit="return confirm({{ t('surgeries.confirm_delete')|tojson|forceescape }});">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="surgery_id" value="{{ r.id }}">
+          <input type="hidden" name="action" value="delete">
+          {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
+          <button class="btn btn-sm btn-outline" type="submit" data-surgery-delete="{{ r.id }}"><i class="bi bi-trash"></i></button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  <p class="hint" style="margin:0;padding:10px 18px;">{{ t('surgeries.pod_rule') }}</p>
+</div>
+
+{% set cur = (rows|selectattr('id', 'equalto', edit)|first) if edit else none %}
+<div class="card gc-scale-in" style="margin-top:18px;" id="form">
+  <h2 class="section-title" style="margin-top:0;"><i class="bi bi-plus-circle"></i> {{ t('surgeries.edit') if cur else t('surgeries.add') }}</h2>
+  <form method="post" data-surgery-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if cur %}<input type="hidden" name="surgery_id" value="{{ cur.id }}">{% endif %}
+    {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
+    <div class="form-grid">
+      <div class="form-row"><label>{{ t('surgeries.op_date') }} *</label>
+        <input class="input" type="date" name="op_date" required value="{{ cur.op_date if cur else '' }}"></div>
+      <div class="form-row"><label>{{ t('surgeries.name') }} *</label>
+        <input class="input" name="name" required maxlength="200" dir="auto" value="{{ cur.name if cur else '' }}"></div>
+      <div class="form-row"><label>{{ t('surgeries.op_type') }}</label>
+        <input class="input" name="op_type" maxlength="80" dir="auto" value="{{ cur.op_type if cur else '' }}" placeholder="{{ t('surgeries.op_type_hint') }}"></div>
+      <div class="form-row"><label>{{ t('surgeries.hospital') }}</label>
+        <input class="input" name="hospital" maxlength="160" dir="auto" value="{{ cur.hospital if cur else '' }}"></div>
+      <div class="form-row"><label>{{ t('surgeries.surgeon') }}</label>
+        <input class="input" name="surgeon" maxlength="120" dir="auto" value="{{ cur.surgeon if cur else '' }}"></div>
+    </div>
+    <div class="form-row"><label>{{ t('surgeries.notes') }}</label>
+      <textarea class="input" name="notes" rows="2" dir="auto">{{ cur.notes if cur else '' }}</textarea></div>
+    <button class="btn btn-primary gc-press" type="submit" data-surgery-save><i class="bi bi-check-lg"></i> {{ t('common.save') }}</button>
+    {% if cur %}<a class="btn btn-outline" href="{{ url_for('patients.surgeries', patient_id=patient.id, next=back) }}">{{ t('common.cancel') }}</a>{% endif %}
+  </form>
+  <p class="hint" style="margin:8px 0 0;">{{ t('surgeries.planned_hint') }}</p>
+</div>
+{% endblock %}
