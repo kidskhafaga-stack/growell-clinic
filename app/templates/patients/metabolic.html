@@ -1,0 +1,103 @@
+{% extends "shell.html" %}
+{% set active_module = 'patients' %}
+{% block title %}{{ t('metabolic.title') }}{% endblock %}
+{% block page_heading %}{{ t('metabolic.title') }}{% endblock %}
+
+{% block content %}
+{# The genetics and metabolic review (10 Dec 2026): the child's newborn
+   screen — one record, shown in the genetics panel in full and the newborn
+   panel as a summary — and the emergency plan the metabolic centre issued.
+   The program keeps the plan; it never writes one. #}
+<div class="gc-animate" style="margin-bottom:16px;">
+  <h1 class="page-title"><i class="bi bi-clipboard2-pulse"></i> {{ t('metabolic.title') }}</h1>
+  <p class="page-sub" style="margin:0;">
+    <a href="{{ url_for('patients.view', patient_id=patient.id) }}">{{ patient.display_name(current_lang) }}</a>
+    {% if back %} · <a href="{{ back }}" data-metabolic-back><i class="bi bi-arrow-return-left"></i> {{ t('metabolic.back') }}</a>{% endif %}
+  </p>
+</div>
+
+<div class="card gc-scale-in" id="screen" data-nbs-card style="margin-bottom:16px;">
+  <h3 class="section-title"><i class="bi bi-droplet-half"></i> {{ t('metabolic.screen') }}
+    <span class="badge {{ 'badge--danger' if status in ['abnormal', 'not_done'] else ('badge--warn' if status in ['unknown', 'pending', 'repeat'] else 'badge--muted') }}"
+          data-nbs-status="{{ status }}">{{ t('metabolic.st_' ~ status) }}</span></h3>
+  {% if not screen %}<p class="hint" data-nbs-none>{{ t('metabolic.no_record') }}</p>{% endif %}
+  <form method="post" action="{{ url_for('patients.metabolic', patient_id=patient.id) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="what" value="screen">
+    {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
+    <div class="info-grid">
+      <div class="form-row"><label>{{ t('metabolic.status') }} *</label>
+        <select class="select" name="status" data-nbs-select>
+          {% for s in statuses %}<option value="{{ s }}" {{ 'selected' if s == status }}>{{ t('metabolic.st_' ~ s) }}</option>{% endfor %}
+        </select></div>
+      <div class="form-row"><label>{{ t('metabolic.sample_date') }}</label>
+        <input class="input" type="date" name="sample_date" value="{{ screen.sample_date.isoformat() if screen and screen.sample_date else '' }}"></div>
+      <div class="form-row"><label>{{ t('metabolic.result_date') }}</label>
+        <input class="input" type="date" name="result_date" value="{{ screen.result_date.isoformat() if screen and screen.result_date else '' }}"></div>
+      <div class="form-row"><label>{{ t('metabolic.lab') }}</label>
+        <input class="input" name="lab" maxlength="160" value="{{ screen.lab if screen and screen.lab else '' }}"></div>
+    </div>
+    <div class="form-row"><label>{{ t('metabolic.conditions') }}</label>
+      <textarea class="input" name="conditions" rows="2" placeholder="{{ t('metabolic.conditions_ph') }}">{{ screen.conditions if screen and screen.conditions else '' }}</textarea></div>
+    <div class="form-row"><label>{{ t('metabolic.findings') }}</label>
+      <textarea class="input" name="findings" rows="2" data-nbs-findings placeholder="{{ t('metabolic.findings_ph') }}">{{ screen.findings if screen and screen.findings else '' }}</textarea></div>
+    <div class="form-row"><label>{{ t('metabolic.notes') }}</label>
+      <textarea class="input" name="notes" rows="2">{{ screen.notes if screen and screen.notes else '' }}</textarea></div>
+    <p class="hint">{{ t('metabolic.screen_rule') }}</p>
+    {% if screen %}<p class="hint" data-nbs-updated>{{ t('metabolic.updated') }} <bdi dir="ltr">{{ screen.updated_at.strftime('%Y-%m-%d') }}</bdi>{% if screen.author %} · {{ screen.author.display_name(current_lang) }}{% endif %}</p>{% endif %}
+    <button class="btn btn-primary gc-press" type="submit" data-nbs-save><i class="bi bi-check2"></i> {{ t('common.save') }}</button>
+  </form>
+  <p class="hint" style="margin-top:8px;">{{ t('metabolic.source') }} <bdi dir="ltr">{{ source_nbs }}</bdi></p>
+</div>
+
+<div class="card gc-scale-in" id="plan" data-plan-card>
+  <h3 class="section-title"><i class="bi bi-file-earmark-medical"></i> {{ t('metabolic.plan') }}
+    {% if plan and plan.stands %}<span class="badge badge--role" data-plan-stands>{{ t('metabolic.plan_on_file') }}</span>
+    {% else %}<span class="badge {{ 'badge--danger' if needs_plan else 'badge--muted' }}" data-plan-none>{{ t('metabolic.plan_none') }}</span>{% endif %}</h3>
+  {% if needs_plan and not (plan and plan.stands) %}
+  <p class="hint" data-plan-needed="{{ needs_plan.kind }}">{{ t('metabolic.needs_plan_' ~ needs_plan.kind, what=needs_plan.what) }}</p>
+  {% endif %}
+  {% if plan %}
+  <div class="info-grid" data-plan-facts>
+    <div><span class="hint">{{ t('metabolic.condition') }}</span><div dir="auto"><strong>{{ plan.condition }}</strong></div></div>
+    <div><span class="hint">{{ t('metabolic.severity') }}</span><div>{{ t('metabolic.sev_' ~ plan.severity) if plan.severity else '—' }}</div></div>
+    <div><span class="hint">{{ t('metabolic.centre') }}</span><div dir="auto">{{ plan.centre or '—' }}</div></div>
+    <div><span class="hint">{{ t('metabolic.reviewed_on') }}</span><div dir="ltr">{{ (plan.reviewed_on or plan.issued_on).isoformat() if (plan.reviewed_on or plan.issued_on) else '—' }}</div></div>
+  </div>
+  <p style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap;">
+    {% if plan.attachment %}<a class="btn btn-outline btn-sm gc-press" target="_blank" data-plan-file
+       href="{{ url_for('static', filename='uploads/patient_docs/' ~ plan.attachment.filename) }}"><i class="bi bi-file-earmark-arrow-down"></i> {{ t('metabolic.open_file') }}</a>{% endif %}
+    <a class="btn btn-outline btn-sm gc-press" target="_blank" data-plan-print
+       href="{{ url_for('patients.emergency_plan_print', patient_id=patient.id) }}"><i class="bi bi-printer"></i> {{ t('metabolic.print') }}</a>
+  </p>
+  {% endif %}
+  <form method="post" action="{{ url_for('patients.metabolic', patient_id=patient.id) }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="what" value="plan">
+    {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
+    <div class="info-grid">
+      <div class="form-row"><label>{{ t('metabolic.condition') }} *</label>
+        <input class="input" name="condition" maxlength="200" required value="{{ plan.condition if plan else '' }}"></div>
+      <div class="form-row"><label>{{ t('metabolic.severity') }}</label>
+        <select class="select" name="severity"><option value="">—</option>
+          {% for s in severities %}<option value="{{ s }}" {{ 'selected' if plan and plan.severity == s }}>{{ t('metabolic.sev_' ~ s) }}</option>{% endfor %}
+        </select></div>
+      <div class="form-row"><label>{{ t('metabolic.centre') }}</label>
+        <input class="input" name="centre" maxlength="200" value="{{ plan.centre if plan and plan.centre else '' }}"></div>
+      <div class="form-row"><label>{{ t('metabolic.contact') }}</label>
+        <input class="input" name="contact" maxlength="200" value="{{ plan.contact if plan and plan.contact else '' }}"></div>
+      <div class="form-row"><label>{{ t('metabolic.issued_by') }}</label>
+        <input class="input" name="issued_by" maxlength="160" value="{{ plan.issued_by if plan and plan.issued_by else '' }}"></div>
+      <div class="form-row"><label>{{ t('metabolic.issued_on') }}</label>
+        <input class="input" type="date" name="issued_on" value="{{ plan.issued_on.isoformat() if plan and plan.issued_on else '' }}"></div>
+      <div class="form-row"><label>{{ t('metabolic.reviewed_on') }}</label>
+        <input class="input" type="date" name="reviewed_on" value="{{ plan.reviewed_on.isoformat() if plan and plan.reviewed_on else '' }}"></div>
+      <div class="form-row"><label>{{ t('metabolic.file') }}{% if plan and plan.attachment %} ({{ t('metabolic.file_replace') }}){% endif %}</label>
+        <input class="input" type="file" name="file" accept=".pdf,image/*"></div>
+    </div>
+    <p class="hint">{{ t('metabolic.plan_rule') }}</p>
+    <button class="btn btn-primary gc-press" type="submit" data-plan-save><i class="bi bi-check2"></i> {{ t('common.save') }}</button>
+  </form>
+  <p class="hint" style="margin-top:8px;">{{ t('metabolic.source') }} <bdi dir="ltr">{{ source_plan }}</bdi></p>
+</div>
+{% endblock %}
