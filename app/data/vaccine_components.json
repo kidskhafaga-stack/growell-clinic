@@ -1,0 +1,38 @@
+{
+  "_what": "Which disease components each catalogue vaccine carries, and CDC's rules for counting measles, mumps, rubella and varicella doses one component at a time. Read by app/utils/vaccine_components.py. The owner's decision, 10 Dec 2026: «لا تجعل النظام يساوي بين اسم اللقاحين، بل اجعله يعتمد على مكونات اللقاح». CDC is for comparison and checking; the Egyptian schedule stays the reference and nothing here changes it.",
+  "components": {
+    "measles": {"ar": "الحصبة", "en": "Measles"},
+    "mumps": {"ar": "النكاف", "en": "Mumps"},
+    "rubella": {"ar": "الحصبة الألمانية", "en": "Rubella"},
+    "varicella": {"ar": "الجديري المائي", "en": "Varicella"}
+  },
+  "order": ["measles", "mumps", "rubella", "varicella"],
+  "by_code": {
+    "MEASLES": ["measles"],
+    "MR": ["measles", "rubella"],
+    "MMR": ["measles", "mumps", "rubella"],
+    "MMRV": ["measles", "mumps", "rubella", "varicella"],
+    "VARICELLA": ["varicella"]
+  },
+  "_by_code_note": "What is in the vial, by the vaccine's own name: M = measles; MR = measles + rubella; MMR = measles, mumps, rubella; MMRV = the three and varicella (the brands' valency in the catalogue reads «MMR + varicella»). A clinic vaccine under another code gets its components from the catalogue's own field «مكونات اللقاح».",
+  "source": {
+    "title": "CDC — Child and Adolescent Immunization Schedule Notes",
+    "url": "https://www.cdc.gov/vaccines/hcp/imz-schedules/child-adolescent-notes.html",
+    "updated": "2025-07-01",
+    "read_on": "2026-12-10"
+  },
+  "quotes": {
+    "mmr": "Measles, mumps, and rubella vaccination (minimum age: 12 months for routine vaccination) Routine vaccination 2-dose series at age 12–15 months, age 4–6 years MMR or MMRV may be administered … Catch-up vaccination Unvaccinated children and adolescents: 2-dose series at least 4 weeks apart … Note: If MMRV is used, the minimum interval between MMRV doses is 3 months",
+    "varicella": "Varicella vaccination (minimum age: 12 months) Routine vaccination 2-dose series at age 12–15 months, 4–6 years VAR or MMRV may be administered* Dose 2 may be administered as early as 3 months after dose 1 (a dose inadvertently administered after at least 4 weeks may be counted as valid) … Age 13 years and older: Routine interval: 4–8 weeks (minimum interval: 4 weeks)",
+    "general": "For calculating intervals between doses, 4 weeks = 28 days. … Vaccine doses administered ≤4 days before the minimum age or interval are considered valid. Doses of any vaccine administered ≥5 days earlier than the minimum age or minimum interval should not be counted as valid and should be repeated as age appropriate."
+  },
+  "rules": {
+    "min_age_months": 12,
+    "doses": 2,
+    "min_gap_days": 28,
+    "grace_days": 4,
+    "varicella_next_months_under_13": 3,
+    "varicella_adult_age_years": 13,
+    "mmrv_gap_months": 3
+  }
+}

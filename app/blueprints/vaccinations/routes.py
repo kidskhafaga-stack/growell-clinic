@@ -110,6 +110,13 @@ def view(patient_id):
 
     polio = (polio_series.status(patient)
              if patient.date_of_birth is not None else None)
+    # Measles, mumps, rubella and varicella counted one component at a time
+    # by CDC's rules — for comparison beside the Egyptian schedule, which it
+    # does not change (the owner, 10 Dec 2026).
+    from app.utils import vaccine_components
+
+    components = (vaccine_components.status(patient)
+                  if patient.date_of_birth is not None else None)
     # Which optional vaccine to offer first, and why (SMART_PATTERNS ج-٥ أ):
     # the age, a brother or sister linked in the family file, the clinic's
     # own pattern. With the parents' message, for a person to read and send.
@@ -121,7 +128,8 @@ def view(patient_id):
     for s in ranked:
         s["message"] = vaccine_suggest.message(patient, s, lang)
     return render_template(
-        "vaccinations/view.html", polio=polio, ranked=ranked, wa_phone=phone,
+        "vaccinations/view.html", polio=polio, components=components,
+        ranked=ranked, wa_phone=phone,
         wa_base=wa_link(phone, "") if phone else None,
         patient=patient, plan=plan, summary=summary, next_due=nxt,
         agreed=agreed, offerable=offerable, courses=courses,
@@ -901,6 +909,12 @@ def vaccine_medical(vaccine_id):
     vaccine.coadministration_notes = (f.get("coadministration_notes") or "").strip() or None
     vaccine.precautions = (f.get("precautions") or "").strip() or None
     vaccine.reference = (f.get("reference") or "").strip() or None
+    # What is in the vial, per component (the owner, 10 Dec 2026). Only the
+    # four known keys are kept; none ticked = read by the code from the file.
+    from app.utils import vaccine_components
+
+    vaccine.components = ",".join(vaccine_components.parse(
+        ",".join(f.getlist("components")))) or None
     db.session.commit()
     flash(t("vaccinations.medical_saved"), "success")
     return redirect(url_for("vaccinations.schedule_templates", vaccine_id=vaccine.id))
@@ -923,7 +937,21 @@ def schedule_templates(vaccine_id):
                                    .order_by(Vaccine.is_mandatory.desc(),
                                              Vaccine.sort_order).all()),
                            vaccine_types=VACCINE_TYPES,
+                           component_keys=_component_keys(),
+                           components_read=_components_read(vaccine),
                            **_protocol_editor(vaccine))
+
+
+def _component_keys():
+    from app.utils import vaccine_components
+
+    return vaccine_components.order()
+
+
+def _components_read(vaccine):
+    from app.utils import vaccine_components
+
+    return vaccine_components.components_of(vaccine)
 
 
 def _protocol_editor(vaccine):

@@ -173,6 +173,7 @@ ADDITIONS = [
     ("vaccines", "coadministration_notes", "TEXT"),
     ("vaccines", "precautions", "TEXT"),
     ("vaccines", "reference", "VARCHAR(255)"),
+    ("vaccines", "components", "VARCHAR(80)"),
     ("users", "photo", "VARCHAR(255)"),
     ("users", "job_title", "VARCHAR(120)"),
     ("users", "branch", "VARCHAR(120)"),
