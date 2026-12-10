@@ -346,6 +346,13 @@ class Drug(db.Model):
     lactose = db.Column(db.String(12))
     gluten = db.Column(db.String(12))
     excipient_source = db.Column(db.String(160))
+    # Cow's milk protein, kept apart from lactose (the owner, 9 Dec 2026):
+    # the same three statuses, empty «not known». Where the lactose comes
+    # from (bovine / non_bovine / unknown) and whether the maker confirmed
+    # the composition (yes / no) — empty when nobody wrote it.
+    milk_protein = db.Column(db.String(12))
+    lactose_source = db.Column(db.String(12))
+    maker_verified = db.Column(db.String(3))
     # The clinic's own mark (the dermatology review, 9 Dec 2026): «كورتيزون
     # موضعي قوي» — which products count for the «potent topical steroid for
     # a long time» alert is the clinic's choice, nothing shipped decides it.

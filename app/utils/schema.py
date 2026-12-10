@@ -1241,6 +1241,11 @@ ADDITIONS = [
     ("drugs", "lactose", "VARCHAR(12)"),
     ("drugs", "gluten", "VARCHAR(12)"),
     ("drugs", "excipient_source", "VARCHAR(160)"),
+    # Cow's milk protein apart from lactose, the lactose's source and the
+    # maker's confirmation (the owner, 9 Dec 2026).
+    ("drugs", "milk_protein", "VARCHAR(12)"),
+    ("drugs", "lactose_source", "VARCHAR(12)"),
+    ("drugs", "maker_verified", "VARCHAR(3)"),
     # The clinic's «potent topical steroid» mark (9 Dec 2026).
     ("drugs", "potent_topical_steroid", "BOOLEAN DEFAULT 0"),
 ]

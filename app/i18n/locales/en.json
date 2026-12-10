@@ -3052,7 +3052,7 @@
     "gap_duration": "duration",
     "gap_prn_reason": "what it is for",
     "gap_prn_max": "maximum times",
-    "excipients": "Lactose and gluten",
+    "excipients": "Lactose, gluten and cow's milk protein",
     "lactose": "Lactose",
     "gluten": "Gluten",
     "exc_unknown": "Not known / not reviewed",
@@ -3065,8 +3065,22 @@
     "excipient_source": "Source:",
     "excipient_source_ph": "Leaflet / its date",
     "excipient_needs_source": "Write the source the composition was read from (the leaflet or the maker's data) — without it the box stays «not known».",
+    "milk_protein": "Cow's milk protein",
+    "exc_milk_protein_free": "Free of cow's milk protein (maker's data)",
+    "exc_milk_protein_excipient": "Documented cow's milk protein — inactive ingredient",
+    "exc_milk_protein_active": "Cow's milk protein — the active substance",
+    "lactose_source": "Lactose source:",
+    "lactose_source_bovine": "Bovine lactose",
+    "lactose_source_non_bovine": "Non-bovine lactose",
+    "lactose_source_unknown": "Lactose source not known",
+    "maker_verified": "Composition confirmed by the maker?",
+    "maker_verified_yes": "Confirmed by the maker",
+    "maker_verified_no": "Not confirmed by the maker",
+    "exc_cond_congenital_lactase": "Congenital lactase deficiency — severe warning",
+    "exc_cond_cmpa_severe": "Severe cow's milk protein allergy — review the lactose source and the maker's data",
     "potent_topical_steroid": "Potent topical steroid (for the dermatology alert)",
-    "potent_badge": "Potent topical steroid"
+    "potent_badge": "Potent topical steroid",
+    "exc_cond_cmpa_unreviewed": "Contains lactose; milk protein not reviewed"
   },
   "drug_forms": {
     "tablet": "Tablet",
@@ -18500,5 +18514,17 @@
     "due_now": "due now",
     "ivig_next": "Next IVIG dose",
     "ivig_from": "last dose {last} + every {every} days"
+  },
+  "milk_review": {
+    "door": "Medicines needing a milk protein review",
+    "title": "Medicines needing a milk protein review",
+    "sub": "Products prescribed to children with cow's milk protein allergy on file whose «cow's milk protein» box is still empty (not known). Those with lactose come first — they are the ones showing the yellow line on the visit. Open the product, read its composition and mark the box: «free» removes the yellow line, «contains» turns it into the milk protein allergy warning.",
+    "drug": "Product",
+    "lactose": "Lactose",
+    "children": "Children with the allergy who had it",
+    "last": "Last prescribed",
+    "open": "Open and mark",
+    "lactose_unknown": "Not known",
+    "none": "Nothing to review — every product prescribed to a child with cow's milk protein allergy is marked."
   }
 }

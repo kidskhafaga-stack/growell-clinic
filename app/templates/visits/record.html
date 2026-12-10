@@ -606,7 +606,7 @@
               {# Which product, what it holds and where, and what the file
                  says about the child (2 Dec). #}
               <span class="hint" style="margin:0;" data-excipient-hits="{{ fired.detail.hits|length }}">
-                {% for h in fired.detail.hits %}<bdi dir="auto">{{ h.name }}</bdi>: {{ t('rx.exc_' ~ h.kind ~ '_' ~ h.where) }} — {{ t('panel_alerts.on_file') }} «{{ h.on_file }}»{% if h.source %} · {{ t('rx.excipient_source') }} <bdi dir="auto">{{ h.source }}</bdi>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</span>
+                {% for h in fired.detail.hits %}{% if h.severe %}<span class="badge badge--danger" data-exc-severe="{{ h.condition }}">{{ t('rx.exc_cond_' ~ h.condition) }}</span> {% elif h.review %}<span class="badge badge--warning" data-exc-review="{{ h.condition }}">{{ t('rx.exc_cond_' ~ h.condition) }}</span> {% endif %}<bdi dir="auto">{{ h.name }}</bdi>: {{ t('rx.exc_' ~ h.kind ~ '_' ~ h.where) }} — {{ t('panel_alerts.on_file') }} «{{ h.on_file }}»{% if h.lactose_source %} · {{ t('rx.lactose_source_' ~ h.lactose_source) }}{% endif %}{% if h.maker_verified %} · {{ t('rx.maker_verified_' ~ h.maker_verified) }}{% endif %}{% if h.source %} · {{ t('rx.excipient_source') }} <bdi dir="auto">{{ h.source }}</bdi>{% endif %}{{ ' · ' if not loop.last }}{% endfor %}</span>
               {% endif %}
               {% if fired.detail and fired.detail.then_on is defined and fired.detail.eye is defined %}{% set ab = fired.detail %}
               <span class="hint" style="margin:0;" data-va-not-better="{{ ab.eye }}">

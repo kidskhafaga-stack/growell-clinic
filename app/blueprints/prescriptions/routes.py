@@ -670,6 +670,18 @@ def drugs():
                            class_id=class_id)
 
 
+@prescriptions_bp.route("/drugs/milk-protein-review")
+@admin_required
+def milk_protein_review():
+    """«أدوية محتاجة مراجعة بروتين اللبن» (the owner, 10 Dec 2026): products
+    prescribed to a child with cow's milk protein allergy whose milk protein
+    mark is still empty — read once by the pharmacist or the manager, then
+    marked in the guide (``utils/excipients.review_list``)."""
+    from app.utils import excipients
+    return render_template("prescriptions/milk_protein_review.html",
+                           rows=excipients.review_list())
+
+
 @prescriptions_bp.route("/drugs/new", methods=["POST"])
 @admin_required
 def drug_new():
@@ -718,8 +730,9 @@ def drug_edit(drug_id):
         db.session.rollback()
         flash(t("rx.excipient_needs_source"), "danger")
         return redirect(url_for("prescriptions.drugs", q=d.trade_name))
-    d.lactose, d.gluten = marks["lactose"], marks["gluten"]
-    d.excipient_source = source if any(marks.values()) else None
+    d.lactose, d.gluten, d.milk_protein = marks["lactose"], marks["gluten"], marks["milk_protein"]
+    d.lactose_source, d.maker_verified = marks["lactose_source"], marks["maker_verified"]
+    d.excipient_source = source if any(marks[k] for k in excipients.KINDS) else None
     # The clinic's «potent topical steroid» mark (9 Dec): read by the
     # dermatology alert, and nothing else.
     d.potent_topical_steroid = bool(request.form.get("potent_topical_steroid"))
