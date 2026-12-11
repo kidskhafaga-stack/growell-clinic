@@ -4,7 +4,7 @@ import uuid
 
 from flask import (current_app, flash, g, jsonify, redirect, render_template,
                    request, url_for)
-from flask_login import current_user
+from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
 from app.data_home import upload_dir
@@ -18,7 +18,7 @@ from app.utils import patient_basics as _basics
 from app.utils import consent as _consent
 from app.utils import facility as _facility
 from app.utils import jaundice as _jaundice
-from app.utils.decorators import admin_required, client_ip, owner_required
+from app.utils.decorators import admin_required, client_ip, module_required, owner_required
 
 ALLOWED_LOGO = {"png", "jpg", "jpeg", "webp", "svg", "gif"}
 
@@ -1962,3 +1962,19 @@ def licence_install():
     else:
         flash(t(f"licence.state_{verdict.state}"), "warning")
     return redirect(url_for("settings.licence"))
+
+
+@settings_bp.route("/doors")
+@login_required
+@module_required("settings")
+def doors():
+    """«كل الإعدادات في أبوابها» (SETTINGS_PLAN.md إ-١): every settings
+    screen as a card in its door, each a link to the screen as it is today.
+    A card the person cannot open is grey with the reason, not hidden.
+
+    Behind the settings module like the rest of this blueprint: a role
+    without it is refused the page (tests/test_permission_sweep.py)."""
+    from app.utils import settings_doors
+
+    return render_template("settings/doors.html",
+                           doors=settings_doors.doors(current_user))

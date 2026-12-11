@@ -4884,6 +4884,25 @@ SECTIONS = [
         "icon": "gear",
         "title": ("الإعدادات وأدوات البيانات", "Settings & data tools"),
         "lines": [
+            ("<b>كل الإعدادات في أبوابها:</b> من الإعدادات ← «كل الإعدادات في أبوابها» "
+             "صفحة فيها كل شاشة إعدادات في البرنامج متقسمة أربع أبواب: <b>الطبية</b> "
+             "(الحدود وأرقام التنبيهات ودليل الأدوية والتطعيمات ونص الموافقة…)، "
+             "و<b>التشغيلية والإدارية</b> (بيانات العيادة والترقيم والأسعار والمواعيد "
+             "والموظفين…)، و<b>التقنية — الأجهزة</b> (الأجهزة الطبية وأجهزة المعمل)، "
+             "و<b>التقنية — البرنامج</b> (التحديث والنسخ الاحتياطي والرخصة والربط). "
+             "فوقها خانة بحث. كل كارت لينك للشاشة زي ما هي، ومكتوب عليه مين يفتحها؛ "
+             "واللي مش مسموحله يفتحها بيشوفها رمادي وجنبها السبب. إعدادات الأقسام "
+             "المقفولة (زي الأسرّة والعمليات والمعمل) ما بتظهرش.",
+             "<b>All settings, by door:</b> Settings → «All settings, by door» is "
+             "one page with every settings screen in the program in four doors: "
+             "<b>medical</b> (limits, alert numbers, the drug guide, vaccines, the "
+             "consent wording…), <b>operational and administrative</b> (clinic "
+             "details, numbering, prices, bookings, staff…), <b>technical — "
+             "devices</b> (medical devices and lab analysers) and <b>technical — "
+             "the program</b> (update, backups, licence, links). A search box sits "
+             "on top. Each card links to the screen as it is and says who opens "
+             "it; a card you may not open shows grey with the reason. Settings of "
+             "parts that are switched off (beds, theatres, the lab…) do not show."),
             ("<b>هوية المنشأة</b> والشعار والعملة، و<b>معالج أول تشغيل</b> "
              "بيجهّز التخصص والخدمات وأنواع الزيارات من أول مرة.",
              "<b>Facility identity</b>, logo and currency, plus a <b>first-run "
