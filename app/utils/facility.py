@@ -181,7 +181,16 @@ CAPABILITY_MODULES = {
     # the rounds, and had nowhere that answered "who has nobody been round to
     # this morning" — the capability was real and the door to it was missing.
     "ward": {"visits", "observations", "beds", "ward", "duty", "quality", "ipc"},
-    "nicu": {"visits", "observations", "beds", "nicu", "duty", "quality", "ipc"},
+    # A NICU is never a unit alone: the baby who goes home comes back to the
+    # follow-up clinic, and the record it kept inside is the one that clinic
+    # reads — the corrected age, the weight gain, the Fenton chart, the
+    # birth doses (owner, 11 Dec 2026: «هيبقى معاها عيادة متابعة بعد
+    # الحضانة»). Ticking «الحضّانات» used to leave growth, vaccinations and
+    # the neonatal panel off, so the unit's own chart and its BCG/HepB had
+    # nowhere to go. The wizard only pre-ticks these; a copy already set up
+    # keeps whatever it saved.
+    "nicu": {"visits", "observations", "beds", "nicu", "duty", "quality", "ipc",
+             "growth", "vaccinations", "inventory", "panels"},
     "icu": {"visits", "observations", "beds", "icu", "duty", "quality", "ipc"},
     # The theatre list, and the bed the child wakes up in. `beds` because
     # ``recovery`` has been a unit kind since the wards were built and that is

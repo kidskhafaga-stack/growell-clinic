@@ -2022,6 +2022,18 @@ SECTIONS = [
         "icon": "moisture",
         "title": ("الحضّانات", "The incubators"),
         "lines": [
+            ("<b>والحضّانة معاها عيادة المتابعة.</b> لما تعلّم «الحضّانات» في "
+             "تجهيز المنشأة، النمو والتطعيمات والمخزن واللوحات بيتعلّموا معاها: "
+             "منحنى Fenton والعمر المصحّح وزيادة الوزن بيتكتبوا جوّه، وجرعات "
+             "الولادة بتتسجّل، والطفل اللي خرج بيرجع لعيادة المتابعة بنفس ملفه. "
+             "نسخة اتجهزت قبل كده بتفضل على اللي حفظته.",
+             "<b>And the NICU comes with its follow-up clinic.</b> Ticking "
+             "\u00abincubators\u00bb in the facility setup now ticks growth, "
+             "vaccinations, stock and the panels with it: the Fenton chart, "
+             "corrected age and weight gain are written inside, the birth doses "
+             "are recorded, and the baby who goes home comes back to the "
+             "follow-up clinic with the same record. A copy already set up keeps "
+             "what it saved."),
             ("<b>نفس شاشة الطوارئ، بإيقاع تاني وأربع حقايق زيادة.</b> عمر "
              "الطفل بالساعات، سن الحمل عند الولادة، الوزن مقارنة بوزن "
              "الولادة، وآخر بيليروبين فين من حد الطفل ده هو نفسه.",
