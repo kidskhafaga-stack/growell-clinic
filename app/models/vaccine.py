@@ -247,6 +247,11 @@ class VaccineBrand(db.Model):
     # give a dose without ever asking whether it may.
     max_age_first_dose_days = db.Column(db.Integer)
     valency = db.Column(db.String(120))               # "13-valent PCV"
+    # What is in this product, as data: comma-separated keys from
+    # ``app/data/vaccine_antigens.json`` («diphtheria,tetanus,pertussis_ap,…»),
+    # ticked by the clinic (``utils/vaccine_antigens``, the owner's decision of
+    # 10 Dec 2026). Blank = read from ``valency``, then the vaccine's code.
+    antigens = db.Column(db.String(200))
     dose_volume = db.Column(db.String(40))            # "0.5 mL"
     # Registered is not the same as obtainable, and conflating them puts a
     # product on the shelf that nobody can buy. `available_now` is

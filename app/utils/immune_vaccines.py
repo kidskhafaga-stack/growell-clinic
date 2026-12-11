@@ -116,6 +116,17 @@ def _names_for(vaccine):
         names.add("MMR")
     if "varicella" in comps:
         names.add("VARICELLA")
+    # The other live antigens a product can carry (``utils/vaccine_antigens``)
+    # — all four are live whatever the brand: oral polio, BCG, yellow fever,
+    # rotavirus. Influenza and typhoid are not read: their antigen alone does
+    # not say live (LAIV, Ty21a) or inactivated.
+    from app.utils.vaccine_antigens import antigens_of
+
+    live = {"opv": "OPV", "bcg": "BCG", "yellow_fever": "YELLOWFEVER",
+            "rotavirus": "ROTA"}
+    for key in antigens_of(vaccine):
+        if key in live:
+            names.add(live[key])
     return names
 
 

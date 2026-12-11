@@ -81,10 +81,16 @@ def _add_months(day, months):
 
 def contains_ipv(vaccine, brand):
     """IPV given as itself or inside a combination (the hexavalent,
-    Pentaxim) — read from the brand's own valency, «DTaP-IPV-HepB-Hib»."""
+    Pentaxim) — read from the product's antigens (``utils/vaccine_antigens``:
+    the clinic's list for the product, its composition text «DTaP-IPV-HepB-
+    Hib», then the vaccine's own name)."""
     if vaccine is not None and vaccine.code in IPV_CODES:
         return True
-    return bool(brand is not None and "IPV" in (brand.valency or ""))
+    if vaccine is None and brand is None:
+        return False
+    from app.utils.vaccine_antigens import has
+
+    return has(vaccine, brand, "ipv")
 
 
 def _doses(patient):

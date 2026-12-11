@@ -58,15 +58,16 @@ def parse(text):
     return [c for c in order() if c in words]
 
 
-def components_of(vaccine):
-    """What is in this vaccine: the catalogue's own field when the clinic
-    filled it, else the file's entry for its code, else nothing."""
-    if vaccine is None:
+def components_of(vaccine, brand=None):
+    """Which of the four components this product carries — read from its
+    antigens (``utils/vaccine_antigens``: the product's own list, the
+    vaccine's «مكونات اللقاح», the composition text, then the code)."""
+    if vaccine is None and brand is None:
         return []
-    own = parse(getattr(vaccine, "components", None))
-    if own:
-        return own
-    return list(data()["by_code"].get((vaccine.code or "").upper(), []))
+    from app.utils.vaccine_antigens import antigens_of
+
+    mine = set(antigens_of(vaccine, brand))
+    return [c for c in order() if c in mine]
 
 
 def _add_months(day, months):
@@ -86,7 +87,7 @@ def _given(patient_id):
     for row in rows:
         if (row.event_type or "given") != "given" or row.given_date is None:
             continue
-        comps = components_of(row.vaccine)
+        comps = components_of(row.vaccine, row.brand)
         if comps:
             out.append((row, comps))
     return out

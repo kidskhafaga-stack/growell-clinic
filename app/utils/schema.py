@@ -48,6 +48,7 @@ ADDITIONS = [
     ("vaccine_brands", "interchange_to", "VARCHAR(12)"),
     ("vaccine_brands", "interchange_flag_under_months", "INTEGER"),
     ("vaccine_brands", "valency", "VARCHAR(120)"),
+    ("vaccine_brands", "antigens", "VARCHAR(200)"),
     ("vaccine_brands", "dose_volume", "VARCHAR(40)"),
     ("vaccine_brands", "registered_in_egypt", "BOOLEAN"),
     ("vaccine_brands", "available_now", "BOOLEAN"),
