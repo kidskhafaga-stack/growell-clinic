@@ -537,8 +537,21 @@ def _provider_switch_fixups():
 # The tabs on the settings screen, as the template names them. A posted tab is
 # looked up in this list rather than trusted: it lands in a redirect URL, and a
 # name arriving from a form is not somewhere to put unchecked text.
-SETTINGS_TABS = ["clinic", "logo", "numbering", "board", "phrases", "policies",
-                 "eta", "ai", "update"]
+#
+# **Two tabs were missing from it.** «إكلينيكي» and «نص الموافقة» were added to
+# the screen and never to this list (nor to the template's own copy), so
+# ``?tab=consent`` — the link the patient file prints beside the consent
+# wording, and the settings doors page's card — opened the clinic tab, and
+# saving either one redirected there too. One list now, grouped by the door
+# it belongs to (SETTINGS_PLAN إ-٢), and the template draws its buttons from
+# it, so a tab cannot be on the screen and missing from the list again.
+SETTINGS_TAB_DOORS = (
+    ("medical", ("clinical", "consent")),
+    ("operational", ("clinic", "logo", "numbering", "board", "phrases",
+                     "policies", "eta")),
+    ("it", ("ai", "update")),
+)
+SETTINGS_TABS = [tab for _door, tabs in SETTINGS_TAB_DOORS for tab in tabs]
 
 
 def _saved_tab():
@@ -696,6 +709,7 @@ def index():
 
     return render_template(
         "settings/index.html", values=values, ai_providers=AI_PROVIDERS,
+        tab_doors=SETTINGS_TAB_DOORS, tab_ids=SETTINGS_TABS,
         # The full book of changes before closing: a hospital's choice.
         trail_offered=open_month_trail.offered(),
         # How many places the emergency has for a session (its partitions),

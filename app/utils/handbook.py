@@ -4884,6 +4884,16 @@ SECTIONS = [
         "icon": "gear",
         "title": ("الإعدادات وأدوات البيانات", "Settings & data tools"),
         "lines": [
+            ("<b>تبويبات شاشة الإعدادات متجمّعة بأبوابها:</b> فوق الشاشة «الإعدادات "
+             "الطبية» (إكلينيكي ونص الموافقة)، و«التشغيلية والإدارية» (العيادة "
+             "والشعار والترقيم واللوحة والقوايم والسياسات والفاتورة الإلكترونية)، "
+             "و«التقنية — البرنامج» (الذكاء الاصطناعي والتحديث). نفس الفورم ونفس "
+             "الحفظ، واللينكات القديمة بتفتح نفس التبويب.",
+             "<b>The settings tabs are grouped by door:</b> at the top, «medical» "
+             "(clinical and the consent wording), «operational and administrative» "
+             "(clinic, logo, numbering, board, lists, policies, e-invoice) and "
+             "«technical — the program» (AI and updates). Same form, same save, and "
+             "old links open the same tab."),
             ("<b>كل الإعدادات في أبوابها:</b> من الإعدادات ← «كل الإعدادات في أبوابها» "
              "صفحة فيها كل شاشة إعدادات في البرنامج متقسمة أربع أبواب: <b>الطبية</b> "
              "(الحدود وأرقام التنبيهات ودليل الأدوية والتطعيمات ونص الموافقة…)، "
