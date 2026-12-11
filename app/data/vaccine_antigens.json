@@ -1,0 +1,322 @@
+{
+  "_what": "The antigens a vaccine product carries, one list for every vaccine. Read by app/utils/vaccine_antigens.py. The owner, 10 Dec 2026: «كل مستحضر يكون له مكوناته المناعية الخاصة، وليس مجرد اسم لقاح عام … المكونات قابلة للإضافة والتعديل من لوحة الإدارة … لا نفترض التكافؤ بين المستحضرات لمجرد اشتراكها في المكونات». The list says what is in a vial; it changes no schedule, no due date and no certificate.",
+  "antigens": {
+    "diphtheria": {
+      "ar": "الدفتيريا",
+      "en": "Diphtheria",
+      "short": "D"
+    },
+    "tetanus": {
+      "ar": "التيتانوس",
+      "en": "Tetanus",
+      "short": "T"
+    },
+    "pertussis_ap": {
+      "ar": "السعال الديكي — لاخلوي (aP)",
+      "en": "Pertussis — acellular (aP)",
+      "short": "aP"
+    },
+    "pertussis_wp": {
+      "ar": "السعال الديكي — خلوي (wP)",
+      "en": "Pertussis — whole-cell (wP)",
+      "short": "wP"
+    },
+    "pertussis": {
+      "ar": "السعال الديكي — النوع ما اتسجلش",
+      "en": "Pertussis — type not recorded",
+      "short": "P"
+    },
+    "hepb": {
+      "ar": "الالتهاب الكبدي ب",
+      "en": "Hepatitis B",
+      "short": "HepB"
+    },
+    "hib": {
+      "ar": "الهيموفيلس (Hib)",
+      "en": "Haemophilus influenzae type b",
+      "short": "Hib"
+    },
+    "ipv": {
+      "ar": "شلل الأطفال — المحقون (IPV)",
+      "en": "Polio — inactivated (IPV)",
+      "short": "IPV"
+    },
+    "opv": {
+      "ar": "شلل الأطفال — الفموي (OPV)",
+      "en": "Polio — oral (OPV)",
+      "short": "OPV"
+    },
+    "measles": {
+      "ar": "الحصبة",
+      "en": "Measles",
+      "short": "M"
+    },
+    "mumps": {
+      "ar": "النكاف",
+      "en": "Mumps",
+      "short": "Mu"
+    },
+    "rubella": {
+      "ar": "الحصبة الألمانية",
+      "en": "Rubella",
+      "short": "R"
+    },
+    "varicella": {
+      "ar": "الجديري المائي",
+      "en": "Varicella",
+      "short": "V"
+    },
+    "bcg": {
+      "ar": "الدرن (BCG)",
+      "en": "Tuberculosis (BCG)",
+      "short": "BCG"
+    },
+    "pneumococcal": {
+      "ar": "المكورات الرئوية",
+      "en": "Pneumococcal",
+      "short": "Pn"
+    },
+    "rotavirus": {
+      "ar": "الروتا",
+      "en": "Rotavirus",
+      "short": "Rota"
+    },
+    "hepa": {
+      "ar": "الالتهاب الكبدي أ",
+      "en": "Hepatitis A",
+      "short": "HepA"
+    },
+    "influenza": {
+      "ar": "الإنفلونزا",
+      "en": "Influenza",
+      "short": "Flu"
+    },
+    "men_acwy": {
+      "ar": "المكورات السحائية ACWY",
+      "en": "Meningococcal ACWY",
+      "short": "MenACWY"
+    },
+    "men_b": {
+      "ar": "المكورات السحائية B",
+      "en": "Meningococcal B",
+      "short": "MenB"
+    },
+    "hpv": {
+      "ar": "فيروس الورم الحليمي (HPV)",
+      "en": "Human papillomavirus",
+      "short": "HPV"
+    },
+    "typhoid": {
+      "ar": "التيفويد",
+      "en": "Typhoid",
+      "short": "Typh"
+    },
+    "rabies": {
+      "ar": "السعار",
+      "en": "Rabies",
+      "short": "Rab"
+    },
+    "yellow_fever": {
+      "ar": "الحمى الصفراء",
+      "en": "Yellow fever",
+      "short": "YF"
+    },
+    "cholera": {
+      "ar": "الكوليرا",
+      "en": "Cholera",
+      "short": "Chol"
+    }
+  },
+  "order": [
+    "diphtheria",
+    "tetanus",
+    "pertussis_ap",
+    "pertussis_wp",
+    "pertussis",
+    "hepb",
+    "hib",
+    "ipv",
+    "opv",
+    "measles",
+    "mumps",
+    "rubella",
+    "varicella",
+    "bcg",
+    "pneumococcal",
+    "rotavirus",
+    "hepa",
+    "influenza",
+    "men_acwy",
+    "men_b",
+    "hpv",
+    "typhoid",
+    "rabies",
+    "yellow_fever",
+    "cholera"
+  ],
+  "pertussis_kinds": [
+    "pertussis_ap",
+    "pertussis_wp",
+    "pertussis"
+  ],
+  "by_code": {
+    "BCG": [
+      "bcg"
+    ],
+    "HBV0": [
+      "hepb"
+    ],
+    "OPV": [
+      "opv"
+    ],
+    "IPV": [
+      "ipv"
+    ],
+    "PENTA": [
+      "diphtheria",
+      "tetanus",
+      "pertussis",
+      "hepb",
+      "hib"
+    ],
+    "DTP_B": [
+      "diphtheria",
+      "tetanus",
+      "pertussis"
+    ],
+    "MEASLES": [
+      "measles"
+    ],
+    "MR": [
+      "measles",
+      "rubella"
+    ],
+    "MMR": [
+      "measles",
+      "mumps",
+      "rubella"
+    ],
+    "MMRV": [
+      "measles",
+      "mumps",
+      "rubella",
+      "varicella"
+    ],
+    "VARICELLA": [
+      "varicella"
+    ],
+    "VIT_A": [],
+    "ROTA": [
+      "rotavirus"
+    ],
+    "PCV": [
+      "pneumococcal"
+    ],
+    "PPSV23": [
+      "pneumococcal"
+    ],
+    "HAV": [
+      "hepa"
+    ],
+    "FLU": [
+      "influenza"
+    ],
+    "HEXA": [
+      "diphtheria",
+      "tetanus",
+      "pertussis_ap",
+      "ipv",
+      "hepb",
+      "hib"
+    ],
+    "PENTAXIM": [
+      "diphtheria",
+      "tetanus",
+      "pertussis_ap",
+      "ipv",
+      "hib"
+    ],
+    "MENACWY": [
+      "men_acwy"
+    ],
+    "MENB": [
+      "men_b"
+    ],
+    "HPV": [
+      "hpv"
+    ],
+    "TYPHOID": [
+      "typhoid"
+    ],
+    "RABIES": [
+      "rabies"
+    ],
+    "YELLOWFEVER": [
+      "yellow_fever"
+    ],
+    "CHOLERA": [
+      "cholera"
+    ],
+    "DT": [
+      "diphtheria",
+      "tetanus"
+    ]
+  },
+  "_by_code_note": "Read from each vaccine's own name in the catalogue (app/data/egypt_vaccines.json): «Pentavalent (DTP-HepB-Hib)», «Hexavalent (DTaP-IPV-Hib-HepB)», «Pentavalent (Pentaxim)» with its brand's «5-valent DTaP-IPV-Hib», «DT (Diphtheria–Tetanus)». Where the name does not say which pertussis (the government pentavalent, the DTP booster) it is «pertussis — type not recorded» until the clinic ticks aP or wP on the product. A product's own ticked list always comes first.",
+  "text_tokens": {
+    "dtap": [
+      "diphtheria",
+      "tetanus",
+      "pertussis_ap"
+    ],
+    "dtwp": [
+      "diphtheria",
+      "tetanus",
+      "pertussis_wp"
+    ],
+    "dtp": [
+      "diphtheria",
+      "tetanus",
+      "pertussis"
+    ],
+    "ipv": [
+      "ipv"
+    ],
+    "opv": [
+      "opv"
+    ],
+    "bopv": [
+      "opv"
+    ],
+    "hepb": [
+      "hepb"
+    ],
+    "hib": [
+      "hib"
+    ],
+    "mmr": [
+      "measles",
+      "mumps",
+      "rubella"
+    ],
+    "measles": [
+      "measles"
+    ],
+    "mumps": [
+      "mumps"
+    ],
+    "rubella": [
+      "rubella"
+    ],
+    "varicella": [
+      "varicella"
+    ],
+    "diphtheria": [
+      "diphtheria"
+    ],
+    "tetanus": [
+      "tetanus"
+    ]
+  },
+  "_text_tokens_note": "Whole words of the product's composition text («6-valent DTaP-IPV-HepB-Hib», «MMR + varicella», «Diphtheria toxoid + tetanus toxoid»), case ignored. Only the combination antigens are read from text: «TT» in «Vi polysaccharide-TT» is a carrier protein, not a tetanus dose, so short carrier names are deliberately not tokens. A text with none of these words is read by the vaccine's code instead."
+}

@@ -719,7 +719,8 @@ def manage():
                            load_gov=Setting.get("load_gov_vaccines", "1") != "0",
                            load_optional=Setting.get("load_optional_vaccines", "1") != "0",
                            age_labels=_age_label_states(vaccines),
-                           can_set_age=current_user.can("medication_order"))
+                           can_set_age=current_user.can("medication_order"),
+                           brand_antigens=_brand_antigen_shorts(vaccines))
 
 
 def _age_label_states(vaccines):
@@ -939,6 +940,9 @@ def schedule_templates(vaccine_id):
                            vaccine_types=VACCINE_TYPES,
                            component_keys=_component_keys(),
                            components_read=_components_read(vaccine),
+                           antigen_keys=_antigen_keys(),
+                           antigens_read=_antigens_read(vaccine),
+                           can_set_antigens=current_user.can("medication_order"),
                            **_protocol_editor(vaccine))
 
 
@@ -952,6 +956,61 @@ def _components_read(vaccine):
     from app.utils import vaccine_components
 
     return vaccine_components.components_of(vaccine)
+
+
+def _brand_antigen_shorts(vaccines):
+    """``{brand_id: (["DTaP"-style short names], source)}`` for the
+    catalogue's rows — what is in each product, at a glance."""
+    from app.utils import vaccine_antigens
+
+    out = {}
+    for v in vaccines:
+        for b in v.brands:
+            got = vaccine_antigens.read(v, b)
+            out[b.id] = ([vaccine_antigens.short(k) for k in got["keys"]],
+                         got["source"])
+    return out
+
+
+def _antigen_keys():
+    from app.utils import vaccine_antigens
+
+    return vaccine_antigens.order()
+
+
+def _antigens_read(vaccine):
+    """``{brand_id: {"keys", "source"}}`` for every product of the vaccine."""
+    from app.utils import vaccine_antigens
+
+    return {b.id: vaccine_antigens.read(vaccine, b) for b in vaccine.brands}
+
+
+@vaccinations_bp.route("/manage/brand/<int:brand_id>/antigens", methods=["POST"])
+@module_required(MODULE)
+def brand_antigens(brand_id):
+    """What is in one product, ticked by the clinic (the owner, 10 Dec 2026:
+    «المكونات قابلة للإضافة والتعديل من لوحة الإدارة»).
+
+    A medical fact about the vial, so it is the prescriber's to set
+    (``medication_order``), the same people who set a product's age limit —
+    not everybody who can edit a price.
+    """
+    from app.utils import vaccine_antigens
+
+    brand = db.get_or_404(VaccineBrand, brand_id)
+    if not current_user.can("medication_order"):
+        abort(403)
+    try:
+        changed = vaccine_antigens.save(brand, request.form, user=current_user)
+    except vaccine_antigens.AntigenError as exc:
+        db.session.rollback()
+        flash(t(str(exc)), "danger")
+    else:
+        db.session.commit()
+        flash(t("vantigen.saved" if changed else "vantigen.unchanged"),
+              "success" if changed else "info")
+    return redirect(url_for("vaccinations.schedule_templates",
+                            vaccine_id=brand.vaccine_id) + "#antigens")
 
 
 def _protocol_editor(vaccine):
