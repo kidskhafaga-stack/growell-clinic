@@ -1,0 +1,199 @@
+"""The next heart review for ASD / VSD / PDA / AVSD — the clinic's table,
+the doctor's own date, and the program reminds.
+
+The owner, 10 Dec 2026: «العيادة هي التي تحدد فترات المتابعة، والبرنامج
+يتولى التذكير فقط … يحسب موعد الزيارة القادمة، يعرض المتأخر من المتابعات،
+يسمح بتعديل الموعد حسب تقييم الطبيب … حسب حجم الفتحة، والأعراض».
+
+What is held:
+
+* the program ships no row, and the table is the administrator's;
+* the first matching row (defect, size, symptoms at the last review) sets the
+  months after the last heart review;
+* a row asking about what the file lacks does not match;
+* symptoms are read from the last review only — an old «yes» is not today's;
+* the doctor's own date, written at or after the last review, wins;
+* the live alert fires once the date has gone by and says where it came
+  from; nothing on file, or no row: silent;
+* the visit shows the card with the date and its basis.
+"""
+import os
+import sys
+from datetime import date, datetime, timedelta
+
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+
+import pytest  # noqa: E402
+
+from tests.test_an_alert_that_cries_wolf import _fired, specialty  # noqa: E402,F401
+
+
+@pytest.fixture()
+def heart(specialty):
+    from app.extensions import db
+    from app.models import Setting, User
+
+    with specialty["app"].app_context():
+        Setting.set("mod_enabled:panels", "1")
+        db.session.get(User, specialty["ids"]["doctor"]).specialty_panels = "cardiology"
+        db.session.commit()
+    return specialty
+
+
+def _put(c, code, text=None, num=None, days_ago=0):
+    from app.models import Measurement
+
+    with c["app"].app_context():
+        c["db"].session.add(Measurement(
+            patient_id=c["ids"]["child"], code=code, panel="cardiology",
+            value_text=text, value_num=num,
+            recorded_at=datetime.utcnow() - timedelta(days=days_ago)))
+        c["db"].session.commit()
+
+
+def _table(c, rows, who="boss"):
+    form = {"n": str(len(rows))}
+    for i, r in enumerate(rows):
+        for k, v in r.items():
+            form[f"{k}_{i}"] = v if k == "defects" else str(v)
+    return c["sign_in"](who).post("/panels/cardio-followup", data=form)
+
+
+def _next(c):
+    from app.utils import cardio_followup
+
+    with c["app"].app_context():
+        return cardio_followup.next_for(c["ids"]["child"])
+
+
+def test_no_row_ships_and_the_table_is_the_administrators(heart):
+    from app.utils import cardio_followup
+
+    with heart["app"].app_context():
+        assert cardio_followup.rows() == []
+    admin = heart["sign_in"]("boss")
+    page = admin.get("/panels/cardio-followup")
+    assert page.status_code == 200
+    assert "data-cardio-followup-empty" in page.get_data(as_text=True)
+    assert "data-to-cardio-followup" in admin.get("/panels/alerts").get_data(as_text=True)
+    assert heart["sign_in"]("doc").get("/panels/cardio-followup").status_code in (302, 403)
+    resp = _table(heart, [{"months": 6}], who="doc")
+    assert resp.status_code in (302, 403)
+    with heart["app"].app_context():
+        assert cardio_followup.rows() == []
+
+
+def test_the_first_matching_row_sets_the_months(heart):
+    _put(heart, "defect_kind", text="VSD", days_ago=40)
+    _put(heart, "defect_size_mm", num=3.5, days_ago=40)
+    _put(heart, "sym_breathless", text="لأ", days_ago=40)
+    _table(heart, [
+        {"defects": ["ASD"], "months": 2},
+        {"defects": ["VSD", "PDA"], "size_upto": 4, "symptoms": "none", "months": 6},
+        {"months": 12},
+    ])
+    got = _next(heart)
+    assert (got["by"], got["row"], got["months"]) == ("table", 2, 6)
+    last = got["last"]
+    from app.utils.vaccines import add_months
+
+    assert got["due"] == add_months(last, 6)
+
+
+def test_symptoms_are_read_from_the_last_review_only(heart):
+    _put(heart, "defect_kind", text="VSD", days_ago=200)
+    _put(heart, "sym_breathless", text="نعم", days_ago=200)
+    _put(heart, "sym_breathless", text="لأ", days_ago=10)
+    _table(heart, [{"symptoms": "some", "months": 1}, {"symptoms": "none", "months": 9}])
+    assert _next(heart)["row"] == 2
+    _put(heart, "sym_feed_sweat", text="نعم", days_ago=10)
+    assert _next(heart)["row"] == 1
+
+
+def test_a_row_asking_for_what_the_file_lacks_does_not_match(heart):
+    _put(heart, "defect_kind", text="ASD", days_ago=10)
+    _table(heart, [{"size_above": 8, "months": 3}, {"symptoms": "none", "months": 4},
+                   {"defects": ["ASD"], "months": 12}])
+    assert _next(heart)["row"] == 3
+
+
+def test_the_doctors_own_date_wins_and_an_old_one_does_not(heart):
+    _put(heart, "defect_kind", text="PDA", days_ago=30)
+    _table(heart, [{"months": 12}])
+    from app.utils.clock import local_today
+
+    with heart["app"].app_context():
+        own = (local_today() + timedelta(days=20)).isoformat()
+    _put(heart, "next_cardio_review", text=own, days_ago=30)
+    got = _next(heart)
+    assert got["by"] == "doctor" and got["due"].isoformat() == own
+    # A newer review without a date from the doctor: back to the table.
+    _put(heart, "murmur_grade", text="2/6", days_ago=5)
+    assert _next(heart)["by"] == "table"
+
+
+def test_the_alert_fires_once_the_date_has_gone_by(heart):
+    _put(heart, "defect_kind", text="ASD", days_ago=120)
+    assert "cardio_fu_late" not in _fired(heart, ["cardiology"]), "no table: silent"
+    _table(heart, [{"defects": ["VSD"], "months": 1}])
+    assert "cardio_fu_late" not in _fired(heart, ["cardiology"]), "no row for an ASD: silent"
+    _table(heart, [{"defects": ["ASD"], "months": 3}])
+    assert "cardio_fu_late" in _fired(heart, ["cardiology"]), "120 days is past 3 months"
+    _table(heart, [{"defects": ["ASD"], "months": 6}])
+    assert "cardio_fu_late" not in _fired(heart, ["cardiology"])
+
+
+def test_the_save_is_logged_and_bad_rows_are_dropped(heart):
+    from app.models import ActivityLog
+    from app.utils import cardio_followup
+
+    _table(heart, [{"defects": ["VSD", "XYZ"], "months": 6}, {"size_upto": 3}, {"months": "abc"}])
+    with heart["app"].app_context():
+        assert cardio_followup.rows() == [{"defects": ["VSD"], "symptoms": "any", "months": 6.0}]
+        log = ActivityLog.query.filter_by(action="cardio_followup_saved").first()
+        assert log is not None and "VSD" in log.detail
+    form = {"n": "1", "months_0": "6", "defects_0": "VSD", "drop_0": "1"}
+    heart["sign_in"]("boss").post("/panels/cardio-followup", data=form)
+    with heart["app"].app_context():
+        assert cardio_followup.rows() == []
+
+
+def test_the_visit_shows_the_card_and_its_basis(heart):
+    _put(heart, "defect_kind", text="VSD", days_ago=100)
+    page = heart["sign_in"]("doc").get(f"/visits/{heart['ids']['visit']}/record").get_data(as_text=True)
+    assert "data-cardio-next" in page and "data-cardio-next-no-table" in page
+    _table(heart, [{"defects": ["VSD"], "months": 3}])
+    page = heart["sign_in"]("doc").get(f"/visits/{heart['ids']['visit']}/record").get_data(as_text=True)
+    assert 'data-cardio-next="table"' in page
+    assert "data-cardio-next-late" in page
+    assert "سطر 1" in page
+
+
+def test_no_defect_on_file_is_no_row_and_no_card(heart):
+    # Kawasaki or an arrhythmia: the panel is filled, no ASD/VSD/PDA/AVSD.
+    _put(heart, "murmur_grade", text="2/6", days_ago=400)
+    _table(heart, [{"months": 12}])
+    assert _next(heart) is None
+    assert "cardio_fu_late" not in _fired(heart, ["cardiology"])
+    page = heart["sign_in"]("doc").get(f"/visits/{heart['ids']['visit']}/record").get_data(as_text=True)
+    assert "data-cardio-next" not in page
+
+
+def test_an_echo_number_from_a_study_does_not_restart_the_interval(heart):
+    from app.utils.clock import local_today
+
+    _put(heart, "defect_kind", text="VSD", days_ago=30)
+    with heart["app"].app_context():
+        own = (local_today() + timedelta(days=60)).isoformat()
+    _put(heart, "next_cardio_review", text=own, days_ago=30)
+    _put(heart, "ef_pct", num=65, days_ago=3)      # pulled in from an echo
+    got = _next(heart)
+    assert got["by"] == "doctor" and got["due"].isoformat() == own
+
+
+def test_a_months_typo_is_not_kept(heart):
+    from app.utils import cardio_followup
+
+    _table(heart, [{"months": 100000}, {"months": "inf"}, {"months": 6}])
+    with heart["app"].app_context():
+        assert [r["months"] for r in cardio_followup.rows()] == [6.0]

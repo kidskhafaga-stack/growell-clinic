@@ -1,0 +1,49 @@
+{% extends "shell.html" %}
+{% set active_module = 'panels' %}
+{% block title %}{{ t('cardio_fu.table_title') }}{% endblock %}
+{% block page_heading %}{{ t('cardio_fu.table_title') }}{% endblock %}
+
+{% block content %}
+{# The clinic's own heart follow-up table (10 Dec 2026) — the program ships
+   no row; the first row that matches the child wins, and the doctor's own
+   date on the panel wins over every row (utils/cardio_followup). #}
+<div class="gc-animate" style="margin-bottom:14px;">
+  <h1 class="page-title"><i class="bi bi-calendar2-heart"></i> {{ t('cardio_fu.table_title') }} <bdi dir="ltr" style="font-size:.8em;color:var(--muted);">ASD · VSD · PDA · AVSD</bdi></h1>
+  <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('cardio_fu.sub') }}</p>
+</div>
+
+<form method="post" class="card gc-scale-in" data-cardio-followup="{{ rows|length }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% set all = rows + [{}] * blank %}
+  <input type="hidden" name="n" value="{{ all|length }}">
+  {% if not rows %}<p class="hint" style="margin:0 0 10px;" data-cardio-followup-empty>{{ t('cardio_fu.empty') }}</p>{% endif %}
+  {% for r in all %}{% set i = loop.index0 %}
+  <fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;" data-cardio-fu-row="{{ i }}">
+    <legend class="hint" style="padding:0 6px;">{{ t('cardio_fu.row', n=loop.index) }}{% if not r %} — {{ t('cardio_fu.new') }}{% endif %}</legend>
+    <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px;">
+      <span class="hint" style="width:100%;margin:0;">{{ t('cardio_fu.defects') }}</span>
+      {% for d in defects %}
+      <label style="display:inline-flex;gap:6px;align-items:center;font-size:.92rem;">
+        <input type="checkbox" name="defects_{{ i }}" value="{{ d }}" {{ 'checked' if d in (r.defects or []) else '' }}> {{ d }}</label>
+      {% endfor %}
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
+      {% for k in ('size_above', 'size_upto') %}
+      <div class="form-row" style="margin:0;"><label for="{{ k }}_{{ i }}">{{ t('cardio_fu.' ~ k) }}</label>
+        <input class="input" type="number" step="any" min="0" dir="ltr" id="{{ k }}_{{ i }}" name="{{ k }}_{{ i }}" value="{{ '%g'|format(r[k]) if r[k] is defined else '' }}"></div>
+      {% endfor %}
+      <div class="form-row" style="margin:0;"><label for="symptoms_{{ i }}">{{ t('cardio_fu.symptoms') }}</label>
+        <select class="input" id="symptoms_{{ i }}" name="symptoms_{{ i }}">
+          {% for s in symptoms %}<option value="{{ s }}" {{ 'selected' if (r.symptoms or 'any') == s else '' }}>{{ t('cardio_fu.sym_' ~ s) }}</option>{% endfor %}
+        </select></div>
+      <div class="form-row" style="margin:0;"><label for="months_{{ i }}"><b>{{ t('cardio_fu.months') }}</b></label>
+        <input class="input" type="number" step="any" min="0" dir="ltr" id="months_{{ i }}" name="months_{{ i }}" value="{{ '%g'|format(r.months) if r.months is defined else '' }}"></div>
+    </div>
+    {% if r %}<label class="hint" style="display:inline-flex;gap:6px;align-items:center;margin:8px 0 0;">
+      <input type="checkbox" name="drop_{{ i }}" value="1"> {{ t('cardio_fu.drop') }}</label>{% endif %}
+  </fieldset>
+  {% endfor %}
+  <p class="hint" style="margin:0 0 10px;">{{ t('cardio_fu.how') }}</p>
+  <button class="btn btn-primary gc-press" type="submit" data-cardio-followup-save><i class="bi bi-check2"></i> {{ t('cardio_fu.save') }}</button>
+</form>
+{% endblock %}

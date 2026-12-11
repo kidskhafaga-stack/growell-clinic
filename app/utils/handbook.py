@@ -1142,6 +1142,20 @@ SECTIONS = [
              "specialty panels → alerts → «JIA eye-check schedule»): each row categories, ANA, age at onset, "
              "years since onset and every how many months; the first row matching the child sets when «Eye "
              "check overdue» fires."),
+            ("<b>متابعة القلب للفتحات (قرار ١٠ ديسمبر):</b> في لوح القلب اختار <b>«نوع الفتحة»</b> (ASD / VSD / PDA / AVSD) "
+             "واكتب حجمها والأعراض. العيادة بتكتب <b>جدول متابعة القلب</b> (الإعدادات ← لوحات التخصص ← التنبيهات ← «جدول "
+             "متابعة القلب»): كل سطر أنواع الفتحة، والحجم من/لحد بالمم، والأعراض في آخر مراجعة (أي حاجة / مفيش عَرَض «نعم» / "
+             "فيه عَرَض «نعم»)، وكل كام شهر. البرنامج مفيهوش ولا فترة. أول سطر ينطبق بيحدد الميعاد من آخر مراجعة قلب، وكارت "
+             "«متابعة القلب الجاية» تحت اللوح بيقول التاريخ وفاضل كام يوم أو فات من كام، ومنين جه. والطبيب يقدر يكتب "
+             "«ميعاد متابعة القلب الجاي» للطفل فيكسب على الجدول. تنبيه «متابعة القلب فات ميعادها» بيرن لما الميعاد يعدّي.",
+             "<b>Heart follow-up for septal defects and the duct (decision of 10 Dec):</b> on the heart panel choose "
+             "<b>«Defect type»</b> (ASD / VSD / PDA / AVSD) and write its size and the symptoms. The clinic writes the "
+             "<b>heart follow-up table</b> (Settings → specialty panels → alerts → «Heart follow-up table»): each row "
+             "the defect types, size from/up to in mm, symptoms at the last review (any / no symptom marked yes / a "
+             "symptom marked yes) and every how many months. The program ships no interval. The first matching row "
+             "sets the date from the last heart review, and the «Next heart review» card under the panel gives the "
+             "date, the days left or overdue, and where it came from. The doctor may write «Next heart review» for "
+             "the child, which wins over the table. «Heart follow-up overdue» fires once the date has gone by."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
              "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "
