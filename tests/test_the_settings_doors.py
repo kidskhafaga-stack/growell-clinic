@@ -60,15 +60,23 @@ def test_a_tab_card_lands_on_its_tab(clinic):
 
 
 def test_a_card_the_person_cannot_open_is_grey_with_the_reason(clinic):
-    body = clinic["sign_in"]("desk").get("/settings/doors").get_data(as_text=True)
+    """The administrator is not the owner: the owner's own screens show
+    grey, with the reason, and are not links."""
+    body = clinic["sign_in"]("boss").get("/settings/doors").get_data(as_text=True)
     shut = _shut(body)
-    assert {"clinical", "users", "update"} <= shut
+    assert {"licence", "facility"} <= shut
     with clinic["app"].test_request_context("/"):
         from app.i18n import t
 
-        assert t("settings_doors.shut_admin") in body
-    # A grey card is not a link.
-    assert 'data-card="clinical" href=' not in body
+        assert t("settings_doors.shut_owner") in body
+    assert 'data-card="licence" href=' not in body
+
+
+def test_a_role_without_settings_is_refused_the_page(clinic):
+    """Behind the settings module like every settings screen
+    (tests/test_permission_sweep.py)."""
+    for user in ("desk", "doc", "acct"):
+        assert clinic["sign_in"](user).get("/settings/doors").status_code == 403
 
 
 def test_a_clinic_does_not_see_hospital_settings(clinic):
