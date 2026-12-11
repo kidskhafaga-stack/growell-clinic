@@ -13,6 +13,8 @@ The screen is not a shell to satisfy the landing-page guard. It answers three
 questions a person actually asks: what does each panel ask for, which doctors
 are on it, and is anybody filling it in.
 """
+import json
+
 from flask import render_template
 from flask_login import login_required
 
@@ -265,6 +267,50 @@ def g6pd_list():
     listed = (GenericDrug.query.filter(GenericDrug.id.in_(ids)).order_by(GenericDrug.name_en).all()
               if ids else [])
     return render_template("panels/g6pd.html", listed=listed, found=found, q=q, ids=set(ids))
+
+
+# ------------------------ the clinic's heart follow-up table (10 Dec) --
+@panels_bp.route("/cardio-followup", methods=["GET", "POST"])
+@login_required
+@module_required(MODULE)
+@admin_required
+def cardio_followup():
+    """«جدول متابعة القلب» — the clinic's own rows for ASD / VSD / PDA /
+    AVSD; the program ships none (utils/cardio_followup). The first matching
+    row sets how many months after the last heart review the child is due."""
+    from flask import flash, redirect, request, url_for
+    from flask_login import current_user
+
+    from app.models.activity_log import ActivityLog
+    from app.utils import cardio_followup as sched
+    from app.i18n import t
+
+    if request.method == "POST":
+        n = request.form.get("n", type=int) or 0
+        new = []
+        for i in range(min(n, 40)):
+            if request.form.get(f"drop_{i}"):
+                continue
+            new.append({"defects": [x for x in request.form.getlist(f"defects_{i}")
+                                    if x in sched.DEFECTS],
+                        "symptoms": request.form.get(f"symptoms_{i}") or "any",
+                        "size_above": request.form.get(f"size_above_{i}"),
+                        "size_upto": request.form.get(f"size_upto_{i}"),
+                        "months": request.form.get(f"months_{i}")})
+        before = sched.rows()
+        kept = sched.set_rows(new)
+        ActivityLog.record("cardio_followup_saved", user_id=current_user.id,
+                           entity="setting",
+                           detail=(f"{len(before)} → {len(kept)} rows: "
+                                   + json.dumps(kept, ensure_ascii=False))[:500])
+        db.session.commit()
+        flash(t("cardio_fu.saved", n=len(kept)), "success")
+        return redirect(url_for("panels.cardio_followup"))
+    rows = sched.rows()
+    # The handler reads 40 rows at most; no blank row past that.
+    return render_template("panels/cardio_followup.html", rows=rows,
+                           blank=max(0, min(3, 40 - len(rows))), defects=sched.DEFECTS,
+                           symptoms=sched.SYMPTOMS)
 
 
 # --------------------- the clinic's sessions-progress table (10 Dec) --
