@@ -260,6 +260,21 @@
         {% else %}{{ t('meds.n_due', n=row.drugs.due) }}{% endif %}</a>
       {% endif %}
 
+      {# The catheter map, for the handover read off this board — `CSS.03`
+         (d). Each line with its days; high-risk in red, and the hospital's
+         own dwell limit where it wrote one. #}
+      {% for ln in row.lines %}
+      {% set limit = line_policy.get(ln.kind) %}
+      <span class="badge {{ 'badge--danger' if ln.high_risk else ('badge--warning' if limit and ln.days_in >= limit else 'badge--muted') }}"
+            data-board-line="{{ ln.kind }}"
+            {% if ln.high_risk and not ln.labelled %}data-board-line-unlabelled{% endif %}>
+        <i class="bi bi-diagram-3"></i> {{ t('lines.kind_' ~ ln.kind) }}
+        · {{ t('lines.days_n', n=ln.days_in) }}
+        {%- if ln.tip %} · <span dir="auto">{{ ln.tip }}</span>{% endif %}
+        {%- if ln.high_risk and not ln.labelled %} · {{ t('lines.no_label') }}{% endif %}
+        {%- if limit and ln.days_in >= limit %} · {{ t('lines.over_policy', n=limit) }}{% endif %}</span>
+      {% endfor %}
+
       {# What this child is waiting on besides the drugs above — a sample,
          a result, a scan — and time past the unit's own limit. #}
       {{ waits.chips(row.waiting, skip=('treatment',)) }}

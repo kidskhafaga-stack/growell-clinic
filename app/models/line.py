@@ -47,8 +47,23 @@ PERIPHERAL, CENTRAL, UMBILICAL = ("peripheral", "central", "umbilical")
 URINARY, NASOGASTRIC, CHEST, DRAIN = ("urinary", "nasogastric", "chest",
                                       "drain")
 OXYGEN, OTHER = ("oxygen", "other")
-KINDS = (PERIPHERAL, CENTRAL, UMBILICAL, ARTERIAL, EPIDURAL, INTRATHECAL,
-         URINARY, NASOGASTRIC, CHEST, DRAIN, OXYGEN, OTHER)
+#: **السُّرّية اتنين، مش واحدة** (صاحب البرنامج ١٢ ديسمبر ٢٠٢٦: «اشتغل زي
+#: الـ GAHAR»). الوريد السُّرّي (UVC) والشريان السُّرّي (UAC) كانوا نوع
+#: واحد اسمه «سُرّية» — والـ UAC قسطرة **شريانية**، و(ب) سمّى الشرياني
+#: بالاسم. فنوع واحد كان بيخلّي قسطرة شريانية تعدّي من غير ما حد يطلب
+#: ملصقها. ``UMBILICAL`` فاضل للصفوف اللي اتسجّلت قبل كده بس — ما
+#: بيتعرضش لتركيب جديد — ولحد ما حد يحدّد هي أنهي، بتتعامل عالية الخطورة:
+#: اللي ما نعرفش هو شرياني ولا لأ ما نعاملوش كإنه مش شرياني.
+UMBILICAL_VENOUS, UMBILICAL_ARTERIAL = ("umbilical_venous", "umbilical_arterial")
+KINDS = (PERIPHERAL, CENTRAL, UMBILICAL_VENOUS, UMBILICAL_ARTERIAL, ARTERIAL,
+         EPIDURAL, INTRATHECAL, URINARY, NASOGASTRIC, CHEST, DRAIN, OXYGEN,
+         OTHER, UMBILICAL)
+#: اللي بيتعرض في «ركّب» — كل الأنواع ما عدا «سُرّية» القديمة.
+OFFERED = tuple(k for k in KINDS if k != UMBILICAL)
+#: **عالية الخطورة فعلاً:** التلاتة اللي في الكتاب، والشريان السُّرّي لأنه
+#: شرياني، و«سُرّية» القديمة لحد ما تتحدّد. ``HIGH_RISK`` نفسه فاضل بالتلاتة
+#: اللي (ب) كتبهم، علشان القايمة اللي من الكتاب تفضل زي ما هي في الكتاب.
+RISKY = HIGH_RISK + (UMBILICAL_ARTERIAL, UMBILICAL)
 
 
 class Line(db.Model):
@@ -73,6 +88,10 @@ class Line(db.Model):
     #: خريطة التسليم تنفع تتتبّع (ج).
     site = db.Column(db.String(80))
     size = db.Column(db.String(20))
+    #: مكان طرف القسطرة بعد صورة الأشعة — «T9» · «فوق الحجاب». ده جزء من
+    #: «إدارة القساطر واستخدامها مسجّلة في الملف» (دليل ٤)، وفي السُّرّية
+    #: بالذات هو السؤال الأول في التسليم.
+    tip = db.Column(db.String(80))
 
     #: (ب) الملصق. **نص، مش علامة** — المعيار عايز القسطرة تبقى مكتوب
     #: عليها إيه هي، واللي بيبص عليها بيقرا كلام مش بيشوف صح.
@@ -104,7 +123,12 @@ class Line(db.Model):
         علامة كانت هتسمح لواحد يقول إن الإيبيدورال مش عالي الخطورة،
         وساعتها الفاحص اللي بيدوّر على الملصق الناقص ما بيشوفهاش.
         """
-        return self.kind in HIGH_RISK
+        return self.kind in RISKY
+
+    @property
+    def side_unknown(self):
+        """«سُرّية» اتسجّلت قبل ما النوعين يتفصلوا — حد لازم يقول أنهي."""
+        return self.kind == UMBILICAL
 
     @property
     def labelled(self):

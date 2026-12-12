@@ -94,7 +94,8 @@ from app.models.verbal_order import (CHANNELS as VERBAL_CHANNELS,
 from app.models.refusal import (ELEMENTS as REFUSAL_ELEMENTS,
                                 KINDS as REFUSAL_KINDS, Refusal)
 from app.models.line import (HIGH_RISK as LINE_HIGH_RISK,
-                             KINDS as LINE_KINDS, Line)
+                             KINDS as LINE_KINDS, OFFERED as LINE_OFFERED,
+                             RISKY as LINE_RISKY, Line)
 from app.models.opinion import (KINDS as OPINION_KINDS, Opinion,
                                 URGENCIES as OPINION_URGENCIES,
                                 required_for as opinion_items)
@@ -554,6 +555,8 @@ __all__ = [
     "Line",
     "LINE_KINDS",
     "LINE_HIGH_RISK",
+    "LINE_OFFERED",
+    "LINE_RISKY",
     "Abbreviation",
     "ABBREV_KINDS",
     "ABBREV_CONTEXTS",

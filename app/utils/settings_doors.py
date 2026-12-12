@@ -50,6 +50,8 @@ CARDS = (
     ("medical", "panel_alerts", "panels.alerts", {}, "admin", "panels"),
     ("medical", "g6pd", "panels.g6pd_list", {}, "admin", "panels"),
     ("medical", "eye_schedule", "panels.eye_schedule", {}, "admin", "panels"),
+    # مدة القساطر حسب سياسة المستشفى (CSS.03 وحزم IPC) — موديول الأسرّة.
+    ("medical", "line_policy", "beds.line_policy", {}, "admin", "beds"),
     ("medical", "dev_progress", "panels.dev_progress", {}, "admin", "panels"),
     ("medical", "cardio_followup", "panels.cardio_followup", {}, "admin", "panels"),
     ("medical", "score_bands", "visits.score_bands", {}, "module", "visits"),

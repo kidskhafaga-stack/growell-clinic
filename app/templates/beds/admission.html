@@ -2261,7 +2261,8 @@
   <table class="table">
     <thead><tr>
       <th>{{ t('lines.kind') }}</th><th>{{ t('lines.site') }}</th>
-      <th>{{ t('lines.label') }}</th><th>{{ t('lines.days') }}</th><th></th>
+      <th>{{ t('lines.label') }}</th><th>{{ t('lines.tip') }}</th>
+      <th>{{ t('lines.days') }}</th><th></th>
     </tr></thead>
     <tbody>
       {% for row in line_map %}
@@ -2272,6 +2273,22 @@
           {# عالية الخطورة بتتحسب من النوع — مفيش علامة حد يقدر يشيلها. #}
           {% if row.high_risk %}
           <span class="badge badge--danger" data-high-risk>{{ t('lines.high_risk') }}</span>
+          {% endif %}
+          {# «سُرّية» من قبل ما النوعين يتفصلوا: الشخص اللي شايف الطفل يقول
+             أنهي. لحد ساعتها بتتعامل عالية الخطورة — البرنامج ما بيخمّنش. #}
+          {% if row.side_unknown %}
+          <div class="hint" style="margin-top:4px;" data-side-unknown="{{ row.id }}">
+            {{ t('lines.side_ask') }}
+            {% for side in ('venous', 'arterial') %}
+            <form method="post" style="display:inline;"
+                  action="{{ url_for('beds.line_side', line_id=row.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="side" value="{{ side }}">
+              <button class="btn btn-sm btn-outline gc-press" type="submit"
+                      data-side="{{ side }}">{{ t('lines.side_' ~ side) }}</button>
+            </form>
+            {% endfor %}
+          </div>
           {% endif %}
         </td>
         <td>{{ row.site or '—' }}{% if row.size %} · {{ row.size }}{% endif %}</td>
@@ -2289,7 +2306,28 @@
           </form>
           {% endif %}
         </td>
-        <td dir="ltr">{{ row.days_in }}</td>
+        <td>
+          {% if row.tip %}<span dir="auto" data-tip>{{ row.tip }}</span>
+          {% else %}
+          <form method="post" style="display:flex;gap:6px;align-items:end;"
+                action="{{ url_for('beds.line_tip', line_id=row.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input class="input" name="tip" style="max-width:130px;"
+                   aria-label="{{ t('lines.tip') }}"
+                   placeholder="{{ t('lines.tip_hint') }}">
+            <button class="btn btn-sm btn-outline gc-press" type="submit">
+              <i class="bi bi-check-lg"></i></button>
+          </form>
+          {% endif %}
+        </td>
+        <td dir="ltr">{{ row.days_in }}
+          {# مدة سياسة المستشفى لنوعها — من غير رقم المستشفى مفيش شارة. #}
+          {% set limit = line_policy.get(row.kind) %}
+          {% if limit and row.days_in >= limit %}
+          <span class="badge badge--warning" data-over-policy="{{ row.id }}"
+                title="{{ t('lines.over_policy_title') }}">{{ t('lines.over_policy', n=limit) }}</span>
+          {% endif %}
+        </td>
         <td>
           <form method="post" style="display:flex;gap:6px;align-items:end;"
                 action="{{ url_for('beds.line_remove', line_id=row.id) }}">
@@ -2332,6 +2370,11 @@
       <label for="ln_label">{{ t('lines.label') }}</label>
       <input class="input" id="ln_label" name="label">
     </div>
+    <div style="flex:1 1 140px;">
+      <label for="ln_tip">{{ t('lines.tip') }}</label>
+      <input class="input" id="ln_tip" name="tip"
+             placeholder="{{ t('lines.tip_hint') }}">
+    </div>
     <div style="flex:1 1 150px;">
       <label for="ln_note">{{ t('lines.kind_note') }}</label>
       <input class="input" id="ln_note" name="kind_note"
@@ -2341,6 +2384,9 @@
       <i class="bi bi-plus-lg"></i> {{ t('lines.add') }}</button>
   </form>
   {% endif %}
+  <p class="hint" style="margin:10px 0 0;">
+    <a href="{{ url_for('beds.line_policy') }}" data-to-line-policy>
+      <i class="bi bi-hourglass-split"></i> {{ t('lines.policy_title') }}</a></p>
 </div>
 {% endif %}
 {# ---- the theatre ------------------------------------------------------- #}

@@ -741,7 +741,7 @@ def admission(admission_id):
     # list, so they cannot end up saying different things about one stay.
     risk_rows = risks.panel(row)
     blood_rows = blood.panel(row)
-    from app.models import (LINE_HIGH_RISK, LINE_KINDS, RESTRAINT_KINDS,
+    from app.models import (LINE_HIGH_RISK, LINE_OFFERED, RESTRAINT_KINDS,
                             RESUS_OUTCOMES)
     from app.utils import lines as _lines
     from app.utils import nutrition as _food
@@ -859,8 +859,9 @@ def admission(admission_id):
         mental=_mh.for_stay(row),
         milk_hours={s: _milk.hours_for(s) for s in _milk.HOURS_SETTINGS},
         line_map=_lines.map_for(row.patient_id),
-        line_kinds=LINE_KINDS,
+        line_kinds=LINE_OFFERED,
         line_high_risk=LINE_HIGH_RISK,
+        line_policy=_lines.policy(),
         tied_now=[r for r in _tied.for_patient(row.patient_id)
                   if r.ended_at is None],
         restraint_kinds=RESTRAINT_KINDS,
@@ -1497,6 +1498,9 @@ def watch():
                            lines_left_in=_lines.still_in_after_discharge(
                                limit=20),
                            lines_unnamed=_lines.unnamed_other(limit=20),
+                           # وحادية عشر: قسطرة وصلت لمدة سياسة المستشفى
+                           # لنوعها — ساكتة لحد ما المستشفى تكتب رقمها.
+                           lines_over=_lines.over_policy(limit=20),
                            # وعاشرة: طلب استشارة عدّى مهلة العيادة ولسه
                            # من غير رد. نية `ACT.10` بتسمّي «الرد
                            # المتأخّر» كشكل فشل بالنص.
@@ -1655,7 +1659,8 @@ def line_insert(admission_id):
                       site=request.form.get("site"),
                       size=request.form.get("size"),
                       label=request.form.get("label"),
-                      kind_note=request.form.get("kind_note"))
+                      kind_note=request.form.get("kind_note"),
+                      tip=request.form.get("tip"))
     except ValueError:
         db.session.rollback()
         flash(t("lines.not_saved"), "error")
@@ -1678,6 +1683,87 @@ def line_label(line_id):
     flash(t("lines.labelled"), "success")
     return _stay_back(row.admission_id, "#lines") if row.admission_id else \
         redirect(url_for("patients.view", patient_id=row.patient_id) + "#lines")
+
+
+@beds_bp.route("/line/<int:line_id>/tip", methods=["POST"])
+@module_required(MODULE)
+def line_tip(line_id):
+    """مكان الطرف بعد الأشعة — بيتكتب بعد التركيب، لما الصورة تطلع."""
+    from app.models import Line
+    from app.utils import lines as _lines
+
+    row = db.get_or_404(Line, line_id)
+    _lines.set_tip(row, request.form.get("tip"))
+    db.session.commit()
+    flash(t("lines.tip_saved"), "success")
+    return _stay_back(row.admission_id, "#lines") if row.admission_id else \
+        redirect(url_for("patients.view", patient_id=row.patient_id) + "#lines")
+
+
+@beds_bp.route("/line/<int:line_id>/side", methods=["POST"])
+@module_required(MODULE)
+def line_side(line_id):
+    """«سُرّية» قديمة: وريدي ولا شرياني. الشخص اللي شايف الطفل هو اللي
+    بيقول، والتحديد بيتكتب في سجل النشاط باسمه."""
+    from app.models import ActivityLog, Line
+    from app.utils import lines as _lines
+
+    row = db.get_or_404(Line, line_id)
+    try:
+        _lines.set_side(row, (request.form.get("side") or "").strip())
+    except ValueError:
+        db.session.rollback()
+        flash(t("lines.not_saved"), "error")
+    else:
+        ActivityLog.record("line.side", user_id=current_user.id, entity="line",
+                           entity_id=row.id, detail=row.kind)
+        db.session.commit()
+        flash(t("lines.side_saved"), "success")
+    return _stay_back(row.admission_id, "#lines") if row.admission_id else \
+        redirect(url_for("patients.view", patient_id=row.patient_id) + "#lines")
+
+
+@beds_bp.route("/lines/policy", methods=["GET", "POST"])
+@module_required(MODULE)
+def line_policy():
+    """مدة سياسة المستشفى لكل نوع قسطرة.
+
+    **رقم المستشفى، مش رقمنا.** GAHAR بيسيب حزم منع عدوى القساطر لسياسة
+    المستشفى (IPC، الحزم أ وب)، فالبرنامج ما بيحطش مدة من عنده. نوع من غير
+    رقم ما لهوش تنبيه. التعديل للأدمن، وبيتكتب في سجل النشاط بالقديم
+    والجديد.
+    """
+    from app.models import ActivityLog, LINE_OFFERED
+    from app.utils import lines as _lines
+
+    if request.method == "POST":
+        if not current_user.is_admin:
+            abort(403)
+        before = _lines.policy()
+        changed = []
+        try:
+            for kind in LINE_OFFERED:
+                raw = (request.form.get(kind) or "").strip()
+                was = before.get(kind)
+                now = int(raw) if raw else None
+                if now == 0:
+                    now = None
+                if was != now:
+                    _lines.set_policy(kind, now or "")
+                    changed.append(f"{kind}:{was or '-'}→{now or '-'}")
+        except ValueError:
+            db.session.rollback()
+            flash(t("lines.policy_bad"), "error")
+            return redirect(url_for("beds.line_policy"))
+        if changed:
+            ActivityLog.record("line.policy", user_id=current_user.id,
+                               entity="settings", detail="; ".join(changed)[:250])
+        db.session.commit()
+        flash(t("lines.policy_saved"), "success")
+        return redirect(url_for("beds.line_policy"))
+    return render_template("beds/line_policy.html", kinds=LINE_OFFERED,
+                           rules=_lines.policy(),
+                           over=_lines.over_policy(limit=50))
 
 
 @beds_bp.route("/line/<int:line_id>/remove", methods=["POST"])

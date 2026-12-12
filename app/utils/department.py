@@ -168,6 +168,11 @@ def live(kind, now=None):
     # a child in emergency on hourly antibiotics is as capable of missing a
     # dose as one on a ward, and the absence leaves no row there either.
     drugs = drug_round.for_admissions([a.id for a in admissions], now)
+    # And what is connected to each child — the catheter map that `CSS.03`
+    # (d) wants read at handover, which is read off this board. One query
+    # for the whole department.
+    from app.utils import lines as _lines
+    line_maps = _lines.maps_for(patient_ids)
 
     rows = []
     for admission in admissions:
@@ -188,6 +193,7 @@ def live(kind, now=None):
             "newborn": newborn.get(admission.patient_id),
             "round": round_state.get(admission.id),
             "drugs": drugs.get(admission.id),
+            "lines": line_maps.get(admission.patient_id, []),
         })
     # Worst first; then, at the same level, whoever nobody has been round to
     # yet; then the one who has been here longest.

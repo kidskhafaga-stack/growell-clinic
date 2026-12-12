@@ -26,6 +26,9 @@ chose to run it.
 
 # (table, column, column DDL type) introduced by later phases.
 ADDITIONS = [
+    # مكان طرف القسطرة بعد الأشعة (CSS.03 دليل ٤). فاضي على كل قسطرة
+    # موجودة، وده الصح: محدّش كتبه قبل كده.
+    ("lines", "tip", "VARCHAR(80)"),
     # The reception screen and «قرّب دورك» (utils/queue_turns): when a family
     # was called in, and whether the near-turn message went. Empty on every
     # existing booking, which is true — nobody was called through this yet.

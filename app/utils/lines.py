@@ -13,15 +13,26 @@ communications*، وخريطة متخزّنة كانت هتفرق عن الصف�
 from datetime import datetime
 
 from app.extensions import db
-from app.models.line import HIGH_RISK, KINDS, Line, OTHER
+from app.models.line import (KINDS, Line, OFFERED, OTHER, RISKY, UMBILICAL,
+                             UMBILICAL_ARTERIAL, UMBILICAL_VENOUS)
+
+#: The hospital's own dwell limit for a kind of line, in days. Not ours:
+#: GAHAR leaves the CLABSI/CAUTI bundles to the hospital's policy (IPC
+#: bundles a, b), and a number written here by the program would be a
+#: clinical number nobody signed. Empty → no limit, no alert.
+POLICY_KEY = "line_policy_days:"
 
 
 def insert(patient, kind, user=None, site=None, size=None, label=None,
-           kind_note=None, admission=None, visit=None, at=None):
-    """قسطرة أو أنبوبة اتركّبت. المتصل بيعمل commit."""
+           kind_note=None, admission=None, visit=None, at=None, tip=None):
+    """قسطرة أو أنبوبة اتركّبت. المتصل بيعمل commit.
+
+    «سُرّية» من غير وريدي/شرياني ما بقتش بتتقبل لتركيب جديد: هي اللي
+    كانت بتخلّي الشريان السُّرّي يعدّي من غير ملصق.
+    """
     if patient is None:
         raise ValueError("no patient")
-    if kind not in KINDS:
+    if kind not in OFFERED:
         raise ValueError("unknown kind")
     row = Line(patient_id=patient.id, kind=kind,
                admission_id=getattr(admission, "id", None),
@@ -30,7 +41,8 @@ def insert(patient, kind, user=None, site=None, size=None, label=None,
                site=(site or "").strip()[:80] or None,
                size=(size or "").strip()[:20] or None,
                label=(label or "").strip()[:80] or None,
-               kind_note=(kind_note or "").strip()[:80] or None)
+               kind_note=(kind_note or "").strip()[:80] or None,
+               tip=(tip or "").strip()[:80] or None)
     if at is not None:
         row.inserted_at = at
     db.session.add(row)
@@ -43,6 +55,93 @@ def label(row, text):
         raise ValueError("no line")
     row.label = (text or "").strip()[:80] or None
     return row
+
+
+def set_tip(row, text):
+    """مكان الطرف بعد الأشعة. المتصل بيعمل commit."""
+    if row is None:
+        raise ValueError("no line")
+    row.tip = (text or "").strip()[:80] or None
+    return row
+
+
+SIDES = {"venous": UMBILICAL_VENOUS, "arterial": UMBILICAL_ARTERIAL}
+
+
+def set_side(row, side):
+    """«سُرّية» قديمة: الطبيب أو الممرضة بيقولوا وريدي ولا شرياني.
+
+    **البرنامج ما بيخمّنش.** والتحديد بيتعمل مرة واحدة على القديمة بس —
+    قسطرة نوعها معروف ما بيتغيّرش نوعها من هنا. المتصل بيعمل commit.
+    """
+    if row is None or row.kind != UMBILICAL:
+        raise ValueError("not an unspecified umbilical line")
+    if side not in SIDES:
+        raise ValueError("unknown side")
+    row.kind = SIDES[side]
+    return row
+
+
+# ----------------------------------------- مدة سياسة المستشفى لكل نوع ----
+def policy():
+    """``{kind: days}`` — بس الأنواع اللي المستشفى كتبت لها رقم."""
+    from app.models import Setting
+
+    out = {}
+    for key, value in (Setting.group(POLICY_KEY.rstrip(":")) or {}).items():
+        try:
+            days = int(value)
+        except (TypeError, ValueError):
+            continue
+        kind = key.split(":", 1)[-1]
+        if kind in KINDS and days > 0:
+            out[kind] = days
+    return out
+
+
+def set_policy(kind, days):
+    """رقم المستشفى لنوع، أو فاضي يشيله. المتصل بيعمل commit."""
+    from app.models import Setting
+
+    if kind not in KINDS:
+        raise ValueError("unknown kind")
+    try:
+        days = int(days) if str(days or "").strip() else 0
+    except (TypeError, ValueError):
+        raise ValueError("not a number")
+    if days < 0 or days > 365:
+        raise ValueError("out of range")
+    Setting.set(POLICY_KEY + kind, str(days) if days else "")
+
+
+def over_policy(limit=200, rules=None):
+    """قسطرة لسه مركّبة ووصلت لمدة سياسة المستشفى لنوعها.
+
+    من غير رقم المستشفى لنوع، النوع ده ساكت — ده سؤال سياسة مش رقم
+    عندنا. ``rules`` بتتبعت لو المتصل قراها خلاص.
+    """
+    rules = policy() if rules is None else rules
+    if not rules:
+        return []
+    rows = (Line.query
+            .filter(Line.removed_at.is_(None), Line.kind.in_(list(rules)))
+            .order_by(Line.inserted_at)
+            .limit(limit).all())
+    return [row for row in rows if row.days_in >= rules[row.kind]]
+
+
+def maps_for(patient_ids):
+    """``{patient_id: [line, …]}`` — خريطة كل طفل في استعلام واحد، للوحة
+    القسم (د): التسليم بيتقرا من اللوحة، والخريطة لازم تبقى عليها."""
+    ids = [i for i in patient_ids if i]
+    if not ids:
+        return {}
+    out = {}
+    for row in (Line.query
+                .filter(Line.patient_id.in_(ids), Line.removed_at.is_(None))
+                .order_by(Line.inserted_at).all()):
+        out.setdefault(row.patient_id, []).append(row)
+    return out
 
 
 def remove(row, user=None, reason=None, at=None):
@@ -100,7 +199,7 @@ def unlabelled_high_risk(limit=200):
     """
     return [row for row in (Line.query
                             .filter(Line.removed_at.is_(None),
-                                    Line.kind.in_(HIGH_RISK))
+                                    Line.kind.in_(RISKY))
                             .order_by(Line.inserted_at)
                             .limit(limit).all())
             if not row.labelled]
