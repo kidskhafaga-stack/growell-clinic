@@ -37,4 +37,11 @@ def render(module, kind, **extra):
         # itself, because the alternative is telling somebody to open the bed
         # setup, remember the child's name, and start again.
         free=place.free_beds(), outcomes=OUTCOMES, trends=ROUND_TRENDS,
-        levels=department, may_build=current_user.is_admin, **extra)
+        levels=department, may_build=current_user.is_admin,
+        line_policy=_line_policy(), **extra)
+
+
+def _line_policy():
+    from app.utils import lines
+
+    return lines.policy()

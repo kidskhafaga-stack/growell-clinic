@@ -1403,6 +1403,26 @@ SECTIONS = [
         "icon": "hospital",
         "title": ("الأسرّة والإقامة", "Beds and admissions"),
         "lines": [
+            ("<b>القساطر والأنابيب (GAHAR CSS.03):</b> في صفحة الإقامة كل قسطرة "
+             "بنوعها ومكانها وملصقها و<b>مكان الطرف بعد الأشعة</b> وعدد أيامها. "
+             "القسطرة السُّرّية اتنين: <b>وريد سُرّي (UVC)</b> و<b>شريان سُرّي "
+             "(UAC)</b>، والشرياني بيتحسب عالي الخطورة ولازم ملصق زي أي قسطرة "
+             "شريانية. «سُرّية» اتسجّلت قبل كده بيظهر جنبها زرارين «وريد» و«شريان»، "
+             "ولحد ما حد يختار بتتعامل عالية الخطورة. وخريطة القساطر بتظهر على لوحة "
+             "القسم (الحضّانات والعناية) جنب كل طفل علشان التسليم. ومن «مدة القساطر "
+             "حسب سياسة المستشفى» الأدمن بيكتب أقصى مدة لكل نوع؛ اللي توصلها بتظهر في "
+             "لوحة المتابعة. من غير رقم المستشفى مفيش تنبيه.",
+             "<b>Lines and tubes (GAHAR CSS.03):</b> on the stay page each line "
+             "with its kind, site, label, <b>tip position after the X-ray</b> and "
+             "days in. The umbilical line is two kinds: <b>umbilical venous (UVC)</b> "
+             "and <b>umbilical arterial (UAC)</b>; the arterial one counts as "
+             "high-risk and needs a label like any arterial line. An «umbilical» "
+             "recorded before shows «venous» and «arterial» buttons, and until "
+             "someone picks it is treated as high-risk. The catheter map shows on "
+             "the department board (incubators, intensive care) beside each child "
+             "for handover. In «Line dwell limits by hospital policy» an "
+             "administrator writes the longest each kind may stay; a line that "
+             "reaches it shows on the watch board. No hospital number, no alert."),
             ("<b>خريطة الأسرّة الحية:</b> كل سرير مرسوم بشكله — سرير، سرير "
              "رعاية، حضّانة، كبسولة، ترولي — وجنب كل طفل التشخيص وعدّاد الإقامة "
              "(ساعات في القسم اللي بيتحاسب بالساعة، وأيام في الباقي). فوق كل "

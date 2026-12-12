@@ -1,0 +1,60 @@
+{% extends "shell.html" %}
+{% set active_module = 'beds' %}
+{% block title %}{{ t('lines.policy_title') }}{% endblock %}
+{% block page_heading %}{{ t('lines.policy_title') }}{% endblock %}
+
+{% block content %}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+  <div>
+    <h1 class="page-title">{{ t('lines.policy_title') }}</h1>
+    <p class="page-sub" style="margin:0;">{{ t('lines.policy_sub') }}</p>
+  </div>
+  <a class="btn btn-outline gc-press" href="{{ url_for('beds.watch') }}">
+    <i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i>
+    {{ t('watch.title') }}</a>
+</div>
+
+{# رقم المستشفى، مش رقمنا: GAHAR بيسيب حزم منع عدوى القساطر لسياسة
+   المستشفى. خانة فاضية = النوع ده ما لهوش تنبيه. #}
+<form method="post" class="card gc-scale-in" style="margin-bottom:16px;" data-line-policy>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;">
+    {% for kind in kinds %}
+    <div>
+      <label for="lp_{{ kind }}">{{ t('lines.kind_' ~ kind) }}</label>
+      <input class="input" type="number" min="0" max="365" inputmode="numeric"
+             id="lp_{{ kind }}" name="{{ kind }}" dir="ltr"
+             value="{{ rules.get(kind) or '' }}"
+             placeholder="{{ t('lines.policy_none') }}"
+             {% if not current_user.is_admin %}disabled{% endif %}>
+    </div>
+    {% endfor %}
+  </div>
+  <p class="hint" style="margin:12px 0 0;">{{ t('lines.policy_hint') }}</p>
+  {% if current_user.is_admin %}
+  <button class="btn btn-primary gc-press" type="submit" style="margin-top:12px;">
+    <i class="bi bi-check-lg"></i> {{ t('common.save') }}</button>
+  {% else %}
+  <p class="hint" style="margin:8px 0 0;">{{ t('lines.policy_admin_only') }}</p>
+  {% endif %}
+</form>
+
+<div class="card gc-scale-in" data-line-policy-over>
+  <h2 class="section-title" style="margin-top:0;">{{ t('lines.policy_over_now') }}</h2>
+  {% if not rules %}
+  <p class="hint" style="margin:0;">{{ t('lines.policy_empty') }}</p>
+  {% elif not over %}
+  <p class="hint" style="margin:0;">{{ t('lines.policy_none_over') }}</p>
+  {% else %}
+  <div style="display:flex;gap:10px;flex-wrap:wrap;">
+    {% for row in over %}
+    <a class="badge badge--warning" data-line-over="{{ row.id }}"
+       href="{{ url_for('beds.admission', admission_id=row.admission_id) if row.admission_id else url_for('patients.view', patient_id=row.patient_id) }}#lines">
+      {{ t('lines.kind_' ~ row.kind) }} —
+      {{ row.patient.display_name(current_lang) if row.patient else '—' }}
+      · {{ t('lines.days_n', n=row.days_in) }}</a>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
