@@ -467,6 +467,7 @@ def record(visit_id):
     from app.utils import endo as _endo
     from app.utils import neonatal as _neonatal
     from app.utils import immune_vaccines as _immune_vx
+    from app.utils import apgar as _apgar
     from app.utils import metabolic as _metabolic
     from app.utils import eyes as _eyes
     from app.utils import sides as _sides
@@ -755,6 +756,7 @@ def record(visit_id):
         # screen record — in full by genetics, a summary by the newborn
         # panel — and the centre's emergency plan (utils/metabolic).
         metabolic=(_metabolic.for_visit(visit.patient_id, mine) if panel_on else None),
+        apgar_card=(_apgar.for_visit(visit.patient_id, mine) if panel_on else None),
         # Today's PEF as a share of the child's own best (30 Nov) — the
         # panel that asks names it in the catalogue's ``calcs``.
         # SCORAD's parts and result for the boxes the catalogue works out.

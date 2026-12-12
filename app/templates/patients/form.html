@@ -138,6 +138,7 @@
                    dir="ltr" style="max-width:150px;"
                    value="{{ form.birth_time if form.birth_time not in (None, '') else '' }}">
             <div class="hint">{{ t('patients.birth_time_hint') }}</div>
+            {% if editing %}<div class="hint"><a href="{{ url_for('patients.apgar', patient_id=patient.id, next=request.path) }}" data-form-to-apgar><i class="bi bi-heart-pulse"></i> {{ t('apgar.door') }}</a></div>{% endif %}
           </div>
           {# This child's own usual saturation, for the child who has one.
              It never softens a triage rule — see `red_flags.assess`. What it
