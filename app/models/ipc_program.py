@@ -30,7 +30,12 @@ HAI_STATUSES = ("suspected", "confirmed", "ruled_out")
 #: Which kinds of line a device-associated infection is counted against —
 #: the line kinds the program already records (`models/line`). VAP has no
 #: ventilator line here and SSI no device, so they are counted without one.
-DEVICE_LINES = {"clabsi": ("central", "umbilical"), "cauti": ("urinary",)}
+# The umbilical lines are central lines for CLABSI: when the one «umbilical»
+# kind became two, both had to stay in the denominator or a NICU's line-days
+# would have dropped to nothing overnight.
+DEVICE_LINES = {"clabsi": ("central", "umbilical", "umbilical_venous",
+                           "umbilical_arterial"),
+                "cauti": ("urinary",)}
 BUNDLE_SCOPES = ("line", "stay")
 ANSWERS = ("yes", "no", "na")
 
