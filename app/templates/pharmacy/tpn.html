@@ -37,8 +37,8 @@
   {% for o in rows %}{% set c = work[o.id] %}
   <div style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px;" data-tpn-row="{{ o.id }}">
     <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <strong>{{ o.admission.patient.full_name if o.admission.patient else '' }}</strong>
-      <span class="hint">{{ t('tpn.written_at') }} {{ o.written_at|clinic_stamp }}{% if o.writer %} · {{ o.writer.full_name }}{% endif %}</span>
+      <strong>{{ o.admission.patient.display_name(current_lang) if o.admission.patient else '' }}</strong>
+      <span class="hint">{{ t('tpn.written_at') }} {{ o.written_at|clinic_stamp }}{% if o.writer %} · {{ o.writer.display_name(current_lang) }}{% endif %}</span>
     </div>
     {% if c %}
     <p style="margin:6px 0;" data-tpn-sum>

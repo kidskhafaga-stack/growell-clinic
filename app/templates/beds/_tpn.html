@@ -22,7 +22,7 @@
     {% for st in tpn_stages %}
     <span class="badge {{ '' if done[st] else 'badge--muted' }}" data-tpn-step="{{ st }}">
       {% if done[st] %}<i class="bi bi-check2"></i>{% else %}<i class="bi bi-hourglass"></i>{% endif %}
-      {{ t('tpn.stage_' ~ st) }}{% if done[st] %} · {{ done[st]|clinic_stamp }}{% if who[st] %} · {{ who[st].full_name or who[st].username }}{% endif %}{% endif %}
+      {{ t('tpn.stage_' ~ st) }}{% if done[st] %} · {{ done[st]|clinic_stamp }}{% if who[st] %} · {{ who[st].display_name(current_lang) }}{% endif %}{% endif %}
     </span>
     {% endfor %}
   </div>
