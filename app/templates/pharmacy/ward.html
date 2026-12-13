@@ -33,6 +33,8 @@
     {# The bench half of the job, and the larger half in most hospitals. #}
     <a class="btn btn-outline gc-press" href="{{ url_for('pharmacy.interventions') }}" data-to-interventions>
       <i class="bi bi-clipboard2-data"></i> {{ t('cpi.report') }}</a>
+    <a class="btn btn-outline gc-press" href="{{ url_for('pharmacy.tpn') }}" data-to-tpn>
+      <i class="bi bi-droplet-half"></i> {{ t('tpn.pharmacy_title') }}</a>
     <a class="btn btn-outline gc-press" href="{{ url_for('pharmacy.errors') }}">
       <i class="bi bi-clipboard2-x"></i> {{ t('mederr.title') }}</a>
     {% if current_user.is_admin %}

@@ -1,0 +1,139 @@
+{# ت-١ — parenteral nutrition (TPN_PLAN.md). The doctor writes per kilo, the
+   pharmacy verifies and prepares, and only then may a nurse hang it. Every
+   number under the order is arithmetic from the order's own numbers
+   (`utils/tpn`); there is no target here. #}
+{% set o = tpn_now %}
+<div class="card gc-scale-in" style="margin-bottom:16px;scroll-margin-top:80px;" id="tpn" data-tpn>
+  <h2 class="section-title" style="margin-top:0;">
+    <i class="bi bi-droplet-half"></i> {{ t('tpn.title') }}
+    {% if current_user.can_access('pharmacy') %}
+    <a class="btn btn-outline btn-sm gc-press" style="margin-inline-start:8px;"
+       href="{{ url_for('pharmacy.tpn') }}" data-to-tpn-pharmacy>
+      <i class="bi bi-prescription2"></i> {{ t('tpn.pharmacy_title') }}</a>
+    {% endif %}
+  </h2>
+
+  {% if not o %}
+  <p class="hint" style="margin:0 0 8px;" data-tpn-none>{{ t('tpn.none') }}</p>
+  {% else %}
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;" data-tpn-stage="{{ o.stage }}">
+    {% set done = {'written': o.written_at, 'verified': o.verified_at, 'prepared': o.prepared_at, 'hung': o.hung_at} %}
+    {% set who = {'written': o.writer, 'verified': o.verifier, 'prepared': o.preparer, 'hung': o.hanger} %}
+    {% for st in tpn_stages %}
+    <span class="badge {{ '' if done[st] else 'badge--muted' }}" data-tpn-step="{{ st }}">
+      {% if done[st] %}<i class="bi bi-check2"></i>{% else %}<i class="bi bi-hourglass"></i>{% endif %}
+      {{ t('tpn.stage_' ~ st) }}{% if done[st] %} · {{ done[st]|clinic_stamp }}{% if who[st] %} · {{ who[st].full_name or who[st].username }}{% endif %}{% endif %}
+    </span>
+    {% endfor %}
+  </div>
+
+  {% if tpn_calc %}{% set c = tpn_calc %}
+  <div style="overflow-x:auto;">
+  <table class="table" data-tpn-calc>
+    <tbody>
+      <tr><th>{{ t('tpn.weight_used') }}</th><td dir="ltr">{{ c.weight_kg }} kg</td>
+          <th>{{ t('tpn.fluid') }}</th><td dir="ltr">{{ o.fluid_ml_kg }} mL/kg/d = {{ c.fluid_ml_day }} mL/d</td></tr>
+      <tr><th>{{ t('tpn.aqueous') }}</th>
+          <td dir="ltr" data-tpn-aq>{{ c.aq_ml_day }} mL/d · {{ c.aq_rate }} mL/h × {{ o.aqueous_hours }} h</td>
+          <th>{{ t('tpn.dextrose') }}</th>
+          <td dir="ltr" data-tpn-dex>GIR {{ o.gir }} mg/kg/min = {{ c.glucose_g_kg }} g/kg/d · {{ c.dextrose_pct }}%</td></tr>
+      <tr><th>{{ t('tpn.amino') }}</th>
+          <td dir="ltr">{{ o.amino_g_kg }} g/kg/d = {{ c.amino_g_day }} g/d · {{ c.amino_pct }}%</td>
+          <th>{{ t('tpn.lipid') }}</th>
+          <td dir="ltr" data-tpn-lipid>{% if o.lipid_g_kg %}{{ o.lipid_g_kg }} g/kg/d ({{ o.lipid_pct|round(0)|int }}%) = {{ c.lipid_ml_day }} mL/d · {{ c.lipid_rate }} mL/h × {{ o.lipid_hours }} h{% else %}—{% endif %}</td></tr>
+      {% if c.electrolytes %}
+      <tr><th>{{ t('tpn.electrolytes') }}</th>
+          <td colspan="3" data-tpn-electrolytes>{% for k, per_kg, per_day in c.electrolytes %}<span style="display:inline-block;margin-inline-end:14px;">{{ t('tpn.e_' ~ k) }}: <bdi dir="ltr">{{ per_kg }} mmol/kg/d = {{ per_day }} mmol/d</bdi></span>{% endfor %}</td></tr>
+      {% endif %}
+      <tr><th>{{ t('tpn.npe') }}</th>
+          <td colspan="3" data-tpn-npe>
+            {% if c.npe_kcal is not none %}<span dir="ltr">{{ c.npe_kcal }} kcal/kg/d</span>
+              <span class="hint">({{ t('tpn.npe_parts', g=c.glucose_kcal, l=c.lipid_kcal) }})</span>
+            {% elif not c.dextrose_form %}<span class="hint">{{ t('tpn.npe_no_dextrose') }}</span>
+            {% else %}<span class="hint">{{ t('tpn.npe_no_lipid') }}</span>{% endif %}
+          </td></tr>
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+  {% if o.batch or o.use_by %}
+  <p class="hint" style="margin:4px 0;" data-tpn-batch>{{ t('tpn.batch') }}: {{ o.batch or '—' }}{% if o.use_by %} · {{ t('tpn.use_by') }} {{ o.use_by|clinic_stamp }}{% endif %}</p>
+  {% endif %}
+  {% if o.note %}<p class="hint" style="margin:4px 0;">{{ o.note }}</p>{% endif %}
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px;">
+    {% if may_hang and o.stage == 'prepared' %}
+    <form method="post" action="{{ url_for('beds.tpn_hang', order_id=o.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary gc-press" data-tpn-hang><i class="bi bi-droplet"></i> {{ t('tpn.hang') }}</button>
+    </form>
+    {% elif o.stage in ('written', 'verified') %}
+    <span class="alert-pill warn" data-tpn-wait><i class="bi bi-lock"></i> {{ t('tpn.wait_pharmacy') }}</span>
+    {% endif %}
+    {% if may_order %}
+    <form method="post" action="{{ url_for('beds.tpn_stop', order_id=o.id) }}" style="display:flex;gap:6px;align-items:end;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="input" name="reason" placeholder="{{ t('tpn.stop_reason') }}" style="max-width:220px;">
+      <button class="btn btn-outline gc-press" data-tpn-stop><i class="bi bi-stop-circle"></i> {{ t('tpn.stop') }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if may_order and admission.is_open %}
+  <details style="margin-top:12px;" {{ 'open' if not o else '' }} data-tpn-form>
+    <summary class="btn btn-outline gc-press" style="display:inline-flex;">
+      <i class="bi bi-pencil-square"></i> {{ t('tpn.write' if not o else 'tpn.rewrite') }}</summary>
+    <form method="post" action="{{ url_for('beds.tpn_write', admission_id=admission.id) }}" style="margin-top:10px;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% set prev = o %}
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;">
+        {% for key, unit, value in [
+             ('weight_kg', 'kg', (prev.weight_kg if prev else tpn_weight)),
+             ('fluid_ml_kg', 'mL/kg/d', prev.fluid_ml_kg if prev else none),
+             ('gir', 'mg/kg/min', prev.gir if prev else none),
+             ('aqueous_hours', 'h', prev.aqueous_hours if prev else none),
+             ('amino_g_kg', 'g/kg/d', prev.amino_g_kg if prev else none),
+             ('lipid_g_kg', 'g/kg/d', prev.lipid_g_kg if prev else none),
+             ('lipid_pct', '%', prev.lipid_pct if prev else none),
+             ('lipid_hours', 'h', prev.lipid_hours if prev else none),
+             ('sodium', 'mmol/kg/d', prev.sodium if prev else none),
+             ('potassium', 'mmol/kg/d', prev.potassium if prev else none),
+             ('calcium', 'mmol/kg/d', prev.calcium if prev else none),
+             ('phosphate', 'mmol/kg/d', prev.phosphate if prev else none),
+             ('magnesium', 'mmol/kg/d', prev.magnesium if prev else none)] %}
+        <label class="label">{{ t('tpn.f_' ~ key) }} <span class="hint" dir="ltr">{{ unit }}</span>
+          <input class="input" name="{{ key }}" inputmode="decimal" dir="ltr"
+                 value="{{ value if value is not none else '' }}"
+                 {{ 'required' if key in ('weight_kg', 'fluid_ml_kg', 'gir', 'aqueous_hours') else '' }}>
+        </label>
+        {% endfor %}
+      </div>
+      <label class="label" style="margin-top:8px;">{{ t('tpn.note') }}
+        <input class="input" name="note" maxlength="1000"></label>
+      <p class="hint" style="margin:6px 0;">{{ t('tpn.no_targets') }}</p>
+      <button class="btn btn-primary gc-press" data-tpn-save><i class="bi bi-check2"></i> {{ t('tpn.save') }}</button>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if tpn_rows|length > (1 if o else 0) %}
+  <details style="margin-top:12px;" data-tpn-history>
+    <summary class="hint">{{ t('tpn.history') }}</summary>
+    <div style="overflow-x:auto;">
+    <table class="table">
+      <thead><tr><th>{{ t('tpn.written_at') }}</th><th>GIR</th><th>{{ t('tpn.amino') }}</th>
+        <th>{{ t('tpn.lipid') }}</th><th>{{ t('tpn.fluid') }}</th><th>{{ t('tpn.stage') }}</th></tr></thead>
+      <tbody>
+      {% for r in tpn_rows %}
+        <tr><td>{{ r.written_at|clinic_stamp }}</td><td dir="ltr">{{ r.gir }}</td>
+          <td dir="ltr">{{ r.amino_g_kg }}</td><td dir="ltr">{{ r.lipid_g_kg }}</td>
+          <td dir="ltr">{{ r.fluid_ml_kg }}</td>
+          <td>{{ t('tpn.stage_' ~ r.stage) }}{% if r.stop_reason %} · {{ t('tpn.replaced') if r.stop_reason == 'replaced' else r.stop_reason }}{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </details>
+  {% endif %}
+</div>

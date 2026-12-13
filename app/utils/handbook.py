@@ -2073,6 +2073,27 @@ SECTIONS = [
              "saved. A «given during resuscitation» mark sits beside the number "
              "(AAP/ACOG 2015) and shows as a star on the board. <b>The program "
              "shows numbers only</b>: no band, no colour, no alert."),
+            ("<b>التغذية الوريدية (TPN، خطة TPN_PLAN ت-١):</b> كارت في تبويب "
+             "«العلاج» في صفحة الإقامة. الطبيب بيكتب الأرقام لكل كيلو (السوائل، "
+             "GIR، الأحماض الأمينية، الدهون وتركيزها، الأملاح، والساعات)، "
+             "والبرنامج بيحسب حجم المحلول والدهون ومعدل كل واحد بالمل/ساعة "
+             "وتركيز الدكستروز والأحماض الأمينية وسعرات غير البروتين — حساب بس، "
+             "من غير أهداف ولا حدود. الصيدلي بيراجع الطلب ويحضّره من شاشة "
+             "«التغذية الوريدية — الصيدلية» (باب من مراجعة الأدوية في الأقسام)، "
+             "واللي كتب الطلب ما يراجعهوش. <b>التمريض ما يقدرش يعلّق الكيس قبل "
+             "ما الصيدلية تحضّره</b>، ولا بعد معاد صلاحيته. أي تعديل = طلب جديد "
+             "والقديم بيتوقف.",
+             "<b>Parenteral nutrition (TPN, TPN_PLAN ت-١):</b> a card in the "
+             "stay's «Treatment» tab. The doctor writes the amounts per kilo "
+             "(fluid, GIR, amino acids, lipid and its strength, electrolytes, "
+             "hours); the program works out the aqueous and lipid volumes and "
+             "their mL/h, the dextrose and amino-acid concentrations and the "
+             "non-protein energy — arithmetic only, no targets or limits. The "
+             "pharmacist verifies and prepares it on «Parenteral nutrition — "
+             "pharmacy» (a door from the ward pharmacy board); whoever wrote it "
+             "cannot verify it. <b>Nursing cannot hang the bag before the "
+             "pharmacy prepares it</b>, nor after its use-by time. Any change is "
+             "a new order and the old one stops."),
             ("<b>نفس شاشة الطوارئ، بإيقاع تاني وأربع حقايق زيادة.</b> عمر "
              "الطفل بالساعات، سن الحمل عند الولادة، الوزن مقارنة بوزن "
              "الولادة، وآخر بيليروبين فين من حد الطفل ده هو نفسه.",
