@@ -5024,6 +5024,46 @@ SECTIONS = [
              "the latest backup has a problem, the bell tells the "
              "administrator, and a restore refuses a backup with a problem "
              "before touching the data."),
+            ("<b>طبقات الاحتفاظ</b>: فوق عدد النسخ لكل نوع، بيتحفظ أحدث نسخة "
+             "قاعدة بيانات من كل يوم لمدة شهر ومن كل أسبوع لمدة ٣ شهور (العيادة "
+             "بتغيّر الأرقام، والصفر بيقفل الطبقة). أحدث نسخة عمرها ما بتتمسح، "
+             "والشاشة بتقول هيفضل كام نسخة وهيتمسح كام وحجمهم قبل ما تحفظ.",
+             "<b>Retention layers</b>: on top of each kind's count, the newest "
+             "database copy of each day is kept for a month and of each week "
+             "for three months (the clinic changes the numbers; 0 switches a "
+             "layer off). The newest copy is never deleted, and the screen says "
+             "how many copies stay and go, and their size, before saving."),
+            ("<b>نسخة يومية برّه الجهاز</b>: اختار فولدر على فلاشة أو جهاز تاني "
+             "أو فولدر متزامن مع السحابة. كل ليلة أحدث نسخة سليمة ومشفّرة "
+             "بتتنسخ فيه وتتراجع حرف بحرف، ونسخ البرنامج اللي عدّت ٣٠ يوم "
+             "بتتشال منه. من غير باسورد النسخ مفيش نسخة بتطلع. لو عدّى يومين من "
+             "غير نسخة الجرس بيقول للمدير.",
+             "<b>Daily copy off this machine</b>: choose a folder on a flash "
+             "drive, another computer or a cloud-synced folder. Each night the "
+             "newest whole, encrypted copy goes there and is compared byte for "
+             "byte, and the program's copies older than 30 days are removed. "
+             "Without a backup passphrase nothing leaves. Two days without a "
+             "copy and the bell tells the administrator."),
+            ("<b>نسخة قبل العمليات الكبيرة</b>: قبل دمج ملفين لطفل واحد، وقبل "
+             "استيراد قايمة مرضى أو تاريخ أو دليل أدوية، البرنامج بياخد نسخة "
+             "ويتأكد إنها سليمة. لو النسخة فشلت العملية ما بتتعملش. "
+             "والاستعادة بتطلب باسورد حسابك تاني.",
+             "<b>A copy before big operations</b>: before merging two files of "
+             "one child, and before importing a patient list, history or drug "
+             "guide, the program takes a copy and checks it. If the copy fails "
+             "the operation does not run. A restore asks for your account "
+             "password again."),
+            ("<b>اختبار الاستعادة الشهري</b>: مرة كل شهر أحدث نسخة سليمة "
+             "بتتفتح زي الاستعادة على نسخة مؤقتة، مش على البيانات الشغالة، "
+             "وتتفحص وأرقامها تتقارن باللي اتعدّ يوم ما اتاخدت، والنسخة اللي "
+             "برّه الجهاز كمان. زرار «اختبر الاستعادة دلوقتي» في صفحة النسخ، "
+             "ولو فشل أو اتأخر الجرس بيقول.",
+             "<b>Monthly restore test</b>: once a month the newest whole copy "
+             "is opened the way a restore opens it, on a temporary copy and "
+             "never the live data, checked, and its counts compared with those "
+             "taken the day it was made — the copy off this machine too. «Test a "
+             "restore now» is on the backup page; if it fails or is overdue the "
+             "bell says so."),
             ("<b>فولدر data بتاع العيادة</b>: قاعدة البيانات والصور والمستندات "
              "والنسخ الاحتياطية وملف clinic.env والترخيص كلهم في فولدر "
              "<code>data</code> جنب البرنامج. التحديث بيغيّر البرنامج وعمره ما "

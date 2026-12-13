@@ -56,6 +56,14 @@ def merge_do():
     if drop is None or (request.form.get("confirm") or "").strip() != (drop.patient_number or ""):
         flash(t("pmerge.err_confirm"), "error")
         return redirect(back)
+    # A copy first (SECURITY_PLAN أ-١). Undo exists, but a merge touches every
+    # table that points at a child; the copy is the way back when undo is not.
+    from app.utils.backups import BackupFirstFailed, backup_before
+    try:
+        backup_before("premerge")
+    except BackupFirstFailed:
+        flash(t("backups.before_failed"), "error")
+        return redirect(back)
     try:
         row = pm.merge(keep, drop, current_user, reason=request.form.get("reason"))
     except pm.MergeError as err:

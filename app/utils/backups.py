@@ -45,7 +45,7 @@ import tempfile
 import zipfile
 import zlib
 from contextlib import closing
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pyzipper
 from flask import current_app
@@ -373,11 +373,19 @@ def verify_backup(name, password=None, record=True):
     With ``record`` the result is kept beside the copy (``CHECK_SUFFIX``)
     for the backup screen and the bell.
     """
+    result = _verify_file(backup_path(name), password)
+    if record:
+        _write_check(name, result)
+    return result
+
+
+def _verify_file(path, password=None):
+    """:func:`verify_backup` for any file on disk — also a copy in the
+    clinic's off-machine folder, which is not in the backups folder."""
     result = {"ok": False, "reason": None,
               "at": datetime.now().isoformat(timespec="seconds"),
               "counts": {}, "files": 0, "bad_entry": None}
-    path = backup_path(name)
-    if not path:
+    if not path or not os.path.isfile(path):
         result["reason"] = "not_found"
         return result
     tmp = None
@@ -391,7 +399,7 @@ def verify_backup(name, password=None, record=True):
                 result["bad_entry"] = bad
                 raise ValueError("broken_zip")
             result["files"] = sum(1 for n in names if n.startswith(FILES_PREFIX))
-            expected = read_manifest(name, password).get("files")
+            expected = _manifest_at(path, password).get("files")
             if isinstance(expected, int) and expected != result["files"]:
                 raise ValueError("files_missing")
             tmp = _extract_db(path, password)
@@ -412,8 +420,6 @@ def verify_backup(name, password=None, record=True):
     finally:
         if tmp:
             shutil.rmtree(os.path.dirname(tmp), ignore_errors=True)
-    if record:
-        _write_check(name, result)
     return result
 
 
@@ -527,7 +533,11 @@ def read_manifest(name, password=None):
     already has, and refusing them would make this feature cost people the
     archives it is meant to protect.
     """
-    path = backup_path(name)
+    return _manifest_at(backup_path(name), password)
+
+
+def _manifest_at(path, password=None):
+    """:func:`read_manifest` for a file by its path."""
     if not path or not path.endswith(".zip"):
         return {}
     try:
@@ -617,49 +627,130 @@ def _count(value, fallback):
         return fallback
 
 
-def apply_retention(keep, full_keep=None):
-    """Trim *automatic* snapshots (auto/prerestore/preupgrade) to the newest
-    ``keep`` **of each kind**. Manual backups are the admin's — never deleted
-    automatically.
+def _tier(value, fallback):
+    """A tier length that may be switched off (0), unlike :func:`_count`."""
+    try:
+        return min(max(int(value), 0), 3650)
+    except (TypeError, ValueError):
+        return fallback
+
+
+_STAMP_RE = re.compile(r"^backup-(\d{8}-\d{6})")
+
+
+def taken_at(entry):
+    """When a copy was taken — from its name, which the program wrote, and
+    only then from the file's date, which copying a folder changes."""
+    m = _STAMP_RE.match(entry["name"] if isinstance(entry, dict) else entry)
+    if m:
+        try:
+            return datetime.strptime(m.group(1), "%Y%m%d-%H%M%S")
+        except ValueError:
+            pass
+    return entry.get("created") if isinstance(entry, dict) else None
+
+
+def _is_automatic(name):
+    """Manual and uploaded copies are the admin's: never trimmed."""
+    return not re.search(r"-(manual|uploaded)\.(db|zip)$", name)
+
+
+def retention_plan(keep, full_keep=None, daily_days=0, weekly_weeks=0,
+                   now=None, entries=None):
+    """Which automatic copies a retention pass keeps and which it deletes.
+
+    Three layers, kept together (SECURITY_PLAN أ-١):
+
+    * the newest ``keep`` of each kind — the count this screen always had;
+    * the newest database copy of each day for ``daily_days`` days;
+    * the newest database copy of each week for ``weekly_weeks`` weeks.
+
+    The day and week layers are for the **database** copies. Those are
+    megabytes and are what somebody reaches for after a mistake noticed a
+    fortnight late; the full archives are gigabytes, and thirty of them would
+    fill the disk the backups are meant to protect, so they keep their own
+    count only. The newest copy of each kind is never deleted, whatever the
+    numbers say.
+
+    Read only — :func:`apply_retention` is what deletes, and the settings
+    screen calls this to show what a change would cost before it is saved.
+    """
+    keep = _count(keep, 14)
+    full_keep = keep if full_keep is None else _count(full_keep, keep)
+    daily_days = _tier(daily_days, 0)
+    weekly_weeks = _tier(weekly_weeks, 0)
+    limits = {"db": keep, "full": full_keep}
+    now = now or datetime.now()
+    rows = list_backups() if entries is None else entries
+    autos = [b for b in rows if _is_automatic(b["name"])]
+    autos.sort(key=lambda b: taken_at(b) or datetime.min, reverse=True)
+    kept = set()
+    seen = {}
+    days, weeks = set(), set()
+    day_floor = (now - timedelta(days=daily_days)).date() if daily_days else None
+    week_floor = (now - timedelta(weeks=weekly_weeks)).date() if weekly_weeks else None
+    for b in autos:
+        kind = backup_kind(b)
+        seen[kind] = seen.get(kind, 0) + 1
+        if seen[kind] <= limits.get(kind, max(keep, full_keep)):
+            kept.add(b["name"])
+        if kind != "db":
+            continue
+        when = taken_at(b)
+        if when is None:
+            continue
+        d = when.date()
+        if day_floor and d > day_floor and d not in days:
+            days.add(d)
+            kept.add(b["name"])
+        wk = d.isocalendar()[:2]
+        if week_floor and d > week_floor and wk not in weeks:
+            weeks.add(wk)
+            kept.add(b["name"])
+    keep_rows = [b for b in autos if b["name"] in kept]
+    gone = [b for b in autos if b["name"] not in kept]
+    return {"keep": [b["name"] for b in keep_rows],
+            "delete": [b["name"] for b in gone],
+            "keep_bytes": sum(b.get("size") or 0 for b in keep_rows),
+            "delete_bytes": sum(b.get("size") or 0 for b in gone)}
+
+
+def apply_retention(keep, full_keep=None, daily_days=0, weekly_weeks=0):
+    """Trim *automatic* snapshots (auto/prerestore/preupgrade/pre-operation)
+    per :func:`retention_plan`. Manual and uploaded backups are the admin's —
+    never deleted automatically.
 
     Counting the two kinds separately is the whole point. One shared quota
     means the cheap nightly database snapshots, which are taken far more often,
     steadily push the large full archives off the end — so the clinic ends up
     with a fortnight of databases and not one copy of the photographs, which is
-    precisely the failure the split exists to avoid. Each kind now keeps its
-    own count, so a daily database rhythm cannot evict the weekly full one.
+    precisely the failure the split exists to avoid.
 
-    ``full_keep`` defaults to ``keep`` so the older single-argument callers
-    behave as they always did.
-
-    One honest caveat: ``prerestore`` and ``preupgrade`` snapshots are full
-    archives and count against the full quota. Several restores in a row can
-    therefore age the scheduled full copies out faster than the schedule alone
-    would — which is the correct trade, since those snapshots are the ones
-    protecting the work being undone right now.
+    ``full_keep`` defaults to ``keep`` and the day and week layers to off, so
+    the older callers behave as they always did.
     """
-    keep = _count(keep, 14)
-    full_keep = keep if full_keep is None else _count(full_keep, keep)
-    limits = {"db": keep, "full": full_keep}
-    seen = {}
     removed = 0
-    for b in list_backups():
-        if re.search(r"-(manual|uploaded)\.(db|zip)$", b["name"]):
-            continue
-        kind = backup_kind(b)
-        seen[kind] = seen.get(kind, 0) + 1
-        if seen[kind] > limits.get(kind, max(keep, full_keep)):
-            if delete_backup(b["name"]):
-                removed += 1
+    for name in retention_plan(keep, full_keep, daily_days, weekly_weeks)["delete"]:
+        if delete_backup(name):
+            removed += 1
     return removed
 
 
-def _retain():
-    """Apply both configured limits (used by the scheduler)."""
+def retention_settings():
+    """The four retention numbers this clinic set (with their defaults)."""
     from app.models import Setting
 
-    return apply_retention(Setting.get("backup_keep", "14"),
-                           Setting.get("backup_full_keep", "4"))
+    return {"keep": Setting.get("backup_keep", "14"),
+            "full_keep": Setting.get("backup_full_keep", "4"),
+            "daily_days": Setting.get("backup_daily_days", "30"),
+            "weekly_weeks": Setting.get("backup_weekly_weeks", "13")}
+
+
+def _retain():
+    """Apply the configured layers (used by the scheduler)."""
+    r = retention_settings()
+    return apply_retention(r["keep"], r["full_keep"], r["daily_days"],
+                           r["weekly_weeks"])
 
 
 # Throttle so the due-check costs nothing on normal requests.
@@ -823,7 +914,12 @@ def auto_backup_if_due():
     if claim is None:
         return None
     try:
-        return _auto_backup_now(every, full_every)
+        name = _auto_backup_now(every, full_every)
+        # After tonight's copy, so the one carried off the machine and the
+        # one tested are the newest there is.
+        _offsite_if_due()
+        _drill_if_due()
+        return name
     finally:
         _release(claim)
 
@@ -1005,3 +1101,295 @@ def _restore_files(archive, password=None):
                 shutil.copyfileobj(fh, out)
             restored += 1
     return restored
+
+
+# ============================================ a copy before a big change ====
+class BackupFirstFailed(RuntimeError):
+    """The copy a big change needs before it could not be taken."""
+
+
+def backup_before(reason):
+    """A database copy taken, and found whole, before a change that is hard
+    to undo — merging two files, importing a list (SECURITY_PLAN أ-١).
+
+    Returns the copy's name, or ``None`` when this install's database is not
+    a file this program copies (a database server keeps its own backups).
+    Raises :class:`BackupFirstFailed` when the copy failed: the caller stops,
+    because a change with no way back is the thing the copy exists for.
+    """
+    if not db_path():
+        return None
+    try:
+        name = create_backup(reason, kind="db")
+    except Exception as exc:  # noqa: BLE001 - every failure means the same here
+        raise BackupFirstFailed(str(exc)) from exc
+    if not (read_check(name) or {}).get("ok"):
+        raise BackupFirstFailed("check_failed")
+    return name
+
+
+# ================================================ a copy off this machine ====
+#: Days the off-machine folder keeps copies — ours only, by name.
+OFFSITE_KEEP_DAYS = 30
+#: Days without an off-machine copy before somebody is told.
+OFFSITE_LATE_DAYS = 2
+#: A failed attempt is not retried on every request for this long.
+_OFFSITE_RETRY_SECONDS = 60 * 60
+
+OFFSITE_ERRORS = ("no_folder", "no_password", "missing_folder", "same_folder",
+                  "no_encrypted_copy", "copy_failed", "copy_differs")
+
+
+class OffsiteError(RuntimeError):
+    """Why the off-machine copy was not made (one of ``OFFSITE_ERRORS``)."""
+
+
+def _status_path(key):
+    return os.path.join(backup_dir(), f".{key}.json")
+
+
+def _read_status(key):
+    """A small state file in the backups folder — not the database, because a
+    copy whose licence has lapsed can write nothing there and must still be
+    backed up and tested."""
+    try:
+        with open(_status_path(key), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_status(key, data):
+    try:
+        with open(_status_path(key), "w", encoding="utf-8") as fh:
+            json.dump(data, fh, ensure_ascii=False)
+    except OSError:
+        pass
+
+
+def _when(text):
+    try:
+        return datetime.fromisoformat(text) if text else None
+    except (TypeError, ValueError):
+        return None
+
+
+def offsite_dir():
+    """The folder this clinic chose for the daily off-machine copy, or None."""
+    try:
+        from app.models import Setting
+        return (Setting.get("backup_offsite_dir", "") or "").strip() or None
+    except Exception:  # noqa: BLE001 - before the settings table exists
+        return None
+
+
+def offsite_status():
+    """``{"last", "name", "error", "tried", "same_disk"}`` — ``last`` and
+    ``tried`` as datetimes."""
+    data = _read_status("offsite")
+    return {"last": _when(data.get("last")), "name": data.get("name"),
+            "error": data.get("error"), "tried": _when(data.get("tried")),
+            "same_disk": bool(data.get("same_disk"))}
+
+
+def offsite_overdue(now=None):
+    """A folder is set and no copy reached it for more than two days."""
+    if not offsite_dir():
+        return False
+    last = offsite_status()["last"]
+    now = now or datetime.now()
+    return last is None or (now - last) > timedelta(days=OFFSITE_LATE_DAYS)
+
+
+def _sha256(path):
+    import hashlib
+
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def offsite_copy(now=None):
+    """Copy the newest whole, **encrypted** copy into the clinic's folder.
+
+    The folder is somewhere off this machine — a flash drive, another
+    computer's shared folder, a synced cloud folder. A copy beside the
+    database dies with the disk that holds both. Never unencrypted: a flash
+    drive left in a drawer is the easiest way to lose every child's record to
+    a stranger, so without a passphrase nothing is copied.
+
+    The copy is written beside its final name and renamed once whole, then
+    read back and compared byte for byte. Copies older than
+    ``OFFSITE_KEEP_DAYS`` are removed from the folder — only files named the
+    way this program names its copies; nothing else there is touched, and the
+    newest is never removed. Returns the copy's name; raises
+    :class:`OffsiteError`.
+    """
+    now = now or datetime.now()
+    state = _read_status("offsite")
+    state["tried"] = now.isoformat(timespec="seconds")
+    try:
+        name, same_disk = _offsite_copy(now)
+    except OffsiteError as exc:
+        state["error"] = str(exc)
+        _write_status("offsite", state)
+        raise
+    state.update({"last": now.isoformat(timespec="seconds"), "name": name,
+                  "error": None, "same_disk": same_disk})
+    _write_status("offsite", state)
+    return name
+
+
+def _offsite_copy(now):
+    folder = offsite_dir()
+    if not folder:
+        raise OffsiteError("no_folder")
+    if not backup_password():
+        raise OffsiteError("no_password")
+    if not os.path.isdir(folder):
+        raise OffsiteError("missing_folder")
+    if os.path.realpath(folder) == os.path.realpath(backup_dir()):
+        raise OffsiteError("same_folder")
+    src = next((b for b in list_backups()
+                if b["encrypted"] and (b.get("check") or {}).get("ok")), None)
+    if src is None:
+        raise OffsiteError("no_encrypted_copy")
+    source = backup_path(src["name"])
+    dest = os.path.join(folder, src["name"])
+    try:
+        if not (os.path.isfile(dest) and os.path.getsize(dest) == src["size"]):
+            part = dest + ".part"
+            shutil.copyfile(source, part)
+            os.replace(part, dest)
+        if _sha256(dest) != _sha256(source):
+            raise OffsiteError("copy_differs")
+    except OSError as exc:
+        raise OffsiteError("copy_failed") from exc
+    try:
+        same_disk = os.stat(folder).st_dev == os.stat(backup_dir()).st_dev
+    except OSError:
+        same_disk = False
+    floor = now - timedelta(days=OFFSITE_KEEP_DAYS)
+    try:
+        for fn in os.listdir(folder):
+            if fn == src["name"] or not _NAME_RE.match(fn):
+                continue
+            when = taken_at(fn)
+            if when is not None and when < floor:
+                try:
+                    os.remove(os.path.join(folder, fn))
+                except OSError:
+                    pass
+    except OSError:
+        pass
+    return src["name"], same_disk
+
+
+def _offsite_if_due(now=None):
+    """Once a day, from the nightly run. Never raises."""
+    try:
+        if not offsite_dir():
+            return None
+        now = now or datetime.now()
+        st = offsite_status()
+        if st["last"] and st["last"].date() >= now.date():
+            return None
+        if (st["error"] and st["tried"]
+                and (now - st["tried"]).total_seconds() < _OFFSITE_RETRY_SECONDS):
+            return None
+        return offsite_copy(now)
+    except Exception:  # noqa: BLE001 - recorded in the status; never breaks a page
+        return None
+
+
+# ===================================================== a monthly restore test ==
+#: Days between restore tests.
+DRILL_EVERY_DAYS = 30
+#: Days after which a test that never ran again is worth telling somebody.
+DRILL_LATE_DAYS = 45
+
+DRILL_REASONS = CHECK_REASONS + ("no_copy", "changed_since")
+
+
+def drill_status():
+    """``{"at", "ok", "name", "reason", "counts", "offsite"}`` of the last
+    restore test, ``at`` as a datetime (``None`` if never)."""
+    data = _read_status("drill")
+    data["at"] = _when(data.get("at"))
+    return data
+
+
+def drill_due(now=None):
+    last = drill_status()["at"]
+    now = now or datetime.now()
+    return last is None or (now - last) >= timedelta(days=DRILL_EVERY_DAYS)
+
+
+def drill_alarm(now=None):
+    """The last test failed, or none ran for ``DRILL_LATE_DAYS``."""
+    st = drill_status()
+    if st["at"] is None:
+        return False
+    now = now or datetime.now()
+    return (not st.get("ok")) or (now - st["at"]) > timedelta(days=DRILL_LATE_DAYS)
+
+
+def _drill_one(path, recorded):
+    """Open one copy the way a restore would, on a temporary copy of its
+    database, and compare what is in it with what was counted when it was
+    taken."""
+    result = _verify_file(path)
+    if result["ok"] and recorded and recorded.get("counts"):
+        if result["counts"] != recorded["counts"]:
+            result["ok"] = False
+            result["reason"] = "changed_since"
+    return result
+
+
+def restore_drill(now=None):
+    """The monthly restore test (SECURITY_PLAN أ-١).
+
+    The newest copy that passed its check when it was taken is opened again
+    the way a restore opens it — its database pulled into a temporary folder,
+    never onto the live one — given SQLite's full integrity check, and its
+    counts compared with those written beside it on the day it was taken. A
+    copy that has quietly gone bad on the disk since fails here, a month
+    before the day it is needed. The same copy in the off-machine folder, when
+    there is one, is opened too: that is the copy left when this disk dies.
+    """
+    now = now or datetime.now()
+    entry = next((b for b in list_backups()
+                  if (b.get("check") or {}).get("ok")), None)
+    if entry is None:
+        status = {"at": now.isoformat(timespec="seconds"), "ok": False,
+                  "name": None, "reason": "no_copy", "counts": {},
+                  "offsite": None}
+        _write_status("drill", status)
+        return drill_status()
+    local = _drill_one(backup_path(entry["name"]), entry["check"])
+    off = None
+    folder = offsite_dir()
+    if folder:
+        there = os.path.join(folder, entry["name"])
+        if os.path.isfile(there):
+            o = _drill_one(there, entry["check"])
+            off = {"ok": o["ok"], "reason": o["reason"]}
+    ok = local["ok"] and (off is None or off["ok"])
+    status = {"at": now.isoformat(timespec="seconds"), "ok": ok,
+              "name": entry["name"],
+              "reason": local["reason"] or (off or {}).get("reason"),
+              "counts": local["counts"], "offsite": off}
+    _write_status("drill", status)
+    return drill_status()
+
+
+def _drill_if_due(now=None):
+    try:
+        if drill_due(now):
+            return restore_drill(now)
+    except Exception:  # noqa: BLE001 - a test that crashes must not break a page
+        return None
+    return None
