@@ -20,9 +20,9 @@
   {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
   <p class="hint">{{ t('apgar.rule') }}</p>
   {% for m in minutes %}{% set r = rows.get(m) %}
-  {% set open = r or m in (1, 5) %}
+  {% set open = r or m in (1, 5) %}{% set blank = "''" %}
   <details class="card gc-scale-in" style="margin-bottom:12px;" {{ 'open' if open }} data-apgar-minute="{{ m }}"
-           x-data="{ s: { {% for sg in signs %}{{ sg }}: {{ r[sg] if r and r[sg] is not none else "''" }}{{ ',' if not loop.last }}{% endfor %} },
+           x-data="{ s: { {% for sg in signs %}{{ sg }}: {{ r[sg] if r and r[sg] is not none else blank }}{{ ',' if not loop.last }}{% endfor %} },
                      get sum() { const v = Object.values(this.s); return v.every(x => x !== '' && x !== null) ? v.reduce((a, b) => a + Number(b), 0) : null; } }">
     <summary class="section-title" style="cursor:pointer;">
       <i class="bi bi-stopwatch"></i> {{ t('apgar.minute_n', n=m) }}
