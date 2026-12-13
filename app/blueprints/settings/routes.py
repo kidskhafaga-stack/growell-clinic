@@ -1310,6 +1310,17 @@ def data_tools():
     bset["full_age"] = full_backup_age_days()
     bset["full_overdue"] = full_backup_overdue(bset["full_age"],
                                                bset["full_every"])
+    # SECURITY_PLAN أ-١ — the day and week layers, the copy carried off the
+    # machine, and the monthly restore test.
+    from app.utils import backups as _bk
+    bset.update(_bk.retention_settings())
+    bset["plan"] = _bk.retention_plan(bset["keep"], bset["full_keep"],
+                                      bset["daily_days"], bset["weekly_weeks"])
+    bset["offsite_dir"] = _bk.offsite_dir() or ""
+    bset["offsite"] = _bk.offsite_status()
+    bset["offsite_overdue"] = _bk.offsite_overdue()
+    bset["drill"] = _bk.drill_status()
+    bset["drill_alarm"] = _bk.drill_alarm()
     from app.utils.export import datasets_for, parse_date
     start = parse_date(request.args.get("from"))
     end = parse_date(request.args.get("to"))
@@ -1406,6 +1417,21 @@ def backup_settings():
     full_keep = request.form.get("backup_full_keep", type=int)
     Setting.set("backup_full_keep",
                 str(min(max(full_keep if full_keep is not None else 4, 1), 365)))
+    # The day and week layers (SECURITY_PLAN أ-١). 0 switches a layer off.
+    before = {k: Setting.get(k, d) for k, d in (
+        ("backup_daily_days", "30"), ("backup_weekly_weeks", "13"))}
+    daily = request.form.get("backup_daily_days", type=int)
+    Setting.set("backup_daily_days",
+                str(min(max(daily if daily is not None else 30, 0), 365)))
+    weekly = request.form.get("backup_weekly_weeks", type=int)
+    Setting.set("backup_weekly_weeks",
+                str(min(max(weekly if weekly is not None else 13, 0), 104)))
+    after = {k: Setting.get(k) for k in before}
+    if after != before:
+        ActivityLog.record("backup.retention", user_id=current_user.id,
+                           entity="system",
+                           detail=f"{before} -> {after}"[:250],
+                           ip_address=client_ip())
     # Photos live on disk, not in the database — without them a restore brings
     # every record back with a broken picture beside it.
     Setting.set("backup_include_files",
@@ -1416,6 +1442,78 @@ def backup_settings():
 
 
 MIN_BACKUP_PASSWORD = 8
+
+
+@settings_bp.route("/data/backup/retention-preview")
+@admin_required
+def backup_retention_preview():
+    """What the numbers being typed would keep and delete — before saving."""
+    from app.utils.backups import retention_plan
+
+    a = request.args
+    plan = retention_plan(a.get("keep"), a.get("full_keep"),
+                          a.get("daily_days"), a.get("weekly_weeks"))
+    return jsonify({"keep": len(plan["keep"]), "delete": len(plan["delete"]),
+                    "keep_mb": round(plan["keep_bytes"] / 1048576, 1),
+                    "delete_mb": round(plan["delete_bytes"] / 1048576, 1)})
+
+
+@settings_bp.route("/data/backup/offsite", methods=["POST"])
+@admin_required
+def backup_offsite_set():
+    """The folder the daily off-machine copy goes to (SECURITY_PLAN أ-١)."""
+    folder = (request.form.get("backup_offsite_dir") or "").strip()
+    if folder and not os.path.isdir(folder):
+        flash(t("backups.offsite_err_missing_folder"), "danger")
+        return redirect(url_for("settings.data_tools", _anchor="offsite"))
+    old = Setting.get("backup_offsite_dir", "") or ""
+    Setting.set("backup_offsite_dir", folder)
+    if old != folder:
+        ActivityLog.record("backup.offsite_dir", user_id=current_user.id,
+                           entity="system", detail=f"{old} -> {folder}"[:250],
+                           ip_address=client_ip())
+    db.session.commit()
+    flash(t("settings.saved"), "success")
+    return redirect(url_for("settings.data_tools", _anchor="offsite"))
+
+
+@settings_bp.route("/data/backup/offsite/now", methods=["POST"])
+@admin_required
+def backup_offsite_now():
+    from app.utils.backups import OffsiteError, offsite_copy
+
+    try:
+        name = offsite_copy()
+    except OffsiteError as exc:
+        flash(t("backups.offsite_err_" + str(exc)), "danger")
+        return redirect(url_for("settings.data_tools", _anchor="offsite"))
+    ActivityLog.record("backup.offsite", user_id=current_user.id,
+                       entity="system", detail=name, ip_address=client_ip())
+    db.session.commit()
+    flash(t("backups.offsite_done", name=name), "success")
+    return redirect(url_for("settings.data_tools", _anchor="offsite"))
+
+
+@settings_bp.route("/data/backup/drill", methods=["POST"])
+@admin_required
+def backup_drill_now():
+    """The restore test, now (SECURITY_PLAN أ-١) — on a temporary copy."""
+    from app.utils.backups import restore_drill
+
+    st = restore_drill()
+    ActivityLog.record("backup.drill", user_id=current_user.id,
+                       entity="system",
+                       detail=f"{st.get('name')} ok={st.get('ok')} {st.get('reason') or ''}"[:250],
+                       ip_address=client_ip())
+    db.session.commit()
+    if st.get("ok"):
+        flash(t("backups.drill_ok_flash"), "success")
+    else:
+        r = st.get("reason") or "unreadable"
+        key = ("backups.drill_why_" if r in ("no_copy", "changed_since")
+               else "backups.why_") + r
+        flash(t("backups.drill_bad_flash", why=t(key)), "danger")
+    return redirect(url_for("settings.data_tools", _anchor="drill"))
 
 
 @settings_bp.route("/data/backup-password", methods=["POST"])
@@ -1600,6 +1698,16 @@ def backup_restore(name):
     # Typed confirmation — restoring overwrites the live database.
     if (request.form.get("confirm") or "").strip() != "RESTORE":
         flash(t("backups.bad_confirm"), "danger")
+        return redirect(url_for("settings.data_tools"))
+    # The admin's own password, typed again (SECURITY_PLAN أ-١): a session
+    # left open on the reception computer must not be enough to replace
+    # every record the clinic has.
+    if not current_user.check_password(request.form.get("admin_password") or ""):
+        ActivityLog.record("backup.restore_refused", user_id=current_user.id,
+                           entity="system", detail=name[:250],
+                           ip_address=client_ip())
+        db.session.commit()
+        flash(t("backups.restore_bad_admin_password"), "danger")
         return redirect(url_for("settings.data_tools"))
     password = (request.form.get("password") or "").strip() or None
     try:

@@ -124,6 +124,7 @@ NOT_SETTINGS = {
     "settings.index": "the page the tabs live on; its tabs are cards",
     "settings.icd11_progress": "a progress feed for the ICD-11 download (inside «الذكاء الاصطناعي»)",
     "settings.doors": "this page",
+    "settings.backup_retention_preview": "a JSON feed for the backup screen's retention preview (inside «النسخ الاحتياطي»)",
     "messages.channels_instagram_start": "an OAuth hop of «قنوات الرسايل»",
     "messages.channels_instagram_callback": "an OAuth hop of «قنوات الرسايل»",
     "messages.channels_mail_oauth_start": "an OAuth hop of «قنوات الرسايل»",

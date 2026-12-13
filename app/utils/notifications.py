@@ -404,6 +404,24 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # The copy off this machine stopped, and the monthly restore test failed
+    # or stopped running (SECURITY_PLAN أ-١). Small state files, never an
+    # archive opened here.
+    try:
+        from app.utils.backups import drill_alarm, offsite_overdue
+        if offsite_overdue():
+            items.append({"key": "backup_offsite_late", "module": "settings",
+                          "icon": "hdd-network", "severity": "danger", "count": 1,
+                          "endpoint": "settings.data_tools",
+                          "kwargs": {"_anchor": "offsite"}})
+        if drill_alarm():
+            items.append({"key": "backup_drill_bad", "module": "settings",
+                          "icon": "clipboard-x", "severity": "danger", "count": 1,
+                          "endpoint": "settings.data_tools",
+                          "kwargs": {"_anchor": "drill"}})
+    except Exception:  # noqa: BLE001
+        pass
+
     # A newer version of the program, as the last launch found it. Read from
     # what was stored rather than asked here: see `updates.remembered`. Under
     # `settings`, which is admin-only — updating is not a receptionist's

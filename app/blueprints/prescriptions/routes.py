@@ -239,6 +239,19 @@ def drugbook_dose(generic_id):
     return redirect(url_for("prescriptions.drugbook_generic", generic_id=generic.id))
 
 
+def _backup_first(reason):
+    """A copy before the drug guide changes in bulk (SECURITY_PLAN أ-١).
+    False — and a message — when it could not be taken."""
+    from app.utils.backups import BackupFirstFailed, backup_before
+
+    try:
+        backup_before(reason)
+    except BackupFirstFailed:
+        flash(t("backups.before_failed"), "danger")
+        return False
+    return True
+
+
 @prescriptions_bp.route("/drugbook/import", methods=["GET", "POST"])
 @admin_required
 def drugbook_import():
@@ -274,6 +287,8 @@ def drugbook_import():
                 return mapped
         if not rows:
             flash(t("drugbook.import_no_rows"), "warning")
+        elif not preview and not _backup_first("preimport"):
+            return redirect(url_for("prescriptions.drugbook_import"))
         else:
             summary = import_rows(
                 rows, dry_run=preview,
@@ -462,6 +477,8 @@ def drugbook_import_map():
     rows, errors = rows_from_matrix(headers, payload["rows"], mapping)
     preview = request.form.get("mode") != "import"
     summary = None
+    if rows and not preview and not _backup_first("preimport"):
+        return redirect(url_for("prescriptions.drugbook_import"))
     if rows:
         summary = import_rows(
             rows, dry_run=preview,
