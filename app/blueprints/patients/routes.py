@@ -2687,6 +2687,19 @@ MAX_PREVIEW_ROWS = 200
 CREATE_DOCTOR = "new"
 
 
+def _backup_first(reason):
+    """A copy before a list is imported (SECURITY_PLAN أ-١). False — and a
+    message — when it could not be taken, and the import does not run."""
+    from app.utils.backups import BackupFirstFailed, backup_before
+
+    try:
+        backup_before(reason)
+    except BackupFirstFailed:
+        flash(t("backups.before_failed"), "danger")
+        return False
+    return True
+
+
 def _import_tmp_dir():
     path = os.path.join(current_app.instance_path, "import_tmp")
     os.makedirs(path, exist_ok=True)
@@ -2862,6 +2875,8 @@ def import_confirm():
     # The confirm step expects canonical rows (a list) written by import_map.
     if rows is None or not isinstance(rows, list):
         flash(t("import.session_expired"), "warning")
+        return redirect(url_for("patients.bulk_import"))
+    if not _backup_first("preimport"):
         return redirect(url_for("patients.bulk_import"))
 
     result = _process_import(rows)
@@ -3209,6 +3224,8 @@ def history_import_commit():
     tmp_path, payload = _load_import_tmp(token)
     if payload is None or not payload.get("mapping"):
         flash(t("import.session_expired"), "warning")
+        return redirect(url_for("patients.history_import"))
+    if not _backup_first("preimport"):
         return redirect(url_for("patients.history_import"))
 
     from app.utils.export import parse_date

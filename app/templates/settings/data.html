@@ -158,7 +158,7 @@
   </div>
 
   <!-- Auto-backup schedule + retention, one set per kind -->
-  <form method="post" action="{{ url_for('settings.backup_settings') }}"
+  <form method="post" action="{{ url_for('settings.backup_settings') }}" x-data="bkPlan()"
         style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line);">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div style="display:flex;gap:14px;align-items:end;flex-wrap:wrap;">
@@ -190,7 +190,7 @@
           </div>
           <div class="form-row" style="margin:0;max-width:130px;">
             <label>{{ t('backups.keep') }}</label>
-            <input class="input" type="number" min="1" max="365" name="backup_keep" value="{{ bset.keep }}">
+            <input class="input" type="number" min="1" max="365" name="backup_keep" value="{{ bset.keep }}" x-model="keep" @input="ask()">
           </div>
         </div>
       </div>
@@ -210,10 +210,30 @@
           </div>
           <div class="form-row" style="margin:0;max-width:130px;">
             <label>{{ t('backups.keep') }}</label>
-            <input class="input" type="number" min="1" max="365" name="backup_full_keep" value="{{ bset.full_keep }}">
+            <input class="input" type="number" min="1" max="365" name="backup_full_keep" value="{{ bset.full_keep }}" x-model="full_keep" @input="ask()">
           </div>
         </div>
       </div>
+    </div>
+
+    {# SECURITY_PLAN أ-١ — a day and a week layer for the database copies,
+       and what the numbers being typed would keep and delete, before saving. #}
+    <div id="layers" style="margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;">
+      <strong><i class="bi bi-layers"></i> {{ t('backups.layers_title') }}</strong>
+      <p class="hint" style="margin:4px 0 8px;">{{ t('backups.layers_hint') }}</p>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
+        <div class="form-row" style="margin:0;max-width:160px;">
+          <label>{{ t('backups.daily_days') }}</label>
+          <input class="input" type="number" min="0" max="365" name="backup_daily_days"
+                 value="{{ bset.daily_days }}" x-model="daily" @input="ask()" data-bk-daily>
+        </div>
+        <div class="form-row" style="margin:0;max-width:160px;">
+          <label>{{ t('backups.weekly_weeks') }}</label>
+          <input class="input" type="number" min="0" max="104" name="backup_weekly_weeks"
+                 value="{{ bset.weekly_weeks }}" x-model="weekly" @input="ask()" data-bk-weekly>
+        </div>
+      </div>
+      <p class="hint" style="margin:8px 0 0;font-weight:600;" data-bk-plan x-text="line()">{{ t('backups.plan_line', keep=bset.plan.keep|length, keep_mb='%.1f'|format(bset.plan.keep_bytes / 1048576), delete=bset.plan.delete|length, delete_mb='%.1f'|format(bset.plan.delete_bytes / 1048576)) }}</p>
     </div>
 
     <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px;">
@@ -225,6 +245,36 @@
     <div class="hint" style="margin:8px 0 0;">{{ t('backups.auto_hint') }}</div>
     <div class="hint" style="margin:4px 0 0;"><i class="bi bi-images"></i> {{ t('backups.include_files_hint') }}</div>
   </form>
+  <script>
+  function bkPlan() {
+    return {
+      keep: {{ bset.keep|tojson }}, full_keep: {{ bset.full_keep|tojson }},
+      daily: {{ bset.daily_days|tojson }}, weekly: {{ bset.weekly_weeks|tojson }},
+      res: {keep: {{ bset.plan.keep|length }}, delete: {{ bset.plan.delete|length }},
+            keep_mb: {{ (bset.plan.keep_bytes / 1048576)|round(1) }},
+            delete_mb: {{ (bset.plan.delete_bytes / 1048576)|round(1) }}},
+      tpl: {{ t('backups.plan_line')|tojson }},
+      timer: null,
+      ask() {
+        clearTimeout(this.timer);
+        this.timer = setTimeout(() => {
+          const q = new URLSearchParams({keep: this.keep, full_keep: this.full_keep,
+                                         daily_days: this.daily, weekly_weeks: this.weekly});
+          fetch({{ url_for('settings.backup_retention_preview')|tojson }} + '?' + q,
+                {credentials: 'same-origin'})
+            .then(r => r.ok ? r.json() : null).then(d => { if (d) this.res = d; })
+            .catch(() => {});
+        }, 300);
+      },
+      line() {
+        return this.tpl.replace('{keep}', this.res.keep)
+          .replace('{keep_mb}', Number(this.res.keep_mb).toFixed(1))
+          .replace('{delete}', this.res.delete)
+          .replace('{delete_mb}', Number(this.res.delete_mb).toFixed(1));
+      },
+    };
+  }
+  </script>
 
   {# The archive is every patient the clinic has ever seen, and its whole job
      is to leave the building. #}
@@ -293,6 +343,84 @@
     <p class="hint" style="margin:4px 0 0;">{{ t('backups.pwd_scope') }}</p>
   </div>
 
+  {# SECURITY_PLAN أ-١ — a copy off this machine, every day. #}
+  {% set off = bset.offsite %}
+  <div id="offsite" data-bk-offsite style="margin-top:14px;padding:12px;border-radius:10px;background:var(--card);
+       border-inline-start:4px solid {{ 'var(--danger)' if bset.offsite_overdue or not bset.offsite_dir else 'var(--green-600)' }};">
+    <strong><i class="bi bi-hdd-network"></i> {{ t('backups.offsite_title') }}</strong>
+    <p class="hint" style="margin:4px 0 8px;">{{ t('backups.offsite_hint') }}</p>
+    {% if not bset.offsite_dir %}
+    <p style="margin:0 0 8px;color:var(--danger);font-weight:600;" data-bk-offsite-state="off">{{ t('backups.offsite_off') }}</p>
+    {% elif off.last %}
+    <p style="margin:0 0 8px;font-weight:600;" data-bk-offsite-state="last">
+      {{ t('backups.offsite_last', at=off.last.strftime('%Y-%m-%d %H:%M'), name=off.name) }}</p>
+    {% else %}
+    <p style="margin:0 0 8px;color:var(--danger);font-weight:600;" data-bk-offsite-state="never">{{ t('backups.offsite_never') }}</p>
+    {% endif %}
+    {% if bset.offsite_dir and bset.offsite_overdue and off.last %}
+    <p style="margin:0 0 8px;color:var(--danger);font-weight:600;" data-bk-offsite-late>
+      <i class="bi bi-exclamation-triangle-fill"></i> {{ t('backups.offsite_late') }}</p>{% endif %}
+    {% if off.error %}
+    <p style="margin:0 0 8px;color:var(--danger);" data-bk-offsite-error>
+      {{ t('backups.offsite_last_error', why=t('backups.offsite_err_' ~ off.error)) }}</p>{% endif %}
+    {% if off.same_disk and bset.offsite_dir %}
+    <p style="margin:0 0 8px;color:var(--danger);" data-bk-offsite-same-disk>
+      <i class="bi bi-exclamation-triangle"></i> {{ t('backups.offsite_same_disk') }}</p>{% endif %}
+    {% if not bset.encrypted %}
+    <p class="hint" style="margin:0 0 8px;color:var(--danger);">
+      <i class="bi bi-shield-exclamation"></i> {{ t('backups.offsite_needs_pwd') }}</p>{% endif %}
+    <div style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;">
+      <form method="post" action="{{ url_for('settings.backup_offsite_set') }}"
+            style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;flex:1;min-width:240px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-row" style="margin:0;flex:1;min-width:200px;">
+          <label style="font-size:.85rem;">{{ t('backups.offsite_dir') }}</label>
+          <input class="input" type="text" name="backup_offsite_dir" dir="ltr"
+                 value="{{ bset.offsite_dir }}" placeholder="E:\PediaPro-backups">
+        </div>
+        <button class="btn btn-outline gc-press" type="submit"><i class="bi bi-check-lg"></i> {{ t('common.save') }}</button>
+      </form>
+      {% if bset.offsite_dir %}
+      <form method="post" action="{{ url_for('settings.backup_offsite_now') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline gc-press" type="submit" data-bk-offsite-now>
+          <i class="bi bi-box-arrow-up-right"></i> {{ t('backups.offsite_now') }}</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {# SECURITY_PLAN أ-١ — the monthly restore test, on a temporary copy. #}
+  {% set dr = bset.drill %}
+  <div id="drill" data-bk-drill style="margin-top:14px;padding:12px;border-radius:10px;background:var(--card);
+       border-inline-start:4px solid {{ 'var(--danger)' if bset.drill_alarm else ('var(--green-600)' if dr.at else 'var(--line)') }};">
+    <strong><i class="bi bi-clipboard-check"></i> {{ t('backups.drill_title') }}</strong>
+    <p class="hint" style="margin:4px 0 8px;">{{ t('backups.drill_hint') }}</p>
+    {% if not dr.at %}
+    <p style="margin:0 0 8px;font-weight:600;" data-bk-drill-state="never">{{ t('backups.drill_never') }}</p>
+    {% elif dr.ok %}
+    <p style="margin:0 0 8px;font-weight:600;color:var(--green-600);" data-bk-drill-state="ok">
+      <i class="bi bi-patch-check-fill"></i>
+      {{ t('backups.drill_ok', at=dr.at.strftime('%Y-%m-%d %H:%M'), name=dr.name, patients=(dr.counts or {}).get('patients', 0)) }}</p>
+    {% else %}
+    {% set r = dr.reason or 'unreadable' %}
+    <p style="margin:0 0 8px;font-weight:600;color:var(--danger);" data-bk-drill-state="bad">
+      <i class="bi bi-x-octagon-fill"></i>
+      {{ t('backups.drill_bad', at=dr.at.strftime('%Y-%m-%d %H:%M'), why=t(('backups.drill_why_' if r in ('no_copy', 'changed_since') else 'backups.why_') ~ r)) }}</p>
+    {% endif %}
+    {% if dr.offsite %}
+    <p class="hint" style="margin:0 0 8px;{{ '' if dr.offsite.ok else 'color:var(--danger);' }}">
+      {% if dr.offsite.ok %}{{ t('backups.drill_offsite_ok') }}{% else %}{% set orr = dr.offsite.reason or 'unreadable' %}{{ t('backups.drill_offsite_bad', why=t(('backups.drill_why_' if orr in ('no_copy', 'changed_since') else 'backups.why_') ~ orr)) }}{% endif %}</p>
+    {% endif %}
+    {% if bset.drill_alarm and dr.ok %}
+    <p style="margin:0 0 8px;color:var(--danger);font-weight:600;" data-bk-drill-late>{{ t('backups.drill_late') }}</p>{% endif %}
+    <form method="post" action="{{ url_for('settings.backup_drill_now') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline gc-press" type="submit" data-bk-drill-now>
+        <i class="bi bi-play-circle"></i> {{ t('backups.drill_now') }}</button>
+    </form>
+  </div>
+
   {% if backups %}
   <p class="hint" style="margin:12px 0 0;max-width:80ch;" data-backup-verify-hint>
     <i class="bi bi-patch-check"></i> {{ t('backups.verify_hint') }}</p>
@@ -351,15 +479,27 @@
             </form>
             <a class="btn btn-outline btn-sm gc-press" href="{{ url_for('settings.backup_download', name=b.name) }}">
               <i class="bi bi-download"></i> {{ t('backups.download') }}</a>
-            <form method="post" action="{{ url_for('settings.backup_restore', name=b.name) }}" style="display:inline;"
-                  onsubmit="var v=prompt('{{ t('backups.restore_prompt') }}'); if(v!=='RESTORE'){return false;} this.confirm.value=v;
-                            {% if b.encrypted %}this.password.value = prompt('{{ t('backups.pwd_ask') }}') || '';{% endif %} return true;">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <input type="hidden" name="confirm" value="">
-              {% if b.encrypted %}<input type="hidden" name="password" value="">{% endif %}
-              <button class="btn btn-outline btn-sm gc-press" type="submit" style="color:var(--danger);">
-                <i class="bi bi-arrow-counterclockwise"></i> {{ t('backups.restore') }}</button>
-            </form>
+            <details style="display:inline-block;vertical-align:top;text-align:start;" data-bk-restore>
+              <summary class="btn btn-outline btn-sm gc-press" style="color:var(--danger);list-style:none;">
+                <i class="bi bi-arrow-counterclockwise"></i> {{ t('backups.restore') }}</summary>
+              <form method="post" action="{{ url_for('settings.backup_restore', name=b.name) }}"
+                    style="margin-top:6px;padding:8px;border:1px solid var(--danger);border-radius:8px;
+                           background:var(--card);display:grid;gap:6px;min-width:220px;white-space:normal;">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <span class="hint" style="color:var(--danger);">{{ t('backups.restore_warn') }}</span>
+                <label style="font-size:.85rem;">{{ t('backups.restore_type') }}
+                  <input class="input" type="text" name="confirm" dir="ltr" autocomplete="off" required></label>
+                <label style="font-size:.85rem;">{{ t('backups.restore_admin_password') }}
+                  <input class="input" type="password" name="admin_password" dir="ltr"
+                         autocomplete="current-password" required></label>
+                {% if b.encrypted %}
+                <label style="font-size:.85rem;">{{ t('backups.restore_archive_password') }}
+                  <input class="input" type="password" name="password" dir="ltr" autocomplete="off"></label>
+                {% endif %}
+                <button class="btn btn-sm gc-press" type="submit"
+                        style="background:var(--danger);color:#fff;">{{ t('backups.restore_do') }}</button>
+              </form>
+            </details>
             <form method="post" action="{{ url_for('settings.backup_delete', name=b.name) }}" style="display:inline;"
                   onsubmit="return confirm('{{ t('common.confirm') }}?');">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
