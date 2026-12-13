@@ -317,6 +317,9 @@ def _newborn_extras(admissions):
     from app.utils import apgar as _apgar
 
     apgars = _apgar.lines_for(ids)
+    from app.utils import kangaroo as _kmc
+
+    kmc = _kmc.today_minutes([a.id for a in admissions])
 
     out = {}
     for admission in admissions:
@@ -345,5 +348,7 @@ def _newborn_extras(admissions):
             "bilirubin": result,
             "jaundice": verdict,
             "apgar": apgars.get(admission.patient_id, []),
+            "kmc_minutes": kmc.get(admission.id, (0, None))[0],
+            "kmc_on": kmc.get(admission.id, (0, None))[1],
         }
     return out

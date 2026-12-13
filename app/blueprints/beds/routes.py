@@ -909,6 +909,11 @@ def admission(admission_id):
         # ح-٣ — phototherapy: on, off, the hours.
         photo_rows=_photo().sessions(row), photo_on=_photo().running(row),
         photo_hours=_photo().total_hours(row), photo_shown=_photo().shown(row),
+        # The NICU review (12 Dec 2026) — kangaroo care: sessions and the
+        # minutes per day of the clinic's calendar.
+        kmc_rows=_kmc().sessions(row), kmc_on=_kmc().running(row),
+        kmc_days=_kmc().by_day(row), kmc_shown=_kmc().shown(row),
+        today_date=local_today(),
         safety=drug_round.safety(row, lang=getattr(g, "lang", "ar")),
         routes=ROUTES, dose_outcomes=DOSE_OUTCOMES,
         may_order=current_user.can("medication_order"),
@@ -2421,6 +2426,53 @@ def photo(admission_id):
         db.session.commit()
         flash(t(said), "success")
     return redirect(url_for("beds.admission", admission_id=row.id) + "#care")
+
+
+def _kmc():
+    from app.utils import kangaroo
+
+    return kangaroo
+
+
+def _local_field(name):
+    """A ``datetime-local`` field as naive UTC, or ``None`` when blank or
+    unreadable (``_happened_at`` falls back to now; a finished session must
+    not)."""
+    raw = (request.form.get(name) or "").strip()
+    for shape in ("%Y-%m-%dT%H:%M", "%Y-%m-%d %H:%M"):
+        try:
+            return to_utc(datetime.strptime(raw, shape))
+        except ValueError:
+            continue
+    return None
+
+
+@beds_bp.route("/stay/<int:admission_id>/kangaroo", methods=["POST"])
+@module_required(MODULE)
+def kangaroo(admission_id):
+    """Kangaroo care: started, ended, or a finished session written after."""
+    row = Admission.query.get_or_404(admission_id)
+    action = request.form.get("action")
+    try:
+        if action == "stop":
+            _kmc().stop(row, user=current_user, at=_happened_at())
+            said = "kmc.stopped"
+        elif action == "record":
+            _kmc().record(row, _local_field("from"), _local_field("to"),
+                          carer=request.form.get("carer"), user=current_user,
+                          note=request.form.get("note"))
+            said = "kmc.recorded"
+        else:
+            _kmc().start(row, carer=request.form.get("carer"), user=current_user,
+                         at=_happened_at(), note=request.form.get("note"))
+            said = "kmc.started"
+    except _kmc().KangarooError as why:
+        db.session.rollback()
+        flash(t("kmc.err_" + str(why)), "error")
+    else:
+        db.session.commit()
+        flash(t(said), "success")
+    return redirect(url_for("beds.admission", admission_id=row.id) + "#kmc")
 
 
 def _abd():

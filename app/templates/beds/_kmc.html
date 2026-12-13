@@ -1,0 +1,77 @@
+{# ---- رعاية الكنغر — مراجعة الحضّانة، ١٢ ديسمبر ٢٠٢٦ ----------------------- #}
+{# Skin to skin on a parent's chest (`utils/kangaroo`): who held the baby,
+   started, ended, and the minutes per day of the clinic's calendar. No
+   target of ours — the unit's policy says how many hours it aims for. #}
+<div class="card gc-scale-in" style="margin-bottom:16px;" id="kmc" data-kmc>
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px;">
+    <h2 class="section-title" style="margin:0;"><i class="bi bi-heart"></i> {{ t('kmc.title') }}</h2>
+    <span>
+      {% if kmc_on %}<span class="alert-pill" data-kmc-on>{{ t('kmc.on', at=kmc_on.started_at|clinic_stamp, who=t('kmc.c_' ~ kmc_on.carer)) }}</span>
+      {% else %}<span class="badge badge--muted" data-kmc-off>{{ t('kmc.off') }}</span>{% endif %}
+    </span>
+  </div>
+  {% if kmc_days %}
+  <p style="margin:0 0 8px;display:flex;gap:6px;flex-wrap:wrap;" data-kmc-days>
+    {% for day, minutes, n in kmc_days[:7] %}
+    <span class="badge {{ 'badge--role' if loop.first and day == today_date else 'badge--muted' }}" data-kmc-day="{{ day.isoformat() }}">
+      <bdi dir="ltr">{{ day.strftime('%m-%d') }}</bdi> · <bdi dir="ltr">{{ (minutes // 60) ~ ':' ~ '%02d'|format(minutes % 60) }}</bdi> {{ t('kmc.hours_short') }} · {{ t('kmc.sessions_n', n=n) }}</span>
+    {% endfor %}
+  </p>
+  {% endif %}
+  {% if kmc_rows %}
+  <div style="overflow-x:auto;">
+  <table class="table" style="min-width:480px;" data-kmc-rows>
+    <thead><tr><th>{{ t('kmc.from') }}</th><th>{{ t('kmc.to') }}</th><th>{{ t('kmc.carer') }}</th><th>{{ t('kmc.duration') }}</th><th>{{ t('kmc.note') }}</th></tr></thead>
+    <tbody>{% for s in kmc_rows[:20] %}{% set mins = s.minutes() %}
+      <tr data-kmc-row="{{ s.id }}">
+        <td dir="ltr" style="white-space:nowrap;">{{ s.started_at|clinic_stamp }}</td>
+        <td dir="ltr" style="white-space:nowrap;">{{ s.stopped_at|clinic_stamp if s.stopped_at else '…' }}</td>
+        <td>{{ t('kmc.c_' ~ s.carer) }}</td>
+        <td dir="ltr">{{ (mins // 60) ~ ':' ~ '%02d'|format(mins % 60) }}</td>
+        <td dir="auto">{{ s.note or '' }}</td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="hint" data-kmc-none>{{ t('kmc.none') }}</p>{% endif %}
+  {% if admission.is_open %}
+  <form method="post" action="{{ url_for('beds.kangaroo', admission_id=admission.id) }}"
+        style="display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin-top:10px;" data-kmc-form>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if not kmc_on %}
+    <div class="form-row" style="margin:0;"><label for="kmc_carer">{{ t('kmc.carer') }}</label>
+      <select class="select" id="kmc_carer" name="carer">
+        {% for c in ('mother', 'father', 'other') %}<option value="{{ c }}">{{ t('kmc.c_' ~ c) }}</option>{% endfor %}</select></div>
+    {% endif %}
+    <div class="form-row" style="margin:0;"><label for="kmc_at">{{ t('kmc.at') }}</label>
+      <input class="input" id="kmc_at" name="at" type="datetime-local" value="{{ fluid_now }}" dir="ltr"></div>
+    {% if not kmc_on %}
+    <div class="form-row" style="margin:0;flex:1;min-width:140px;"><label for="kmc_note">{{ t('kmc.note') }}</label>
+      <input class="input" id="kmc_note" name="note" maxlength="160" dir="auto"></div>
+    <button class="btn btn-primary gc-press" type="submit" name="action" value="start" data-kmc-start><i class="bi bi-heart"></i> {{ t('kmc.start') }}</button>
+    {% else %}
+    <button class="btn btn-outline gc-press" type="submit" name="action" value="stop" data-kmc-stop><i class="bi bi-stop-circle"></i> {{ t('kmc.stop') }}</button>
+    {% endif %}
+  </form>
+  {% if not kmc_on %}
+  <details style="margin-top:8px;" data-kmc-after>
+    <summary class="hint" style="cursor:pointer;">{{ t('kmc.after') }}</summary>
+    <form method="post" action="{{ url_for('beds.kangaroo', admission_id=admission.id) }}"
+          style="display:flex;gap:6px;flex-wrap:wrap;align-items:end;margin-top:6px;" data-kmc-record>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-row" style="margin:0;"><label for="kmc_c2">{{ t('kmc.carer') }}</label>
+        <select class="select" id="kmc_c2" name="carer">
+          {% for c in ('mother', 'father', 'other') %}<option value="{{ c }}">{{ t('kmc.c_' ~ c) }}</option>{% endfor %}</select></div>
+      <div class="form-row" style="margin:0;"><label for="kmc_from">{{ t('kmc.from') }}</label>
+        <input class="input" id="kmc_from" name="from" type="datetime-local" required dir="ltr"></div>
+      <div class="form-row" style="margin:0;"><label for="kmc_to">{{ t('kmc.to') }}</label>
+        <input class="input" id="kmc_to" name="to" type="datetime-local" required dir="ltr"></div>
+      <div class="form-row" style="margin:0;flex:1;min-width:140px;"><label for="kmc_n2">{{ t('kmc.note') }}</label>
+        <input class="input" id="kmc_n2" name="note" maxlength="160" dir="auto"></div>
+      <button class="btn btn-outline gc-press" type="submit" name="action" value="record"><i class="bi bi-plus-lg"></i> {{ t('kmc.record') }}</button>
+    </form>
+  </details>
+  {% endif %}
+  <p class="hint" style="margin:6px 0 0;">{{ t('kmc.hint') }}</p>
+  {% endif %}
+</div>
