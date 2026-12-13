@@ -1508,6 +1508,21 @@
           </div>
           {% endif %}
 
+          {# The NICU review (12 Dec 2026): the Apgar score per minute — one
+             record per child, numbers only, with a door to the page. #}
+          {% if apgar_card %}
+          <div x-show="panelKey === {{ apgar_card.key|tojson|forceescape }}" x-cloak>
+            <div class="cardio-calc" data-apgar-card>
+              <div class="cardio-calc__head"><i class="bi bi-heart-pulse"></i>
+                <strong>{{ t('apgar.card') }}</strong></div>
+              {% if apgar_card.line %}<p class="hint" style="margin:0;" dir="ltr" data-apgar-line>
+                {% for m, total, resus in apgar_card.line %}{{ m }}′ <strong>{{ total }}</strong>{% if resus %} ({{ t('apgar.resus_short') }}){% endif %}{{ ' · ' if not loop.last }}{% endfor %}</p>
+              {% else %}<p class="hint" style="margin:0;" data-apgar-none>{{ t('apgar.card_none') }}</p>{% endif %}
+              <p style="margin:4px 0 0;"><a href="{{ url_for('patients.apgar', patient_id=visit.patient_id, next=request.path) }}" data-to-apgar>{{ t('apgar.card_open') }}</a></p>
+            </div>
+          </div>
+          {% endif %}
+
           {# The genetics and metabolic review (10 Dec): one newborn-screen
              record per child — in full by the genetics panel, a summary with
              a door by the newborn panel — and the centre's emergency plan. #}

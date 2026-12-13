@@ -4219,6 +4219,37 @@ def metabolic(patient_id):
         source_nbs=_met.SOURCE_NBS, source_plan=_met.SOURCE_PLAN)
 
 
+# ------------------------------------------------------------- Apgar -----
+# The NICU review (12 Dec 2026): the Apgar score per minute, one record per
+# child, read by the newborn panel and the incubators' board (``utils/apgar``).
+@patients_bp.route("/<int:patient_id>/apgar", methods=["GET", "POST"])
+@module_required(MODULE)
+@capability_required("patient_medical")
+def apgar(patient_id):
+    from app.models import APGAR_MINUTES, APGAR_SIGNS
+    from app.utils import apgar as _apgar
+
+    patient = db.get_or_404(Patient, patient_id)
+    back = _safe_next(request.values.get("next"))
+    here = url_for("patients.apgar", patient_id=patient.id,
+                   **({"next": back} if back else {}))
+    if request.method == "POST":
+        try:
+            _apgar.save(patient.id, request.form, current_user.id)
+            db.session.commit()
+            flash(t("apgar.saved"), "success")
+        except _apgar.ApgarError as exc:
+            db.session.rollback()
+            key, minute = exc.args[0]
+            flash(t("apgar." + key, minute=minute), "danger")
+        return redirect(here)
+    return render_template(
+        "patients/apgar.html", patient=patient, back=back,
+        rows=_apgar.rows(patient.id), minutes=APGAR_MINUTES, signs=APGAR_SIGNS,
+        levels=_apgar.SIGN_LEVELS, source_table=_apgar.SOURCE_TABLE,
+        source_use=_apgar.SOURCE_USE)
+
+
 @patients_bp.route("/<int:patient_id>/emergency-plan/print")
 @module_required(MODULE)
 @capability_required("patient_medical")

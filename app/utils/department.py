@@ -314,6 +314,9 @@ def _newborn_extras(admissions):
     lights = phototherapy.on_now([a.id for a in admissions])
     bilirubin = _latest_bilirubin(ids)
     weights = _latest_weight(ids)
+    from app.utils import apgar as _apgar
+
+    apgars = _apgar.lines_for(ids)
 
     out = {}
     for admission in admissions:
@@ -341,5 +344,6 @@ def _newborn_extras(admissions):
             "weighed_on": weighed.record_date if weighed else None,
             "bilirubin": result,
             "jaundice": verdict,
+            "apgar": apgars.get(admission.patient_id, []),
         }
     return out

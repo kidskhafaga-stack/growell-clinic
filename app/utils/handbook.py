@@ -2054,6 +2054,25 @@ SECTIONS = [
              "are recorded, and the baby who goes home comes back to the "
              "follow-up clinic with the same record. A copy already set up keeps "
              "what it saved."),
+            ("<b>نتيجة Apgar (مراجعة الحضّانة، ١٢ ديسمبر):</b> سجل واحد للطفل "
+             "بالدقيقة (١ و٥ و١٠ و١٥ و٢٠)، بيتفتح من «نتيجة Apgar» في تعديل "
+             "بيانات الطفل، ومن كارت لوح حديثي الولادة، ومن شارة Apgar على "
+             "لوحة الحضّانات. الطبيب بيعلّم البنود الخمسة (القلب، التنفس، توتر "
+             "العضلات، الاستجابة، اللون — جدول ١٩٥٣) والبرنامج بيجمعها، أو "
+             "بيكتب المجموع لوحده لو الورقة كاتباه كده؛ أربعة بنود من خمسة "
+             "مش بتتحفظ. فيه علامة «اتدّت أثناء الإنعاش» جنب الرقم (AAP/ACOG "
+             "٢٠١٥)، وعلى اللوحة بتظهر نجمة. <b>البرنامج بيعرض الأرقام بس</b>: "
+             "مفيش تصنيف ولا لون ولا تنبيه.",
+             "<b>Apgar score (NICU review, 12 Dec):</b> one record per baby by "
+             "minute (1, 5, 10, 15, 20), opened from «Apgar score» on the "
+             "child's edit page, from the newborn panel's card and from the "
+             "Apgar badge on the incubators' board. The doctor ticks the five "
+             "signs (heart rate, breathing, tone, reflex, colour — the 1953 "
+             "table) and the program adds them up, or types the total alone "
+             "when the paper only gives that; four signs of five are not "
+             "saved. A «given during resuscitation» mark sits beside the number "
+             "(AAP/ACOG 2015) and shows as a star on the board. <b>The program "
+             "shows numbers only</b>: no band, no colour, no alert."),
             ("<b>نفس شاشة الطوارئ، بإيقاع تاني وأربع حقايق زيادة.</b> عمر "
              "الطفل بالساعات، سن الحمل عند الولادة، الوزن مقارنة بوزن "
              "الولادة، وآخر بيليروبين فين من حد الطفل ده هو نفسه.",

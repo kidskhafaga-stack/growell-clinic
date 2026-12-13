@@ -153,6 +153,7 @@ from app.models.patient import (
     PanelHistory,
     PatientProblem,
 )
+from app.models.apgar import APGAR_MINUTES, APGAR_SIGNS, ApgarScore
 from app.models.metabolic import (
     PLAN_SEVERITIES,
     SCREEN_STATUSES,
@@ -459,6 +460,7 @@ from app.models.interop import FhirReceiver, FhirShare
 from app.models.surgery_history import PatientSurgery
 
 __all__ = [
+    "APGAR_MINUTES", "APGAR_SIGNS", "ApgarScore",
     "FluidEntry",
     "VentSetting",
     "NeonatalEvent",

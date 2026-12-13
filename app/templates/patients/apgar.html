@@ -1,0 +1,58 @@
+{% extends "shell.html" %}
+{% set active_module = 'patients' %}
+{% block title %}{{ t('apgar.title') }}{% endblock %}
+{% block page_heading %}{{ t('apgar.title') }}{% endblock %}
+
+{% block content %}
+{# The NICU review (12 Dec 2026): the Apgar score per minute — the five signs
+   of the 1953 table ticked and added up, or the total alone as the paper
+   says it. Numbers only: no band, no colour for «low», no alert. #}
+<div class="gc-animate" style="margin-bottom:16px;">
+  <h1 class="page-title"><i class="bi bi-heart-pulse"></i> {{ t('apgar.title') }}</h1>
+  <p class="page-sub" style="margin:0;">
+    <a href="{{ url_for('patients.view', patient_id=patient.id) }}">{{ patient.display_name(current_lang) }}</a>
+    {% if back %} · <a href="{{ back }}" data-apgar-back><i class="bi bi-arrow-return-left"></i> {{ t('apgar.back') }}</a>{% endif %}
+  </p>
+</div>
+
+<form method="post" action="{{ url_for('patients.apgar', patient_id=patient.id) }}" data-apgar-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if back %}<input type="hidden" name="next" value="{{ back }}">{% endif %}
+  <p class="hint">{{ t('apgar.rule') }}</p>
+  {% for m in minutes %}{% set r = rows.get(m) %}
+  {% set open = r or m in (1, 5) %}{% set blank = "''" %}
+  <details class="card gc-scale-in" style="margin-bottom:12px;" {{ 'open' if open }} data-apgar-minute="{{ m }}"
+           x-data="{ s: { {% for sg in signs %}{{ sg }}: {{ r[sg] if r and r[sg] is not none else blank }}{{ ',' if not loop.last }}{% endfor %} },
+                     get sum() { const v = Object.values(this.s); return v.every(x => x !== '' && x !== null) ? v.reduce((a, b) => a + Number(b), 0) : null; } }">
+    <summary class="section-title" style="cursor:pointer;">
+      <i class="bi bi-stopwatch"></i> {{ t('apgar.minute_n', n=m) }}
+      {% if r %}<span class="badge badge--muted" data-apgar-saved="{{ m }}" dir="ltr">{{ r.total }}/10</span>
+      {% if r.resuscitation %}<span class="badge badge--warn" data-apgar-resus="{{ m }}">{{ t('apgar.resus_short') }}</span>{% endif %}{% endif %}
+    </summary>
+    <div class="info-grid">
+      {% for sg in signs %}
+      <div class="form-row"><label for="m{{ m }}_{{ sg }}">{{ t('apgar.sign_' ~ sg) }}</label>
+        <select class="select" id="m{{ m }}_{{ sg }}" name="m{{ m }}_{{ sg }}" x-model="s.{{ sg }}" data-apgar-sign="{{ sg }}">
+          <option value="">—</option>
+          {% for lv in range(3) %}<option value="{{ lv }}" {{ 'selected' if r and r[sg] == lv }}>{{ lv }} · {{ t('apgar.lv_' ~ sg ~ '_' ~ lv) }}</option>{% endfor %}
+        </select></div>
+      {% endfor %}
+      <div class="form-row"><label for="m{{ m }}_total">{{ t('apgar.total') }}</label>
+        <input class="input" id="m{{ m }}_total" name="m{{ m }}_total" type="number" min="0" max="10" step="1" inputmode="numeric"
+               value="{{ r.total if r and not r.has_signs else '' }}" :value="sum !== null ? sum : $el.value" :readonly="sum !== null" data-apgar-total>
+        <div class="hint" x-show="sum !== null" x-cloak data-apgar-sum>{{ t('apgar.total_from_signs') }}</div>
+        <div class="hint" x-show="sum === null">{{ t('apgar.total_alone') }}</div></div>
+    </div>
+    <div class="form-row"><label style="display:flex;gap:6px;align-items:center;">
+      <input type="checkbox" name="m{{ m }}_resus" value="1" {{ 'checked' if r and r.resuscitation }} data-apgar-resus-box> {{ t('apgar.resus') }}</label>
+      <div class="hint">{{ t('apgar.resus_hint') }}</div></div>
+    <div class="form-row"><label for="m{{ m }}_notes">{{ t('apgar.notes') }}</label>
+      <input class="input" id="m{{ m }}_notes" name="m{{ m }}_notes" maxlength="300" value="{{ r.notes if r and r.notes else '' }}"></div>
+    {% if r %}<p class="hint" style="margin:0;">{{ t('apgar.updated') }} <bdi dir="ltr">{{ r.updated_at.strftime('%Y-%m-%d') }}</bdi>{% if r.author %} · {{ r.author.display_name(current_lang) }}{% endif %}</p>{% endif %}
+  </details>
+  {% endfor %}
+  <p class="hint">{{ t('apgar.no_verdict') }}</p>
+  <button class="btn btn-primary gc-press" type="submit" data-apgar-save><i class="bi bi-check2"></i> {{ t('common.save') }}</button>
+</form>
+<p class="hint" style="margin-top:12px;">{{ t('apgar.source') }} <bdi dir="ltr">{{ source_table }}</bdi> · <bdi dir="ltr">{{ source_use }}</bdi></p>
+{% endblock %}
