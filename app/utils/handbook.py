@@ -2073,6 +2073,22 @@ SECTIONS = [
              "saved. A «given during resuscitation» mark sits beside the number "
              "(AAP/ACOG 2015) and shows as a star on the board. <b>The program "
              "shows numbers only</b>: no band, no colour, no alert."),
+            ("<b>رعاية الكنغر (مراجعة الحضّانة، ١٢ ديسمبر):</b> في صفحة إقامة الطفل "
+             "كارت «رعاية الكنغر»: الممرضة بتختار مين شايل الطفل (الأم، الأب، حد "
+             "تاني) وتدوس «بدأت» ولما يرجع «خلصت»؛ ولو الجلسة خلصت ومحدش سجّلها "
+             "بتتكتب بعدين بوقتين. الدقايق بتتجمع لكل يوم من أيام العيادة، والجلسة "
+             "اللي عدّت نص الليل بتتقسم على اليومين. لوحة الحضّانات بتقول «كنغر "
+             "دلوقتي» و«كنغر النهارده ساعات:دقايق». <b>مفيش هدف من البرنامج</b>: "
+             "عدد الساعات المطلوب سياسة القسم.",
+             "<b>Kangaroo care (NICU review, 12 Dec):</b> the stay page has a "
+             "«Kangaroo care» card: the nurse picks who holds the baby (mother, "
+             "father, another family member), presses «Started», and «Ended» when "
+             "the baby comes back; a session nobody recorded live is written "
+             "afterwards with both times. Minutes add up per day of the clinic's "
+             "calendar, and a session past midnight is split across both days. "
+             "The incubators' board shows «Kangaroo now» and «Kangaroo today "
+             "h:mm». <b>No target from the program</b>: the hours aimed for are "
+             "the unit's policy."),
             ("<b>نفس شاشة الطوارئ، بإيقاع تاني وأربع حقايق زيادة.</b> عمر "
              "الطفل بالساعات، سن الحمل عند الولادة، الوزن مقارنة بوزن "
              "الولادة، وآخر بيليروبين فين من حد الطفل ده هو نفسه.",
