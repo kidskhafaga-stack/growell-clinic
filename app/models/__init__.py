@@ -454,6 +454,7 @@ from app.models.ventilation import VentSetting
 from app.models.neonatal_event import NeonatalEvent
 # DOCTOR_EASE ح-٣ — phototherapy sessions.
 from app.models.phototherapy import PhotoSession
+from app.models.kangaroo import CARERS as KMC_CARERS, KangarooSession
 # LAB_GLAB360_PLAN م-٢ أ — the analysers and their result files.
 from app.models.lab_device import LabDevice, LabDeviceCode, LabImportLine, LabImportRun
 from app.models.interop import FhirReceiver, FhirShare
@@ -461,6 +462,7 @@ from app.models.interop import FhirReceiver, FhirShare
 from app.models.surgery_history import PatientSurgery
 
 __all__ = [
+    "KMC_CARERS", "KangarooSession",
     "APGAR_MINUTES", "APGAR_SIGNS", "TpnOrder", "TPN_STAGES", "ApgarScore",
     "FluidEntry",
     "VentSetting",

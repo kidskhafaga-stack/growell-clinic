@@ -2073,6 +2073,22 @@ SECTIONS = [
              "saved. A «given during resuscitation» mark sits beside the number "
              "(AAP/ACOG 2015) and shows as a star on the board. <b>The program "
              "shows numbers only</b>: no band, no colour, no alert."),
+            ("<b>رعاية الكنغر (مراجعة الحضّانة، ١٢ ديسمبر):</b> في صفحة إقامة الطفل "
+             "كارت «رعاية الكنغر»: الممرضة بتختار مين شايل الطفل (الأم، الأب، حد "
+             "تاني) وتدوس «بدأت» ولما يرجع «خلصت»؛ ولو الجلسة خلصت ومحدش سجّلها "
+             "بتتكتب بعدين بوقتين. الدقايق بتتجمع لكل يوم من أيام العيادة، والجلسة "
+             "اللي عدّت نص الليل بتتقسم على اليومين. لوحة الحضّانات بتقول «كنغر "
+             "دلوقتي» و«كنغر النهارده ساعات:دقايق». <b>مفيش هدف من البرنامج</b>: "
+             "عدد الساعات المطلوب سياسة القسم.",
+             "<b>Kangaroo care (NICU review, 12 Dec):</b> the stay page has a "
+             "«Kangaroo care» card: the nurse picks who holds the baby (mother, "
+             "father, another family member), presses «Started», and «Ended» when "
+             "the baby comes back; a session nobody recorded live is written "
+             "afterwards with both times. Minutes add up per day of the clinic's "
+             "calendar, and a session past midnight is split across both days. "
+             "The incubators' board shows «Kangaroo now» and «Kangaroo today "
+             "h:mm». <b>No target from the program</b>: the hours aimed for are "
+             "the unit's policy."),
             ("<b>التغذية الوريدية (TPN، خطة TPN_PLAN ت-١):</b> كارت في تبويب "
              "«العلاج» في صفحة الإقامة. الطبيب بيكتب الأرقام لكل كيلو (السوائل، "
              "GIR، الأحماض الأمينية، الدهون وتركيزها، الأملاح، والساعات)، "
@@ -2083,7 +2099,7 @@ SECTIONS = [
              "واللي كتب الطلب ما يراجعهوش. <b>التمريض ما يقدرش يعلّق الكيس قبل "
              "ما الصيدلية تحضّره</b>، ولا بعد معاد صلاحيته. أي تعديل = طلب جديد "
              "والقديم بيتوقف.",
-             "<b>Parenteral nutrition (TPN, TPN_PLAN ت-١):</b> a card in the "
+             "<b>Parenteral nutrition (TPN, TPN_PLAN step 1):</b> a card in the "
              "stay's «Treatment» tab. The doctor writes the amounts per kilo "
              "(fluid, GIR, amino acids, lipid and its strength, electrolytes, "
              "hours); the program works out the aqueous and lipid volumes and "
