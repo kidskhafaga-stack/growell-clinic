@@ -867,6 +867,28 @@
                value="{{ values.get('login_lockout_minutes','15') }}"></div>
     </div>
     <p class="hint">{{ t('settings.login_max_attempts_hint') }}</p>
+    {# Per device (SECURITY_PLAN أ-٢): wrong passwords from one desk,
+       whatever names they were for. #}
+    <div class="form-grid" data-device-lock>
+      <div class="form-row" style="max-width:200px;">
+        <label for="login_device_attempts">{{ t('settings.login_device_attempts') }}</label>
+        <input class="input" type="number" min="0" max="50" id="login_device_attempts" name="login_device_attempts"
+               value="{{ values.get('login_device_attempts','5') }}"></div>
+      <div class="form-row" style="max-width:200px;">
+        <label for="login_device_window">{{ t('settings.login_device_window') }}</label>
+        <input class="input" type="number" min="1" max="1440" id="login_device_window" name="login_device_window"
+               value="{{ values.get('login_device_window','5') }}"></div>
+      <div class="form-row" style="max-width:200px;">
+        <label for="login_device_block">{{ t('settings.login_device_block') }}</label>
+        <input class="input" type="number" min="1" max="1440" id="login_device_block" name="login_device_block"
+               value="{{ values.get('login_device_block','15') }}"></div>
+    </div>
+    <p class="hint">{{ t('settings.login_device_hint') }}</p>
+    <div class="form-row" style="max-width:200px;" data-password-min>
+      <label for="password_min_length">{{ t('settings.password_min_length') }}</label>
+      <input class="input" type="number" min="8" max="128" id="password_min_length" name="password_min_length"
+             value="{{ values.get('password_min_length','8') }}"></div>
+    <p class="hint">{{ t('settings.password_min_length_hint') }}</p>
   </div>
 
   <!-- ETA e-invoicing -->

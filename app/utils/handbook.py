@@ -4881,6 +4881,33 @@ SECTIONS = [
              "\"Reception alone\" or \"Reception, then the doctor\"."),
             ("<b>سجل التدقيق</b>: مين عمل إيه وإمتى ومن أي جهاز.",
              "<b>Audit log</b>: who did what, when, and from which device."),
+            ("<b>تغيير الصلاحيات في السجل</b>: تعديل دور مستخدم أو تعطيله أو "
+             "تحويله لمدير، وتعديل أقسام أو صلاحيات دور، بيتسجّل بالقيمة القديمة "
+             "والجديدة (مثلاً «role: reception → doctor» أو «modules: +finance»). "
+             "تغيير كلمة المرور بيتسجّل إنه حصل ومين عمله، من غير كلمة المرور نفسها.",
+             "<b>Access changes in the log</b>: changing a user's role, "
+             "switching them off or making them an administrator, and "
+             "changing a role's sections or capabilities, are written with "
+             "the old and the new value (e.g. «role: reception → doctor» or "
+             "«modules: +finance»). A password change is written as having "
+             "happened and by whom, never the password itself."),
+            ("<b>قفل الجهاز</b>: ٥ كلمات مرور غلط من نفس الجهاز في ٥ دقايق — "
+             "مهما كان اسم المستخدم — بتقفل الجهاز ده ربع ساعة، والرسالة "
+             "بتقول فاضل كام دقيقة. ده غير قفل اسم المستخدم. الأرقام من "
+             "الإعدادات ← سياسات التشغيل ← أمان تسجيل الدخول.",
+             "<b>Device lock</b>: 5 wrong passwords from the same device "
+             "within 5 minutes — whatever the username — lock that device for "
+             "15 minutes, and the message says how many minutes are left. "
+             "This is besides the username lock. The numbers are in Settings "
+             "→ Workflow policies → Login security."),
+            ("<b>طول كلمة المرور</b>: ٨ حروف على الأقل لما كلمة المرور تتعمل "
+             "أو تتغيّر (من شاشة المستخدم أو من «حسابي»). العيادة تقدر تطلب أكتر "
+             "من الإعدادات، مش أقل. الحسابات القديمة بتدخل عادي لحد ما كلمة "
+             "مرورها تتغيّر.",
+             "<b>Password length</b>: at least 8 characters when a password "
+             "is set or changed (on the user screen or in «My profile»). The "
+             "clinic can ask for more in Settings, never less. Older accounts "
+             "still sign in until their password is next changed."),
             ("<b>دخول المطوّر</b> (لصاحب المنشأة): حساب المبرمج ما بيدخلش "
              "غير لما إنت تفتح له الباب — لمدة إنت بتحددها وبسبب إنت بتكتبه. "
              "جوّه المدة معاه صلاحياتك، ما عدا حسابات الموظفين ومسح البيانات "

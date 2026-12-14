@@ -59,6 +59,22 @@ def login():
         password = request.form.get("password") or ""
         remember = bool(request.form.get("remember_me"))
 
+        # The device first (SECURITY_PLAN أ-٢): too many wrong passwords from
+        # this desk, whatever names they were for. Refused without reading
+        # the password and without counting the try, and the message says
+        # how long is left.
+        from app.utils import device_lock
+
+        until = device_lock.locked_until(client_ip())
+        if until is not None:
+            left = device_lock.minutes_left(until)
+            ActivityLog.record(
+                "login_device_locked", user_id=None, entity="user",
+                detail=username[:80], ip_address=client_ip())
+            db.session.commit()
+            flash(t("auth.device_locked").replace("{n}", str(left)), "danger")
+            return render_template("auth/login.html"), 429
+
         # Brute-force guard: after N failed attempts within the window, refuse
         # further tries (without touching the password) until it elapses.
         max_attempts, window = _lockout_config()
@@ -81,6 +97,15 @@ def login():
                 entity="user", detail=username[:80], ip_address=client_ip(),
             )
             db.session.commit()
+            # This try may be the one that locks the desk — say so now
+            # rather than on the next try.
+            from app.utils import device_lock
+
+            until = device_lock.locked_until(client_ip())
+            if until is not None:
+                flash(t("auth.device_locked").replace(
+                    "{n}", str(device_lock.minutes_left(until))), "danger")
+                return render_template("auth/login.html"), 429
             flash(t("auth.invalid_credentials"), "danger")
             return render_template("auth/login.html"), 401
 
