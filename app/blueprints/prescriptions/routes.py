@@ -645,7 +645,7 @@ def _may_edit_preset(preset):
     two doctors rarely treat a cold identically, and one quietly overwriting
     the other's habits is worse than a little duplication."""
     return (preset.doctor_id in (None, current_user.id)
-            or current_user.role == "admin" or current_user.is_super_admin)
+            or current_user.role == "admin" or current_user.is_owner)
 
 
 # ----------------------------------------------------- drug catalogue ------

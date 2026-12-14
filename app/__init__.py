@@ -182,6 +182,8 @@ def create_app(config_name="default"):
     from app.utils.passwords import min_length as _pw_min
 
     app.jinja_env.globals["password_min_length"] = _pw_min
+    from app.utils.owner_lock import active as _owner_lock_active
+    app.jinja_env.globals["owner_lock_active"] = _owner_lock_active
     # The licence guard. Armed here rather than in a before_request, because
     # what it protects is the database session and not the request: eighteen
     # of this program's screens write on a plain GET.

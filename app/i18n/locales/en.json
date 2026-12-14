@@ -3765,7 +3765,8 @@
     "conversations_mine_late": "{count} of your conversations wait for a reply",
     "conversations_escalated": "{count} conversations nobody answered",
     "backup_offsite_late": "No copy off this machine for more than two days",
-    "backup_drill_bad": "The monthly restore test failed or is overdue"
+    "backup_drill_bad": "The monthly restore test failed or is overdue",
+    "owner_lock_changed": "The program owner's file changed on the server machine — check who the owner is now"
   },
   "analytics": {
     "title": "Patient analytics",
@@ -4893,7 +4894,14 @@
   },
   "owner": {
     "last_owner": "Cannot remove the last institution owner",
-    "only_owner_removes": "Only another owner can remove an owner"
+    "only_owner_removes": "Only another owner can remove an owner",
+    "only_owner": "Only the program's owner can do this",
+    "not_yourself": "Nobody changes their own role or access, or switches their own account off",
+    "locked": "Nobody changes, switches off or deletes the program's owner — the owner included. Ownership is moved on the server machine only",
+    "last_admin": "This is the last active administrator — at least one must stay",
+    "disabled_not_deleted": "This user has records in the program, so they were switched off instead of deleted — what they wrote keeps their name",
+    "crown_hint": "The owner is written in a file on the server machine, and no screen changes it",
+    "delete_hint": "Deleting is the owner's alone; anyone with records is switched off instead"
   },
   "payables": {
     "title": "Supplier accounts",

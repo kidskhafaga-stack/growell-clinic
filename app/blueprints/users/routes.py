@@ -10,6 +10,7 @@ from app.extensions import db
 from app.i18n import t
 from app.models import ActivityLog, Role, User
 from app.models.permissions import GRANTABLE_MODULES, MODULES
+from app.utils import owner_lock
 from app.utils.decorators import admin_required, client_ip
 from app.utils.access_audit import line as audit_line, role_snapshot, user_snapshot
 from app.utils.paging import paginate
@@ -33,6 +34,57 @@ def _owner_count(exclude=None):
     if exclude is not None:
         q = q.filter(User.id != exclude)
     return q.count()
+
+
+def _admin_role(role_name):
+    """Whether a role name gives the administrator's powers."""
+    rec = Role.query.filter_by(name=role_name).first()
+    if rec is not None:
+        return bool(rec.is_admin)
+    return role_name == "admin"
+
+
+def _active_admins(exclude=None):
+    """Active administrators, developers' accounts left out."""
+    names = {r.name for r in Role.query.filter_by(is_admin=True).all()} | {"admin"}
+    q = User.query.filter(User.role.in_(names), User.is_active.is_(True),
+                          User.is_vendor.is_(False))
+    if exclude is not None:
+        q = q.filter(User.id != exclude)
+    return q.count()
+
+
+def _owner_only():
+    """SECURITY_PLAN أ-٣: refused on the server, whatever the screen shows."""
+    if not current_user.is_owner:
+        abort(403, description=t("owner.only_owner"))
+
+
+def _has_records(user_id):
+    """Whether anything in the clinic points at this person.
+
+    Read from the database's own links to ``users``, so a table added next
+    year is asked too. Somebody who wrote anything — a visit, a payment, a
+    line in the activity log — is disabled rather than deleted: deleting
+    them would leave those records pointing at nobody.
+    """
+    from sqlalchemy import select
+
+    for table in db.metadata.sorted_tables:
+        for col in table.columns:
+            if not any(fk.column.table.name == "users" and fk.column.name == "id"
+                       for fk in col.foreign_keys):
+                continue
+            try:
+                hit = db.session.execute(
+                    select(1).select_from(table).where(col == user_id).limit(1)
+                ).first()
+            except Exception:  # noqa: BLE001 - a table this database lacks
+                db.session.rollback()
+                continue
+            if hit is not None:
+                return True
+    return False
 
 
 def _last_login_ip_map(user_ids):
@@ -351,6 +403,9 @@ def capability_grant(user_id):
     from app.models.permissions import CAPABILITIES
 
     user = db.get_or_404(User, user_id)
+    if user.id == current_user.id:
+        # Nobody widens their own access (SECURITY_PLAN أ-٣).
+        abort(403, description=t("owner.not_yourself"))
     capability = (request.form.get("capability") or "").strip()
     if capability not in CAPABILITIES:
         flash(t("perms.unknown_capability"), "danger")
@@ -497,6 +552,9 @@ def create():
             return render_template("users/form.html", roles=_roles(),
                                    user=None, form=form, titles=_titles())
 
+        # Making an administrator is the owner's alone (أ-٣).
+        if _admin_role(form["role"]):
+            _owner_only()
         user = User(
             username=form["username"],
             full_name=form["full_name"],
@@ -507,7 +565,10 @@ def create():
             is_active=form["is_active"],
             is_practitioner=form["is_practitioner"],
             # Only an existing owner may mint another owner (super-admin).
-            is_super_admin=form["is_super_admin"] and current_user.is_owner,
+            # With an `owner.lock`, ownership is the file's and no screen
+            # mints it.
+            is_super_admin=(form["is_super_admin"] and current_user.is_owner
+                            and not owner_lock.active()),
             # Doctors default to an English UI; others follow the program default.
             # No language forced on anybody. A doctor used to be created as
             # "en" whatever the clinic runs in, so they signed in to an
@@ -541,9 +602,15 @@ def create():
 @admin_required
 def edit(user_id):
     user = db.get_or_404(User, user_id)
+    # Another administrator is the owner's to edit (أ-٣).
+    if user.id != current_user.id and user.is_admin:
+        _owner_only()
 
     if request.method == "POST":
         form = _read_form()
+        refused = _edit_refused(user, form)
+        if refused:
+            abort(403, description=refused)
         error = _validate(form, existing=user)
         if error:
             flash(error, "danger")
@@ -551,6 +618,7 @@ def edit(user_id):
                                    user=user, form=form, titles=_titles())
 
         before = user_snapshot(user)
+        old_username = user.username
         user.username = form["username"]
         user.full_name = form["full_name"]
         user.full_name_en = form["full_name_en"]
@@ -561,7 +629,8 @@ def edit(user_id):
         user.is_practitioner = form["is_practitioner"]
         user.language = form["language"] or None
         # Only owners may change owner status, and never remove the last owner.
-        if current_user.is_owner:
+        # With an `owner.lock` the box means nothing: the file decides.
+        if current_user.is_owner and not owner_lock.active():
             new_owner = form["is_super_admin"]
             if user.is_super_admin and not new_owner and _owner_count(exclude=user.id) == 0:
                 flash(t("owner.last_owner"), "warning")
@@ -574,6 +643,7 @@ def edit(user_id):
         if photo:
             user.photo = photo
 
+        owner_lock.follow_rename(user, old_username)
         ActivityLog.record(
             "user.update", user_id=current_user.id, entity="user",
             entity_id=user.id,
@@ -627,9 +697,16 @@ def edit(user_id):
 @admin_required
 def delete(user_id):
     user = db.get_or_404(User, user_id)
+    # Deleting is the owner's alone (أ-٣).
+    _owner_only()
     if user.id == current_user.id:
         flash(t("users.cannot_delete_self"), "warning")
         return redirect(url_for("users.index"))
+    if owner_lock.active() and user.is_owner:
+        abort(403, description=t("owner.locked"))
+    if (user.is_admin and user.is_active
+            and _active_admins(exclude=user.id) == 0):
+        abort(403, description=t("owner.last_admin"))
     # Owners are protected: only another owner may remove one, and never the
     # last one standing.
     if user.is_super_admin:
@@ -639,6 +716,20 @@ def delete(user_id):
         if _owner_count(exclude=user.id) == 0:
             flash(t("owner.last_owner"), "warning")
             return redirect(url_for("users.index"))
+
+    if _has_records(user.id):
+        # Somebody who wrote anything stays, switched off, so what they
+        # wrote still says who wrote it.
+        before = user_snapshot(user)
+        user.is_active = False
+        ActivityLog.record(
+            "user.update", user_id=current_user.id, entity="user",
+            entity_id=user.id,
+            detail=audit_line(user.username, before, user_snapshot(user)),
+            ip_address=client_ip())
+        db.session.commit()
+        flash(t("owner.disabled_not_deleted"), "warning")
+        return redirect(url_for("users.index"))
 
     username = user.username
     gone = audit_line(username, user_snapshot(user), {})
@@ -875,6 +966,33 @@ def doctor_pricing(user_id):
 
 
 # --- helpers ---------------------------------------------------------------
+def _edit_refused(user, form):
+    """Why this save may not happen, or None. Asked before anything changes.
+
+    * nobody changes their own role or switches themselves off;
+    * the owner's role and status are nobody's to change — the owner's own
+      included — while an `owner.lock` names them;
+    * making somebody an administrator is the owner's;
+    * the last active administrator stays one.
+    """
+    role_changes = form["role"] != user.role
+    goes_off = user.is_active and not form["is_active"]
+    if user.id == current_user.id and (role_changes or goes_off):
+        return t("owner.not_yourself")
+    if user.is_owner and owner_lock.active() and (role_changes or goes_off):
+        return t("owner.locked")
+    if role_changes and _admin_role(form["role"]) and not user.is_admin \
+            and not current_user.is_owner:
+        return t("owner.only_owner")
+    if goes_off and not user.is_admin and user.is_active:
+        return None
+    if (user.is_admin and user.is_active
+            and (goes_off or (role_changes and not _admin_role(form["role"])))
+            and _active_admins(exclude=user.id) == 0):
+        return t("owner.last_admin")
+    return None
+
+
 def _read_form():
     return {
         "username": (request.form.get("username") or "").strip(),

@@ -687,6 +687,34 @@ def register_commands(app):
             for username, password, *_ in DEMO_USERS:
                 click.echo(f"  {username} / {password}")
 
+    @app.cli.command("set-owner")
+    @click.argument("username")
+    def set_owner(username):
+        """Name the program's owner (SECURITY_PLAN أ-٣).
+
+        The one way to move the ownership: run on the server machine, by
+        whoever holds it. No screen does this.
+        """
+        from app.models import ActivityLog
+        from app.utils import owner_lock
+
+        user = User.query.filter_by(username=username).first()
+        if user is None or user.is_vendor or not user.is_active:
+            click.secho("No active account with that username.", fg="red")
+            return
+        if not user.is_admin:
+            click.secho("The owner must be an administrator.", fg="red")
+            return
+        if not owner_lock.path():
+            click.secho("This run keeps no owner file.", fg="red")
+            return
+        owner_lock.write(user)
+        user.is_super_admin = True
+        ActivityLog.record("owner.set", entity="user", entity_id=user.id,
+                           detail=f"owner.lock → {user.username} (server)")
+        db.session.commit()
+        click.secho(f"'{username}' is now the program's owner.", fg="green")
+
     @app.cli.command("create-admin")
     @click.option("--username", prompt=True)
     @click.option("--name", prompt="Full name")

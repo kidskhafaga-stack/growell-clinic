@@ -43,15 +43,34 @@
         <input class="input" id="username" name="username" value="{{ form.username or '' }}"
                autocomplete="off" required>
       </div>
+      {# SECURITY_PLAN أ-٣: nobody changes their own role, and the owner's
+         is nobody's to change. Shown fixed, with the reason, and posted
+         unchanged — the server refuses a change either way. #}
+      {% set role_fixed = editing and (user.id == current_user.id
+                                       or (user.is_owner and owner_lock_active())) %}
       <div class="form-row">
         <label for="role">{{ t('users.role') }} *</label>
+        {% if role_fixed %}
+        <input type="hidden" name="role" value="{{ form.role }}">
+        <select class="select" id="role" x-model="role" disabled data-role-fixed>
+          {% for role in roles if role.name == form.role %}
+            <option value="{{ role.name }}" selected>{{ role.label(current_lang) }}</option>
+          {% endfor %}
+        </select>
+        <div class="hint"><i class="bi bi-lock"></i>
+          {{ t('owner.locked') if user.id != current_user.id else t('owner.not_yourself') }}</div>
+        {% else %}
         <select class="select" id="role" name="role" x-model="role" required>
           {% for role in roles %}
+            {# Making an administrator is the owner's. #}
+            {% if not role.is_admin or current_user.is_owner or form.role == role.name %}
             <option value="{{ role.name }}" {{ 'selected' if form.role == role.name else '' }}>
               {{ role.label(current_lang) }}
             </option>
+            {% endif %}
           {% endfor %}
         </select>
+        {% endif %}
       </div>
       <div class="form-row">
         <label for="email">{{ t('users.email') }}</label>
@@ -78,8 +97,13 @@
         {% if editing %}<div class="hint">{{ t('users.password_hint') }}</div>{% endif %}
       </div>
       <div class="form-row checkbox" style="align-self:end;">
+        {% if role_fixed %}
+        <input type="hidden" name="is_active" value="1">
+        <input type="checkbox" id="is_active" checked disabled>
+        {% else %}
         <input type="checkbox" id="is_active" name="is_active" value="1"
                {{ 'checked' if form.is_active or not editing else '' }}>
+        {% endif %}
         <label for="is_active" style="margin:0;font-weight:400;">{{ t('common.active') }}</label>
       </div>
       <div class="form-row checkbox" style="align-self:end;">
@@ -87,7 +111,7 @@
                x-model="practitioner" {{ 'checked' if form.is_practitioner else '' }}>
         <label for="is_practitioner" style="margin:0;font-weight:400;">{{ t('users.is_practitioner') }}</label>
       </div>
-      {% if current_user.is_owner %}
+      {% if current_user.is_owner and not owner_lock_active() %}
       <div class="form-row checkbox" style="align-self:end;">
         <input type="checkbox" id="is_super_admin" name="is_super_admin" value="1"
                {{ 'checked' if form.is_super_admin else '' }}>

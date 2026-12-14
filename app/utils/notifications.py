@@ -422,6 +422,18 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # The owner's file on the server changed (SECURITY_PLAN أ-٣). Under
+    # `settings`, so administrators see it; it lands on the users list,
+    # where the crown says who the owner is now.
+    try:
+        from app.utils.owner_lock import check as owner_lock_changed
+        if owner_lock_changed():
+            items.append({"key": "owner_lock_changed", "module": "settings",
+                          "icon": "shield-exclamation", "severity": "danger",
+                          "count": 1, "endpoint": "users.index", "kwargs": {}})
+    except Exception:  # noqa: BLE001
+        pass
+
     # A newer version of the program, as the last launch found it. Read from
     # what was stored rather than asked here: see `updates.remembered`. Under
     # `settings`, which is admin-only — updating is not a receptionist's

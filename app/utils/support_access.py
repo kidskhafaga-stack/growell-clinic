@@ -85,8 +85,8 @@ def owner_only(endpoint, method):
 def _in_person(owner):
     """The owner, as themselves — never a developer holding the owner's
     powers through a window."""
-    return (owner is not None and bool(getattr(owner, "is_super_admin", False))
-            and owner.is_admin and not getattr(owner, "is_vendor", False))
+    return (owner is not None
+            and bool(getattr(owner, "is_owner_in_person", False)))
 
 
 def make_vendor(owner, username, full_name, password):
