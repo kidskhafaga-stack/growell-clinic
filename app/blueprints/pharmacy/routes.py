@@ -687,3 +687,103 @@ def prep_label(prep_id):
     row = db.get_or_404(DosePrep, prep_id)
     return render_template("pharmacy/prep_label.html", prep=row, order=row.order,
                            high_alert=clinical_pharmacy.high_alert_for(row.order))
+
+
+# --- parenteral nutrition (TPN_PLAN.md ت-١) ------------------------------
+
+def _tpn():
+    from app.utils import tpn
+
+    return tpn
+
+
+def _tpn_log(action, order, detail=None):
+    from app.models import ActivityLog
+
+    ActivityLog.record(action, user_id=getattr(current_user, "id", None),
+                       entity="tpn_order", entity_id=order.id, detail=detail)
+
+
+@pharmacy_bp.route("/tpn")
+@module_required(MODULE)
+def tpn():
+    """The bags waiting on the pharmacy: to verify, then to prepare."""
+    _ward_or_404()
+    to_verify, to_prepare = _tpn().pharmacy_queue()
+    work = {}
+    for row in to_verify + to_prepare:
+        try:
+            work[row.id] = _tpn().work(row)
+        except _tpn().TpnError:
+            work[row.id] = None
+    return render_template("pharmacy/tpn.html", to_verify=to_verify,
+                           to_prepare=to_prepare, work=work,
+                           dextrose=_tpn().dextrose_form(),
+                           dextrose_kcal=_tpn().DEXTROSE_KCAL,
+                           source_energy=_tpn().SOURCE_ENERGY,
+                           sources=_tpn().SOURCES)
+
+
+@pharmacy_bp.route("/tpn/dextrose", methods=["POST"])
+@module_required(MODULE)
+def tpn_dextrose():
+    """Which dextrose the pharmacy stocks — said once, read by every order."""
+    _ward_or_404()
+    from app.models import ActivityLog
+
+    old = _tpn().dextrose_form()
+    try:
+        _tpn().set_dextrose_form(request.form.get("form"))
+    except _tpn().TpnError as why:
+        flash(t("tpn.err_" + str(why)), "error")
+        return redirect(url_for("pharmacy.tpn"))
+    ActivityLog.record("tpn_dextrose_form", user_id=current_user.id,
+                       entity="setting",
+                       detail=f"{old or '—'} → {request.form.get('form')}")
+    db.session.commit()
+    flash(t("tpn.dextrose_saved"), "success")
+    return redirect(url_for("pharmacy.tpn"))
+
+
+@pharmacy_bp.route("/tpn/<int:order_id>/verify", methods=["POST"])
+@module_required(MODULE)
+def tpn_verify(order_id):
+    _ward_or_404()
+    from app.models import TpnOrder
+
+    order = db.get_or_404(TpnOrder, order_id)
+    try:
+        _tpn().verify(order, user=current_user)
+    except _tpn().TpnError as why:
+        db.session.rollback()
+        flash(t("tpn.err_" + str(why)), "error")
+    else:
+        _tpn_log("tpn_verified", order)
+        db.session.commit()
+        flash(t("tpn.verified"), "success")
+    return redirect(url_for("pharmacy.tpn"))
+
+
+@pharmacy_bp.route("/tpn/<int:order_id>/prepare", methods=["POST"])
+@module_required(MODULE)
+def tpn_prepare(order_id):
+    _ward_or_404()
+    from app.models import TpnOrder
+
+    order = db.get_or_404(TpnOrder, order_id)
+    raw = (request.form.get("use_by") or "").strip()
+    use_by = _local_when(raw) if raw else None
+    if raw and use_by is None:
+        flash(t("tpn.err_use_by"), "error")
+        return redirect(url_for("pharmacy.tpn"))
+    try:
+        _tpn().prepare(order, user=current_user, batch=request.form.get("batch"),
+                       use_by=use_by)
+    except _tpn().TpnError as why:
+        db.session.rollback()
+        flash(t("tpn.err_" + str(why)), "error")
+    else:
+        _tpn_log("tpn_prepared", order, detail=order.batch)
+        db.session.commit()
+        flash(t("tpn.prepared"), "success")
+    return redirect(url_for("pharmacy.tpn"))
