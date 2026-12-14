@@ -195,10 +195,12 @@ def test_the_suite_is_not_fighting_the_guard(clinic):
     that made the suite flaky would be turned off for real soon after."""
     assert clinic["app"].config["RATELIMIT_ENABLED"] is False
     client = clinic["app"].test_client()
-    # Distinct names, so the only thing that could return 429 here is the
-    # per-caller ceiling — the per-username lockout is a different guard and
-    # is meant to fire.
-    codes = [client.post("/login", data={"username": f"u{i}", "password": "x"}
+    # Distinct names, so the per-username lockout is not what answers; and
+    # a desk each, so the device lock (SECURITY_PLAN أ-٢) is not either —
+    # both are different guards and are meant to fire. What is left is the
+    # per-caller ceiling, which must be off here.
+    codes = [client.post("/login", data={"username": f"u{i}", "password": "x"},
+                         environ_base={"REMOTE_ADDR": f"10.9.0.{i + 1}"}
                          ).status_code for i in range(25)]
     assert 429 not in codes
 
