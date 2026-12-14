@@ -33,7 +33,7 @@ import time
 from datetime import datetime
 from urllib.parse import quote
 
-from flask import current_app
+from flask import current_app, has_request_context, session
 
 DIGITS = 6
 PERIOD = 30
@@ -48,6 +48,7 @@ DEFERRALS_SETTING = "two_factor_deferrals"
 DEFAULT_DEFERRALS = 3
 TEMP_SETTING = "temp_password_first_login"
 APPS = ("google", "microsoft", "other")
+GATE = "twofa_gate"
 
 _ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"   # no 0/O, 1/I
 
@@ -275,6 +276,34 @@ def mark_temporary(user, temporary):
     row = security(user, create=temporary)
     if row is not None:
         row.password_temporary = bool(temporary)
+    drop_gate()
+
+
+# --------------------------------------------------------------- gate ---
+def gate_state(user):
+    """Whether this person is held on the password or the setup screen —
+    worked out once per sign-in and kept in the (signed) session, so the
+    gate in front of every page costs no query. Anything that changes it
+    drops it (``drop_gate``) and the next page works it out again; a
+    session restored from «remember me» has none and works it out too."""
+    state = session.get(GATE) if has_request_context() else None
+    if state and state.get("uid") == user.id:
+        return state
+    row = security(user)
+    temporary = bool(row and row.password_temporary)
+    setup = bool(
+        not (row and row.totp_enabled_at and row.totp_secret)
+        and required_for(user)
+        and (row.deferrals if row else 0) >= max_deferrals())
+    state = {"uid": user.id, "temp": temporary, "setup": setup}
+    if has_request_context():
+        session[GATE] = state
+    return state
+
+
+def drop_gate():
+    if has_request_context():
+        session.pop(GATE, None)
 
 
 # ------------------------------------------------------- set up / use ----
@@ -303,6 +332,7 @@ def finish_setup(user, code, now=None):
     row.totp_enabled_at = datetime.utcnow()
     row.totp_last_step = step
     row.deferrals = 0
+    drop_gate()
     return True
 
 
@@ -371,6 +401,7 @@ def clear(user):
     from app.models import BackupCode
 
     BackupCode.query.filter_by(user_id=user.id).delete()
+    drop_gate()
     row = security(user)
     if row is not None:
         row.totp_secret = None

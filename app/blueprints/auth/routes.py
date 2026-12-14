@@ -159,6 +159,9 @@ def login():
 def finish_login(user, remember, next_page=None):
     """Everything after the person is known to be who they say: the
     password alone, or the password and then the code."""
+    from app.utils.two_factor import drop_gate
+
+    drop_gate()
     login_user(user, remember=remember)
     # Apply the user's preferred UI language (doctors default to English).
     if user.language:

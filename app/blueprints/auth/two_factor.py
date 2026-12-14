@@ -39,13 +39,11 @@ def _security_gate():
     endpoint = request.endpoint or ""
     if endpoint == "static" or endpoint.startswith("auth."):
         return None
-    # One read of the person's row per request; most people have none.
-    row = two_factor.security(current_user)
-    if row is not None and row.password_temporary:
+    # Worked out once per sign-in and kept in the session — no query here.
+    state = two_factor.gate_state(current_user)
+    if state["temp"]:
         return redirect(url_for("auth.first_password"))
-    if (not (row and row.totp_enabled_at and row.totp_secret)
-            and two_factor.required_for(current_user)
-            and (row.deferrals if row else 0) >= two_factor.max_deferrals()):
+    if state["setup"]:
         return redirect(url_for("auth.two_factor_setup"))
     return None
 
@@ -185,6 +183,7 @@ def two_factor_later():
         return redirect(url_for("auth.two_factor_setup"))
     row = two_factor.security(current_user, create=True)
     row.deferrals = (row.deferrals or 0) + 1
+    two_factor.drop_gate()
     ActivityLog.record("2fa.later", user_id=current_user.id, entity="user",
                        entity_id=current_user.id,
                        detail=f"{current_user.username} — later "
