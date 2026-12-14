@@ -154,6 +154,7 @@ from app.models.patient import (
     PatientProblem,
 )
 from app.models.apgar import APGAR_MINUTES, APGAR_SIGNS, ApgarScore
+from app.models.tpn import STAGES as TPN_STAGES, TpnOrder
 from app.models.metabolic import (
     PLAN_SEVERITIES,
     SCREEN_STATUSES,
@@ -462,7 +463,7 @@ from app.models.surgery_history import PatientSurgery
 
 __all__ = [
     "KMC_CARERS", "KangarooSession",
-    "APGAR_MINUTES", "APGAR_SIGNS", "ApgarScore",
+    "APGAR_MINUTES", "APGAR_SIGNS", "TpnOrder", "TPN_STAGES", "ApgarScore",
     "FluidEntry",
     "VentSetting",
     "NeonatalEvent",

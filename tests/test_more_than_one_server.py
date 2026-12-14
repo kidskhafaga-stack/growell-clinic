@@ -140,7 +140,12 @@ def several(tmp_path):
     subprocess.run([sys.executable, "-c",
                     "from app import create_app; from app.extensions import db;"
                     "app = create_app('production');"
-                    "ctx = app.app_context(); ctx.push(); db.create_all()"],
+                    "ctx = app.app_context(); ctx.push(); db.create_all();"
+                    # The device lock (SECURITY_PLAN أ-٢) would answer 429 on
+                    # the fifth wrong try and hide the limit these tests are
+                    # about; attempts = 0 switches it off.
+                    "from app.models import Setting;"
+                    "Setting.set('login_device_attempts', '0'); db.session.commit()"],
                    cwd=ROOT, env=env, check=True, capture_output=True)
     port = _free_port()
     proc = subprocess.Popen(
