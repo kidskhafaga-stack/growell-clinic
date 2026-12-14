@@ -914,6 +914,8 @@ def admission(admission_id):
         kmc_rows=_kmc().sessions(row), kmc_on=_kmc().running(row),
         kmc_days=_kmc().by_day(row), kmc_shown=_kmc().shown(row),
         today_date=local_today(),
+        # ت-١ — parenteral nutrition: the open order, its arithmetic, history.
+        **_tpn_context(row),
         safety=drug_round.safety(row, lang=getattr(g, "lang", "ar")),
         routes=ROUTES, dose_outcomes=DOSE_OUTCOMES,
         may_order=current_user.can("medication_order"),
@@ -2473,6 +2475,101 @@ def kangaroo(admission_id):
         db.session.commit()
         flash(t(said), "success")
     return redirect(url_for("beds.admission", admission_id=row.id) + "#kmc")
+
+
+def _tpn():
+    from app.utils import tpn
+
+    return tpn
+
+
+def _tpn_context(row):
+    """What the TPN card on the stay needs (TPN_PLAN.md ت-١)."""
+    from app.utils.dosing import latest_weight
+
+    now = _tpn().current(row)
+    calc = None
+    if now is not None:
+        try:
+            calc = _tpn().work(now)
+        except _tpn().TpnError:
+            calc = None
+    return {"tpn_now": now, "tpn_calc": calc, "tpn_rows": _tpn().history(row),
+            "tpn_weight": latest_weight(row.patient),
+            "may_hang": current_user.can("patient_medical"),
+            "tpn_stages": ("written", "verified", "prepared", "hung")}
+
+
+def _tpn_log(action, entity=None, entity_id=None, detail=None):
+    from app.models import ActivityLog
+
+    ActivityLog.record(action, user_id=getattr(current_user, "id", None),
+                       entity=entity, entity_id=entity_id, detail=detail)
+
+
+def _tpn_back(row):
+    return redirect(url_for("beds.admission", admission_id=row.id) + "#tpn")
+
+
+@beds_bp.route("/stay/<int:admission_id>/tpn", methods=["POST"])
+@module_required(MODULE)
+@capability_required("medication_order")
+def tpn_write(admission_id):
+    """The doctor writes the day's parenteral nutrition — a new order; the
+    open one, if any, is stopped as replaced."""
+    row = Admission.query.get_or_404(admission_id)
+    try:
+        order = _tpn().write(row, request.form, user=current_user)
+    except _tpn().TpnError as why:
+        db.session.rollback()
+        flash(t("tpn.err_" + str(why)), "error")
+        return _tpn_back(row)
+    _tpn_log("tpn_written", entity="tpn_order", entity_id=order.id,
+                 detail=f"admission {row.id}")
+    db.session.commit()
+    flash(t("tpn.written"), "success")
+    return _tpn_back(row)
+
+
+@beds_bp.route("/tpn/<int:order_id>/stop", methods=["POST"])
+@module_required(MODULE)
+@capability_required("medication_order")
+def tpn_stop(order_id):
+    from app.models import TpnOrder
+
+    order = db.get_or_404(TpnOrder, order_id)
+    try:
+        _tpn().stop(order, user=current_user, reason=request.form.get("reason"))
+    except _tpn().TpnError as why:
+        db.session.rollback()
+        flash(t("tpn.err_" + str(why)), "error")
+    else:
+        _tpn_log("tpn_stopped", entity="tpn_order", entity_id=order.id,
+                     detail=order.stop_reason)
+        db.session.commit()
+        flash(t("tpn.stopped"), "success")
+    return _tpn_back(order.admission)
+
+
+@beds_bp.route("/tpn/<int:order_id>/hang", methods=["POST"])
+@module_required(MODULE)
+@capability_required("patient_medical")
+def tpn_hang(order_id):
+    """The nurse hangs the bag — refused until the pharmacy has prepared it."""
+    from app.models import TpnOrder
+
+    order = db.get_or_404(TpnOrder, order_id)
+    try:
+        _tpn().hang(order, user=current_user)
+    except _tpn().TpnError as why:
+        db.session.rollback()
+        flash(t("tpn.err_" + str(why)), "error")
+    else:
+        _tpn_log("tpn_hung", entity="tpn_order", entity_id=order.id,
+                     detail=order.batch or "")
+        db.session.commit()
+        flash(t("tpn.hung"), "success")
+    return _tpn_back(order.admission)
 
 
 def _abd():
