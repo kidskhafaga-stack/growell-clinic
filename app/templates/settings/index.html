@@ -889,6 +889,29 @@
       <input class="input" type="number" min="8" max="128" id="password_min_length" name="password_min_length"
              value="{{ values.get('password_min_length','8') }}"></div>
     <p class="hint">{{ t('settings.password_min_length_hint') }}</p>
+    {# Two-step sign-in (SECURITY_PLAN أ-٤). Blank = the program's default. #}
+    {% set tf_rule = values.get('two_factor_required') or config.get('TWO_FACTOR_POLICY_DEFAULT', 'owner_admins_doctors') %}
+    {% set tf_temp = values.get('temp_password_first_login') or ('1' if config.get('TEMP_PASSWORD_DEFAULT', True) else '0') %}
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;" data-two-factor-policy>
+      <div class="form-row" style="min-width:240px;">
+        <label for="two_factor_required">{{ t('settings.two_factor_required') }}</label>
+        <select class="select" id="two_factor_required" name="two_factor_required">
+          {% for key in ('owner_admins_doctors', 'owner_admins', 'everyone', 'off') %}
+          <option value="{{ key }}" {{ 'selected' if tf_rule == key else '' }}>{{ t('settings.two_factor_' ~ key) }}</option>
+          {% endfor %}
+        </select></div>
+      <div class="form-row" style="max-width:200px;">
+        <label for="two_factor_deferrals">{{ t('settings.two_factor_deferrals') }}</label>
+        <input class="input" type="number" min="0" max="10" id="two_factor_deferrals" name="two_factor_deferrals"
+               value="{{ values.get('two_factor_deferrals','3') }}"></div>
+      <div class="form-row" style="min-width:220px;">
+        <label for="temp_password_first_login">{{ t('settings.temp_password_first_login') }}</label>
+        <select class="select" id="temp_password_first_login" name="temp_password_first_login">
+          <option value="1" {{ 'selected' if tf_temp == '1' else '' }}>{{ t('common.yes') }}</option>
+          <option value="0" {{ 'selected' if tf_temp == '0' else '' }}>{{ t('common.no') }}</option>
+        </select></div>
+    </div>
+    <p class="hint">{{ t('settings.two_factor_hint') }}</p>
   </div>
 
   <!-- ETA e-invoicing -->

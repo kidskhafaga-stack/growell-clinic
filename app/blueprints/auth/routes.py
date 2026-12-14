@@ -133,38 +133,68 @@ def login():
                 flash(t("support.door_shut"), "warning")
                 return render_template("auth/login.html"), 403
 
-        login_user(user, remember=remember)
-        # Apply the user's preferred UI language (doctors default to English).
-        if user.language:
-            set_locale(user.language)
-        user.last_login_at = datetime.utcnow()
-        ActivityLog.record(
-            "login", user_id=user.id, entity="user", entity_id=user.id,
-            ip_address=client_ip(),
-        )
-        db.session.commit()
+        # The second step (SECURITY_PLAN أ-٤): with an authenticator set
+        # up, the password alone does not sign in. The account waits in the
+        # session for five minutes, for the code — and nothing is opened.
+        from app.utils import two_factor
 
-        flash(t("auth.welcome_back", name=user.display_name(session.get("lang", "ar"))), "success")
-
-        next_page = request.args.get("next")
-        if _is_safe_next(next_page):
-            return redirect(next_page)
-        # Honour the user's preferred landing page, if set and openable.
-        # `can_access` alone was not enough: a module switched off after
-        # somebody chose it still builds a URL and still passes the permission
-        # check, so signing in landed them on a 404 every single time. The
-        # stored choice is left alone — switching the module back on restores
-        # the home screen they picked.
-        landing = user.default_landing
-        if landing and user.can_open(landing):
-            try:
-                ep = "main.dashboard" if landing == "dashboard" else f"{landing}.index"
-                return redirect(url_for(ep))
-            except BuildError:
-                pass
-        return redirect(url_for("main.dashboard"))
+        if two_factor.enabled(user) and not two_factor.bypassed():
+            session["twofa_pending"] = {
+                "uid": user.id, "remember": remember,
+                "next": request.args.get("next") or "",
+                "at": datetime.utcnow().timestamp(), "misses": 0}
+            return redirect(url_for("auth.verify_code"))
+        if two_factor.enabled(user):
+            ActivityLog.record(
+                "login_2fa_bypassed", user_id=user.id, entity="user",
+                entity_id=user.id, detail=username[:80],
+                ip_address=client_ip())
+        return finish_login(user, remember, request.args.get("next"))
 
     return render_template("auth/login.html")
+
+
+
+
+def finish_login(user, remember, next_page=None):
+    """Everything after the person is known to be who they say: the
+    password alone, or the password and then the code."""
+    login_user(user, remember=remember)
+    # Apply the user's preferred UI language (doctors default to English).
+    if user.language:
+        set_locale(user.language)
+    user.last_login_at = datetime.utcnow()
+    ActivityLog.record(
+        "login", user_id=user.id, entity="user", entity_id=user.id,
+        ip_address=client_ip(),
+    )
+    db.session.commit()
+
+    flash(t("auth.welcome_back", name=user.display_name(session.get("lang", "ar"))), "success")
+
+    # A temporary password, then the reminder to set the code up
+    # (SECURITY_PLAN أ-٤), before the person's own home screen.
+    from app.blueprints.auth.two_factor import after_password
+
+    first = after_password(user)
+    if first:
+        return redirect(first)
+    if _is_safe_next(next_page):
+        return redirect(next_page)
+    # Honour the user's preferred landing page, if set and openable.
+    # `can_access` alone was not enough: a module switched off after
+    # somebody chose it still builds a URL and still passes the permission
+    # check, so signing in landed them on a 404 every single time. The
+    # stored choice is left alone — switching the module back on restores
+    # the home screen they picked.
+    landing = user.default_landing
+    if landing and user.can_open(landing):
+        try:
+            ep = "main.dashboard" if landing == "dashboard" else f"{landing}.index"
+            return redirect(url_for(ep))
+        except BuildError:
+            pass
+    return redirect(url_for("main.dashboard"))
 
 
 @auth_bp.route("/logout")

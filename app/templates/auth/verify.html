@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}{{ t('twofa.title') }}{% endblock %}
+
+{% block body %}
+<div class="auth-wrap">
+  <div class="auth-card gc-scale-in" data-twofa-step>
+    <div class="brand">
+      <div class="logo gc-glow"><i class="bi bi-{{ 'life-preserver' if backup else 'shield-lock' }}"></i></div>
+      <h1>{{ t('twofa.backup_title') if backup else t('twofa.title') }}</h1>
+      <div class="sub">{{ user.display_name(current_lang) }}</div>
+      <div class="sub">{{ t('twofa.backup_lead') if backup else t('twofa.lead') }}</div>
+    </div>
+
+    {% include "_flashes.html" %}
+
+    {% if backup %}
+    <form method="post" action="{{ url_for('auth.verify_backup') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-row">
+        <label for="code">{{ t('twofa.backup_label') }}</label>
+        <input class="input" id="code" name="code" dir="ltr" autocomplete="off"
+               placeholder="XXXX-XXXX" maxlength="9" autofocus required
+               style="text-align:center;font-family:monospace;font-size:1.3rem;letter-spacing:2px;">
+      </div>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-unlock"></i> {{ t('twofa.verify') }}</button>
+    </form>
+    <p style="text-align:center;margin-top:12px;">
+      <a href="{{ url_for('auth.verify_code') }}"><i class="bi bi-phone"></i> {{ t('twofa.use_app') }}</a></p>
+    {% else %}
+    <form method="post" action="{{ url_for('auth.verify_code') }}" id="twofa-form"
+          x-data="{ d: ['','','','','',''],
+                    put(i, v) { v = (v || '').replace(/\D/g, '');
+                      if (v.length > 1) { for (let k = 0; k < 6; k++) this.d[k] = v[k] || ''; }
+                      else { this.d[i] = v; if (v && i < 5) this.$refs['b' + (i + 1)].focus(); }
+                      this.go(); },
+                    back(i, e) { if (!this.d[i] && i > 0) { this.$refs['b' + (i - 1)].focus(); } },
+                    go() { if (this.d.join('').length === 6) { this.$refs.code.value = this.d.join(''); document.getElementById('twofa-form').submit(); } } }">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="code" x-ref="code">
+      <div dir="ltr" style="display:flex;gap:8px;justify-content:center;margin:8px 0 16px;" data-six-boxes>
+        {% for i in range(6) %}
+        <input class="input" x-ref="b{{ i }}" maxlength="1" inputmode="numeric" autocomplete="{{ 'one-time-code' if i == 0 else 'off' }}"
+               aria-label="{{ t('twofa.digit') }} {{ i + 1 }}" {{ 'autofocus' if i == 0 else '' }}
+               :value="d[{{ i }}]" x-on:input="put({{ i }}, $event.target.value)"
+               x-on:paste.prevent="put({{ i }}, ($event.clipboardData || window.clipboardData).getData('text'))"
+               x-on:keydown.backspace="back({{ i }}, $event)"
+               style="width:44px;height:52px;text-align:center;font-size:1.4rem;font-family:monospace;padding:0;">
+        {% endfor %}
+      </div>
+      <noscript>
+        <input class="input" name="code" inputmode="numeric" maxlength="6" dir="ltr">
+        <button class="btn btn-primary" type="submit">{{ t('twofa.verify') }}</button>
+      </noscript>
+    </form>
+    <p style="text-align:center;margin-top:12px;">
+      <a href="{{ url_for('auth.verify_backup') }}" data-no-phone><i class="bi bi-life-preserver"></i> {{ t('twofa.no_phone') }}</a></p>
+    {% endif %}
+    <p style="text-align:center;"><a href="{{ url_for('auth.login') }}" style="color:var(--muted);">{{ t('twofa.back_to_login') }}</a></p>
+  </div>
+</div>
+{% endblock %}

@@ -850,6 +850,9 @@ def profile():
 
         if new_pw:
             u.set_password(new_pw)
+            # One's own password is never a temporary one (أ-٤).
+            from app.utils import two_factor
+            two_factor.mark_temporary(u, False)
             ActivityLog.record("profile.password", user_id=u.id, entity="user",
                                entity_id=u.id,
                                detail=f"{u.username} — password: changed",
