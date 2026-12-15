@@ -18500,7 +18500,7 @@
   },
   "fenton": {
     "title": "Fenton preterm tables",
-    "sub": "The Fenton charts are added to the program's growth charts, not a screen apart: they appear in the «Reference» list beside WHO and CDC, each version on its own and never mixed. Fenton's numbers do not ship with the program: its team gives them free to individual hospitals and clinics under a Creative Commons licence, and commercial use needs their licence. So the clinic downloads the official file itself and loads it here, and it stays in the clinic's own folder, which no update touches.",
+    "sub": "The Fenton charts join the growth charts already in the program, not another screen: they appear on the «Reference» list beside WHO and CDC, each version on its own and never mixed. Fenton 2025 comes with the program. To use Fenton 2013, or a newer copy of the official file, load it here: the clinic's copy is the one used, kept in the clinic's folder that updates do not touch.",
     "loaded_title": "Loaded versions",
     "loaded_line": "{weeks_from} to {weeks_to} weeks · loaded by {by} on {at}",
     "not_loaded": "Not loaded",
@@ -18530,7 +18530,8 @@
     "gv_to": "To",
     "gv_days": "Days",
     "gv_value": "g/kg/day",
-    "gv_how": "By the exponential model (Patel 2005): 1000 × ln(second weight ÷ first) ÷ days. The birth weight is the first point."
+    "gv_how": "By the exponential model (Patel 2005): 1000 × ln(second weight ÷ first) ÷ days. The birth weight is the first point.",
+    "shipped_line": "Comes with the program · weeks {weeks_from} to {weeks_to}"
   },
   "eye_schedule": {
     "title": "JIA eye-check schedule",

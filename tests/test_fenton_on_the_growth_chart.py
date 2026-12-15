@@ -47,7 +47,10 @@ def _csv(chart="fenton_2025", rows_per=29, skip=None):
 
 @pytest.fixture()
 def fen(clinic, tmp_path):
+    """The clinic's own copy — with the shipped one switched off, so what is
+    on the list is what the clinic loaded."""
     clinic["app"].instance_path = str(tmp_path)
+    clinic["app"].config["FENTON_SHIPPED"] = False
     from app.utils import fenton
     fenton._cache.clear()
     yield clinic
@@ -59,12 +62,64 @@ def _upload(c, text, name="fenton.csv", who="boss"):
                                   content_type="multipart/form-data", follow_redirects=True)
 
 
-# --------------------------------------------------------- nothing ships --
-def test_no_fenton_numbers_ship_with_the_program():
+# ------------------------------------------------------- what ships -----
+def test_only_fenton_2025_ships_and_only_in_its_folder():
+    """The owner, 14 Dec 2026: «انا عايزه يبقى على طول فى البرنامج من غير
+    رفع». Fenton 2025 ships in ``app/data/fenton`` with where it came from;
+    no other file carries Fenton numbers, and Fenton 2013 does not ship."""
+    import hashlib
+
+    shipped = os.path.join(ROOT, "app", "data", "fenton", "fenton2025_lmsdata.csv")
+    with open(shipped, "rb") as fh:
+        assert hashlib.sha256(fh.read()).hexdigest() == (
+            "eb319fed8bbd4137c9249904d4e4aef579f7a074b605e5217dac0c5d347c7d26")
+    with open(os.path.join(ROOT, "app", "data", "fenton", "README.md"), encoding="utf-8") as fh:
+        readme = fh.read()
+    assert "eb319fed" in readme and "PMC12391854" in readme and "14 Dec 2026" in readme
     for path in glob.glob(os.path.join(ROOT, "app", "data", "**", "*"), recursive=True):
-        if os.path.isfile(path) and path.endswith((".json", ".csv")):
+        if os.path.isfile(path) and path.endswith((".json", ".csv")) and path != shipped:
             with open(path, encoding="utf-8", errors="ignore") as fh:
                 assert '"fenton_20' not in fh.read(), path
+
+
+@pytest.fixture()
+def shipped(clinic, tmp_path):
+    clinic["app"].instance_path = str(tmp_path)
+    from app.utils import fenton
+    fenton._cache.clear()
+    fenton._shipped_cache.clear()
+    yield clinic
+    fenton._cache.clear()
+    fenton._shipped_cache.clear()
+
+
+def test_a_fresh_install_has_fenton_2025_with_nothing_loaded(shipped):
+    from app.utils import fenton
+
+    with shipped["app"].app_context():
+        meta = fenton.loaded()["fenton_2025"]
+        assert meta["shipped"] and meta["min_weeks"] == 22.5 and meta["max_weeks"] == 50
+        # The P50 at 50 weeks meets WHO's at about 2.5 months corrected —
+        # a boy near 5.5 kg, a girl near 5 kg.
+        boy = fenton.curves("fenton_2025", "wfa", "male")
+        assert 5.0 < boy["P50"][-1] < 6.2 and boy["weeks"][-1] == 50
+    chart_page = shipped["sign_in"]("doc").get(f"/growth/{shipped['ids']['child']}").get_data(as_text=True)
+    assert 'value="FENTON_2025"' in chart_page
+    page = shipped["sign_in"]("boss").get("/growth/fenton").get_data(as_text=True)
+    assert "data-fenton-shipped" in page
+    # Nothing to remove: the shipped copy has no «remove».
+    assert 'name="action" value="remove"' not in page
+
+
+def test_the_clinics_own_copy_wins_and_removing_it_brings_the_shipped_one_back(shipped):
+    from app.utils import fenton
+
+    _upload(shipped, _csv())
+    with shipped["app"].app_context():
+        assert not fenton.loaded()["fenton_2025"].get("shipped")
+    shipped["sign_in"]("boss").post("/growth/fenton", data={"action": "remove", "chart": "fenton_2025"})
+    with shipped["app"].app_context():
+        assert fenton.loaded()["fenton_2025"]["shipped"]
 
 
 # -------------------------------------------------------------- the file --

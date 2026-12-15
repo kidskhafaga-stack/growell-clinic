@@ -2,15 +2,20 @@
 official file — the owner, 9 Dec 2026: «ايوه بس بص على الى احنا عاملينه فى
 منحنيات النمو علشان ميتعارضش معاه ويبقى بيكمل».
 
-**No Fenton number ships with the program.** The Fenton charts' data is shared
-«at no charge for individual researchers and individual hospitals under a
-Creative Commons licence. For commercial uses of the data, a licencing manager
-negotiates the licencing fee» (Fenton et al., Paediatr Perinat Epidemiol 2025,
-PMC12391854, Data Availability Statement); RCPCH left Fenton out of
-``rcpchgrowth`` for the same reason («license not yet secured»). So the clinic
-downloads the official calculator from www.ucalgary.ca/fenton itself and loads
-its LMS table here, and the program keeps it in the clinic's own folder
-(``instance/growth_refs``), which no update replaces.
+**Fenton 2025 ships with the program** (``app/data/fenton``) — the owner,
+14 Dec 2026: «انا عايزه يبقى على طول فى البرنامج من غير رفع», chosen with
+the licence in front of him: the charts' data is shared «at no charge for
+individual researchers and individual hospitals under a Creative Commons
+licence. For commercial uses of the data, a licencing manager negotiates the
+licencing fee» (Fenton et al., Paediatr Perinat Epidemiol 2025, PMC12391854);
+``app/data/fenton/README.md`` says where the file came from and whose
+decision it was. Before that (9 Dec) nothing shipped and every clinic loaded
+the file itself.
+
+A clinic can still load its own copy of an official file here — Fenton
+2013, or a newer Fenton 2025 extract — and it is kept in the clinic's own
+folder (``instance/growth_refs``), which no update replaces. The clinic's
+copy wins over the one that ships; removing it brings the shipped one back.
 
 The file is the official extract's shape, one row per age, sex and measure::
 
@@ -147,9 +152,42 @@ def remove(chart):
 
 
 _cache = {}
+_shipped_cache = {}
+
+#: The charts that ship with the program, and their file in ``app/data/fenton``.
+SHIPPED = {"fenton_2025": "fenton2025_lmsdata.csv"}
+
+
+def _shipped_path(chart):
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                        "data", "fenton", SHIPPED[chart])
+
+
+def _shipped(chart):
+    """The copy that comes with the program, read once per process."""
+    from flask import current_app
+
+    if chart not in SHIPPED or not current_app.config.get("FENTON_SHIPPED", True):
+        return None
+    if chart not in _shipped_cache:
+        try:
+            with open(_shipped_path(chart), encoding="utf-8") as fh:
+                got, tables, why = parse(fh.read())
+        except OSError:
+            got, tables, why = None, None, "missing"
+        if why or got != chart:
+            _shipped_cache[chart] = None
+        else:
+            weeks = [w for t in tables.values() for rows in t.values() for w, *_ in rows]
+            _shipped_cache[chart] = {
+                "meta": {"chart": chart, "file": SHIPPED[chart], "by": "", "at": "",
+                         "shipped": True, "min_weeks": min(weeks), "max_weeks": max(weeks)},
+                "tables": tables}
+    return _shipped_cache[chart]
 
 
 def _load(chart):
+    """The clinic's own copy if it loaded one, else the one that ships."""
     if chart not in CHARTS:
         return None
     if chart not in _cache:
@@ -157,12 +195,13 @@ def _load(chart):
             with open(_path(chart), encoding="utf-8") as fh:
                 _cache[chart] = json.load(fh)
         except (OSError, ValueError):
-            return None
+            return _shipped(chart)
     return _cache[chart]
 
 
 def loaded():
-    """``{chart: meta}`` for the charts this clinic has loaded."""
+    """``{chart: meta}`` for the charts on hand — the clinic's own copies
+    and the ones that ship (``meta["shipped"]``)."""
     out = {}
     for chart in CHARTS:
         data = _load(chart)
