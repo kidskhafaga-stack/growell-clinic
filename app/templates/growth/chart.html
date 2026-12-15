@@ -321,7 +321,7 @@
             if (!meta || !meta.data.length || !pts.length) return;
             const el = meta.data[meta.data.length - 1], last = pts[pts.length - 1];
             if (!el || last.p == null) return;
-            const ctx = chart.ctx; ctx.save();
+            if (!chart.ctx) return; const ctx = chart.ctx; ctx.save();
             const txt = 'P' + last.p;
             ctx.font = '700 12px system-ui, sans-serif';
             const w = ctx.measureText(txt).width + 12;
