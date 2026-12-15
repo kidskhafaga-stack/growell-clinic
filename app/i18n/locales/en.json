@@ -237,7 +237,9 @@
     "welcome_back": "Welcome back, {name}",
     "no_permission": "You do not have permission to access this page",
     "owner_only": "These settings are for the institution owner (super-admin) only",
-    "too_many_attempts": "Too many failed attempts. Try again in {n} minutes."
+    "too_many_attempts": "Too many failed attempts. Try again in {n} minutes.",
+    "device_locked": "This device is locked after too many wrong sign-in attempts. Try again in {n} minutes.",
+    "password_too_short": "The password must be at least {n} characters."
   },
   "roles": {
     "admin": "Administrator",
@@ -1762,7 +1764,13 @@
     "avatar_shape": "The child's picture",
     "avatar_shape_hint": "Applies to the child's picture on every screen. The colour around it (blue for a boy, pink for a girl) stays in both.",
     "avatar_round": "Round",
-    "avatar_rounded": "Rounded square"
+    "avatar_rounded": "Rounded square",
+    "login_device_attempts": "Wrong attempts from one device",
+    "login_device_window": "Within (minutes)",
+    "login_device_block": "Device lock (minutes)",
+    "login_device_hint": "Counts wrong passwords from the same device, whatever username they were for. Attempts = 0 turns the device lock off. The message says how long is left.",
+    "password_min_length": "Shortest password",
+    "password_min_length_hint": "Never below 8. Applied when a password is set or changed, not at sign-in."
   },
   "errors": {
     "403_title": "Forbidden",

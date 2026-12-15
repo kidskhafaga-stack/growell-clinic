@@ -163,7 +163,7 @@
   <div class="card gc-scale-in" style="animation-delay:0.14s;">
     <h2 class="section-title"><i class="bi bi-key"></i> {{ t('profile.change_password') }}</h2>
     <div class="form-row" style="max-width:320px;"><label>{{ t('profile.new_password') }}</label>
-      <input class="input" type="password" name="password" autocomplete="new-password">
+      <input class="input" type="password" name="password" autocomplete="new-password" minlength="{{ password_min_length() }}">
       <div class="hint">{{ t('profile.pw_hint') }}</div></div>
   </div>
 
