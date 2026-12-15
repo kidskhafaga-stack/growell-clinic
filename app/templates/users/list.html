@@ -67,7 +67,7 @@
         </td>
         <td>{{ user.username }}</td>
         <td><span class="badge badge--role">{{ user.role_label(current_lang) }}</span>
-          {% if user.is_owner_in_person %}<span class="badge" style="background:var(--amber-100,#fef3c7);color:#92400e;"><i class="bi bi-shield-lock"></i> {{ t('users.owner_badge') }}</span>{% endif %}
+          {% if user.is_owner_in_person %}<span class="badge" data-owner-crown style="background:var(--amber-100,#fef3c7);color:#92400e;" title="{{ t('owner.crown_hint') if owner_lock_active() else '' }}">👑 {{ t('users.owner_badge') }}</span>{% endif %}
           {# The developer's account: managed from the owner's own screen,
              never from here — see settings → developer access. #}
           {% if user.is_vendor %}<span class="badge badge--muted" data-vendor-row><i class="bi bi-person-badge"></i> {{ t('support.title') }}</span>{% endif %}</td>
@@ -89,19 +89,34 @@
             <i class="bi bi-person-badge"></i> {{ t('support.manage') }}</a>
           {% endif %}
           {% else %}
+          {# Another administrator is the owner's to edit, and deleting is
+             the owner's alone (أ-٣): the buttons say so instead of leading
+             to a refusal. #}
+          {% if user.id != current_user.id and user.is_admin and not current_user.is_owner %}
+          <button class="btn btn-outline btn-sm" type="button" disabled
+                  title="{{ t('owner.only_owner') }}" data-owner-only>
+            <i class="bi bi-lock"></i> {{ t('common.edit') }}</button>
+          {% else %}
           <a class="btn btn-outline btn-sm" href="{{ url_for('users.edit', user_id=user.id) }}">
             <i class="bi bi-pencil"></i> {{ t('common.edit') }}
           </a>
+          {% endif %}
           <a class="btn btn-outline btn-sm" href="{{ url_for('users.staff_file', user_id=user.id) }}" data-to-staff-file>
             <i class="bi bi-person-vcard"></i> {{ t('sfile.title') }}</a>
-          {% if user.id != current_user.id %}
+          {% if user.id != current_user.id and not (user.is_owner and owner_lock_active()) %}
+          {% if not current_user.is_owner %}
+          <button class="btn btn-outline btn-sm" type="button" disabled
+                  title="{{ t('owner.only_owner') }}" data-owner-only>
+            <i class="bi bi-lock"></i> <i class="bi bi-trash"></i></button>
+          {% else %}
           <form method="post" action="{{ url_for('users.delete', user_id=user.id) }}"
                 style="display:inline;" onsubmit="return confirm('{{ t('common.confirm') }}?');">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <button class="btn btn-danger btn-sm" type="submit">
+            <button class="btn btn-danger btn-sm" type="submit" title="{{ t('owner.delete_hint') }}">
               <i class="bi bi-trash"></i>
             </button>
           </form>
+          {% endif %}
           {% endif %}
           {% endif %}
         </td>

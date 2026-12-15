@@ -257,6 +257,14 @@ class User(UserMixin, db.Model):
             # work they were let in for. The few that stay the owner's alone
             # are refused at the door, by endpoint, whatever this says.
             return not self._door_shut()
+        # SECURITY_PLAN أ-٣: where the server keeps an `owner.lock`, the
+        # owner is the one account it names — not whoever has the box
+        # ticked. With no file, the old rule.
+        from app.utils import owner_lock
+
+        named = owner_lock.is_owner(self)
+        if named is not None:
+            return bool(named) and self.is_admin
         return bool(self.is_super_admin) and self.is_admin
 
     @property
