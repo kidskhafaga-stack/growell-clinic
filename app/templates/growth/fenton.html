@@ -4,9 +4,8 @@
 {% block page_heading %}{{ t('fenton.title') }}{% endblock %}
 
 {% block content %}
-{# The clinic's own copy of the official Fenton file (9 Dec 2026). Nothing
-   ships: the data is free to individual hospitals and licensed for
-   commercial use (utils/fenton). #}
+{# Fenton 2025 ships with the program (owner, 14 Dec 2026); a clinic may
+   still load its own copy of an official file, which wins (utils/fenton). #}
 <div class="gc-animate" style="margin-bottom:14px;">
   <h1 class="page-title"><i class="bi bi-graph-up-arrow"></i> {{ t('fenton.title') }}</h1>
   <p class="page-sub" style="margin:0;max-width:78ch;">{{ t('fenton.sub') }}</p>
@@ -17,7 +16,9 @@
   {% for chart, label in charts.items() %}{% set m = loaded.get(chart) %}
   <div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px dashed var(--line);flex-wrap:wrap;" data-fenton-chart="{{ chart }}">
     <strong style="min-width:190px;"><bdi dir="ltr">{{ label[current_lang] }}</bdi></strong>
-    {% if m %}
+    {% if m and m.shipped %}
+    <span class="hint" style="flex:1;margin:0;" data-fenton-shipped>{{ t('fenton.shipped_line', weeks_from='%g'|format(m.min_weeks), weeks_to='%g'|format(m.max_weeks)) }}</span>
+    {% elif m %}
     <span class="hint" style="flex:1;margin:0;">{{ t('fenton.loaded_line', weeks_from='%g'|format(m.min_weeks), weeks_to='%g'|format(m.max_weeks), by=m.by, at=m.at[:10]) }}
       {% if m.file %}· <bdi dir="ltr">{{ m.file }}</bdi>{% endif %}</span>
     <form method="post" onsubmit="return confirm('{{ t('common.confirm') }}?');">
