@@ -103,12 +103,20 @@ TEXT_KEYS = [
     "currency_code",
     # Login security: lock an account after N failed attempts for M minutes.
     "login_max_attempts", "login_lockout_minutes",
+    # …and per device, and the shortest password (SECURITY_PLAN أ-٢).
+    "login_device_attempts", "login_device_window", "login_device_block",
+    "password_min_length",
     # «Come back at once if…» on the emergency paper for the family — the
     # hospital's own words; the program writes none (DOCTOR_EASE ط-٦).
     "er_return_signs",
     # «Scan the wristband» — off / optional / required (`utils/band_scan`).
     "band_scan",
 ]
+# The sign-in guards, logged with before/after whenever they change.
+SECURITY_KEYS = ("login_max_attempts", "login_lockout_minutes",
+                 "login_device_attempts", "login_device_window",
+                 "login_device_block", "password_min_length")
+
 TOGGLE_KEYS = ["show_logo_login", "show_logo_print", "eta_enabled", "ai_enabled",
                "ai_patient_context", "ai_anonymize", "ai_discussion",
                "ai_dx_suggest",
@@ -591,11 +599,23 @@ def index():
         # A blank secret box means "keep it", so it cannot be folded into the
         # plain text loop below — that one writes whatever was posted.
         overrides.update(_keep_or_clear_secrets())
+        security_before = {k: Setting.get(k, "") or "" for k in SECURITY_KEYS}
         for key in TEXT_KEYS:
             if key in overrides:
                 Setting.set(key, overrides[key])
                 continue
             Setting.set(key, (request.form.get(key) or "").strip())
+        # The sign-in locks and the password length, written down with what
+        # they were (SECURITY_PLAN أ-٢): turning a lock off is a decision
+        # somebody should be able to find later.
+        security_after = {k: Setting.get(k, "") or "" for k in SECURITY_KEYS}
+        if security_after != security_before:
+            from app.utils.access_audit import describe
+
+            ActivityLog.record(
+                "settings.security", user_id=current_user.id, entity="setting",
+                detail=describe(security_before, security_after)[:1000],
+                ip_address=client_ip())
         # The consent wording, one key per kind per language. Not in
         # `TEXT_KEYS` because that list is fixed and this one is the seven
         # consent kinds times two languages — and because blank has to mean

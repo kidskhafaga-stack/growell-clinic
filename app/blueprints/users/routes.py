@@ -11,6 +11,7 @@ from app.i18n import t
 from app.models import ActivityLog, Role, User
 from app.models.permissions import GRANTABLE_MODULES, MODULES
 from app.utils.decorators import admin_required, client_ip
+from app.utils.access_audit import line as audit_line, role_snapshot, user_snapshot
 from app.utils.paging import paginate
 from app.utils.clock import local_today
 
@@ -105,6 +106,9 @@ def _developer_account_is_the_owners():
 
 # Security-relevant actions worth surfacing as their own filter in the log.
 AUDIT_ACTIONS = ["login", "login_failed", "login_disabled", "logout",
+                 # Too many wrong passwords from one device (SECURITY_PLAN
+                 # أ-٢): a try refused while that desk waits its time out.
+                 "login_device_locked", "settings.security",
                  # The developer's door (settings.support): the right
                  # password with the door shut, the sign-out when it closed,
                  # and the owner's own openings and closings.
@@ -115,6 +119,9 @@ AUDIT_ACTIONS = ["login", "login_failed", "login_disabled", "logout",
                  # was saved — and the owner putting the ledger right.
                  "ledger.failed", "ledger.repair",
                  "user.create", "user.update", "user.delete",
+                 # A password an administrator set for somebody, and one a
+                 # person changed on their own profile — never the value.
+                 "user.password", "profile.password",
                  "role.create", "role.update", "role.delete",
                  "user.capability_grant", "user.capability_revoke",
                  "patient.archive", "patient.restore", "patient.delete",
@@ -317,11 +324,14 @@ def permissions_save():
             continue
         wanted = [m for m in MODULES if request.form.get(f"mod_{role.id}_{m}")]
         if sorted(wanted) != sorted(role.module_list):
+            before = role_snapshot(role)
             role.set_modules(wanted)
             changed += 1
             ActivityLog.record("role.update", user_id=current_user.id,
                                entity="role", entity_id=role.id,
-                               detail=role.name, ip_address=client_ip())
+                               detail=audit_line(role.name, before,
+                                                 role_snapshot(role)),
+                               ip_address=client_ip())
     db.session.commit()
     flash(t("perms.saved", n=changed) if changed else t("perms.no_change"),
           "success" if changed else "info")
@@ -355,7 +365,8 @@ def capability_grant(user_id):
             granted_by=current_user.id))
         ActivityLog.record("user.capability_grant", user_id=current_user.id,
                            entity="user", entity_id=user.id,
-                           detail=capability, ip_address=client_ip())
+                           detail=f"{user.username} — capabilities: +{capability}",
+                           ip_address=client_ip())
         db.session.commit()
         flash(t("perms.granted"), "success")
     return redirect(url_for("users.edit", user_id=user.id) + "#caps")
@@ -369,10 +380,13 @@ def capability_revoke(grant_id):
 
     row = db.get_or_404(UserCapability, grant_id)
     user_id, capability = row.user_id, row.capability
+    holder = db.session.get(User, user_id)
     db.session.delete(row)
     ActivityLog.record("user.capability_revoke", user_id=current_user.id,
                        entity="user", entity_id=user_id,
-                       detail=capability, ip_address=client_ip())
+                       detail=(f"{holder.username if holder else user_id}"
+                               f" — capabilities: −{capability}"),
+                       ip_address=client_ip())
     db.session.commit()
     flash(t("perms.revoked"), "info")
     return redirect(url_for("users.edit", user_id=user_id) + "#caps")
@@ -397,8 +411,11 @@ def role_new():
     role.set_modules(request.form.getlist("modules"))
     role.set_capabilities(request.form.getlist("capabilities"))
     db.session.add(role)
+    db.session.flush()
     ActivityLog.record("role.create", user_id=current_user.id, entity="role",
-                       detail=name, ip_address=client_ip())
+                       entity_id=role.id,
+                       detail=audit_line(name, {}, role_snapshot(role)),
+                       ip_address=client_ip())
     db.session.commit()
     flash(t("roles_mgmt.created"), "success")
     return redirect(url_for("users.roles"))
@@ -408,12 +425,20 @@ def role_new():
 @admin_required
 def role_edit(role_id):
     role = db.get_or_404(Role, role_id)
+    before = role_snapshot(role)
     role.label_ar = (request.form.get("label_ar") or role.label_ar).strip()
     role.label_en = (request.form.get("label_en") or "").strip() or None
     # The admin role keeps full access; everyone else is editable.
     if not role.is_admin:
         role.set_modules(request.form.getlist("modules"))
         role.set_capabilities(request.form.getlist("capabilities"))
+    # This screen changed what a role reaches and wrote nothing down at all.
+    after = role_snapshot(role)
+    if after != before:
+        ActivityLog.record("role.update", user_id=current_user.id,
+                           entity="role", entity_id=role.id,
+                           detail=audit_line(role.name, before, after),
+                           ip_address=client_ip())
     db.session.commit()
     flash(t("roles_mgmt.updated"), "success")
     return redirect(url_for("users.roles"))
@@ -429,6 +454,10 @@ def role_delete(role_id):
     if User.query.filter_by(role=role.name).count():
         flash(t("roles_mgmt.in_use"), "warning")
         return redirect(url_for("users.roles"))
+    ActivityLog.record("role.delete", user_id=current_user.id, entity="role",
+                       entity_id=role.id,
+                       detail=audit_line(role.name, role_snapshot(role), {}),
+                       ip_address=client_ip())
     db.session.delete(role)
     db.session.commit()
     flash(t("roles_mgmt.deleted"), "info")
@@ -496,7 +525,9 @@ def create():
         db.session.flush()
         ActivityLog.record(
             "user.create", user_id=current_user.id, entity="user",
-            entity_id=user.id, detail=user.username, ip_address=client_ip(),
+            entity_id=user.id,
+            detail=audit_line(user.username, {}, user_snapshot(user)),
+            ip_address=client_ip(),
         )
         db.session.commit()
         flash(t("users.created"), "success")
@@ -519,6 +550,7 @@ def edit(user_id):
             return render_template("users/form.html", roles=_roles(),
                                    user=user, form=form, titles=_titles())
 
+        before = user_snapshot(user)
         user.username = form["username"]
         user.full_name = form["full_name"]
         user.full_name_en = form["full_name_en"]
@@ -544,8 +576,18 @@ def edit(user_id):
 
         ActivityLog.record(
             "user.update", user_id=current_user.id, entity="user",
-            entity_id=user.id, detail=user.username, ip_address=client_ip(),
+            entity_id=user.id,
+            detail=audit_line(user.username, before, user_snapshot(user)),
+            ip_address=client_ip(),
         )
+        if form["password"]:
+            # Its own line, so «who set this password» is one filter away
+            # on the audit screen. Never the password itself.
+            ActivityLog.record(
+                "user.password", user_id=current_user.id, entity="user",
+                entity_id=user.id,
+                detail=audit_line(user.username, {}, {}, password_changed=True),
+                ip_address=client_ip())
         db.session.commit()
         flash(t("users.updated"), "success")
         return redirect(url_for("users.index"))
@@ -599,10 +641,11 @@ def delete(user_id):
             return redirect(url_for("users.index"))
 
     username = user.username
+    gone = audit_line(username, user_snapshot(user), {})
     db.session.delete(user)
     ActivityLog.record(
         "user.delete", user_id=current_user.id, entity="user",
-        entity_id=user_id, detail=username, ip_address=client_ip(),
+        entity_id=user_id, detail=gone, ip_address=client_ip(),
     )
     db.session.commit()
     flash(t("users.deleted"), "info")
@@ -906,6 +949,12 @@ def _validate(form, existing):
         return t("common.required") + ": " + t("users.role")
     if existing is None and not form["password"]:
         return t("common.required") + ": " + t("auth.password")
+    if form["password"]:
+        from app.utils.passwords import problem
+
+        short = problem(form["password"])
+        if short:
+            return short
 
     query = User.query.filter_by(username=form["username"])
     if existing is not None:

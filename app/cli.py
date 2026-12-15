@@ -102,6 +102,13 @@ DEFAULT_SETTINGS = {
     # Login security: lock an account after N failed attempts for M minutes.
     "login_max_attempts": "5",
     "login_lockout_minutes": "15",
+    # The same, counted per device (SECURITY_PLAN أ-٢): N wrong passwords from
+    # one desk inside the window lock that desk for the block.
+    "login_device_attempts": "5",
+    "login_device_window": "5",
+    "login_device_block": "15",
+    # The shortest password a person may set (never below eight).
+    "password_min_length": "8",
 }
 
 
@@ -687,6 +694,12 @@ def register_commands(app):
     def create_admin(username, name, password):
         """Create a new administrator account."""
         db.create_all()
+        from app.utils.passwords import too_short, min_length
+
+        if too_short(password):
+            click.secho(f"Password must be at least {min_length()} characters.",
+                        fg="red")
+            return
         if User.query.filter_by(username=username).first():
             click.secho("Username already exists.", fg="red")
             return

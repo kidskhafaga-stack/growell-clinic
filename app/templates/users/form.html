@@ -74,7 +74,7 @@
         <label for="password">{{ t('auth.password') if not editing else t('users.new_password') }}
           {{ '*' if not editing else '' }}</label>
         <input class="input" type="password" id="password" name="password"
-               autocomplete="new-password" {{ 'required' if not editing else '' }}>
+               autocomplete="new-password" minlength="{{ password_min_length() }}" {{ 'required' if not editing else '' }}>
         {% if editing %}<div class="hint">{{ t('users.password_hint') }}</div>{% endif %}
       </div>
       <div class="form-row checkbox" style="align-self:end;">

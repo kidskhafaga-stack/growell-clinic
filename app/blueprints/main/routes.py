@@ -15,7 +15,7 @@ from app.extensions import db
 from app.i18n import t
 from app.models import ActivityLog, User
 from app.models.user import clamp_print_scale
-from app.utils.decorators import admin_required
+from app.utils.decorators import admin_required, client_ip
 
 ALLOWED_IMG = {"png", "jpg", "jpeg", "webp", "svg", "gif"}
 PROFESSIONAL_TITLES = ["Professor", "Consultant", "Specialist", "Lecturer",
@@ -791,6 +791,16 @@ def _remove_image(name):
 def profile():
     u = current_user
     if request.method == "POST":
+        # A new password too short is refused before anything is saved, so
+        # the person is not left wondering which half of the form went in.
+        new_pw = request.form.get("password") or ""
+        if new_pw:
+            from app.utils.passwords import problem
+
+            short = problem(new_pw)
+            if short:
+                flash(short, "danger")
+                return redirect(url_for("main.profile"))
         u.full_name = (request.form.get("full_name") or u.full_name).strip()
         u.full_name_en = (request.form.get("full_name_en") or "").strip() or None
         u.phone = (request.form.get("phone") or "").strip() or None
@@ -838,9 +848,12 @@ def profile():
                 setattr(u, key, clamp_print_scale(request.form.get(key),
                                                   getattr(u, key) or 100))
 
-        new_pw = request.form.get("password") or ""
         if new_pw:
             u.set_password(new_pw)
+            ActivityLog.record("profile.password", user_id=u.id, entity="user",
+                               entity_id=u.id,
+                               detail=f"{u.username} — password: changed",
+                               ip_address=client_ip())
 
         ActivityLog.record("profile.update", user_id=u.id, entity="user",
                            entity_id=u.id, detail=u.username)
