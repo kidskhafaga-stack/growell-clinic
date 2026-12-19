@@ -28,6 +28,12 @@ def test_only_the_admin_opens_it(clinic, no_outside):
     assert clinic["sign_in"]("doc").get(URL).status_code in (302, 403)
 
 
+def test_its_door_is_in_the_settings_doors_for_the_admin_only(clinic, no_outside):
+    assert f'href="{URL}"' in clinic["sign_in"]("boss").get("/settings/doors").get_data(as_text=True)
+    page = clinic["sign_in"]("doc").get("/settings/doors")
+    assert page.status_code != 200 or f'href="{URL}"' not in page.get_data(as_text=True)
+
+
 def test_it_says_what_is_missing_and_never_shows_the_key(clinic, monkeypatch, no_outside):
     po = no_outside
     page = clinic["sign_in"]().get(URL).get_data(as_text=True)

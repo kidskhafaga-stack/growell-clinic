@@ -402,8 +402,8 @@ def register_commands(app):
     def survey_sync_cmd():
         """Send waiting surveys to the page outside, and collect answers."""
         from app.utils import survey_outside
-        if not survey_outside.configured():
-            click.secho("SURVEY_PAGE_URL / SURVEY_SYNC_KEY are not set in clinic.env.",
+        if not survey_outside.ready_places():
+            click.secho("SURVEY_PAGE_URL / SURVEY_SYNC_KEY (or SITE_URL / SITE_SYNC_KEY) are not set in clinic.env.",
                         fg="yellow")
             return
         res = survey_outside.sync()

@@ -474,10 +474,19 @@ def test_the_drill_opens_the_copy_off_the_machine_too(clinic, tmp_path, monkeypa
         assert not st["ok"] and st["offsite"]["ok"] is False
 
 
-def test_the_drill_button_and_the_bell(clinic):
-    from app.models import ActivityLog
-    from app.utils import notifications
+def test_the_drill_button_and_the_bell(clinic, monkeypatch):
+    import time
 
+    from app.models import ActivityLog
+    from app.utils import backups, notifications
+
+    # The automatic copy asks «is one due?» on the first request after five
+    # minutes. On CI those five minutes can run out inside this test, and after
+    # two in the morning the login then takes tonight's copy — so the drill
+    # finds a good one and the «no copy yet» this test is about never shows.
+    # The question is held off for the test, as `bell_held_warm` does.
+    monkeypatch.setattr(backups, "_AUTO_CHECK_EVERY", 10 ** 9)
+    monkeypatch.setitem(backups._AUTO, "checked_at", time.time())
     client = _admin(clinic)
     reply = client.post("/settings/data/backup/drill", follow_redirects=True)
     page = reply.get_data(as_text=True)

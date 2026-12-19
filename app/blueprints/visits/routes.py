@@ -3931,10 +3931,13 @@ def _cardio_next(patient_id):
             # is not about this child — saying «no row matches» would tell the
             # doctor something is missing when nothing is.
             return None
-        return {"due": None, "has_table": bool(cardio_followup.rows()),
+        return {"due": None, "has_table": bool(cardio_followup.active_rows()),
                 "facts": facts}
-    return dict(got, has_table=bool(cardio_followup.rows()) or got["by"] == "table",
-                days_left=(got["due"] - local_today()).days)
+    from flask_login import current_user
+
+    return dict(got, has_table=bool(cardio_followup.active_rows()) or got["by"] != "doctor",
+                can_rules=cardio_followup.can_approve(current_user),
+                days_left=(got["due"] - local_today()).days if got.get("due") else None)
 
 
 def _surgeries_for_visit(visit, keys):

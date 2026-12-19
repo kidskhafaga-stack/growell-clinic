@@ -434,6 +434,18 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # The emergency file that skips two-step sign-in is on the server
+    # (SECURITY_PLAN أ-٤): red for as long as it is there.
+    try:
+        from app.utils.two_factor import bypassed
+        if bypassed():
+            items.append({"key": "two_factor_bypassed", "module": "settings",
+                          "icon": "shield-slash", "severity": "danger",
+                          "count": 1, "endpoint": "auth.two_factor_status",
+                          "kwargs": {}})
+    except Exception:  # noqa: BLE001
+        pass
+
     # A newer version of the program, as the last launch found it. Read from
     # what was stored rather than asked here: see `updates.remembered`. Under
     # `settings`, which is admin-only — updating is not a receptionist's

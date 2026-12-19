@@ -1,6 +1,6 @@
 {% extends "shell.html" %}
 {% set active_module = 'vaccinations' %}
-{% block title %}{{ t('parents_page.title') }} — {{ patient.full_name }}{% endblock %}
+{% block title %}{{ t('parents_page.title') }} — {{ patient.display_name(current_lang) }}{% endblock %}
 {% block page_heading %}{{ t('parents_page.title') }}{% endblock %}
 
 {# PARENTS_ONLINE_PLAN.md أ-٢ — `utils/parents_pages`. Nothing about a child
@@ -8,7 +8,7 @@
 {% block content %}
 <div class="gc-animate" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;">
   <div>
-    <h1 class="page-title"><i class="bi bi-globe2"></i> {{ t('parents_page.title') }} — {{ patient.full_name }}</h1>
+    <h1 class="page-title"><i class="bi bi-globe2"></i> {{ t('parents_page.title') }} — {{ patient.display_name(current_lang) }}</h1>
     <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('parents_page.intro') }}</p>
   </div>
   <a class="btn btn-outline gc-press" href="{{ url_for('vaccinations.view', patient_id=patient.id) }}">
