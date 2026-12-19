@@ -23,6 +23,15 @@ The date counts from the **last cardiology review** (the newest day the heart
 panel recorded anything). The doctor's own «ميعاد متابعة القلب الجاي», when
 written at or after that review, wins over the table — the clinic's interval
 is the default, the doctor's assessment of this child is the answer.
+
+**Subtypes and the complex child** (CARDIOLOGY_FOLLOWUP_PLAN.md ق-١,
+19 Dec 2026). A row may name subtypes (Secundum, Perimembranous …); such a row
+matches only a child whose subtype the doctor wrote — none written, no match.
+The table is for an *isolated* defect: a child the doctor marked «مركبة» or
+«مستبعدة» on the panel gets no date from it (``facts()["excluded"]``), and the
+doctor's own date still works for them. A table written before either existed
+reads as it always did: a row with no subtypes asks nothing about them, and a
+child with no mark is not excluded.
 """
 import json
 import math
@@ -34,6 +43,20 @@ DEFECTS = ("ASD", "VSD", "PDA", "AVSD")
 SYMPTOMS = ("any", "none", "some")
 KIND_FIELD, SIZE_FIELD, OWN_FIELD = "defect_kind", "defect_size_mm", "next_cardio_review"
 SYMPTOM_PREFIX = "sym_"
+#: The panel's subtype field for each defect (PDA has none in the list).
+SUBTYPE_FIELDS = {"ASD": "asd_subtype", "VSD": "vsd_subtype", "AVSD": "avsd_subtype"}
+SCOPE_FIELD = "lesion_scope"
+#: «مركبة» / «مستبعدة»: not for the isolated-defect table.
+EXCLUDED_SCOPES = ("مركبة (جزء من عيب أكبر)", "مستبعدة من متابعة الفتحة المعزولة")
+
+
+def subtypes():
+    """``{defect: [subtype, …]}`` as the panel lists them."""
+    from app.utils import panels
+
+    by_code = {f["code"]: f for f in panels.panel(PANEL)["fields"]}
+    return {d: list(by_code.get(code, {}).get("options") or [])
+            for d, code in SUBTYPE_FIELDS.items()}
 MAX_MONTHS = 240
 
 
@@ -76,9 +99,13 @@ def clean(row):
     months = _num(row.get("months"))
     if not months or months > MAX_MONTHS:
         return None
+    known = {s for opts in subtypes().values() for s in opts}
     out = {"defects": [d for d in (row.get("defects") or []) if d in DEFECTS],
            "symptoms": row.get("symptoms") if row.get("symptoms") in SYMPTOMS else "any",
            "months": months}
+    picked = [s for s in (row.get("subtypes") or []) if s in known]
+    if picked:
+        out["subtypes"] = picked
     for k in ("size_above", "size_upto"):
         v = _num(row.get(k))
         if v is not None:
@@ -131,7 +158,7 @@ def facts(patient_id):
     found = [r for r in _panel_rows(patient_id) if _is_review(r.code, study)]
     if not found:
         return {"kind": None, "size": None, "symptoms": None, "last": None,
-                "own": None}
+                "own": None, "subtype": None, "scope": None, "excluded": False}
     last = _day(found[0])
     kind = next((r.value_text for r in found
                  if r.code == KIND_FIELD and r.value_text), None)
@@ -150,8 +177,14 @@ def facts(patient_id):
     own = None
     if own_row is not None and _day(own_row) is not None and _day(own_row) >= last:
         own = _date_in(own_row.value_text)
+    sub_code = SUBTYPE_FIELDS.get(kind or "")
+    subtype = next((r.value_text for r in found
+                    if sub_code and r.code == sub_code and r.value_text), None)
+    scope = next((r.value_text for r in found
+                  if r.code == SCOPE_FIELD and r.value_text), None)
     return {"kind": kind, "size": size, "symptoms": symptoms, "last": last,
-            "own": own}
+            "own": own, "subtype": subtype, "scope": scope,
+            "excluded": scope in EXCLUDED_SCOPES}
 
 
 def matches(row, got):
@@ -159,7 +192,13 @@ def matches(row, got):
     # a row with no defect ticked («any defect» is not «no defect»).
     if not got.get("kind"):
         return False
+    # The doctor marked the child complex or excluded: the table is for an
+    # isolated defect, and none of its rows is about this child.
+    if got.get("excluded"):
+        return False
     if row.get("defects") and (got.get("kind") or "") not in row["defects"]:
+        return False
+    if row.get("subtypes") and got.get("subtype") not in row["subtypes"]:
         return False
     if row.get("symptoms", "any") != "any" and got.get("symptoms") != row["symptoms"]:
         return False

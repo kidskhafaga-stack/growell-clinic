@@ -15,7 +15,11 @@ What is held:
 * the doctor's own date, written at or after the last review, wins;
 * the live alert fires once the date has gone by and says where it came
   from; nothing on file, or no row: silent;
-* the visit shows the card with the date and its basis.
+* the visit shows the card with the date and its basis;
+* (ق-١, 19 Dec 2026) a row may name subtypes and then matches only a child
+  whose subtype the doctor wrote; a child the doctor marked complex or
+  excluded gets no date from the table — the doctor's own date still works —
+  and a table written before either existed reads as it always did.
 """
 import os
 import sys
@@ -55,7 +59,7 @@ def _table(c, rows, who="boss"):
     form = {"n": str(len(rows))}
     for i, r in enumerate(rows):
         for k, v in r.items():
-            form[f"{k}_{i}"] = v if k == "defects" else str(v)
+            form[f"{k}_{i}"] = v if k in ("defects", "subtypes") else str(v)
     return c["sign_in"](who).post("/panels/cardio-followup", data=form)
 
 
@@ -197,3 +201,87 @@ def test_a_months_typo_is_not_kept(heart):
     _table(heart, [{"months": 100000}, {"months": "inf"}, {"months": 6}])
     with heart["app"].app_context():
         assert [r["months"] for r in cardio_followup.rows()] == [6.0]
+
+
+# ------------------------------------------ subtypes and the complex child
+def test_the_panel_offers_each_defects_own_subtypes(heart):
+    from app.utils import cardio_followup, panels
+
+    with heart["app"].app_context():
+        by = {f["code"]: f for f in panels.panel("cardiology")["fields"]}
+        subs = cardio_followup.subtypes()
+    assert subs["ASD"] == ["Secundum", "Primum", "Sinus venosus", "Coronary sinus"]
+    assert "Perimembranous" in subs["VSD"] and "Complete" in subs["AVSD"]
+    assert by["asd_subtype"]["show_if"] == {"code": "defect_kind", "in": ["ASD"]}
+    assert by["vsd_subtype"]["show_if"]["in"] == ["VSD"]
+    assert "lesion_scope" in by and len(by["lesion_scope"]["options"]) == 3
+    page = heart["sign_in"]("doc").get(f"/visits/{heart['ids']['visit']}/record").get_data(as_text=True)
+    assert 'data-show-if="defect_kind"' in page and "Sinus venosus" in page
+
+
+def test_a_row_for_a_subtype_matches_only_that_subtype(heart):
+    _put(heart, "defect_kind", text="ASD", days_ago=40)
+    _table(heart, [{"defects": ["ASD"], "subtypes": ["Primum"], "months": 3},
+                   {"defects": ["ASD"], "months": 12}])
+    # No subtype written: the subtype row asks what the file lacks.
+    assert _next(heart)["row"] == 2
+    _put(heart, "asd_subtype", text="Secundum", days_ago=40)
+    assert _next(heart)["row"] == 2
+    _put(heart, "asd_subtype", text="Primum", days_ago=20)
+    got = _next(heart)
+    assert got["row"] == 1 and got["facts"]["subtype"] == "Primum"
+
+
+def test_a_subtype_of_another_defect_is_not_read(heart):
+    # A VSD child with an old ASD subtype in the file: the VSD row is
+    # judged on the VSD subtype only.
+    _put(heart, "asd_subtype", text="Primum", days_ago=50)
+    _put(heart, "defect_kind", text="VSD", days_ago=40)
+    _table(heart, [{"subtypes": ["Primum"], "months": 3}, {"months": 9}])
+    got = _next(heart)
+    assert got["facts"]["subtype"] is None and got["row"] == 2
+
+
+def test_a_complex_child_gets_no_date_from_the_table(heart):
+    from app.utils.clock import local_today
+
+    _put(heart, "defect_kind", text="VSD", days_ago=200)
+    _table(heart, [{"defects": ["VSD"], "months": 3}])
+    assert _next(heart)["by"] == "table"
+    _put(heart, "lesion_scope", text="مركبة (جزء من عيب أكبر)", days_ago=10)
+    assert _next(heart) is None
+    assert "cardio_fu_late" not in _fired(heart, ["cardiology"])
+    page = heart["sign_in"]("doc").get(f"/visits/{heart['ids']['visit']}/record").get_data(as_text=True)
+    assert "data-cardio-next-excluded" in page and "مركبة" in page
+    # The doctor's own date still works for them.
+    with heart["app"].app_context():
+        own = (local_today() + timedelta(days=30)).isoformat()
+    _put(heart, "next_cardio_review", text=own, days_ago=0)
+    got = _next(heart)
+    assert got["by"] == "doctor" and got["due"].isoformat() == own
+
+
+def test_marked_isolated_again_the_table_comes_back(heart):
+    _put(heart, "defect_kind", text="PDA", days_ago=100)
+    _put(heart, "lesion_scope", text="مستبعدة من متابعة الفتحة المعزولة", days_ago=90)
+    _table(heart, [{"defects": ["PDA"], "months": 6}])
+    assert _next(heart) is None
+    _put(heart, "lesion_scope", text="معزولة", days_ago=80)
+    assert _next(heart)["by"] == "table"
+
+
+def test_subtypes_are_kept_from_the_list_only_and_old_rows_read_the_same(heart):
+    from app.models import Setting
+    from app.utils import cardio_followup
+
+    _table(heart, [{"defects": ["VSD"], "subtypes": ["Perimembranous", "made-up"], "months": 6}])
+    with heart["app"].app_context():
+        assert cardio_followup.rows()[0]["subtypes"] == ["Perimembranous"]
+        # A table saved before subtypes existed.
+        Setting.set("cardio_followup_schedule", '[{"defects": ["VSD"], "symptoms": "any", "months": 4}]')
+        heart["db"].session.commit()
+    _put(heart, "defect_kind", text="VSD", days_ago=10)
+    _put(heart, "vsd_subtype", text="Muscular", days_ago=10)
+    assert _next(heart)["months"] == 4
+    page = heart["sign_in"]("boss").get("/panels/cardio-followup").get_data(as_text=True)
+    assert "data-cardio-fu-subtypes" in page and "Coronary sinus" in page
