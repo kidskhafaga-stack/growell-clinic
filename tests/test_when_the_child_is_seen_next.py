@@ -103,4 +103,6 @@ def test_the_list_of_those_who_missed_their_date(clinic):
     assert "data-missed-checkup-door" in desk.get("/patients/").get_data(as_text=True)
     page = desk.get("/patients/?flag=missed_checkup").get_data(as_text=True)
     assert "data-missed-checkup" in page
-    assert "P1" in page and "P2" not in page
+    # The child who did not miss is looked for by name: the page carries
+    # random tokens (CSRF), and «P2» turned up inside one in CI.
+    assert "P1" in page and "طفل تاني" not in page
