@@ -4815,6 +4815,20 @@ SECTIONS = [
         "icon": "plug",
         "title": ("ربط القنوات وصفحة «اطلب موعد»", "Connecting channels, and the request page"),
         "lines": [
+            ("<b>الأهل أونلاين</b> (الإعدادات ← كل الإعدادات في أبوابها ← التقنية ← «الأهل أونلاين»، للمدير): "
+             "صفحة الطفل بتتحط برّه العيادة على Cloudflare متشفّرة، والأهل بيفتحوها بتاريخ ميلاد الطفل وآخر ٤ أرقام "
+             "من الموبايل، ومفيش حاجة من برّه بتدخل البرنامج. «جهّز ملفات Cloudflare» بينزّل الملفات والشرح للـ IT، "
+             "والعنوان والمفتاح بيتكتبوا في <code>clinic.env</code> بس (الشاشة بتقول اتكتبوا ولا لأ، ومابتعرضش المفتاح). "
+             "«جرّب الاتصال» بيرفع صفحة طفل وهمي ويفتحها ويدّيك لينكها تجرّبه من الموبايل، و«حدّث صفحة العيادة» "
+             "بيبعت الاسم واللوجو والمواعيد والإعلان. مدة الصفحة من ٧ لـ ٧٣٠ يوم (افتراضي ٩٠).",
+             "<b>Parents online</b> (Settings → All settings by door → IT → «Parents online», for the admin): the "
+             "child's page goes outside the clinic on Cloudflare, encrypted, and parents open it with the child's "
+             "date of birth and the last 4 digits of the mobile; nothing from outside reaches the program. «Prepare "
+             "the Cloudflare files» downloads the files and the guide for IT; the address and the key go in "
+             "<code>clinic.env</code> only (the screen says whether they are written and never shows the key). "
+             "«Test the connection» uploads a made-up child's page, opens it back and gives you its link to try on a "
+             "phone; «Update the clinic's page» sends the name, logo, hours and notice. A page stays 7 to 730 days "
+             "(90 by default)."),
             ("<b>القنوات</b> (خدمة العملاء ← «القنوات»): علّم على القنوات اللي "
              "العيادة بتستخدمها بس. القناة اللي مش متربطة بتشتغل تسجيل يدوي "
              "بمصدرها.",
