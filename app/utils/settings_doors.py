@@ -137,6 +137,7 @@ NOT_SETTINGS = {
     "reports.management_board": "a report",
     "reports.cost_centres": "a report (what each cost centre brought in and cost)",
     "visits.followups": "the doctor's follow-up list, not a setting",
+    "panels.cardio_children": "a list of children by septal defect (ق-٨) — a report; its doors are the heart follow-up table and the card under the panel",
     "visits.mine_followups_csv": "a download of that list",
     "settings.parents_online_files": "the Cloudflare files download (inside «الأهل أونلاين»)",
     "website.preview": "the preview of «إدارة موقعك» (its «انشر على الموقع» button)",

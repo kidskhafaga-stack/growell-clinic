@@ -1159,7 +1159,10 @@ SECTIONS = [
              "اللوح بيفضل يكسب. <b>بعد الإصلاح:</b> السطر ممكن يسأل اتقفل إزاي (جراحة / قسطرة — من «حالة "
              "العيب»)، وبقاله كام شهر من الإصلاح (من «تاريخ التدخل اللي اتعمل» في اللوح، ومش بيتقري غير لما "
              "العيب يتعلّم إنه اتصلح)، والشهور تتحسب من آخر مراجعة أو من تاريخ الإصلاح نفسه. ولو السطر محتاج "
-             "تاريخ الإصلاح ومش مكتوب، البرنامج بيقف ويقول «ناقص: تاريخ التدخل».",
+             "تاريخ الإصلاح ومش مكتوب، البرنامج بيقف ويقول «ناقص: تاريخ التدخل». <b>«قايمة أطفال الفتحات»</b> "
+             "(من جدول متابعة القلب أو من الكارت): كل طفل مكتوب له فتحة، بالنوع والحالة والحجم وآخر مراجعة والميعاد "
+             "الجاي (أو الناقص)، والمتأخر الأول — ومعاه آخر وزن والـ Z بتاعه جنب اللي قبله ولينك لمنحنى النمو. "
+             "بتتفلتر بالفتحة والحالة والمتأخرين، وبتتطبع.",
              "<b>Heart follow-up for septal defects and the duct (decision of 10 Dec):</b> on the heart panel choose "
              "<b>«Defect type»</b> (ASD / VSD / PDA / AVSD) and write its size and the symptoms. The clinic writes the "
              "<b>heart follow-up table</b> (Settings → specialty panels → alerts → «Heart follow-up table»): each row "
@@ -1182,7 +1185,11 @@ SECTIONS = [
              "<b>After the repair:</b> a row may ask how it was closed (surgery / catheter — from «The defect»), how "
              "many months since the repair (from «Date the intervention was done» on the panel, read only once the "
              "defect is marked closed), and count its months from the last review or from the repair itself. A row "
-             "that needs the repair's date when none is written stops with «Missing: the intervention's date»."),
+             "that needs the repair's date when none is written stops with «Missing: the intervention's date». "
+             "<b>«Children with septal defects»</b> (from the heart follow-up table or the card): every child with a "
+             "defect, by type and state, size, last review and next date (or what is missing), the late ones first — "
+             "with the last weight and its Z beside the one before, and a link to the growth chart. Filtered by "
+             "defect, state and late; printable."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
              "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "
