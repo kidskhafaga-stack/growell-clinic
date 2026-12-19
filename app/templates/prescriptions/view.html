@@ -27,6 +27,22 @@
     {% if not digital %}
     <a class="btn btn-outline gc-press" href="{{ url_for('prescriptions.view', rx_id=rx.id, digital=1) }}">
       <i class="bi bi-file-earmark-image"></i> {{ t('rx.digital_copy') }}</a>
+    {% if parents_configured %}
+    {# PARENTS_ONLINE_PLAN.md أ-٣: the prescription's page on the parents'
+       site; once made, its code prints on the paper. #}
+    <form method="post" action="{{ url_for('prescriptions.parents_page', rx_id=rx.id) }}" style="display:inline;" data-rx-parents>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if rx_parents %}
+      <button class="btn btn-outline gc-press" type="submit" name="action" value="publish" data-rx-parents-refresh>
+        <i class="bi bi-qr-code"></i> {{ t('parents_page.rx_refresh') }}</button>
+      <button class="btn btn-outline gc-press" type="submit" name="action" value="stop" data-rx-parents-stop>
+        <i class="bi bi-x-circle"></i> {{ t('parents_page.stop') }}</button>
+      {% else %}
+      <button class="btn btn-outline gc-press" type="submit" name="action" value="publish" data-rx-parents-make>
+        <i class="bi bi-qr-code"></i> {{ t('parents_page.rx_make') }}</button>
+      {% endif %}
+    </form>
+    {% endif %}
     {% else %}
     <button type="button" class="btn btn-outline gc-press" onclick="window.print()">
       <i class="bi bi-filetype-pdf"></i> {{ t('rx.save_pdf') }}</button>
