@@ -154,6 +154,42 @@ def keep_days():
     return min(KEEP_MAX, max(KEEP_MIN, days))
 
 
+#: أ-٤ — how a family opens its pages (plan §3-ج): the child's date of birth
+#: and the last four digits of a registered number (the default), or a
+#: six-digit code that goes in the clinic's WhatsApp message.
+LOGIN_KEY = "parents_login"
+LOGIN_MODES = ("dob_phone", "code")
+#: Which children the family page carries: those whose own page is up (the
+#: default), or every child of the family for a number of days.
+FAMILY_KEY, FAMILY_DAYS_KEY = "parents_family_mode", "parents_family_days"
+FAMILY_MODES = ("live", "days")
+FAMILY_DAYS_DEFAULT, FAMILY_DAYS_MIN = 30, 1
+
+
+def login_mode():
+    from app.models import Setting
+
+    m = (Setting.get(LOGIN_KEY) or "").strip()
+    return m if m in LOGIN_MODES else LOGIN_MODES[0]
+
+
+def family_mode():
+    from app.models import Setting
+
+    m = (Setting.get(FAMILY_KEY) or "").strip()
+    return m if m in FAMILY_MODES else FAMILY_MODES[0]
+
+
+def family_days():
+    from app.models import Setting
+
+    try:
+        days = int(Setting.get(FAMILY_DAYS_KEY) or FAMILY_DAYS_DEFAULT)
+    except (TypeError, ValueError):
+        days = FAMILY_DAYS_DEFAULT
+    return min(KEEP_MAX, max(FAMILY_DAYS_MIN, days))
+
+
 def _lines(text):
     return [ln.strip() for ln in (text or "").splitlines() if ln.strip()][:14]
 

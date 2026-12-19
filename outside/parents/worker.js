@@ -79,7 +79,7 @@ export function cleanRecord(b, now) {
   if (!Number.isInteger(it) || it < MIN_IT || it > MAX_IT) return null
   const exp = Number(b.exp)
   if (!Number.isInteger(exp) || exp < now + 120 || exp > now + 86400 * 800) return null
-  if (!Array.isArray(b.wraps) || !b.wraps.length || b.wraps.length > 16) return null
+  if (!Array.isArray(b.wraps) || !b.wraps.length || b.wraps.length > 32) return null
   const wraps = []
   for (const w of b.wraps) {
     if (!w || typeof w.check !== 'string' || !/^[0-9a-f]{64}$/.test(w.check) || b64len(w.w) !== 60) return null
@@ -273,6 +273,7 @@ function viewerMain() {
     ar: {
       other: 'English', t_p: '🔒 ملف طفلك', t_f: '🔒 ملف أولادك', t_c: '🔒 شهادة التطعيمات', t_rx: '🔒 الروشتة', t_r: '🔒 التقرير الطبي',
       lead: 'اكتب تاريخ ميلاد الطفل وآخر ٤ أرقام من موبايل حد من أهله المسجّل في العيادة.',
+      lead_f: 'اكتب تاريخ ميلاد أي طفل من أولادك وآخر ٤ أرقام من موبايل حد من الأهل المسجّل في العيادة.',
       lead_dob: 'اكتب تاريخ ميلاد الطفل.', lead_code: 'اكتب الكود (٦ أرقام) اللي وصلك في رسالة العيادة.',
       dob: 'تاريخ الميلاد', dd: 'اليوم', mm: 'الشهر', yy: 'السنة', p4: 'آخر ٤ أرقام من الموبايل', code: 'الكود',
       reg: 'الأرقام المسجّلة:', r_father: 'الأب', r_mother: 'الأم', r_guardian: 'ولي الأمر', r_self: 'رقم الطفل', r_other: 'رقم مسجّل',
@@ -290,6 +291,7 @@ function viewerMain() {
     en: {
       other: 'عربي', t_p: "🔒 Your child's record", t_f: "🔒 Your children's record", t_c: '🔒 Vaccination certificate', t_rx: '🔒 Prescription', t_r: '🔒 Medical report',
       lead: "Enter your child's date of birth and the last 4 digits of a family mobile number registered at the clinic.",
+      lead_f: "Enter the date of birth of any of your children and the last 4 digits of a family mobile number registered at the clinic.",
       lead_dob: "Enter your child's date of birth.", lead_code: 'Enter the 6-digit code from the clinic\'s message.',
       dob: 'Date of birth', dd: 'Day', mm: 'Month', yy: 'Year', p4: 'Last 4 digits of the mobile', code: 'Code',
       reg: 'Registered numbers:', r_father: 'Father', r_mother: 'Mother', r_guardian: 'Guardian', r_self: "Child's own", r_other: 'Registered number',
@@ -325,7 +327,7 @@ function viewerMain() {
     $('lang').textContent = t('other')
     document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t) })
     $('title').textContent = t('t_' + KIND) || ''
-    $('lead').textContent = !meta ? '' : meta.mode === 'code' ? t('lead_code') : meta.mode === 'dob' ? t('lead_dob') : t('lead')
+    $('lead').textContent = !meta ? '' : meta.mode === 'code' ? t('lead_code') : meta.mode === 'dob' ? t('lead_dob') : KIND === 'f' ? t('lead_f') : t('lead')
     $('d').options[0].text = t('dd'); $('mo').options[0].text = t('mm'); $('y').options[0].text = t('yy')
     T[L].months.forEach((m, i) => { const o = $('mo').options[i + 1]; if (o) o.text = (i + 1) + ' ' + m })
     renderHints(); renderBrand()

@@ -4855,6 +4855,18 @@ SECTIONS = [
              "the doctor approved it, and lab results after the doctor pressed «Seen», reach the family as a page online that "
              "opens with the date of birth and the last 4 digits, with the report inside as the clinic prints it. The "
              "referring doctor's copy goes as before, and if the page does not answer it is sent the old way."),
+            ("<b>صفحة العيلة</b> (تطعيمات الطفل ← «صفحة العيلة»، أو من صفحة الأهل للطفل): لينك واحد للأهل فيه كل أطفالهم، "
+             "بيتفتح بتاريخ ميلاد أي طفل منهم وآخر ٤ أرقام من موبايل حد من الأهل (رقم المراهق نفسه مابيفتحش صفحة إخواته). "
+             "الافتراضي إن الصفحة فيها الأطفال اللي صفحتهم شغالة بس، ومن إعدادات «الأهل أونلاين» تقدر تخليها لكل أطفال العيلة "
+             "لعدد أيام، أو تخلي الدخول بكود ٦ أرقام في رسالة الواتساب. «شيله من الصفحة» بيشيل طفل منها، و«كود جديد» بيوقف القديم. "
+             "ولما رقم حد من الأهل يتزوّد أو يتغيّر أو يتشال، الصفحات الشغالة بتترفع تاني بالأرقام الجديدة، والرقم اللي اتشال مابقاش يفتح.",
+             "<b>The family page</b> (The child's vaccines → «Family page», or from the child's parents' page): one link for "
+             "the parents with all their children on it, opened with any of the children's date of birth and the last 4 "
+             "digits of a parent's mobile (a teenager's own number does not open the brothers' and sisters' page). By "
+             "default it carries only the children whose own page is up; in «Parents online» settings it can carry every "
+             "child of the family for a number of days, or open with a 6-digit code in the WhatsApp message. «Take off the "
+             "page» removes a child, and «New code» stops the old one. When a parent's number is added, changed or removed, "
+             "the pages that are up are sent again for the numbers as they are, and a removed number no longer opens them."),
             ("<b>القنوات</b> (خدمة العملاء ← «القنوات»): علّم على القنوات اللي "
              "العيادة بتستخدمها بس. القناة اللي مش متربطة بتشتغل تسجيل يدوي "
              "بمصدرها.",

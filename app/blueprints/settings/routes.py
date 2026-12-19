@@ -2151,6 +2151,16 @@ def parents_online():
             for k in (po.HOURS_KEY, po.HOURS_EN_KEY, po.ANNOUNCE_KEY, po.ANNOUNCE_EN_KEY,
                       po.MAP_KEY, po.WHATSAPP_KEY):
                 fields[k] = (request.form.get(k) or "").strip()[:2000]
+            login = request.form.get(po.LOGIN_KEY, "")
+            fields[po.LOGIN_KEY] = login if login in po.LOGIN_MODES else po.LOGIN_MODES[0]
+            fam = request.form.get(po.FAMILY_KEY, "")
+            fields[po.FAMILY_KEY] = fam if fam in po.FAMILY_MODES else po.FAMILY_MODES[0]
+            try:
+                fdays = min(po.KEEP_MAX, max(po.FAMILY_DAYS_MIN,
+                                             int(request.form.get(po.FAMILY_DAYS_KEY) or "")))
+            except ValueError:
+                fdays = po.FAMILY_DAYS_DEFAULT
+            fields[po.FAMILY_DAYS_KEY] = str(fdays)
             if fields[po.MAP_KEY] and not fields[po.MAP_KEY].startswith("https://"):
                 flash(t("parents_online.map_https"), "danger")
                 fields[po.MAP_KEY] = Setting.get(po.MAP_KEY) or ""
@@ -2190,6 +2200,8 @@ def parents_online():
             db.session.commit()
     form = {k: Setting.get(k) or "" for k in (po.HOURS_KEY, po.HOURS_EN_KEY, po.ANNOUNCE_KEY,
                                               po.ANNOUNCE_EN_KEY, po.MAP_KEY, po.WHATSAPP_KEY)}
+    form.update({po.LOGIN_KEY: po.login_mode(), po.FAMILY_KEY: po.family_mode(),
+                 po.FAMILY_DAYS_KEY: po.family_days()})
     return render_template("settings/parents_online.html", st=po.status(), tried=tried,
                            keep=po.keep_days(), form=form, po=po, brand=po.brand())
 

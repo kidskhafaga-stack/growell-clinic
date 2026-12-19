@@ -24,6 +24,15 @@ class ParentPage(db.Model):
     # Which kind of document ``ref_id`` is, where one page kind serves
     # more than one (``r``: ``assessment`` or ``lab`` — a lab share's id).
     ref_kind = db.Column(db.String(12))
+    # أ-٤: the family page (``f``) belongs to a family, not to one child —
+    # ``patient_id`` is then the child it was first made from.
+    family_id = db.Column(db.Integer, db.ForeignKey("families.id"), index=True)
+    # Children the reception took off the family page (ids, comma-separated).
+    left_out = db.Column(db.String(400))
+    # The six-digit code, when the clinic opens pages with a code (أ-٤). It
+    # is what the WhatsApp message carries; kept so an update does not
+    # change it under the family — a new one only when a person asks.
+    code = db.Column(db.String(6))
     page_id = db.Column(db.String(40), unique=True, nullable=False)
     link_key = db.Column(db.String(64), nullable=False)
     digest = db.Column(db.String(64))
@@ -35,6 +44,10 @@ class ParentPage(db.Model):
     stopped_by = db.Column(db.Integer, db.ForeignKey("users.id"))
 
     patient = db.relationship("Patient")
+
+    @property
+    def left_out_ids(self):
+        return {int(x) for x in (self.left_out or "").split(",") if x.strip().isdigit()}
 
     @property
     def live(self):

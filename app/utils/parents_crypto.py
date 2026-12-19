@@ -52,6 +52,9 @@ _HKDF_SALT = b"pediapro-parents-v1"
 #: §3-ج): who it belongs to, and its first three digits — never the last four.
 RELATIONS = ("father", "mother", "guardian", "self", "other")
 KINDS = ("p", "f", "c", "rx", "r")
+#: Wraps one page may carry — the Worker refuses more. A family page has one
+#: per (child's date of birth, number) (أ-٤).
+MAX_WRAPS = 32
 
 
 class Tampered(ValueError):
@@ -128,7 +131,7 @@ def seal(page_id: str, link_key: str, payload: dict, secrets_list, *, exp: int,
     wanted = list(dict.fromkeys(s for s in secrets_list if s))
     if not wanted:
         raise ValueError("no_secret")
-    if len(wanted) > 16:
+    if len(wanted) > MAX_WRAPS:
         raise ValueError("too_many_secrets")
     salt = os.urandom(16)
     content_key = AESGCM.generate_key(bit_length=256)

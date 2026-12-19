@@ -17,6 +17,7 @@ a child leaves the clinic on its own.
 """
 import hashlib
 import json
+import secrets
 from datetime import datetime, timedelta
 
 from app.extensions import db
@@ -141,10 +142,57 @@ def link(page, source=None):
     return f"{base}/{page.kind}/{page.page_id}{tag}#{page.link_key}"
 
 
+def new_code():
+    return f"{secrets.randbelow(10 ** 6):06d}"
+
+
+def _send(page, body, dob_list, phones, user=None, force=False, days=None, log_id=None):
+    """Seal ``body`` and put it at ``page``: one wrap per (date of birth,
+    number), or — when the clinic opens pages with a code (أ-٤) — one wrap
+    for the page's code. Unchanged content is not sent again until half its
+    time is gone, unless ``force``."""
+    from app.models import ActivityLog
+
+    days = days or po.keep_days()
+    mode = po.login_mode()
+    if mode == "code" and not page.code:
+        page.code = new_code()
+    digest = hashlib.sha256(json.dumps([body, dob_list, phones, days, mode,
+                                        page.code if mode == "code" else None],
+                                       ensure_ascii=False, sort_keys=True).encode()).hexdigest()
+    now = datetime.utcnow()
+    if (not force and page.digest == digest and page.expires_at
+            and page.expires_at - now > timedelta(days=days / 2)):
+        return page
+    exp = now + timedelta(days=days)
+    if mode == "code":
+        wanted, hints = [pc.code_secret(page.code)], []
+    else:
+        wanted = list(dict.fromkeys(pc.secret_for(dob, ph) for ph, _ in phones for dob in dob_list))
+        # The primary contact's numbers come first, so a family too big for
+        # the page keeps them (``pc.MAX_WRAPS``).
+        wanted = wanted[:pc.MAX_WRAPS]
+        hints = [pc.hint_for(ph, rel) for ph, rel in phones]
+    rec = pc.seal(page.page_id, page.link_key, body, wanted, exp=int(exp.timestamp()),
+                  hints=hints, mode=mode)
+    status, data = po._call("PUT", f"/api/{page.kind}/{page.page_id}", rec)
+    if status == 401:
+        raise po.OutsideError("key_mismatch")
+    if status != 200:
+        raise po.OutsideError(f"upload_refused ({status} {data.get('error', '')})")
+    page.digest, page.uploaded_at, page.expires_at = digest, now, exp
+    ActivityLog.record("parents_page.publish", user_id=getattr(user, "id", None),
+                       entity="family" if page.kind == "f" else "patient",
+                       entity_id=log_id if log_id is not None else page.patient_id,
+                       detail=f"{page.kind}:{page.page_id}")
+    db.session.commit()
+    return page
+
+
 def _put(patient, kind, ref_id, body, user=None, force=False, ref_kind=None):
     """Seal ``body`` for the family's numbers and put it at the page for
     (``kind``, ``ref_id``), made the first time. Returns the ParentPage."""
-    from app.models import ActivityLog, ParentPage
+    from app.models import ParentPage
 
     phones = _phones(patient)
     if not phones:
@@ -155,27 +203,7 @@ def _put(patient, kind, ref_id, body, user=None, force=False, ref_kind=None):
                           page_id=pc.new_page_id(), link_key=pc.new_link_key(),
                           created_by=getattr(user, "id", None))
         db.session.add(page)
-    dob = patient.date_of_birth.isoformat()
-    digest = hashlib.sha256(json.dumps([body, dob, phones, po.keep_days()], ensure_ascii=False,
-                                       sort_keys=True).encode()).hexdigest()
-    now = datetime.utcnow()
-    if (not force and page.digest == digest and page.expires_at
-            and page.expires_at - now > timedelta(days=po.keep_days() / 2)):
-        return page
-    exp = now + timedelta(days=po.keep_days())
-    rec = pc.seal(page.page_id, page.link_key, body,
-                  [pc.secret_for(dob, ph) for ph, _ in phones],
-                  exp=int(exp.timestamp()), hints=[pc.hint_for(ph, rel) for ph, rel in phones])
-    status, data = po._call("PUT", f"/api/{page.kind}/{page.page_id}", rec)
-    if status == 401:
-        raise po.OutsideError("key_mismatch")
-    if status != 200:
-        raise po.OutsideError(f"upload_refused ({status} {data.get('error', '')})")
-    page.digest, page.uploaded_at, page.expires_at = digest, now, exp
-    ActivityLog.record("parents_page.publish", user_id=getattr(user, "id", None), entity="patient",
-                       entity_id=patient.id, detail=f"{page.kind}:{page.page_id}")
-    db.session.commit()
-    return page
+    return _send(page, body, [patient.date_of_birth.isoformat()], phones, user, force)
 
 
 def publish(patient, user=None, force=False):
@@ -186,10 +214,10 @@ def publish(patient, user=None, force=False):
     return _put(patient, "p", None, payload(patient), user, force)
 
 
-def stop(patient, user=None, kind="p", ref_id=None):
+def stop(patient, user=None, kind="p", ref_id=None, ref_kind=None):
     from app.models import ActivityLog
 
-    page = page_for(patient, kind, ref_id)
+    page = page_for(patient, kind, ref_id, ref_kind)
     if page is None:
         return False
     status, _ = po._call("DELETE", f"/api/{page.kind}/{page.page_id}")
@@ -200,6 +228,197 @@ def stop(patient, user=None, kind="p", ref_id=None):
                        entity_id=patient.id, detail=f"{page.kind}:{page.page_id}")
     db.session.commit()
     return True
+
+
+# ------------------------------------------------------ the family page (أ-٤)
+class NoChildren(ValueError):
+    """No child to put on the family page."""
+
+
+def family_phones(family):
+    """The parents' numbers only — a teenager's own number opens their own
+    page, not their brothers' and sisters'."""
+    out, seen = [], set()
+    parents = sorted(list(getattr(family, "parents", None) or []),
+                     key=lambda p: (not p.is_primary_contact, p.id or 0))
+    for p in parents:
+        rel = p.relation if p.relation in pc.RELATIONS else "other"
+        for ph in (p.phone, p.phone_alt):
+            d = pc.digits(ph)
+            if len(d) >= 7 and d not in seen:
+                seen.add(d)
+                out.append((d, rel))
+    return out
+
+
+def family_page(family):
+    from app.models import ParentPage
+
+    return (ParentPage.query.filter_by(kind="f", family_id=family.id, stopped_at=None)
+            .order_by(ParentPage.id.desc()).first())
+
+
+def family_children(family):
+    """``[(child, why)]`` for every child of the family, oldest first —
+    ``why`` is ``None`` when the child goes on the page, otherwise the reason
+    it does not: ``left_out`` (the reception took it off), ``no_page`` (the
+    clinic shows only children whose own page is up, and this one's is not)
+    or ``inactive``."""
+    page = family_page(family)
+    out_ids = page.left_out_ids if page is not None else set()
+    mode = po.family_mode()
+    kids = sorted((k for k in (family.patients or []) if k.date_of_birth),
+                  key=lambda k: (k.date_of_birth, k.id))
+    rows = []
+    for k in kids:
+        if k.id in out_ids:
+            why = "left_out"
+        elif not getattr(k, "is_active", True):
+            why = "inactive"
+        elif mode == "live" and not ((pg := page_for(k)) is not None and pg.live):
+            why = "no_page"
+        else:
+            why = None
+        rows.append((k, why))
+    return rows
+
+
+def family_payload(family, kids):
+    from app.utils.clock import local_today
+
+    return {"name": family.display_name("ar"), "updated": local_today().isoformat(),
+            "kids": [payload(k) for k in kids]}
+
+
+def publish_family(family, user=None, force=False):
+    """Make or update the family's one page with every child on it (plan
+    §3-ج). Raises ``NoNumber``, ``NoChildren`` or ``OutsideError``."""
+    from app.models import ParentPage
+
+    phones = family_phones(family)
+    if not phones:
+        raise NoNumber()
+    kids = [k for k, why in family_children(family) if why is None]
+    if not kids:
+        raise NoChildren()
+    page = family_page(family)
+    if page is None:
+        page = ParentPage(patient_id=kids[0].id, kind="f", family_id=family.id,
+                          page_id=pc.new_page_id(), link_key=pc.new_link_key(),
+                          created_by=getattr(user, "id", None))
+        db.session.add(page)
+    days = po.family_days() if po.family_mode() == "days" else po.keep_days()
+    return _send(page, family_payload(family, kids), [k.date_of_birth.isoformat() for k in kids],
+                 phones, user, force, days=days, log_id=family.id)
+
+
+def set_left_out(family, child_id, out, user=None):
+    """Take a child off the family page, or put it back. Saved on the page
+    itself; the caller sends the page again."""
+    page = family_page(family)
+    if page is None:
+        return None
+    ids = page.left_out_ids
+    (ids.add if out else ids.discard)(int(child_id))
+    page.left_out = ",".join(str(i) for i in sorted(ids)) or None
+    db.session.commit()
+    return page
+
+
+def stop_family(family, user=None):
+    from app.models import ActivityLog
+
+    page = family_page(family)
+    if page is None:
+        return False
+    status, _ = po._call("DELETE", f"/api/f/{page.page_id}")
+    if status == 401:
+        raise po.OutsideError("key_mismatch")
+    page.stopped_at, page.stopped_by = datetime.utcnow(), getattr(user, "id", None)
+    ActivityLog.record("parents_page.stop", user_id=getattr(user, "id", None), entity="family",
+                       entity_id=family.id, detail=f"f:{page.page_id}")
+    db.session.commit()
+    return True
+
+
+def new_family_code(family, user=None):
+    """A new code for the family page (the old one stops opening it)."""
+    page = family_page(family)
+    if page is None:
+        return None
+    page.code = new_code()
+    return publish_family(family, user, force=True)
+
+
+def family_whatsapp_text(family, page, lang="ar"):
+    from app.models import Setting
+
+    clinic = (Setting.get("clinic_name_ar") if lang == "ar" else None) or Setting.get("clinic_name") or ""
+    name = family.display_name(lang)
+    code_mode = po.login_mode() == "code" and page.code
+    if lang == "ar":
+        how = (f"الكود: {page.code}" if code_mode else
+               "افتحوها بتاريخ ميلاد أي طفل من أولادكم وآخر ٤ أرقام من رقم الموبايل المسجّل في العيادة.")
+        return f"صفحة أولاد {name} في {clinic}: {link(page, 'wa')}\n{how}"
+    how = (f"Code: {page.code}" if code_mode else
+           "Open it with any of your children's date of birth and the last 4 digits of the mobile registered at the clinic.")
+    return f"The {name} children's page at {clinic}: {link(page, 'wa')}\n{how}"
+
+
+def numbers_changed(family, before, user=None):
+    """أي تعديل في أرقام الأهل يعيد رفع الصفحة بالأغلفة الجديدة (plan §3-ج).
+
+    Called after a parent's number was added, changed or removed, with the
+    numbers as they were (``before``, a set of digits). Every page that is
+    up for the family's children is sealed again for the numbers as they are
+    now. A report page (``r``) is not rebuilt here — what was on it is not
+    kept — so when a number was taken away it is taken down instead: a
+    removed number must stop opening anything. Quiet when the site is not
+    set up; a failure outside is logged, never raised."""
+    import logging
+
+    from app.models import ParentPage, Prescription
+
+    if family is None or not po.configured():
+        return
+    log = logging.getLogger(__name__)
+    after = {ph for ph, _ in family_phones(family)}
+    removed = bool(set(before or ()) - after)
+    kid_ids = [k.id for k in (family.patients or [])]
+    if not kid_ids and family_page(family) is None:
+        return
+    pages = (ParentPage.query.filter(ParentPage.patient_id.in_(kid_ids or [-1]),
+                                     ParentPage.stopped_at.is_(None), ParentPage.kind != "f").all())
+    for pg in pages:
+        if not pg.live:
+            continue
+        try:
+            if pg.kind == "p":
+                publish(pg.patient, user, force=True)
+            elif pg.kind == "rx":
+                rx = db.session.get(Prescription, pg.ref_id)
+                if rx is not None:
+                    publish_rx(rx, user, force=True)
+            elif removed:
+                stop(pg.patient, user, pg.kind, pg.ref_id, pg.ref_kind)
+        except (NoNumber, po.OutsideError) as exc:
+            log.info("parents page after a number changed: %s", exc)
+            if isinstance(exc, NoNumber):
+                try:
+                    stop(pg.patient, user, pg.kind, pg.ref_id, pg.ref_kind)
+                except po.OutsideError as exc2:
+                    log.info("parents page stop: %s", exc2)
+    fp = family_page(family)
+    if fp is not None and fp.live:
+        try:
+            publish_family(family, user, force=True)
+        except (NoNumber, NoChildren):
+            try:
+                stop_family(family, user)
+            except po.OutsideError as exc:
+                log.info("family page stop: %s", exc)
+        except po.OutsideError as exc:
+            log.info("family page after a number changed: %s", exc)
 
 
 # ---------------------------------------------------- one prescription (أ-٣)
@@ -255,11 +474,14 @@ def whatsapp_text(patient, page, lang="ar"):
     from app.models import Setting
 
     clinic = (Setting.get("clinic_name_ar") if lang == "ar" else None) or Setting.get("clinic_name") or ""
+    code_mode = po.login_mode() == "code" and page.code
     if lang == "ar":
-        return (f"صفحة {patient.full_name} في {clinic}: {link(page)}\n"
-                "افتحوها بتاريخ ميلاد الطفل وآخر ٤ أرقام من رقم الموبايل المسجّل في العيادة.")
-    return (f"{patient.full_name}'s page at {clinic}: {link(page)}\n"
-            "Open it with the child's date of birth and the last 4 digits of the mobile registered at the clinic.")
+        how = (f"الكود: {page.code}" if code_mode else
+               "افتحوها بتاريخ ميلاد الطفل وآخر ٤ أرقام من رقم الموبايل المسجّل في العيادة.")
+        return f"صفحة {patient.full_name} في {clinic}: {link(page)}\n{how}"
+    how = (f"Code: {page.code}" if code_mode else
+           "Open it with the child's date of birth and the last 4 digits of the mobile registered at the clinic.")
+    return f"{patient.full_name}'s page at {clinic}: {link(page)}\n{how}"
 
 
 # ------------------------------------------- a report or results (أ-٣ب)
