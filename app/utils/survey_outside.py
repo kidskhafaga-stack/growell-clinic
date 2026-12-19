@@ -22,6 +22,15 @@ holds the page's address and the key the page knows the program by:
 
 Everything here is best-effort and silent to families: a survey that could
 not be sent out stays waiting and goes on the next try.
+
+**Or on the clinic's own site (WEBSITE_PLAN.md م-٩).** Asked as: «لو انت عايز
+تعملها ان هي تبقى على طول على الموقع ويفتح جزء من الموقع … يبقى زي الفل».
+A clinic that runs «إدارة موقعك» can have the same page served by its site's
+Worker (``outside/site``) at ``<SITE_URL>/rate/``: the same moves, the same
+page, the keys it already has (``SITE_URL``, ``SITE_SYNC_KEY``) — no Vercel and
+no Supabase. The clinic chooses which in the survey screen; the answers are
+collected from both wherever a key is set, so a survey sent before a change
+of mind is not lost.
 """
 import base64
 import json
@@ -44,32 +53,76 @@ DAYS = 30
 MAX_LOGO = 300 * 1024
 
 
-def base_url():
+#: The two places the page can be: Vercel (``outside/survey``) or the
+#: clinic's own site (``outside/site``) — named as the survey screen names
+#: its delivery modes.
+VERCEL, WEBSITE = "outside", "website"
+WHERES = (VERCEL, WEBSITE)
+
+
+def current():
+    """The place new surveys go: the clinic's site when the survey screen
+    says so, otherwise the page on Vercel."""
+    from app.models import Setting
+
+    return WEBSITE if (Setting.get("survey_mode") or "") == WEBSITE else VERCEL
+
+
+def _site_ready():
+    from app.utils import site_outside
+    from app.utils.facility import module_enabled
+
+    return module_enabled("website") and site_outside.configured()
+
+
+def base_url(where=None):
+    where = where or current()
+    if where == WEBSITE:
+        from app.utils import site_outside
+        return site_outside.base_url() if _site_ready() else None
     url = (os.environ.get(ENV_URL) or "").strip().rstrip("/")
     return url if url.startswith("https://") else None
 
 
-def key():
+def key(where=None):
+    where = where or current()
+    if where == WEBSITE:
+        from app.utils import site_outside
+        return site_outside.key() if _site_ready() else None
     value = (os.environ.get(ENV_KEY) or "").strip()
     return value if len(value) >= MIN_KEY else None
 
 
-def configured():
-    return bool(base_url() and key())
+def configured(where=None):
+    return bool(base_url(where) and key(where))
 
 
-def link(token):
-    return f"{base_url()}/?t={token}"
+def ready_places():
+    """Every place a key is set for — where answers may be waiting."""
+    return [w for w in WHERES if configured(w)]
+
+
+def link(token, where=None):
+    where = where or current()
+    if where == WEBSITE:
+        return f"{base_url(WEBSITE)}/rate/?t={token}"
+    return f"{base_url(where)}/?t={token}"
 
 
 # ---------------------------------------------------------------- the wire
-def _call(action, payload=None):
+def _call(action, payload=None, where=None):
     """POST ``{action, ...}`` to the page's sync function. Returns the JSON
     reply, or raises. TLS is verified as it is everywhere else."""
+    where = where or current()
     body = json.dumps({"action": action, **(payload or {})}).encode("utf-8")
+    if where == WEBSITE:
+        url, headers = (f"{base_url(WEBSITE)}/api/survey/sync",
+                        {"Authorization": f"Bearer {key(WEBSITE)}"})
+    else:
+        url, headers = f"{base_url(where)}/api/sync", {"x-clinic-key": key(where)}
     req = urllib.request.Request(
-        f"{base_url()}/api/sync", data=body, method="POST",
-        headers={"Content-Type": "application/json", "x-clinic-key": key()})
+        url, data=body, method="POST",
+        headers={"Content-Type": "application/json", **headers})
     with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:  # noqa: S310
         data = json.loads(resp.read().decode("utf-8") or "{}")
     if not data.get("ok"):
@@ -142,12 +195,13 @@ def config(fb, lang="ar"):
 
 
 # -------------------------------------------------------------- the moves
-def push(rows=None, lang="ar"):
+def push(rows=None, lang="ar", where=None):
     """Send the waiting surveys (and the clinic's brand) out. Returns how
     many went. A survey that did not go stays waiting."""
     from app.models import Feedback
 
-    if not configured():
+    where = where or current()
+    if not configured(where):
         return 0
     if rows is None:
         since = datetime.utcnow() - timedelta(days=DAYS)
@@ -159,12 +213,38 @@ def push(rows=None, lang="ar"):
         return 0
     reply = _call("push", {"brand": brand(lang), "surveys": [
         {"token": fb.token, "config": config(fb, lang), "days": DAYS}
-        for fb in rows]})
+        for fb in rows]}, where)
     went = set(reply.get("pushed") or [])
     for fb in rows:
         if fb.token in went:
             fb.outside_state = "out"
     return len(went)
+
+
+def refresh(lang="ar"):
+    """The questions or the survey's words changed: every survey that is out
+    and not answered yet goes up again with them, now — so a question added,
+    taken out or hidden is what the next family who opens their link sees
+    (the owner, 19 Dec 2026: «ويترفع التغيير على الصفحة على طول … عايز ازود
+    سؤال، عايز انقص سؤال»). Returns how many went; a survey that could not go
+    stays waiting for the next sync, as any other."""
+    from app.models import Feedback
+
+    if not configured():
+        return 0
+    since = datetime.utcnow() - timedelta(days=DAYS)
+    for fb in (Feedback.query.filter(Feedback.outside_state == "out",
+                                     Feedback.status == "sent",
+                                     Feedback.created_at >= since).all()):
+        fb.outside_state = "pending"
+    db.session.commit()
+    try:
+        went = push(lang=lang)
+    except (urllib.error.URLError, OSError, ValueError, RuntimeError):
+        db.session.rollback()
+        return 0
+    db.session.commit()
+    return went
 
 
 def _form(payload):
@@ -178,16 +258,23 @@ def _form(payload):
     return MultiDict(pairs)
 
 
-def pull(lang="ar"):
+def pull(lang="ar", where=None):
     """Collect the answers waiting outside, judge them here, and have them
-    deleted outside. Returns how many surveys were answered."""
+    deleted outside. Returns how many surveys were answered. Without
+    ``where``, from every place a key is set for."""
+    if where is None:
+        return sum(pull(lang, w) for w in ready_places())
+    return _pull(lang, where)
+
+
+def _pull(lang, where):
     from app.models import Feedback
     from app.utils import survey_flow
     from app.utils.complaints import raise_from_feedback
 
-    if not configured():
+    if not configured(where):
         return 0
-    waiting = _call("pull").get("answers") or []
+    waiting = _call("pull", None, where).get("answers") or []
     taken, answered = [], 0
     for item in waiting:
         token = str(item.get("token") or "")
@@ -206,7 +293,7 @@ def pull(lang="ar"):
     # the same answers come again, and a survey already answered is skipped.
     db.session.commit()
     if taken:
-        _call("done", {"tokens": taken})
+        _call("done", {"tokens": taken}, where)
     return answered
 
 
@@ -246,7 +333,7 @@ def maybe_sync(min_gap_minutes=10):
     happened to call it."""
     from app.models import Setting
 
-    if not configured():
+    if not ready_places():
         return None
     try:
         now = datetime.utcnow()

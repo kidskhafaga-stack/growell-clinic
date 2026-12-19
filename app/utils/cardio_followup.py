@@ -32,6 +32,21 @@ The table is for an *isolated* defect: a child the doctor marked «مركبة» 
 doctor's own date still works for them. A table written before either existed
 reads as it always did: a row with no subtypes asks nothing about them, and a
 child with no mark is not excluded.
+
+**Rule sets with versions** (ق-٤, 19 Dec 2026 — the owner: «المحرك يقترح من
+قواعد العيادة المعتمدة»). Saving the table now writes a *draft* rule set
+(``models.CardioRuleSet``) with its source; it suggests nothing until somebody
+who works the heart panel approves it. From the first approval on, the newest
+approved set is the table, and the old unversioned one is not read again.
+Two things are new for a rule set, and only for it — the old table keeps
+working exactly as it did until a set is approved:
+
+* a row may ask whether the defect is unrepaired, repaired or has a residual
+  defect (``defect_state`` on the panel);
+* a row that asks about something the file does not hold **stops the
+  engine** instead of being passed over: an earlier, narrower row might have
+  been the one, so no date is suggested and the card says what is missing
+  («ناقص: الحجم»). Under the old table such a row simply did not match.
 """
 import json
 import math
@@ -46,6 +61,13 @@ SYMPTOM_PREFIX = "sym_"
 #: The panel's subtype field for each defect (PDA has none in the list).
 SUBTYPE_FIELDS = {"ASD": "asd_subtype", "VSD": "vsd_subtype", "AVSD": "avsd_subtype"}
 SCOPE_FIELD = "lesion_scope"
+STATE_FIELD = "defect_state"
+#: What a row may ask about the defect itself (ق-٤), and the panel's answers.
+STATES = ("any", "unrepaired", "repaired", "residual")
+STATE_OF = {"مش مُصلح": "unrepaired", "اتصلح جراحة": "repaired",
+            "اتقفل بالقسطرة": "repaired", "فيه عيب متبقي": "residual"}
+#: The facts a row can ask for, in the words the card says them.
+FACT_NAMES = ("size", "symptoms", "subtype", "state")
 #: «مركبة» / «مستبعدة»: not for the isolated-defect table.
 EXCLUDED_SCOPES = ("مركبة (جزء من عيب أكبر)", "مستبعدة من متابعة الفتحة المعزولة")
 
@@ -106,6 +128,8 @@ def clean(row):
     picked = [s for s in (row.get("subtypes") or []) if s in known]
     if picked:
         out["subtypes"] = picked
+    if row.get("state") in STATES and row.get("state") != "any":
+        out["state"] = row["state"]
     for k in ("size_above", "size_upto"):
         v = _num(row.get(k))
         if v is not None:
@@ -158,7 +182,8 @@ def facts(patient_id):
     found = [r for r in _panel_rows(patient_id) if _is_review(r.code, study)]
     if not found:
         return {"kind": None, "size": None, "symptoms": None, "last": None,
-                "own": None, "subtype": None, "scope": None, "excluded": False}
+                "own": None, "subtype": None, "scope": None, "excluded": False,
+                "state": None}
     last = _day(found[0])
     kind = next((r.value_text for r in found
                  if r.code == KIND_FIELD and r.value_text), None)
@@ -182,9 +207,12 @@ def facts(patient_id):
                     if sub_code and r.code == sub_code and r.value_text), None)
     scope = next((r.value_text for r in found
                   if r.code == SCOPE_FIELD and r.value_text), None)
+    state_text = next((r.value_text for r in found
+                       if r.code == STATE_FIELD and r.value_text), None)
     return {"kind": kind, "size": size, "symptoms": symptoms, "last": last,
             "own": own, "subtype": subtype, "scope": scope,
-            "excluded": scope in EXCLUDED_SCOPES}
+            "excluded": scope in EXCLUDED_SCOPES,
+            "state": STATE_OF.get(state_text)}
 
 
 def matches(row, got):
@@ -200,9 +228,124 @@ def matches(row, got):
         return False
     if row.get("subtypes") and got.get("subtype") not in row["subtypes"]:
         return False
+    if row.get("state") and got.get("state") != row["state"]:
+        return False
     if row.get("symptoms", "any") != "any" and got.get("symptoms") != row["symptoms"]:
         return False
     return _in(got.get("size"), row.get("size_above"), row.get("size_upto"))
+
+
+def missing(row, got):
+    """What ``row`` asks that the file does not hold, as ``FACT_NAMES`` —
+    empty when the row can be judged. A row that is already ruled out by
+    what *is* on file (another defect, another subtype, a size outside it)
+    needs nothing more, so it misses nothing."""
+    if not got.get("kind") or got.get("excluded"):
+        return []
+    if row.get("defects") and got["kind"] not in row["defects"]:
+        return []
+    if row.get("subtypes") and got.get("subtype") is not None \
+            and got["subtype"] not in row["subtypes"]:
+        return []
+    if row.get("state") and got.get("state") is not None and got["state"] != row["state"]:
+        return []
+    if row.get("symptoms", "any") != "any" and got.get("symptoms") is not None \
+            and got["symptoms"] != row["symptoms"]:
+        return []
+    asks_size = row.get("size_above") is not None or row.get("size_upto") is not None
+    if asks_size and got.get("size") is not None \
+            and not _in(got["size"], row.get("size_above"), row.get("size_upto")):
+        return []
+    out = []
+    if asks_size and got.get("size") is None:
+        out.append("size")
+    if row.get("symptoms", "any") != "any" and got.get("symptoms") is None:
+        out.append("symptoms")
+    if row.get("subtypes") and got.get("subtype") is None:
+        out.append("subtype")
+    if row.get("state") and got.get("state") is None:
+        out.append("state")
+    return out
+
+
+# ------------------------------------------------------------- rule sets
+def approved_set():
+    """The newest approved rule set, or ``None``."""
+    from app.models import CardioRuleSet
+
+    return (CardioRuleSet.query.filter_by(status="approved")
+            .order_by(CardioRuleSet.version.desc()).first())
+
+
+def rules_mode():
+    """Has any rule set ever been approved? From then on the old table is
+    not read — retiring every set leaves no table, not the old one back."""
+    from app.models import CardioRuleSet
+
+    return CardioRuleSet.query.filter(CardioRuleSet.approved_at.isnot(None)).first() is not None
+
+
+def active_rows():
+    """The rows that suggest dates today: the approved set's, or the old
+    table's while no set was ever approved."""
+    if rules_mode():
+        got = approved_set()
+        return got.rows if got else []
+    return rows()
+
+
+def can_approve(user):
+    """Who approves a rule set: a doctor who works the heart panel (the
+    owner: «دكتور القلب يعتمدها»). An administrator alone does not."""
+    if not getattr(user, "is_authenticated", False):
+        return False
+    panels_ = [p.strip() for p in (getattr(user, "specialty_panels", None) or "").split(",")]
+    return PANEL in panels_
+
+
+def save_draft(new_rows, user, source, source_ref=None, notes=None):
+    """A new draft version from the screen's rows. ``source`` is required."""
+    from app.extensions import db
+    from app.models import CardioRuleSet
+
+    source = (source or "").strip()[:300]
+    if not source:
+        raise ValueError("source")
+    kept = [c for c in (clean(r) for r in new_rows) if c]
+    top = db.session.query(db.func.max(CardioRuleSet.version)).scalar() or 0
+    rs = CardioRuleSet(version=top + 1, status="draft", source=source,
+                       source_ref=(source_ref or "").strip()[:200] or None,
+                       notes=(notes or "").strip()[:1000] or None,
+                       rows_json=json.dumps(kept, ensure_ascii=False),
+                       written_by=user.id)
+    db.session.add(rs)
+    db.session.flush()
+    return rs
+
+
+def approve(rule_set, user):
+    """Approve a draft; the set approved before it is retired. Returns the
+    retired one, if any."""
+    from datetime import datetime
+
+    if rule_set.status != "draft":
+        raise ValueError("not_draft")
+    if not can_approve(user):
+        raise PermissionError("cardio_rules_approve")
+    before = approved_set()
+    now = datetime.utcnow()
+    if before is not None:
+        before.status, before.retired_by, before.retired_at = "retired", user.id, now
+    rule_set.status, rule_set.approved_by, rule_set.approved_at = "approved", user.id, now
+    return before
+
+
+def retire(rule_set, user):
+    from datetime import datetime
+
+    if rule_set.status != "approved":
+        raise ValueError("not_approved")
+    rule_set.status, rule_set.retired_by, rule_set.retired_at = "retired", user.id, datetime.utcnow()
 
 
 def _add_months(day, months):
@@ -225,6 +368,22 @@ def next_for(patient_id):
     if got["own"] is not None:
         return {"due": got["own"], "last": got["last"], "by": "doctor",
                 "months": None, "row": None, "facts": got}
+    if rules_mode():
+        rs = approved_set()
+        if rs is None:
+            return None
+        base = {"last": got["last"], "by": "rules", "version": rs.version,
+                "source": rs.source, "rule_set_id": rs.id, "facts": got}
+        for i, row in enumerate(rs.rows, start=1):
+            need = missing(row, got)
+            if need:
+                # An earlier, narrower row might have been the one: suggest
+                # nothing and say what the file lacks.
+                return dict(base, due=None, months=None, row=i, missing=need)
+            if matches(row, got):
+                return dict(base, due=_add_months(got["last"], row["months"]),
+                            months=row["months"], row=i, missing=[])
+        return None
     for i, row in enumerate(rows(), start=1):
         if matches(row, got):
             return {"due": _add_months(got["last"], row["months"]),
@@ -238,7 +397,7 @@ def late(patient_id):
     from app.utils.clock import local_today
 
     got = next_for(patient_id)
-    if got is None:
+    if got is None or got.get("due") is None:
         return None
     today = local_today()
     if got["due"] >= today:

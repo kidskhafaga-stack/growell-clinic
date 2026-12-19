@@ -1147,7 +1147,12 @@ SECTIONS = [
              "متابعة القلب»): كل سطر أنواع الفتحة، والحجم من/لحد بالمم، والأعراض في آخر مراجعة (أي حاجة / مفيش عَرَض «نعم» / "
              "فيه عَرَض «نعم»)، وكل كام شهر. البرنامج مفيهوش ولا فترة. أول سطر ينطبق بيحدد الميعاد من آخر مراجعة قلب، وكارت "
              "«متابعة القلب الجاية» تحت اللوح بيقول التاريخ وفاضل كام يوم أو فات من كام، ومنين جه. والطبيب يقدر يكتب "
-             "«ميعاد متابعة القلب الجاي» للطفل فيكسب على الجدول. تنبيه «متابعة القلب فات ميعادها» بيرن لما الميعاد يعدّي.",
+             "«ميعاد متابعة القلب الجاي» للطفل فيكسب على الجدول. تنبيه «متابعة القلب فات ميعادها» بيرن لما الميعاد يعدّي. "
+             "<b>النوع الفرعي و«معزولة / مركبة / مستبعدة»</b> في اللوح: السطر ممكن يكون لنوع فرعي، والحالة المركبة أو المستبعدة "
+             "ما بتاخدش ميعاد من الجدول. <b>القواعد بإصدارات (١٩ ديسمبر):</b> الحفظ بيعمل مسودة إصدار جديد بمصدرها (إجباري)، "
+             "وما بتقترحش حاجة لحد ما طبيب شغال على لوح القلب يعتمدها بعد ما يراجعها على المصدر؛ ومن أول اعتماد الإصدار المعتمد "
+             "بس هو اللي بيقترح، والقديم ما بيتعدّلش. السطر ممكن يسأل عن حالة العيب (مش مُصلح / اتصلح / فيه متبقي). ولو سطر "
+             "بيسأل عن حاجة مش مكتوبة في الملف، البرنامج بيقف وبيقول «ناقص: …» بدل ما يقترح.",
              "<b>Heart follow-up for septal defects and the duct (decision of 10 Dec):</b> on the heart panel choose "
              "<b>«Defect type»</b> (ASD / VSD / PDA / AVSD) and write its size and the symptoms. The clinic writes the "
              "<b>heart follow-up table</b> (Settings → specialty panels → alerts → «Heart follow-up table»): each row "
@@ -1155,7 +1160,14 @@ SECTIONS = [
              "symptom marked yes) and every how many months. The program ships no interval. The first matching row "
              "sets the date from the last heart review, and the «Next heart review» card under the panel gives the "
              "date, the days left or overdue, and where it came from. The doctor may write «Next heart review» for "
-             "the child, which wins over the table. «Heart follow-up overdue» fires once the date has gone by."),
+             "the child, which wins over the table. «Heart follow-up overdue» fires once the date has gone by. "
+             "<b>Subtype and «isolated / complex / excluded»</b> on the panel: a row may be for a subtype, and a complex "
+             "or excluded child gets no date from the table. <b>Versioned rules (19 Dec):</b> saving makes a draft of a "
+             "new version with its source (required); it suggests nothing until a doctor working the heart panel "
+             "approves it after checking it against the source. From the first approval on, only the approved version "
+             "suggests, and old versions are never edited. A row may ask about the defect (unrepaired / repaired / "
+             "residual). When a row asks about something the file does not hold, the program stops and says "
+             "«Missing: …» instead of suggesting."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
              "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "
@@ -4660,6 +4672,27 @@ SECTIONS = [
              "name or phone. The program collects answers every 10 minutes "
              "and deletes them outside. Its address and key live in "
              "clinic.env; the steps are in outside/survey/README.md."),
+            ("<b>التقييم على موقع العيادة:</b> لعيادة فاتحة «إدارة موقعك»: "
+             "في شاشة الاستبيان (الرسائل ← الاستبيان) اختار «صفحة التقييم على "
+             "موقع العيادة»، واللينك اللي بيوصل الأهل بيبقى على موقعك نفسه "
+             "(‎/rate/‎) من غير Vercel ولا Supabase — بنفس مفاتيح الموقع "
+             "SITE_URL وSITE_SYNC_KEY. الأسئلة بتظهر وتستخبى من نفس الشاشة "
+             "(خانة «ظاهر» جنب كل سؤال)، والردود بتتسحب للبرنامج. ولو الطريقة "
+             "«لينك الصفحة المدمجة» واللينك مش هيفتح برّه العيادة، الشاشة بتقولها "
+             "بالأحمر، والبرنامج ما بيبعتوش (بيتسجّل «ما اتبعتش» في سجل الرسائل). "
+             "وأي تعديل في الأسئلة بيترفع على طول للاستبيانات اللي لسه محدش "
+             "جاوبها.",
+             "<b>The survey on the clinic's website:</b> for a clinic running "
+             "«Your website»: in the survey screen (Messages → Survey) choose "
+             "«The survey page on the clinic's website», and the link families "
+             "get is on your own site (/rate/) — no Vercel, no Supabase, with "
+             "the site's keys SITE_URL and SITE_SYNC_KEY. Questions are shown "
+             "and hidden on the same screen (the «shown» box by each), and the "
+             "answers come into the program. If the mode is «built-in page "
+             "link» and the link would not open outside the clinic, the screen "
+             "says so in red and the program does not send it (it is logged as "
+             "not sent). Any change to the questions goes up at once to the "
+             "surveys not answered yet."),
             ("<b>هب واحد</b> لكل الرسائل: قالب لكل نوع (تأكيد حجز، تذكير "
              "تطعيم، متابعة، استبيان…)، وتشغيل/إيقاف و<b>تلقائي أو يدوي</b> "
              "لكل نوع على حدة.",

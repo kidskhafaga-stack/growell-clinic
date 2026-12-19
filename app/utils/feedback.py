@@ -48,21 +48,55 @@ def survey_delivery():
     * ``external``: a link the clinic pasted (e.g. a Google Form) — works even
       when the program itself is offline/LAN-only, since the form is hosted
       outside.
+    * ``outside``: the survey page on Vercel (``outside/survey``).
+    * ``website``: the same page on the clinic's own site (``outside/site``,
+      WEBSITE_PLAN.md م-٩) — for a clinic that runs «إدارة موقعك».
     * ``inline``: no page at all — the questions are numbered inside the
       WhatsApp message and the patient simply replies; answers arrive in the
       WhatsApp inbox.
     """
     from app.models import Setting
     mode = (Setting.get("survey_mode", "link") or "link").strip()
-    if mode not in ("link", "external", "inline", "outside"):
+    if mode not in ("link", "external", "inline", "outside", "website"):
         mode = "link"
-    # The page outside the clinic, only once clinic.env says where it is.
-    # Until then the clinic's own page, as before.
-    if mode == "outside":
+    # The page outside the clinic, only once clinic.env says where it is
+    # (and, for the site, once «إدارة موقعك» is switched on). Until then the
+    # clinic's own page, as before.
+    if mode in ("outside", "website"):
         from app.utils import survey_outside
-        if not survey_outside.configured():
+        if not survey_outside.configured(mode):
             mode = "link"
     return mode, (Setting.get("survey_external_url", "") or "").strip()
+
+
+def link_reach():
+    """Why the built-in page's link would not open on a family's phone at
+    home, or None when it would. ``no_base``: no public address is set, so
+    the link is made from whatever address the screen was opened on (often
+    ``127.0.0.1`` or ``192.168…``); ``lan``: the address set is the clinic's
+    own network. Said on the survey screen, in red, beside «لينك الصفحة
+    المدمجة» — the default, which is how families were sent links that
+    opened nowhere."""
+    import ipaddress
+    from urllib.parse import urlparse
+
+    from app.utils import whatsapp as wa
+
+    base = (wa.get_config().get("public_base") or "").strip()
+    if not base:
+        return "no_base"
+    try:
+        host = (urlparse(base if "//" in base else f"//{base}").hostname or "").lower()
+    except ValueError:
+        return "lan"
+    if not host or host == "localhost" or host.endswith((".local", ".lan", ".localdomain")) \
+            or "." not in host:
+        return "lan"
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        return None
+    return "lan" if (ip.is_private or ip.is_loopback or ip.is_link_local) else None
 
 
 def inline_survey_text(lang="ar"):
@@ -178,14 +212,14 @@ def deliver(fb, patient, doctor=None, user_id=None, lang="ar"):
 
     tpl = wa.template_for("feedback")
     mode, ext_url = survey_delivery()
-    if mode == "outside":
+    if mode in ("outside", "website"):
         from app.utils import survey_outside
-        link = survey_outside.link(fb.token)
+        link = survey_outside.link(fb.token, mode)
         fb.outside_state = "pending"
         # Out before the message, so the page has it when the family taps;
         # if the internet is down it waits, and goes on the next sync.
         try:
-            survey_outside.push([fb], lang)
+            survey_outside.push([fb], lang, mode)
         except Exception:  # noqa: BLE001 — the survey is still sent
             pass
     elif mode == "external" and ext_url:
@@ -193,6 +227,12 @@ def deliver(fb, patient, doctor=None, user_id=None, lang="ar"):
     elif mode == "inline":
         link = ""
     else:
+        # The built-in page. A link that opens only inside the clinic is not
+        # sent to a family at home: it is written down as not sent, and why,
+        # the way a file with no number is (the owner, 19 Dec 2026: «وقّف
+        # اللينك الداخلي»). A message with no {link} in it is still sent.
+        if link_reach() and "{link}" in (wa.template_body("feedback") or ""):
+            return unsent(patient, "link_internal", user_id)
         link = wa.feedback_link(fb.token)
     body = wa.render(wa.template_body("feedback"), {
         "patient": patient.display_name(lang) if patient else "",

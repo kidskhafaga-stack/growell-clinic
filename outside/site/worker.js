@@ -1,3 +1,5 @@
+import RATE_PAGE from './rate_page.js';
+
 // The clinic's website side (WEBSITE_PLAN.md م-٤): a Cloudflare Worker with
 // one KV namespace (binding SITE) and one secret (SITE_SYNC_KEY).
 //
@@ -7,6 +9,15 @@
 //   GET  /api/bookings        → the program collects the requests (key)
 //   POST /api/bookings/done   → {ids}: kept there, so deleted here (key)
 //
+// And the survey after a visit, on the clinic's own site (م-٩) — the same
+// page and the same moves as the survey page on Vercel (outside/survey), so
+// the program talks to either the same way:
+//
+//   GET  /rate/?t=<code>      → the family's page (rate_page.js)
+//   GET  /api/survey?t=<code> → the clinic's name and logo, the questions
+//   POST /api/survey          → {t, answers}; once per code (public)
+//   POST /api/survey/sync     → {action: push | pull | done} (key)
+//
 // The program inside the clinic is the one that calls; nothing here can
 // reach it. Nothing about a child is ever sent here: the site's content is
 // the clinic's own, and a booking is the name, phone and wish a family types.
@@ -15,6 +26,12 @@ const MAX_SITE = 20 * 1024 * 1024;
 const MAX_BOOKING = 4000;
 const BOOKING_DAYS = 30;
 const PER_HOUR = 5;          // booking requests one address may send an hour
+const MAX_SURVEY_BODY = 20000;
+const MAX_SURVEYS = 200;
+const MAX_DAYS = 60;
+const TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
+// The fields a page can send — the same list as outside/survey/api/survey.js.
+const FIELD = /^(doctor_rating|service_rating|finance_rating|nps|comment|publish_ok|publish_name|concern|a_q[0-9]{1,4})$/;
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -65,6 +82,87 @@ async function readJson(req, max) {
   try { return { value: JSON.parse(body) }; } catch (e) { return { bad: true }; }
 }
 
+function cleanAnswers(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const out = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!FIELD.test(key)) continue;
+    const list = Array.isArray(value) ? value : [value];
+    const kept = list.filter((v) => typeof v === 'string' || typeof v === 'number')
+      .map((v) => String(v).slice(0, 2000)).slice(0, 20);
+    if (kept.length) out[key] = kept;
+  }
+  return out;
+}
+
+async function liveSurvey(env, t) {
+  const raw = await env.SITE.get(`sv:${t}`);
+  if (!raw) return null;
+  const row = JSON.parse(raw);
+  return new Date(row.expires_at) < new Date() ? null : row;
+}
+
+async function survey(req, env, path) {
+  if (path === '/api/survey' && req.method === 'GET') {
+    const t = new URL(req.url).searchParams.get('t') || '';
+    const row = TOKEN.test(t) ? await liveSurvey(env, t) : null;
+    if (!row) return json({ ok: false }, 404);
+    const brand = await env.SITE.get('survey_brand');
+    return json({ ok: true, done: !!(await env.SITE.get(`ans:${t}`)),
+                  brand: brand ? JSON.parse(brand) : {}, survey: row.config });
+  }
+  if (path === '/api/survey' && req.method === 'POST') {
+    const got = await readJson(req, MAX_SURVEY_BODY);
+    const t = got.value ? String(got.value.t || '') : '';
+    const answers = got.value ? cleanAnswers(got.value.answers) : null;
+    if (!TOKEN.test(t) || !answers) return json({ ok: false }, 400);
+    const row = await liveSurvey(env, t);
+    if (!row) return json({ ok: false }, 404);
+    // One answer per code.
+    if (await env.SITE.get(`ans:${t}`)) return json({ ok: true, already: true });
+    const left = Math.max(60, Math.floor((new Date(row.expires_at) - Date.now()) / 1000));
+    await env.SITE.put(`ans:${t}`, JSON.stringify({ token: t, payload: answers,
+      submitted_at: new Date().toISOString() }), { expirationTtl: left });
+    return json({ ok: true });
+  }
+  if (path === '/api/survey/sync' && req.method === 'POST') {
+    if (!authed(req, env)) return json({ ok: false }, 401);
+    const got = await readJson(req, MAX_SITE);
+    const body = (got.value && typeof got.value === 'object') ? got.value : {};
+    if (body.action === 'push') {
+      if (body.brand && typeof body.brand === 'object') await env.SITE.put('survey_brand', JSON.stringify(body.brand));
+      const pushed = [];
+      for (const s of (Array.isArray(body.surveys) ? body.surveys : []).slice(0, MAX_SURVEYS)) {
+        if (!s || !TOKEN.test(String(s.token || '')) || !s.config || typeof s.config !== 'object') continue;
+        const days = Math.min(Math.max(parseInt(s.days, 10) || 30, 1), MAX_DAYS);
+        await env.SITE.put(`sv:${s.token}`, JSON.stringify({ config: s.config,
+          expires_at: new Date(Date.now() + days * 86400000).toISOString() }), { expirationTtl: days * 86400 });
+        pushed.push(String(s.token));
+      }
+      return json({ ok: true, pushed });
+    }
+    if (body.action === 'pull') {
+      const listed = await env.SITE.list({ prefix: 'ans:' });
+      const answers = [];
+      for (const k of listed.keys.slice(0, 500)) {
+        const v = await env.SITE.get(k.name);
+        if (v) answers.push(JSON.parse(v));
+      }
+      answers.sort((a, b) => (a.submitted_at < b.submitted_at ? -1 : 1));
+      return json({ ok: true, answers });
+    }
+    if (body.action === 'done') {
+      const tokens = (Array.isArray(body.tokens) ? body.tokens : []).map(String)
+        .filter((t) => TOKEN.test(t)).slice(0, 500);
+      // The survey goes, and its answer with it.
+      for (const t of tokens) { await env.SITE.delete(`sv:${t}`); await env.SITE.delete(`ans:${t}`); }
+      return json({ ok: true, deleted: tokens.length });
+    }
+    return json({ ok: false }, 400);
+  }
+  return null;
+}
+
 function newId() {
   const b = new Uint8Array(12);
   crypto.getRandomValues(b);
@@ -78,6 +176,18 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
     if (path === '/api/ping') return json({ ok: true, version: VERSION });
+
+    // The family's survey page — on the same address as the site's Worker,
+    // so a clinic that routes it under its own domain has it on its site.
+    if (path === '/rate' && req.method === 'GET') {
+      return new Response(RATE_PAGE, { headers: {
+        'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' } });
+    }
+    if (path.startsWith('/api/survey')) {
+      const answered = await survey(req, env, path);
+      if (answered) return answered;
+    }
 
     if (path === '/api/site') {
       if (req.method === 'GET') {
