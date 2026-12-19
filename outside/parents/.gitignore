@@ -1,0 +1,5 @@
+# Each clinic's own copy, made from wrangler.toml.template on its own computer.
+wrangler.toml
+.wrangler/
+node_modules/
+.dev.vars
