@@ -17,7 +17,7 @@
   {% if active %}
   <p style="margin:0;" data-cardio-rules-active="{{ active.version }}"><i class="bi bi-patch-check" style="color:var(--success, #15803d);"></i>
     <b>{{ t('cardio_rules.active', v=active.version) }}</b> — {{ active.source }}{% if active.source_ref %} <bdi dir="ltr" class="hint">({{ active.source_ref }})</bdi>{% endif %}</p>
-  <p class="hint" style="margin:4px 0 0;">{{ t('cardio_rules.approved_by', who=active.approver.full_name if active.approver else '—', day=active.approved_at.strftime('%Y-%m-%d')) }}</p>
+  <p class="hint" style="margin:4px 0 0;">{{ t('cardio_rules.approved_by', who=active.approver.display_name(current_lang) if active.approver else '—', day=active.approved_at.strftime('%Y-%m-%d')) }}</p>
   {% elif rules_mode %}
   <p style="margin:0;" data-cardio-rules-none><i class="bi bi-exclamation-triangle" style="color:var(--warning, #b45309);"></i> {{ t('cardio_rules.none_active') }}</p>
   {% else %}
@@ -34,8 +34,8 @@
       <td><span class="badge {{ 'badge--green' if s.status == 'approved' else ('badge--muted' if s.status == 'retired' else '') }}">{{ t('cardio_rules.st_' ~ s.status) }}</span></td>
       <td>{{ s.source }}{% if s.notes %}<br><span class="hint">{{ s.notes }}</span>{% endif %}</td>
       <td>{{ s.rows|length }}</td>
-      <td class="hint">{{ t('cardio_rules.written', who=s.writer.full_name if s.writer else '—', day=s.written_at.strftime('%Y-%m-%d')) }}
-        {% if s.approved_at %}<br>{{ t('cardio_rules.approved_by', who=s.approver.full_name if s.approver else '—', day=s.approved_at.strftime('%Y-%m-%d')) }}{% endif %}</td>
+      <td class="hint">{{ t('cardio_rules.written', who=s.writer.display_name(current_lang) if s.writer else '—', day=s.written_at.strftime('%Y-%m-%d')) }}
+        {% if s.approved_at %}<br>{{ t('cardio_rules.approved_by', who=s.approver.display_name(current_lang) if s.approver else '—', day=s.approved_at.strftime('%Y-%m-%d')) }}{% endif %}</td>
       <td>
         {% if s.status == 'draft' and can_approve %}
         <form method="post" action="{{ url_for('panels.cardio_rules_action', set_id=s.id, action='approve') }}" style="display:flex;flex-direction:column;gap:4px;" data-cardio-rules-approve="{{ s.version }}">

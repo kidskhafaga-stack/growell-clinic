@@ -1,0 +1,63 @@
+{% extends "shell.html" %}
+{% set active_module = 'settings' %}
+{% block title %}{{ t('site.preview_title') }}{% endblock %}
+{% block page_heading %}{{ t('site.preview_title') }}{% endblock %}
+
+{% block content %}
+{# Exactly what «انشر على الموقع» sends (utils/site_outside.bundle), drawn
+   the way site.js draws it. #}
+{% macro pick(item, field) -%}{{ item[field ~ '_' ~ L] or item[field ~ '_ar'] or item[field ~ '_en'] or '' }}{%- endmacro %}
+<style>
+  .pv { max-width:900px; margin:0 auto; }
+  .pv-site { border:1px solid var(--border); border-radius:16px; padding:18px; background:var(--surface); }
+  .pv-site h2 { margin:18px 0 8px; font-size:1.1rem; }
+  .pv-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:12px; }
+  .pv-card { border:1px solid var(--border); border-radius:12px; padding:12px; }
+  .pv-card h3 { margin:0 0 6px; font-size:1rem; }
+  .pv-card p { margin:0 0 4px; white-space:pre-line; color:var(--muted); }
+  .pv-photo img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; }
+  .pv-review { border-inline-start:3px solid var(--primary); padding:6px 12px; margin:0 0 10px; }
+  .pv-review p { margin:4px 0; white-space:pre-line; }
+</style>
+<div class="pv">
+  <div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+    <div>
+      <h1 class="page-title"><i class="bi bi-eye"></i> {{ t('site.preview_title') }}</h1>
+      <p class="page-sub" style="margin:0;">{{ t('site.preview_sub') }}</p>
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <a class="btn btn-outline btn-sm" href="{{ url_for('website.preview', lang='ar') }}" {% if L == 'ar' %}aria-current="true"{% endif %}>عربي</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('website.preview', lang='en') }}" {% if L == 'en' %}aria-current="true"{% endif %}>English</a>
+      <a class="btn btn-outline btn-sm" href="{{ url_for('website.index') }}"><i class="bi bi-pencil"></i> {{ t('site.back_edit') }}</a>
+    </div>
+  </div>
+
+  <div class="pv-site" dir="{{ 'ltr' if L == 'en' else 'rtl' }}" data-preview-lang="{{ L }}">
+    <h1 style="margin:0;font-size:1.4rem;">{{ pick(s.clinic, 'name') }}</h1>
+    {% if pick(s.clinic, 'address') %}<p class="hint" style="margin:4px 0;">{{ pick(s.clinic, 'address') }}{% if s.clinic.phone %} · <span dir="ltr">{{ s.clinic.phone }}</span>{% endif %}</p>{% endif %}
+    {% if pick(s.clinic, 'about') %}<p style="white-space:pre-line;">{{ pick(s.clinic, 'about') }}</p>{% endif %}
+    {% if pick(s.clinic, 'hours') %}<p style="white-space:pre-line;"><i class="bi bi-clock"></i> {{ pick(s.clinic, 'hours') }}</p>{% endif %}
+    {% for kind in ('services', 'articles') %}{% if s[kind] %}
+    <h2>{{ t('site.k_' ~ kind[:-1]) }}</h2>
+    <div class="pv-cards" data-preview="{{ kind }}">{% for i in s[kind] %}<article class="pv-card"><h3>{{ pick(i, 'title') }}</h3><p>{{ pick(i, 'body') }}</p></article>{% endfor %}</div>
+    {% endif %}{% endfor %}
+    {% if s.videos %}<h2>{{ t('site.k_video') }}</h2>
+    <div class="pv-cards" data-preview="videos">{% for v in s.videos %}<article class="pv-card"><h3>{{ pick(v, 'title') }}</h3><a href="{{ v.url }}" target="_blank" rel="noopener noreferrer" dir="ltr">{{ v.url }}</a></article>{% endfor %}</div>{% endif %}
+    {% if s.photos %}<h2>{{ t('site.k_photo') }}</h2>
+    <div class="pv-cards" data-preview="photos">{% for p in s.photos %}<figure class="pv-photo" style="margin:0;"><img src="{{ p.image }}" alt="{{ pick(p, 'title') }}"><figcaption class="hint">{{ pick(p, 'title') }}</figcaption></figure>{% endfor %}</div>{% endif %}
+    {% if s.reviews %}<h2>{{ t('site.reviews') }}</h2>
+    <div data-preview="reviews">{% for r in s.reviews %}<blockquote class="pv-review">{% if r.stars %}<span style="color:#d4a017;">{{ '★' * r.stars }}</span>{% endif %}<p dir="auto">{{ r.text }}</p><cite>{{ r.name }}</cite></blockquote>{% endfor %}</div>{% endif %}
+  </div>
+
+  <form method="post" class="card gc-scale-in" style="margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;" data-site-publish>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if configured %}
+    <span class="hint" style="margin:0;flex:1;">{{ t('site.publish_hint') }}{% if published_at %} · {{ t('site.last_published', at=published_at) }}{% endif %}</span>
+    <button class="btn btn-primary gc-press" type="submit" data-publish-btn><i class="bi bi-cloud-upload"></i> {{ t('site.publish_btn') }}</button>
+    {% else %}
+    <span class="hint" style="margin:0;flex:1;">{{ t('site.not_connected_hint') }}</span>
+    <button class="btn btn-primary" type="submit" disabled style="opacity:.5;cursor:not-allowed;"><i class="bi bi-cloud-upload"></i> {{ t('site.publish_btn') }}</button>
+    {% endif %}
+  </form>
+</div>
+{% endblock %}
