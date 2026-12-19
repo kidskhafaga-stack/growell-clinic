@@ -293,6 +293,7 @@ def cardio_followup():
                 continue
             new.append({"defects": [x for x in request.form.getlist(f"defects_{i}")
                                     if x in sched.DEFECTS],
+                        "subtypes": request.form.getlist(f"subtypes_{i}"),
                         "symptoms": request.form.get(f"symptoms_{i}") or "any",
                         "size_above": request.form.get(f"size_above_{i}"),
                         "size_upto": request.form.get(f"size_upto_{i}"),
@@ -310,6 +311,7 @@ def cardio_followup():
     # The handler reads 40 rows at most; no blank row past that.
     return render_template("panels/cardio_followup.html", rows=rows,
                            blank=max(0, min(3, 40 - len(rows))), defects=sched.DEFECTS,
+                           subtypes=sched.subtypes(),
                            symptoms=sched.SYMPTOMS)
 
 
