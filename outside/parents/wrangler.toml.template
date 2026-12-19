@@ -1,0 +1,17 @@
+# انسخ الملف ده باسم wrangler.toml (الاسم ده مش بيترفع على GitHub).
+# Copy this file to wrangler.toml (that name is never committed).
+#
+# المفتاح (UPLOAD_TOKEN) مش هنا ولا في أي ملف: بيتحط بالأمر
+#   npx wrangler secret put UPLOAD_TOKEN
+# وبيتكتب من الكيبورد. نفس المفتاح بيتكتب في clinic.env كـ PARENTS_SYNC_KEY.
+
+# اسم الصفحة: بيبان في العنوان https://<name>.<حسابك>.workers.dev — حروف إنجليزي صغيرة وشرطة.
+name = "clinic-parents"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[kv_namespaces]]
+binding = "CERTS"
+# الـ id اللي بيطلع من: npx wrangler kv namespace create CERTS
+id = "PUT_THE_KV_ID_HERE"
