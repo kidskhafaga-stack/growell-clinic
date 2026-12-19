@@ -19397,7 +19397,20 @@
     "fact_size": "defect size",
     "fact_symptoms": "symptoms at the last review",
     "fact_subtype": "subtype",
-    "fact_state": "the defect's state"
+    "fact_state": "the defect's state",
+    "after_repair": "After the repair",
+    "after_repair_how": "For a repaired defect only: how it was closed is read from «The defect», and the months from «Date the intervention was done» on the heart panel. «From the repair» is for the visits fixed to the operation (a month after, six months after).",
+    "how": "Closed by",
+    "how_any": "Any way",
+    "how_surgery": "Surgery",
+    "how_catheter": "Catheter",
+    "since_above": "More than (months) after the repair",
+    "since_upto": "Up to (months) after the repair",
+    "anchor": "Months count from",
+    "anchor_review": "The last heart review",
+    "anchor_repair": "The repair's date",
+    "fact_repair_date": "the intervention's date",
+    "from_repair": "from the repair on"
   },
   "parents_online": {
     "title": "Parents online",
