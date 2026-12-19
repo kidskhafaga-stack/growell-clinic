@@ -100,6 +100,7 @@ CARDS = (
     ("operational", "beds", "beds.setup", {}, "module", "beds"),
     ("operational", "theatres", "theatres.setup", {}, "module", "theatres"),
     ("operational", "forms", "forms.index", {}, "login", None),
+    ("operational", "website", "website.index", {}, "admin", "website"),
     # ── ٣أ. التقنية — الأجهزة («الفنية») ──────────────────────────────────
     ("devices", "devices", "settings.devices", {}, "admin", None),
     ("devices", "lab_devices", "labs.devices", {}, "module", "labs"),
@@ -136,6 +137,8 @@ NOT_SETTINGS = {
     "reports.cost_centres": "a report (what each cost centre brought in and cost)",
     "visits.followups": "the doctor's follow-up list, not a setting",
     "visits.mine_followups_csv": "a download of that list",
+    "website.preview": "the preview of «إدارة موقعك» (its «انشر على الموقع» button)",
+    "website.photo": "a photo of «إدارة موقعك», shown on that screen",
     "auth.two_factor_setup": "each person setting up their own phone for the two-step sign-in (the door is their profile); the clinic's rule for it is under «سياسات التشغيل»",
 }
 

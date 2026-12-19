@@ -61,7 +61,7 @@
   function run(brand, survey) {
     var L = survey.labels || {};
     var steps = survey.steps || [];
-    var answers = {}, concerns = [];
+    var answers = {}, concerns = [], pub = { ok: false, name: '' };
     if (brand.colour && /^#[0-9a-fA-F]{6}$/.test(brand.colour)) document.documentElement.style.setProperty('--brand', brand.colour);
     document.title = brand.name || document.title;
     if (survey.dir) document.documentElement.dir = survey.dir;
@@ -112,7 +112,18 @@
       var box = el('textarea', { maxlength: '2000', dir: 'auto' });
       box.value = v || '';
       box.addEventListener('input', function () { answers[s.key] = box.value; });
-      return box;
+      if (!(s.builtin && s.key === 'comment') || !L.publish_ok) return box;
+      // «انشروا رأيي على موقع العيادة» — the program judges it again, and
+      // shows nothing until somebody at the clinic also presses «اعرضه».
+      var tick = el('input', { type: 'checkbox' });
+      tick.checked = pub.ok;
+      tick.addEventListener('change', function () { pub.ok = tick.checked; });
+      var who = el('input', { type: 'text', maxlength: '30', dir: 'auto', placeholder: L.publish_name_ph || '' });
+      who.value = pub.name;
+      who.addEventListener('input', function () { pub.name = who.value; });
+      return el('div', {}, [box, el('div', { class: 'publish' }, [
+        el('label', {}, [tick, el('span', { text: ' ' + L.publish_ok })]), who,
+        el('p', { class: 'note', text: L.publish_hint || '' })])]);
     }
 
     function why(s) {
@@ -163,6 +174,7 @@
         if (field) out[field] = answers[s.key];
       });
       out.concern = concerns.filter(function (c) { return asked[c.split(':')[0]]; });
+      if (asked.comment && pub.ok && out.comment) { out.publish_ok = '1'; out.publish_name = pub.name; }
       message(L.sending || '…');
       fetch('/api/survey', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ t: token, answers: out }) })

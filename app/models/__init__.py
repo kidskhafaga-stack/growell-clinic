@@ -352,6 +352,7 @@ from app.models.message import (
     QuickReply,
 )
 from app.models.feedback import FEEDBACK_STATUSES, Feedback
+from app.models.site_item import SITE_KINDS, SiteItem
 from app.models.complaint import Complaint, ComplaintEvent
 from app.models.survey_question import SurveyQuestion
 from app.models.store import (
@@ -913,6 +914,8 @@ __all__ = [
     "DISCOUNT_TYPES",
     "VACCINE_SCOPE",
     "Feedback",
+    "SITE_KINDS",
+    "SiteItem",
     "FEEDBACK_STATUSES",
     "Complaint",
     "ComplaintEvent",
