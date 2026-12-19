@@ -55,12 +55,24 @@ def _put(c, code, text=None, num=None, days_ago=0):
         c["db"].session.commit()
 
 
-def _table(c, rows, who="boss"):
+def _form(rows, **extra):
     form = {"n": str(len(rows))}
     for i, r in enumerate(rows):
         for k, v in r.items():
             form[f"{k}_{i}"] = v if k in ("defects", "subtypes") else str(v)
-    return c["sign_in"](who).post("/panels/cardio-followup", data=form)
+    form.update(extra)
+    return form
+
+
+def _table(c, rows):
+    """The old, unversioned table as a clinic saved it before ق-٤ — it keeps
+    working exactly so until a rule set is approved (the screen now writes
+    drafts: tests/test_the_heart_rules_with_versions.py)."""
+    from app.utils import cardio_followup
+
+    with c["app"].app_context():
+        cardio_followup.set_rows(rows)
+        c["db"].session.commit()
 
 
 def _next(c):
@@ -80,11 +92,15 @@ def test_no_row_ships_and_the_table_is_the_administrators(heart):
     assert page.status_code == 200
     assert "data-cardio-followup-empty" in page.get_data(as_text=True)
     assert "data-to-cardio-followup" in admin.get("/panels/alerts").get_data(as_text=True)
-    assert heart["sign_in"]("doc").get("/panels/cardio-followup").status_code in (302, 403)
-    resp = _table(heart, [{"months": 6}], who="doc")
-    assert resp.status_code in (302, 403)
+    # Since ق-٤ the heart doctor opens it too (to approve the rules);
+    # nobody else does.
+    assert heart["sign_in"]("doc").get("/panels/cardio-followup").status_code == 200
+    resp = heart["sign_in"]("desk").post("/panels/cardio-followup",
+                                         data=_form([{"months": 6}], source="x"))
+    assert resp.status_code in (302, 403, 404)
     with heart["app"].app_context():
-        assert cardio_followup.rows() == []
+        from app.models import CardioRuleSet
+        assert cardio_followup.rows() == [] and CardioRuleSet.query.count() == 0
 
 
 def test_the_first_matching_row_sets_the_months(heart):
@@ -148,18 +164,21 @@ def test_the_alert_fires_once_the_date_has_gone_by(heart):
 
 
 def test_the_save_is_logged_and_bad_rows_are_dropped(heart):
-    from app.models import ActivityLog
-    from app.utils import cardio_followup
+    from app.models import ActivityLog, CardioRuleSet
 
-    _table(heart, [{"defects": ["VSD", "XYZ"], "months": 6}, {"size_upto": 3}, {"months": "abc"}])
+    heart["sign_in"]("boss").post("/panels/cardio-followup", data=_form(
+        [{"defects": ["VSD", "XYZ"], "months": 6}, {"size_upto": 3}, {"months": "abc"}],
+        source="ACC 2026"))
     with heart["app"].app_context():
-        assert cardio_followup.rows() == [{"defects": ["VSD"], "symptoms": "any", "months": 6.0}]
-        log = ActivityLog.query.filter_by(action="cardio_followup_saved").first()
+        rs = CardioRuleSet.query.one()
+        assert rs.rows == [{"defects": ["VSD"], "symptoms": "any", "months": 6.0}]
+        log = ActivityLog.query.filter_by(action="cardio_rules_draft").first()
         assert log is not None and "VSD" in log.detail
-    form = {"n": "1", "months_0": "6", "defects_0": "VSD", "drop_0": "1"}
+    form = _form([{"months": 6, "defects": ["VSD"], "drop": "1"}], source="ACC 2026")
     heart["sign_in"]("boss").post("/panels/cardio-followup", data=form)
     with heart["app"].app_context():
-        assert cardio_followup.rows() == []
+        newest = CardioRuleSet.query.order_by(CardioRuleSet.version.desc()).first()
+        assert newest.version == 2 and newest.rows == []
 
 
 def test_the_visit_shows_the_card_and_its_basis(heart):

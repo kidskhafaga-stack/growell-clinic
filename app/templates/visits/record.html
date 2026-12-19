@@ -1256,7 +1256,11 @@
                 {% else %}{{ t('cardio_fu.in_days', n=cn.days_left) }}{% endif %}
                 · {{ t('cardio_fu.last') }} <span dir="ltr">{{ cn.last.isoformat() }}</span></p>
               <p class="hint" style="margin:2px 0 0;" data-cardio-next-basis>
-                {% if cn.by == 'doctor' %}{{ t('cardio_fu.by_doctor') }}{% else %}{{ t('cardio_fu.by_row', n=cn.row, m='%g'|format(cn.months)) }}{% endif %}</p>
+                {% if cn.by == 'doctor' %}{{ t('cardio_fu.by_doctor') }}{% else %}{{ t('cardio_fu.by_row', n=cn.row, m='%g'|format(cn.months)) }}{% endif %}
+                {% if cn.by == 'rules' %}<span data-cardio-next-version>· {{ t('cardio_rules.from_version', v=cn.version, source=cn.source) }}</span>{% endif %}</p>
+              {% elif cn.missing %}
+              <p class="hint" style="margin:0;" data-cardio-next-missing>{{ t('cardio_rules.missing', n=cn.row, v=cn.version) }}
+                <b>{% for m in cn.missing %}{{ t('cardio_rules.fact_' ~ m) }}{% if not loop.last %}، {% endif %}{% endfor %}</b></p>
               {% elif cn.facts and cn.facts.excluded %}
               <p class="hint" style="margin:0;" data-cardio-next-excluded>{{ t('cardio_fu.excluded', scope=cn.facts.scope) }}</p>
               {% elif not cn.has_table %}
@@ -1264,7 +1268,7 @@
               {% else %}
               <p class="hint" style="margin:0;" data-cardio-next-no-row>{{ t('cardio_fu.no_row') }}</p>
               {% endif %}
-              {% if current_user.is_admin %}<p class="hint" style="margin:4px 0 0;"><a href="{{ url_for('panels.cardio_followup') }}" data-to-cardio-followup><i class="bi bi-table"></i> {{ t('cardio_fu.link') }}</a></p>{% endif %}
+              {% if current_user.is_admin or cn.can_rules %}<p class="hint" style="margin:4px 0 0;"><a href="{{ url_for('panels.cardio_followup') }}" data-to-cardio-followup><i class="bi bi-table"></i> {{ t('cardio_fu.link') }}</a></p>{% endif %}
             </div>
             {% endif %}
 
