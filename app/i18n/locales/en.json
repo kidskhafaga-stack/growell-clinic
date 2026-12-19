@@ -4990,7 +4990,11 @@
     "add": "Add field",
     "none": "No fields yet — add measurement fields",
     "saved": "Field saved",
-    "deleted": "Field deleted"
+    "deleted": "Field deleted",
+    "missing_title": "Template fields this device doesn't have ({n})",
+    "missing_hint": "These are in the template but not on this device — like the shunt and coronary measurements added to the echo. The button only appends them at the end — it doesn't change or remove any existing field. A field you renamed counts as present under either name.",
+    "add_missing": "Add the missing fields",
+    "added_missing": "{n} field(s) added to the device"
   },
   "study": {
     "title": "Device report",
