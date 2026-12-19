@@ -4825,7 +4825,15 @@
     "bucket_yesno_yes": "Yes",
     "bucket_yesno_no": "No",
     "mode_outside": "The survey page outside the program (Vercel)",
-    "mode_outside_hint": "Families open a page on the internet in the organisation's name and logo, while the program itself stays inside the clinic. What leaves: the organisation's name and logo, the unit's name and the questions — no child's name, phone or diagnosis. Answers are pulled into the program and deleted outside."
+    "mode_outside_hint": "Families open a page on the internet in the organisation's name and logo, while the program itself stays inside the clinic. What leaves: the organisation's name and logo, the unit's name and the questions — no child's name, phone or diagnosis. Answers are pulled into the program and deleted outside.",
+    "mode_website": "The survey page on the clinic's website",
+    "mode_website_hint": "The same survey page, on the clinic's own site (/rate/) through the Cloudflare part of «Your website» — no Vercel, no Supabase. The questions are the ones here; what leaves is the organisation's name, logo, the unit's name and the questions only — no child's name, phone number or diagnosis. Answers are collected into the program and deleted from the site.",
+    "mode_website_env": "Needs the Cloudflare part uploaded, and SITE_URL and SITE_SYNC_KEY in clinic.env (outside/site/README.md).",
+    "link_internal": "This link will not open for families at home.",
+    "link_internal_no_base": "No public address is set, so the link is made from the address this screen was opened on (such as 127.0.0.1 or 192.168…) — which opens only inside the clinic's network.",
+    "link_internal_lan": "The public address set is inside the clinic's network — it opens only inside the clinic.",
+    "link_internal_fix": "Choose «The survey page outside the program», or set a public address (domain/tunnel) in the WhatsApp settings.",
+    "link_internal_fix_site": "Choose «The survey page on the clinic's website», or «The survey page outside the program»."
   },
   "data_export": {
     "title": "Data export",

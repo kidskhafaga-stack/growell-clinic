@@ -28,7 +28,33 @@
       <label style="display:flex;gap:8px;align-items:start;font-weight:400;cursor:pointer;">
         <input type="radio" name="survey_mode" value="link" x-model="mode">
         <span><strong>{{ t('survey.mode_link') }}</strong><br><span class="hint">{{ t('survey.mode_link_hint') }}</span></span></label>
+      {% if reach %}
+      <div x-show="mode==='link'" class="alert-pill danger" data-link-internal="{{ reach }}" style="margin:6px 26px 0;display:block;line-height:1.7;">
+        <i class="bi bi-exclamation-octagon"></i> <strong>{{ t('survey.link_internal') }}</strong>
+        {{ t('survey.link_internal_' ~ reach) }}
+        {{ t('survey.link_internal_fix_site') if site.on else t('survey.link_internal_fix') }}
+      </div>
+      {% endif %}
     </div>
+    {% if site.on %}
+    <div class="form-row" data-mode-website>
+      <label style="display:flex;gap:8px;align-items:start;font-weight:400;cursor:pointer;">
+        <input type="radio" name="survey_mode" value="website" x-model="mode">
+        <span><strong>{{ t('survey.mode_website') }}</strong><br><span class="hint">{{ t('survey.mode_website_hint') }}</span></span></label>
+      <div x-show="mode==='website'" x-cloak class="hint" style="margin:6px 26px 0;">
+        {% if site.configured %}
+          <span class="badge badge--green"><i class="bi bi-cloud-check"></i> {{ t('survey_out.status_on') }}</span>
+          <span class="num" dir="ltr">{{ site.url }}</span>
+          {% if outside.last %} · {{ t('survey_out.last') }} <span class="num">{{ outside.last.replace('T', ' ') }}</span>{% endif %}
+          {% if outside.error %} · <span style="color:var(--danger);">{{ t('survey_out.last_failed') }}</span>{% endif %}
+          <button class="btn btn-outline btn-sm gc-press" type="submit" form="survey-sync" style="margin-inline-start:6px;"><i class="bi bi-arrow-repeat"></i> {{ t('survey_out.sync_now') }}</button>
+        {% else %}
+          <span class="badge badge--muted">{{ t('survey_out.status_off') }}</span> {{ t('survey.mode_website_env') }}
+          <a href="{{ url_for('website.index') }}">{{ t('nav.website') }}</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
     <div class="form-row">
       <label style="display:flex;gap:8px;align-items:start;font-weight:400;cursor:pointer;">
         <input type="radio" name="survey_mode" value="external" x-model="mode">
