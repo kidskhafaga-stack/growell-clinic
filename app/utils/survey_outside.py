@@ -104,8 +104,14 @@ def brand(lang="ar"):
 def _labels(lang):
     from app.i18n import t
 
+    from app.utils.facility import module_enabled
+
     keys = ("next", "back", "yes", "no", "why_q", "nps_low", "nps_high",
             "thanks_title", "privacy", "care", "review")
+    # «انشروا رأيي على الموقع» only for a clinic that runs «إدارة موقعك»:
+    # without the labels the outside page draws no tick (survey.js).
+    if module_enabled("website"):
+        keys += ("publish_ok", "publish_name_ph", "publish_hint")
     out = {k: t(f"feedback.{k}") for k in keys}
     out.update(send=t("feedback.submit"), sending=t("survey_out.sending"),
                failed=t("survey_out.failed"), already=t("survey_out.already"),

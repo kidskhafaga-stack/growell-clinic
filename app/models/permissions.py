@@ -181,6 +181,7 @@ MODULE_ICONS = {
     "complaints": "megaphone",
     "quality": "clipboard2-pulse",
     "ipc": "shield-exclamation",
+    "website": "globe2",
 }
 
 # Access matrix: which modules each role may reach. ``admin`` is granted every

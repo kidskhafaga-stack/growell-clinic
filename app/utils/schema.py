@@ -871,6 +871,12 @@ ADDITIONS = [
     ("feedback", "admission_id", "INTEGER"),
     ("feedback", "emergency_visit_id", "INTEGER"),
     ("feedback", "cost_centre_id", "INTEGER"),
+    # «إدارة موقعك» (WEBSITE_PLAN م-٢): the family's consent to publish their
+    # comment, the name they chose to show, and the clinic's «اعرضه». False
+    # and empty on every rating already there — nobody was asked yet.
+    ("feedback", "publish_ok", "BOOLEAN DEFAULT 0"),
+    ("feedback", "publish_name", "VARCHAR(30)"),
+    ("feedback", "site_shown", "BOOLEAN DEFAULT 0"),
     ("admissions", "leave_reason", "VARCHAR(40)"),
     ("admissions", "leave_note", "VARCHAR(255)"),
     ("emergency_visits", "leave_reason", "VARCHAR(40)"),

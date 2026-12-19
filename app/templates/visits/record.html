@@ -1257,6 +1257,8 @@
                 · {{ t('cardio_fu.last') }} <span dir="ltr">{{ cn.last.isoformat() }}</span></p>
               <p class="hint" style="margin:2px 0 0;" data-cardio-next-basis>
                 {% if cn.by == 'doctor' %}{{ t('cardio_fu.by_doctor') }}{% else %}{{ t('cardio_fu.by_row', n=cn.row, m='%g'|format(cn.months)) }}{% endif %}</p>
+              {% elif cn.facts and cn.facts.excluded %}
+              <p class="hint" style="margin:0;" data-cardio-next-excluded>{{ t('cardio_fu.excluded', scope=cn.facts.scope) }}</p>
               {% elif not cn.has_table %}
               <p class="hint" style="margin:0;" data-cardio-next-no-table>{{ t('cardio_fu.no_table') }}</p>
               {% else %}
