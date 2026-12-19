@@ -28,13 +28,7 @@
       <a href="{{ url_for('auth.verify_code') }}"><i class="bi bi-phone"></i> {{ t('twofa.use_app') }}</a></p>
     {% else %}
     <form method="post" action="{{ url_for('auth.verify_code') }}" id="twofa-form"
-          x-data="{ d: ['','','','','',''],
-                    put(i, v) { v = (v || '').replace(/\D/g, '');
-                      if (v.length > 1) { for (let k = 0; k < 6; k++) this.d[k] = v[k] || ''; }
-                      else { this.d[i] = v; if (v && i < 5) this.$refs['b' + (i + 1)].focus(); }
-                      this.go(); },
-                    back(i, e) { if (!this.d[i] && i > 0) { this.$refs['b' + (i - 1)].focus(); } },
-                    go() { if (this.d.join('').length === 6) { this.$refs.code.value = this.d.join(''); document.getElementById('twofa-form').submit(); } } }">
+          x-data="sixBoxes()">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="code" x-ref="code">
       <div dir="ltr" style="display:flex;gap:8px;justify-content:center;margin:8px 0 16px;" data-six-boxes>
@@ -58,4 +52,13 @@
     <p style="text-align:center;"><a href="{{ url_for('auth.login') }}" style="color:var(--muted);">{{ t('twofa.back_to_login') }}</a></p>
   </div>
 </div>
+<script>
+function sixBoxes() { return { d: ['','','','','',''],
+                    put(i, v) { v = (v || '').replace(/\D/g, '');
+                      if (v.length > 1) { for (let k = 0; k < 6; k++) this.d[k] = v[k] || ''; }
+                      else { this.d[i] = v; if (v && i < 5) this.$refs['b' + (i + 1)].focus(); }
+                      this.go(); },
+                    back(i, e) { if (!this.d[i] && i > 0) { this.$refs['b' + (i - 1)].focus(); } },
+                    go() { if (this.d.join('').length === 6) { this.$refs.code.value = this.d.join(''); document.getElementById('twofa-form').submit(); } } }; }
+</script>
 {% endblock %}
