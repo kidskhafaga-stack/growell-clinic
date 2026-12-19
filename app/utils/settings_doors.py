@@ -138,6 +138,7 @@ NOT_SETTINGS = {
     "visits.followups": "the doctor's follow-up list, not a setting",
     "visits.mine_followups_csv": "a download of that list",
     "settings.parents_online_files": "the Cloudflare files download (inside «الأهل أونلاين»)",
+    "auth.two_factor_setup": "each person setting up their own phone for the two-step sign-in (the door is their profile); the clinic's rule for it is under «سياسات التشغيل»",
 }
 
 
