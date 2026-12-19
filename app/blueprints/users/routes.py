@@ -106,7 +106,26 @@ def index():
     users = User.query.order_by(User.created_at.desc()).all()
     last_ip = _last_login_ip_map([u.id for u in users])
     return render_template("users/list.html", users=users, roles=_roles(),
-                           last_ip=last_ip, seats=_seats(users))
+                           last_ip=last_ip, seats=_seats(users),
+                           security=_security_marks(users))
+
+
+def _security_marks(users):
+    """{user id: {"code": "on"/"missing"/None, "temporary": bool}} — the
+    🔐 / ⚠️ / 🔑 beside each name (أ-٤), in one query."""
+    from app.models import UserSecurity
+    from app.utils import two_factor
+
+    rows = {r.user_id: r for r in UserSecurity.query.filter(
+        UserSecurity.user_id.in_([u.id for u in users] or [0]))}
+    marks = {}
+    for u in users:
+        r = rows.get(u.id)
+        on = bool(r and r.totp_secret and r.totp_enabled_at)
+        marks[u.id] = {
+            "code": "on" if on else ("missing" if two_factor.required_for(u) else None),
+            "temporary": bool(r and r.password_temporary)}
+    return marks
 
 
 def _seats(users):
@@ -584,6 +603,9 @@ def create():
             user.photo = photo
         db.session.add(user)
         db.session.flush()
+        # A password somebody else chose is changed at its first use (أ-٤).
+        from app.utils import two_factor
+        two_factor.mark_temporary(user, True)
         ActivityLog.record(
             "user.create", user_id=current_user.id, entity="user",
             entity_id=user.id,
@@ -638,6 +660,9 @@ def edit(user_id):
                 user.is_super_admin = new_owner
         if form["password"]:
             user.set_password(form["password"])
+            # Set by somebody else → temporary; one's own → not (أ-٤).
+            from app.utils import two_factor
+            two_factor.mark_temporary(user, user.id != current_user.id)
         _apply_profile(user, form)
         photo = _save_user_photo()
         if photo:
@@ -740,6 +765,30 @@ def delete(user_id):
     )
     db.session.commit()
     flash(t("users.deleted"), "info")
+    return redirect(url_for("users.index"))
+
+
+@users_bp.route("/<int:user_id>/two-factor/reset", methods=["POST"])
+@admin_required
+def two_factor_reset(user_id):
+    """The owner clears somebody's authenticator and emergency codes — the
+    phone was lost. The person sets the app up again at their next
+    sign-in. The owner's alone (أ-٤)."""
+    from app.utils import two_factor
+
+    user = db.get_or_404(User, user_id)
+    _owner_only()
+    if user.id == current_user.id:
+        # The owner's own phone: moved from their security screen with a
+        # code, or — lost with the codes — the file on the server.
+        abort(403, description=t("owner.not_yourself"))
+    two_factor.clear(user)
+    ActivityLog.record("2fa.reset", user_id=current_user.id, entity="user",
+                       entity_id=user.id,
+                       detail=f"{user.username} — two-step code cleared",
+                       ip_address=client_ip())
+    db.session.commit()
+    flash(t("twofa.reset_done"), "info")
     return redirect(url_for("users.index"))
 
 

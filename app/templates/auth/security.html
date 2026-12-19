@@ -1,0 +1,113 @@
+{% extends "shell.html" %}
+{% block title %}{{ t('twofa.page_title') }}{% endblock %}
+{% block page_heading %}{{ t('twofa.page_title') }}{% endblock %}
+
+{% block content %}
+<h1 class="page-title gc-animate">{{ t('twofa.page_title') }}</h1>
+
+{% if step == 'status' %}
+<div class="card" data-twofa-status>
+  {% if bypassed %}
+  <div class="alert-pill danger" data-bypass-on><i class="bi bi-exclamation-octagon"></i> {{ t('twofa.bypass_on') }}</div>
+  {% endif %}
+  {% if enabled %}
+  <h2 class="section-title"><i class="bi bi-shield-check" style="color:var(--green,#16a34a);"></i> 🔐 {{ t('twofa.on') }}</h2>
+  <p>{{ t('twofa.on_detail').replace('{app}', t('twofa.app_' ~ (row.totp_app or 'other'))).replace('{date}', row.totp_enabled_at.strftime('%Y-%m-%d')) }}</p>
+  <p data-codes-left>{{ t('twofa.codes_left').replace('{n}', codes_left|string) }}</p>
+  <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;">
+    <form method="post" action="{{ url_for('auth.two_factor_codes') }}" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-row" style="margin:0;"><label>{{ t('twofa.code_now') }}</label>
+        <input class="input" name="code" inputmode="numeric" maxlength="6" dir="ltr" required style="width:120px;" autocomplete="one-time-code"></div>
+      <button class="btn btn-outline" type="submit"><i class="bi bi-arrow-repeat"></i> {{ t('twofa.new_codes') }}</button>
+    </form>
+    <form method="post" action="{{ url_for('auth.two_factor_setup') }}" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-row" style="margin:0;"><label>{{ t('twofa.code_now') }}</label>
+        <input class="input" name="code" inputmode="numeric" maxlength="6" dir="ltr" required style="width:120px;" autocomplete="one-time-code"></div>
+      <input type="hidden" name="app" value="{{ row.totp_app or 'other' }}">
+      <button class="btn btn-outline" type="submit"><i class="bi bi-phone"></i> {{ t('twofa.new_phone') }}</button>
+    </form>
+  </div>
+  {% else %}
+  <h2 class="section-title"><i class="bi bi-shield-exclamation"></i> {{ '⚠️ ' if required else '' }}{{ t('twofa.off') }}</h2>
+  <p>{{ t('twofa.required_lead') if required else t('twofa.optional_lead') }}</p>
+  <a class="btn btn-primary" href="{{ url_for('auth.two_factor_setup') }}"><i class="bi bi-shield-lock"></i> {{ t('twofa.set_up') }}</a>
+  {% endif %}
+</div>
+
+{% elif step == 'choose' %}
+<div class="card" data-twofa-choose>
+  {% if required and not enabled %}
+  <div class="alert-pill {{ 'danger' if left == 0 else 'warn' }}" data-deferrals-left>
+    <i class="bi bi-shield-exclamation"></i>
+    {{ t('twofa.must_now') if left == 0 else t('twofa.left').replace('{n}', left|string) }}
+  </div>
+  {% endif %}
+  <h2 class="section-title">{{ t('twofa.step1') }}</h2>
+  <p class="hint">{{ t('twofa.step1_hint') }}</p>
+  <form method="post" action="{{ url_for('auth.two_factor_setup') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:10px 0;">
+      {% for key in ('google', 'microsoft', 'other') %}
+      <label class="card" style="display:flex;gap:10px;align-items:center;cursor:pointer;margin:0;padding:12px;">
+        <input type="radio" name="app" value="{{ key }}" {{ 'checked' if loop.first else '' }}>
+        <span><strong>{{ t('twofa.app_' ~ key) }}</strong></span>
+      </label>
+      {% endfor %}
+    </div>
+    <button class="btn btn-primary" type="submit"><i class="bi bi-arrow-left-circle"></i> {{ t('twofa.next') }}</button>
+  </form>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
+    {% if required and not enabled and left > 0 %}
+    <form method="post" action="{{ url_for('auth.two_factor_later') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-outline" type="submit" data-later>{{ t('twofa.later') }}</button>
+    </form>
+    {% elif not required or enabled %}
+    <a class="btn btn-outline" href="{{ url_for('auth.two_factor_status') }}">{{ t('common.cancel') }}</a>
+    {% endif %}
+    <a class="btn btn-outline" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right"></i> {{ t('auth.logout') }}</a>
+  </div>
+</div>
+
+{% elif step == 'scan' %}
+<div class="card" data-twofa-scan>
+  <h2 class="section-title">{{ t('twofa.step2').replace('{app}', t('twofa.app_' ~ (app or 'other'))) }}</h2>
+  <div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start;">
+    <style>[data-qr] svg{width:100%;height:auto;display:block;}</style>
+    <div style="background:#fff;padding:8px;border-radius:10px;border:1px solid var(--line);max-width:260px;width:100%;flex:0 0 auto;box-sizing:border-box;" data-qr>
+      <div style="width:100%;">{{ qr|safe }}</div>
+    </div>
+    <div style="flex:1;min-width:220px;">
+      <p class="hint">{{ t('twofa.cant_scan') }}</p>
+      <div dir="ltr" data-secret style="font-family:monospace;font-size:1.05rem;word-break:break-all;background:var(--surface-2,#f3f4f6);padding:10px;border-radius:8px;">{{ secret }}</div>
+      <h3 style="margin:18px 0 6px;font-size:1rem;">{{ t('twofa.step3') }}</h3>
+      <form method="post" action="{{ url_for('auth.two_factor_scan') }}" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input class="input" name="code" inputmode="numeric" maxlength="6" dir="ltr" required autofocus
+               autocomplete="one-time-code" style="width:140px;font-size:1.3rem;text-align:center;font-family:monospace;">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle"></i> {{ t('twofa.turn_on') }}</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% elif step == 'codes' %}
+<div class="card" data-twofa-codes>
+  {% if first %}<div class="alert-pill ok"><i class="bi bi-shield-check"></i> {{ t('twofa.turned_on') }}</div>{% endif %}
+  <h2 class="section-title"><i class="bi bi-life-preserver"></i> {{ t('twofa.codes_title') }}</h2>
+  <p>{{ t('twofa.codes_lead') }}</p>
+  <div dir="ltr" id="twofa-codes" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;font-family:monospace;font-size:1.15rem;max-width:560px;">
+    {% for c in codes %}<div style="padding:8px;border:1px dashed var(--line);border-radius:8px;text-align:center;" data-code>{{ c }}</div>{% endfor %}
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;" x-data="{ copied: false }">
+    <button class="btn btn-outline" type="button" onclick="window.print()"><i class="bi bi-printer"></i> {{ t('twofa.print') }}</button>
+    <button class="btn btn-outline" type="button"
+            x-on:click="navigator.clipboard && navigator.clipboard.writeText({{ codes|join('\n')|tojson|forceescape }}); copied = true">
+      <i class="bi bi-clipboard"></i> <span x-text="copied ? '{{ t('twofa.copied') }}' : '{{ t('twofa.copy') }}'">{{ t('twofa.copy') }}</span></button>
+    <a class="btn btn-primary" href="{{ url_for('auth.two_factor_status') }}">{{ t('twofa.done') }}</a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
