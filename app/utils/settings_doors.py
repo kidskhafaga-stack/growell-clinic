@@ -115,6 +115,7 @@ CARDS = (
     ("it", "channels", "messages.channels_setup", {}, "module", "messages"),
     ("it", "calls", "messages.calls_setup", {}, "module", "messages"),
     ("it", "interop", "interop.index", {}, "admin", None),
+    ("it", "parents_online", "settings.parents_online", {}, "admin", None),
     ("it", "audit", "users.audit", {}, "admin", None),
 )
 
@@ -136,6 +137,7 @@ NOT_SETTINGS = {
     "reports.cost_centres": "a report (what each cost centre brought in and cost)",
     "visits.followups": "the doctor's follow-up list, not a setting",
     "visits.mine_followups_csv": "a download of that list",
+    "settings.parents_online_files": "the Cloudflare files download (inside «الأهل أونلاين»)",
 }
 
 
