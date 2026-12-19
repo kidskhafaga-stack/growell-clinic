@@ -1,0 +1,136 @@
+{% extends "shell.html" %}
+{% set active_module = 'settings' %}
+{% block title %}{{ t('site.title') }}{% endblock %}
+{% block page_heading %}{{ t('site.title') }}{% endblock %}
+
+{% block content %}
+{# «إدارة موقعك» (WEBSITE_PLAN.md): the clinic writes here; nothing leaves
+   until «انشر على الموقع» on the preview. Nothing from a child's file goes. #}
+<style>
+  .st-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; }
+  .st-item { display:flex; gap:10px; align-items:flex-start; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); }
+  .st-item:last-child { border-bottom:0; }
+  .st-item .st-t { font-weight:600; }
+  .st-item .st-b { color:var(--muted); font-size:.85rem; white-space:pre-line; max-height:4.5em; overflow:hidden; }
+  .st-item form { display:inline; }
+  .st-item img { width:64px; height:64px; object-fit:cover; border-radius:8px; }
+  .st-off { opacity:.55; }
+  .st-review { padding:10px 0; border-bottom:1px solid var(--border); }
+  .st-review:last-child { border-bottom:0; }
+  .st-review blockquote { margin:4px 0; white-space:pre-line; }
+  .st-acts { display:flex; gap:6px; flex-wrap:wrap; }
+</style>
+
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-globe2"></i> {{ t('site.title') }}</h1>
+    <p class="page-sub" style="margin:0;max-width:760px;">{{ t('site.sub') }}</p>
+  </div>
+  <div class="st-acts">
+    <a class="btn btn-primary gc-press" href="{{ url_for('website.preview') }}" data-site-preview-door><i class="bi bi-eye"></i> {{ t('site.preview_btn') }}</a>
+    <a class="btn btn-outline gc-press" href="{{ url_for('settings.doors') }}"><i class="bi bi-gear"></i> {{ t('nav.settings') }}</a>
+  </div>
+</div>
+
+<div class="card gc-scale-in" style="margin-bottom:16px;" data-site-status>
+  {% if configured %}
+  <span class="badge badge--green" data-site-on><i class="bi bi-plug"></i> {{ t('site.connected') }}</span>
+  {% if published_at %}<span class="hint" style="margin-inline-start:8px;">{{ t('site.last_published', at=published_at) }}</span>{% endif %}
+  <form method="post" style="display:inline;margin-inline-start:8px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="pull">
+    <button class="btn btn-outline btn-sm gc-press" type="submit" data-site-pull><i class="bi bi-inbox"></i> {{ t('site.pull_btn') }}</button>
+  </form>
+  {% else %}
+  <span class="badge badge--muted" data-site-off><i class="bi bi-slash-circle"></i> {{ t('site.not_connected') }}</span>
+  <p class="hint" style="margin:8px 0 0;">{{ t('site.not_connected_hint') }}</p>
+  {% endif %}
+  <p class="hint" style="margin:8px 0 0;"><i class="bi bi-shield-check"></i> {{ t('site.never_child') }}</p>
+</div>
+
+<form method="post" class="card gc-scale-in" style="margin-bottom:16px;" data-site-texts>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="texts">
+  <h2 class="section-title" style="margin-top:0;"><i class="bi bi-building"></i> {{ t('site.clinic') }}</h2>
+  <p class="hint" style="margin:0 0 10px;">{{ t('site.clinic_hint') }} <a href="{{ url_for('settings.index', tab='clinic') }}">{{ t('site.clinic_link') }}</a></p>
+  <div class="st-grid">
+    <div class="form-row"><label>{{ t('site.about_ar') }}</label><textarea name="site_about_ar" rows="4" dir="rtl">{{ texts.site_about_ar }}</textarea></div>
+    <div class="form-row"><label>{{ t('site.about_en') }}</label><textarea name="site_about_en" rows="4" dir="ltr">{{ texts.site_about_en }}</textarea></div>
+    <div class="form-row"><label>{{ t('site.hours_ar') }}</label><textarea name="site_hours_ar" rows="3" dir="rtl">{{ texts.site_hours_ar }}</textarea></div>
+    <div class="form-row"><label>{{ t('site.hours_en') }}</label><textarea name="site_hours_en" rows="3" dir="ltr">{{ texts.site_hours_en }}</textarea></div>
+  </div>
+  <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-check2"></i> {{ t('site.save') }}</button>
+</form>
+
+<div class="st-grid" style="margin-bottom:16px;">
+{% for kind in kinds %}
+  <section class="card gc-scale-in" data-site-kind="{{ kind }}" id="k-{{ kind }}">
+    <h2 class="section-title" style="margin-top:0;">{{ t('site.k_' ~ kind) }} <span class="badge badge--muted">{{ by_kind[kind]|length }}</span></h2>
+    {% if kind == 'photo' %}<p class="hint" style="margin:0 0 8px;"><i class="bi bi-exclamation-triangle"></i> {{ t('site.photo_rule') }}</p>{% endif %}
+    {% for i in by_kind[kind] %}
+    <div class="st-item {{ '' if i.shown else 'st-off' }}" data-site-item="{{ i.id }}">
+      {% if kind == 'photo' %}<img src="{{ url_for('website.photo', item_id=i.id) }}" alt="">{% endif %}
+      <div style="flex:1;min-width:0;">
+        <div class="st-t">{{ i.title_ar or '' }}{% if i.title_en %} · <span dir="ltr">{{ i.title_en }}</span>{% endif %}</div>
+        {% if kind == 'video' %}<div class="st-b" dir="ltr">{{ i.url }}</div>{% elif i.body_ar %}<div class="st-b">{{ i.body_ar }}</div>{% endif %}
+        {% if not i.shown %}<span class="badge badge--muted">{{ t('site.hidden') }}</span>{% endif %}
+      </div>
+      <div class="st-acts">
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_id" value="{{ i.id }}">
+          <button class="btn btn-outline btn-sm" name="action" value="{{ 'hide' if i.shown else 'show' }}" type="submit">{{ t('site.hide') if i.shown else t('site.show') }}</button></form>
+        <form method="post" onsubmit="return confirm('{{ t('site.delete_q') }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_id" value="{{ i.id }}">
+          <button class="btn btn-outline btn-sm" name="action" value="delete" type="submit" aria-label="{{ t('site.delete') }}"><i class="bi bi-trash"></i></button></form>
+      </div>
+    </div>
+    {% else %}
+    <p class="hint">{{ t('site.none_yet') }}</p>
+    {% endfor %}
+    <details style="margin-top:10px;">
+      <summary class="btn btn-outline btn-sm">{{ t('site.add_' ~ kind) }}</summary>
+      <form method="post" enctype="multipart/form-data" style="margin-top:10px;" data-site-add="{{ kind }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="action" value="add">
+        <input type="hidden" name="kind" value="{{ kind }}">
+        <div class="form-row"><label>{{ t('site.title_ar') }}</label><input name="title_ar" maxlength="160" dir="rtl"></div>
+        <div class="form-row"><label>{{ t('site.title_en') }}</label><input name="title_en" maxlength="160" dir="ltr"></div>
+        {% if kind in ('service', 'article') %}
+        <div class="form-row"><label>{{ t('site.body_ar') }}</label><textarea name="body_ar" rows="4" dir="rtl"></textarea></div>
+        <div class="form-row"><label>{{ t('site.body_en') }}</label><textarea name="body_en" rows="4" dir="ltr"></textarea></div>
+        {% elif kind == 'video' %}
+        <div class="form-row"><label>{{ t('site.video_url') }}</label><input name="url" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=…"></div>
+        {% elif kind == 'photo' %}
+        <div class="form-row"><label>{{ t('site.photo_file') }}</label><input name="image" type="file" accept="image/png,image/jpeg,image/webp"></div>
+        <label style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" name="consent_ok" value="1"> {{ t('site.consent_ok') }}</label>
+        {% endif %}
+        <div class="form-row"><label>{{ t('site.sort') }}</label><input name="sort" type="number" value="0" style="max-width:100px;"></div>
+        <button class="btn btn-primary btn-sm gc-press" type="submit"><i class="bi bi-plus"></i> {{ t('site.add') }}</button>
+      </form>
+    </details>
+  </section>
+{% endfor %}
+</div>
+
+<section class="card gc-scale-in" id="reviews" data-site-reviews>
+  <h2 class="section-title" style="margin-top:0;"><i class="bi bi-chat-quote"></i> {{ t('site.reviews') }} <span class="badge badge--muted">{{ reviews|length }}</span></h2>
+  <p class="hint" style="margin:0 0 8px;">{{ t('site.reviews_hint') }}</p>
+  {% for fb in reviews %}{% set r = review_out(fb) %}
+  <div class="st-review {{ '' if fb.site_shown else 'st-off' }}" data-site-review="{{ fb.id }}">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <strong>{{ r.name }}{% if r.stars %} · <span style="color:#d4a017;">{{ '★' * r.stars }}</span>{% endif %}</strong>
+      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="feedback_id" value="{{ fb.id }}">
+        {% if fb.site_shown %}
+        <span class="badge badge--green">{{ t('site.on_site') }}</span>
+        <button class="btn btn-outline btn-sm" name="action" value="review_hide" type="submit" data-review-hide>{{ t('site.review_hide') }}</button>
+        {% else %}
+        <button class="btn btn-primary btn-sm" name="action" value="review_show" type="submit" data-review-show>{{ t('site.review_show') }}</button>
+        {% endif %}
+      </form>
+    </div>
+    <blockquote dir="auto">{{ r.text }}</blockquote>
+    {% if r.text != fb.comment %}<p class="hint" style="margin:0;" data-review-masked><i class="bi bi-eraser"></i> {{ t('site.masked') }}</p>{% endif %}
+  </div>
+  {% else %}
+  <p class="hint">{{ t('site.no_reviews') }}</p>
+  {% endfor %}
+</section>
+{% endblock %}

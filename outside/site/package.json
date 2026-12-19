@@ -1,0 +1,7 @@
+{
+  "name": "clinic-site-worker",
+  "private": true,
+  "type": "module",
+  "description": "The clinic website's side: content the clinic publishes and booking requests. No dependencies.",
+  "engines": { "node": ">=18" }
+}

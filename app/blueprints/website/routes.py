@@ -1,0 +1,133 @@
+"""«إدارة موقعك» — the clinic's website from inside the clinic
+(``WEBSITE_PLAN.md``, ``utils/site_outside``)."""
+from flask import abort, flash, redirect, render_template, request, send_file, url_for
+from flask_login import current_user, login_required
+
+from app.blueprints.website import website_bp
+from app.extensions import db
+from app.i18n import t
+from app.models import SITE_KINDS, ActivityLog, Feedback, Setting, SiteItem
+from app.utils import site_outside as site
+from app.utils.decorators import admin_required, client_ip
+
+TITLE_MAX = 160
+
+
+def _log(action, entity_id=None, detail=None):
+    ActivityLog.record(action, user_id=current_user.id, entity="site",
+                       entity_id=entity_id, detail=detail, ip_address=client_ip())
+
+
+def _back():
+    return redirect(url_for("website.index", tab=request.form.get("tab") or None))
+
+
+@website_bp.route("/", methods=["GET", "POST"])
+@login_required
+@admin_required
+def index():
+    if request.method == "POST":
+        action = request.form.get("action")
+        if action == "texts":
+            for name in site.TEXT_KEYS:
+                Setting.set(name, (request.form.get(name) or "").strip()[:4000])
+            _log("site.texts")
+            db.session.commit()
+            flash(t("site.saved"), "success")
+        elif action == "add":
+            kind = request.form.get("kind")
+            if kind not in SITE_KINDS:
+                abort(400)
+            row = SiteItem(kind=kind, created_by=current_user.id,
+                           title_ar=(request.form.get("title_ar") or "").strip()[:TITLE_MAX] or None,
+                           title_en=(request.form.get("title_en") or "").strip()[:TITLE_MAX] or None,
+                           body_ar=(request.form.get("body_ar") or "").strip() or None,
+                           body_en=(request.form.get("body_en") or "").strip() or None,
+                           sort=request.form.get("sort", type=int) or 0)
+            if not (row.title_ar or row.title_en):
+                flash(t("site.err_title"), "danger")
+                return _back()
+            if kind == "video":
+                row.url = (request.form.get("url") or "").strip()[:500]
+                if not site.video_ok(row.url):
+                    flash(t("site.err_video"), "danger")
+                    return _back()
+            if kind == "photo":
+                row.consent_ok = request.form.get("consent_ok") == "1"
+                if not row.consent_ok:
+                    flash(t("site.err_consent"), "danger")
+                    return _back()
+                try:
+                    row.image = site.save_photo(request.files.get("image"))
+                except site.SiteError as exc:
+                    flash(t(f"site.err_{exc.reason}"), "danger")
+                    return _back()
+            db.session.add(row)
+            db.session.flush()
+            _log("site.item_add", row.id, kind)
+            db.session.commit()
+            flash(t("site.saved"), "success")
+        elif action in ("show", "hide", "delete"):
+            row = db.session.get(SiteItem, request.form.get("item_id", type=int) or 0) or abort(404)
+            if action == "delete":
+                db.session.delete(row)
+            else:
+                row.shown = action == "show"
+            _log(f"site.item_{action}", row.id, row.kind)
+            db.session.commit()
+            flash(t("site.saved"), "success")
+        elif action in ("review_show", "review_hide"):
+            fb = db.session.get(Feedback, request.form.get("feedback_id", type=int) or 0) or abort(404)
+            if not fb.publish_ok:
+                abort(400)                       # the family did not agree
+            fb.site_shown = action == "review_show"
+            _log(f"site.{action}", fb.id)
+            db.session.commit()
+            flash(t("site.saved"), "success")
+        elif action == "pull":
+            try:
+                n = site.pull_bookings(current_user, client_ip())
+                flash(t("site.pulled", n=n), "success")
+            except site.SiteError as exc:
+                flash(t(f"site.err_{exc.reason}"), "danger")
+        else:
+            abort(400)
+        return _back()
+
+    items = SiteItem.query.order_by(SiteItem.kind, SiteItem.sort, SiteItem.id).all()
+    by_kind = {k: [i for i in items if i.kind == k] for k in SITE_KINDS}
+    reviews = site.consented_reviews()
+    return render_template(
+        "website/index.html", kinds=SITE_KINDS, by_kind=by_kind,
+        reviews=reviews, review_out=site.review_out,
+        texts={k: Setting.get(k) or "" for k in site.TEXT_KEYS},
+        configured=site.configured(), published_at=Setting.get(site.PUBLISHED_KEY),
+        tab=request.args.get("tab") or "content")
+
+
+@website_bp.route("/preview", methods=["GET", "POST"])
+@login_required
+@admin_required
+def preview():
+    """What «انشر على الموقع» will send, the way the site shows it — and the
+    button itself lives here, so nothing goes out unseen."""
+    if request.method == "POST":
+        try:
+            site.publish(current_user, client_ip())
+            flash(t("site.published"), "success")
+        except site.SiteError as exc:
+            flash(t(f"site.err_{exc.reason}"), "danger")
+        return redirect(url_for("website.preview"))
+    lang = request.args.get("lang") if request.args.get("lang") in ("ar", "en") else "ar"
+    return render_template("website/preview.html", s=site.bundle(), L=lang,
+                           configured=site.configured(),
+                           published_at=Setting.get(site.PUBLISHED_KEY))
+
+
+@website_bp.route("/photo/<int:item_id>")
+@login_required
+@admin_required
+def photo(item_id):
+    row = db.session.get(SiteItem, item_id) or abort(404)
+    path = site.photo_path(row.image) or abort(404)
+    return send_file(path, max_age=0)

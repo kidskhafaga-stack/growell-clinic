@@ -54,6 +54,15 @@ class Feedback(db.Model):
     cost_centre_id = db.Column(db.Integer, db.ForeignKey("cost_centres.id"),
                                nullable=True, index=True)
 
+    # **On the clinic's website** (``WEBSITE_PLAN.md``): the family said yes
+    # to «انشروا رأيي» (``publish_ok``) and typed the name to show
+    # (``publish_name`` — its first word only). Shown only when somebody at
+    # the clinic also pressed «اعرضه» (``site_shown``): neither alone is
+    # enough.
+    publish_ok = db.Column(db.Boolean, default=False, nullable=False)
+    publish_name = db.Column(db.String(30))
+    site_shown = db.Column(db.Boolean, default=False, nullable=False)
+
     status = db.Column(db.String(12), default="sent", nullable=False, index=True)
     created_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False, index=True)
