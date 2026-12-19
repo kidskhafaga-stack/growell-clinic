@@ -2124,3 +2124,91 @@ def doors():
 
     return render_template("settings/doors.html",
                            doors=settings_doors.doors(current_user))
+
+
+# ------------------------------------------------ «🌐 الأهل أونلاين» — أ-١
+@settings_bp.route("/parents-online", methods=["GET", "POST"])
+@admin_required
+def parents_online():
+    """The parents' page outside the clinic (PARENTS_ONLINE_PLAN.md أ-١).
+
+    The address and the key live in ``clinic.env`` only — this screen says
+    whether they are written, never what the key is. The clinic's own
+    choices (how long a page stays up, the hours and the line shown to
+    parents) are ordinary settings. «جرّب الاتصال» uploads a made-up child's
+    page and opens it back; «حدّث صفحة العيادة» sends the name and logo.
+    A failure outside is a calm message, never an error page (§8).
+    """
+    from app.utils import parents_outside as po
+
+    tried = None
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        if action == "save":
+            changes = []
+            raw = (request.form.get("keep_days") or "").strip()
+            try:
+                days = min(po.KEEP_MAX, max(po.KEEP_MIN, int(raw)))
+            except ValueError:
+                days = po.KEEP_DEFAULT
+            fields = {po.KEEP_KEY: str(days)}
+            for k in (po.HOURS_KEY, po.HOURS_EN_KEY, po.ANNOUNCE_KEY, po.ANNOUNCE_EN_KEY,
+                      po.MAP_KEY, po.WHATSAPP_KEY):
+                fields[k] = (request.form.get(k) or "").strip()[:2000]
+            if fields[po.MAP_KEY] and not fields[po.MAP_KEY].startswith("https://"):
+                flash(t("parents_online.map_https"), "danger")
+                fields[po.MAP_KEY] = Setting.get(po.MAP_KEY) or ""
+            for k, v in fields.items():
+                if (Setting.get(k) or "") != v:
+                    changes.append(f"{k}: {(Setting.get(k) or '')[:40]!r} → {v[:40]!r}")
+                    Setting.set(k, v)
+            if changes:
+                ActivityLog.record("parents_online.settings", user_id=current_user.id,
+                                   entity="setting", detail="; ".join(changes)[:1000],
+                                   ip_address=client_ip())
+            db.session.commit()
+            flash(t("parents_online.saved"), "success")
+            return redirect(url_for("settings.parents_online"))
+        if action in ("try", "brand"):
+            if not po.configured():
+                flash(t("parents_online.not_configured"), "warning")
+                return redirect(url_for("settings.parents_online"))
+            try:
+                if action == "try":
+                    tried = po.try_page()
+                    po.push_brand()
+                else:
+                    po.push_brand()
+                    flash(t("parents_online.brand_sent"), "success")
+                    return redirect(url_for("settings.parents_online"))
+            except po.OutsideError as exc:
+                reason = str(exc).split(" ")[0].rstrip(":")
+                known = ("key_mismatch", "kv_missing", "no_answer", "not_the_parents_worker",
+                         "upload_refused")
+                flash(t(f"parents_online.err_{reason}" if reason in known
+                        else "parents_online.err_other"), "danger")
+                current_app.logger.info("parents page: %s", exc)
+            ActivityLog.record(f"parents_online.{action}", user_id=current_user.id,
+                               entity="setting", detail="ok" if tried else "failed",
+                               ip_address=client_ip())
+            db.session.commit()
+    form = {k: Setting.get(k) or "" for k in (po.HOURS_KEY, po.HOURS_EN_KEY, po.ANNOUNCE_KEY,
+                                              po.ANNOUNCE_EN_KEY, po.MAP_KEY, po.WHATSAPP_KEY)}
+    return render_template("settings/parents_online.html", st=po.status(), tried=tried,
+                           keep=po.keep_days(), form=form, po=po, brand=po.brand())
+
+
+@settings_bp.route("/parents-online/files.zip")
+@admin_required
+def parents_online_files():
+    """The Cloudflare files and the guide, as one zip for the IT person.
+    No key is in it: the IT person types it into ``wrangler secret put``."""
+    from flask import Response
+
+    from app.utils import parents_outside as po
+
+    ActivityLog.record("parents_online.files", user_id=current_user.id, entity="setting",
+                       ip_address=client_ip())
+    db.session.commit()
+    return Response(po.files_zip(), mimetype="application/zip",
+                    headers={"Content-Disposition": "attachment; filename=clinic-parents.zip"})

@@ -248,6 +248,15 @@ def test_no_page_is_left_without_a_link(boss, clinic):
 
     linked |= {row[0] for row in CATALOG}
 
+    # And «الإعدادات في أبوابها» (إ-١): the doors page builds every card from
+    # the CARDS list with `url_for(c.endpoint)`, the same way the reports page
+    # does from its catalogue — so a settings screen listed there has its way
+    # in. The first screen reached only from there was «الأهل أونلاين»
+    # (PARENTS_ONLINE_PLAN.md أ-١), and it was reported as having none.
+    from app.utils.settings_doors import CARDS
+
+    linked |= {row[2] for row in CARDS}
+
     skip = ("search", "slots", "export", "print", "download", "healthz",
             "webhook", "verify", "qr", "logout", "static", "api", "_json",
             "preset_lines", "feedback.rate",
