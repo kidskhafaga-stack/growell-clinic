@@ -38,6 +38,7 @@ ADDITIONS = [
     # each later part adds to it — a clinic that updated in between has the
     # table without them. Empty on every page already up, which is right.
     ("parent_pages", "ref_id", "INTEGER"),
+    ("parent_pages", "ref_kind", "VARCHAR(12)"),
     # مراقبة التقييد: قراءة عادية متعلّمة بالحدث. عيادة شغّالة بتاخد العمود
     # فاضي على كل صف موجود، وده الصح — مفيش قراية قديمة كانت أثناء تقييد.
     ("observations", "restraint_id", "INTEGER"),

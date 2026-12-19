@@ -104,9 +104,24 @@ def send(row, user, lang="ar"):
     phone = patient.contact_phone if patient else None
     if not phone:
         raise ShareError("no_phone")
-    mode = "link" if lab_share.online() else "file"
+    # PARENTS_ONLINE_PLAN.md أ-٣ب: once the parents' site is set up, the
+    # report goes there (opened with the child's date of birth and the
+    # family's number) — the clinic's own address is not reachable from
+    # outside. If it does not answer, it goes the way it did before.
+    from app.utils import parents_outside as po
+    from app.utils import parents_pages as pp
+
+    station_ready = po.configured() and bool(pp._phones(patient))
+    mode = "link" if (station_ready or lab_share.online()) else "file"
     if mode == "link" and live(row):
         raise ShareError("already_sent")
+    name = row.form.get("name_" + lang) or row.form.get("name_ar") or ""
+    station = (pp.station_link(patient, "assessment", row.id,
+                               f"{name} — {patient.display_name(lang)}",
+                               lambda: (sheet(row, "ar"), sheet(row, "en")), user)
+               if station_ready else None)
+    if station is None and not lab_share.online():
+        mode = "file"
     template = "assessment_report" if mode == "link" else "assessment_report_file"
     share = AssessmentShare(token=secrets.token_urlsafe(24), assessment_id=row.id,
                             patient_id=patient.id, mode=mode, to_phone=phone,
@@ -114,15 +129,18 @@ def send(row, user, lang="ar"):
                             expires_at=datetime.utcnow() + timedelta(days=lab_share.days()))
     db.session.add(share)
     db.session.flush()
-    name = row.form.get("name_" + lang) or row.form.get("name_ar") or ""
     body = wa.render(wa.template_body(template), {
         "patient": patient.display_name(lang),
         "first_name": (patient.display_name(lang) or "").split(" ")[0],
         "assessment": name,
         "clinic": lab_share._clinic_name(),
-        "link": _link(share.token) if mode == "link" else "",
+        "link": station or (_link(share.token) if mode == "link" else ""),
         "days": lab_share.days(),
     })
+    if station:
+        from app.i18n import t
+
+        body += "\n" + t("parents_page.open_hint")
     if mode == "link":
         log = wa.send(body, phone, patient_id=patient.id, user_id=getattr(user, "id", None),
                       template_type=template, ignore_window=True)
@@ -134,7 +152,7 @@ def send(row, user, lang="ar"):
     share.message_id = log.id
     ActivityLog.record("assessment.sent", user_id=getattr(user, "id", None),
                        entity="assessment_share", entity_id=share.id,
-                       detail=f"{mode} assessment={row.id}")
+                       detail=f"{'station' if station else mode} assessment={row.id}")
     return share, log
 
 
