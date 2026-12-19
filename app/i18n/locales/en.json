@@ -19436,5 +19436,33 @@
     "err_not_the_parents_worker": "This address answers but is not the parents' page — the upload may not have finished; wait half a minute and try again",
     "err_upload_refused": "The parents' page refused the upload — download the files and upload them again",
     "err_other": "Something went wrong with the parents' page; the program works as usual — try again later"
+  },
+  "cardio_dec": {
+    "by_decision": "the doctor's answer to the suggestion",
+    "accepted_by": "{who} accepted the suggestion",
+    "changed_by": "{who} changed it (the suggestion was {was})",
+    "nothing_suggested": "nothing suggested",
+    "reason": "Reason",
+    "row": "row {n}",
+    "accept": "Accept — {due}",
+    "change": "Change the date (with a reason)",
+    "set": "Set the date (with a reason)",
+    "answer_again": "Change the answer (with a reason)",
+    "date": "Date",
+    "reason_required": "Reason (required)",
+    "reason_ph": "e.g. the size grew on the echo, or the family is travelling",
+    "save": "Save the answer",
+    "history": "Heart follow-up answers ({n})",
+    "h_accepted": "accepted — {due}",
+    "h_changed": "changed {was} to {due}",
+    "old_table": "the old table",
+    "was_missing": "was missing",
+    "err_nothing": "No heart review of a defect on file to answer.",
+    "err_no_suggestion": "Nothing is suggested now to accept — set the date with a reason.",
+    "err_date": "Write the date.",
+    "err_before_review": "The date is before the last heart review.",
+    "err_reason": "Write why the date changed — it cannot be left empty.",
+    "saved_accepted": "Saved: accepted {due}.",
+    "saved_changed": "Saved: {due} with your reason."
   }
 }
