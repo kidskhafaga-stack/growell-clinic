@@ -171,7 +171,7 @@
     {% if qr_svg %}
     <div style="text-align:center;">
       <div style="width:104px;height:104px;margin:0 auto;">{{ qr_svg | safe }}</div>
-      <div style="font-size:0.72rem;color:var(--muted);margin-top:4px;">{{ t('vaccinations.scan_to_verify') }}</div>
+      <div style="font-size:0.72rem;color:var(--muted);margin-top:4px;" {{ 'data-qr-online' if qr_online else '' }}>{{ t('parents_page.scan_online') if qr_online else t('vaccinations.scan_to_verify') }}</div>
     </div>
     {% endif %}
     <div style="text-align:center;">

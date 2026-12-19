@@ -4829,6 +4829,16 @@ SECTIONS = [
              "«Test the connection» uploads a made-up child's page, opens it back and gives you its link to try on a "
              "phone; «Update the clinic's page» sends the name, logo, hours and notice. A page stays 7 to 730 days "
              "(90 by default)."),
+            ("<b>صفحة الأهل للطفل</b> (تطعيمات الطفل ← «صفحة الأهل أونلاين»): «اعمل صفحة الأهل» بيرفع صفحة متشفّرة فيها "
+             "التطعيمات اللي اتاخدت (بالاسم التجاري المتسجّل) والباقي من اللي بدأ في العيادة والجرعة الجاية وآخر وزن والميعاد الجاي، "
+             "وبتتفتح بتاريخ الميلاد وآخر ٤ أرقام من أي رقم متسجّل للعيلة. بيظهر الكود واللينك ورسالة واتساب من غير السر، و«اقفل الصفحة» بيشيلها. "
+             "لو الطفل عنده صفحة، كود شهادة التطعيم بيفتحها بعد ما تتحدّث. مفيش حاجة بتطلع لوحدها من غير ما حد يدوس.",
+             "<b>A child's parents' page</b> (The child's vaccines → «Parents' page online»): «Make the parents' page» uploads an "
+             "encrypted page with the vaccines given (by the brand recorded), what is left of courses begun here, the next dose, "
+             "the last weight and the next appointment; it opens with the date of birth and the last 4 digits of any number "
+             "registered for the family. The code, the link and a WhatsApp message without the secret are shown, and «Close the "
+             "page» takes it down. When the child has a page, the vaccination certificate's code opens it, refreshed first. "
+             "Nothing leaves on its own."),
             ("<b>القنوات</b> (خدمة العملاء ← «القنوات»): علّم على القنوات اللي "
              "العيادة بتستخدمها بس. القناة اللي مش متربطة بتشتغل تسجيل يدوي "
              "بمصدرها.",
