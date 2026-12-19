@@ -811,6 +811,7 @@ def profile():
 
         # UI personalization.
         u.theme = "dark" if request.form.get("theme") == "dark" else "light"
+        u.sidebar_look = "glass" if request.form.get("sidebar_look") == "glass" else None
         scale = (request.form.get("font_scale") or "md").strip()
         u.font_scale = scale if scale in ("sm", "md", "lg") else "md"
         landing = (request.form.get("default_landing") or "").strip()

@@ -73,7 +73,8 @@
    entirely with a way back. Until now the phone case had no way back at all:
    under 880px the sidebar was translated off the edge and nothing brought it
    in, so the whole program had no navigation on a phone. #}
-<div class="layout" data-sidebar="{{ current_user.sidebar or 'full' }}"
+{% set glass = current_user.sidebar_look == 'glass' %}
+<div class="layout" data-sidebar="{{ current_user.sidebar or 'full' }}" data-look="{{ 'glass' if glass else 'classic' }}"
      x-data="{ drawer: false }">
   <div class="sidebar__scrim" x-show="drawer" x-cloak x-on:click="drawer = false"></div>
   <aside class="sidebar" :class="drawer ? 'is-open' : ''">
@@ -206,6 +207,9 @@
     {% set here = namespace(section='') %}
     {% for section, rows in sections if rows | selectattr('key', 'equalto', active_module) | list %}{% set here.section = section %}{% endfor %}
     <nav class="sidebar__nav gc-stagger"{% if sections %} x-data='navSections({{ here.section | tojson }})' data-nav-sections{% endif %}>
+      {# «زجاجي»: one glass lens that slides to the door under the pointer
+         and back to the page you are on (`glassLens` below). #}
+      {% if glass %}<span class="glass-lens" aria-hidden="true" data-glass-lens></span>{% endif %}
       {% if sections %}
         {% for section, rows in sections %}
         <div class="navsec" :class="isOpen('{{ section }}') ? 'is-open' : ''" data-nav-section="{{ section }}">
@@ -223,6 +227,26 @@
         {% for d in doors %}{{ door(d) }}{% endfor %}
       {% endif %}
     </nav>
+
+    {# «زجاجي» ends like the picture it was asked from: the night switch and
+       the person, with their photo, opening «صفحتي». The classic look keeps
+       both in the top bar only, as it always had. #}
+    {% if glass %}
+    <div class="glass-foot" data-glass-foot>
+      <button type="button" class="glass-night" onclick="glassNight()" data-glass-night>
+        <i class="bi bi-sun"></i><span>{{ t('profile.night_mode') }}</span>
+        <span class="glass-switch" aria-hidden="true"><span></span></span>
+      </button>
+      <a class="glass-me" href="{{ url_for('main.profile') }}" title="{{ t('profile.my_profile') }}">
+        {% if current_user.photo %}
+        <img class="glass-me__pic" src="{{ url_for('static', filename='uploads/users/' ~ current_user.photo) }}" alt="">
+        {% else %}<span class="glass-me__pic">{{ current_user.display_name(current_lang)[:1] | upper }}</span>{% endif %}
+        <span class="glass-me__meta"><b>{{ current_user.display_name(current_lang) }}</b>
+          <small>{{ current_user.role_label(current_lang) }}</small></span>
+        <i class="bi bi-chevron-expand"></i>
+      </a>
+    </div>
+    {% endif %}
 
     {# One line, and the rest on the About page. It was four lines of small
        print down the side of every screen — a paragraph of licence terms set
@@ -410,6 +434,49 @@
     }).catch(function () {});
   }
   _markThemeActive(document.documentElement.getAttribute('data-theme-mode') || 'light');
+
+  {% if glass %}
+  // «زجاجي»: the night switch flips between light and dark (the top bar
+  // still offers «النظام»), and the lens follows the pointer down the menu.
+  function glassNight() {
+    setThemeMode(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+  (function glassLens() {
+    var lens = document.querySelector('[data-glass-lens]');
+    if (!lens) return;
+    var nav = lens.parentElement;
+    function to(item) {
+      if (!item || !item.offsetParent) { lens.style.opacity = '0'; return; }
+      var n = nav.getBoundingClientRect(), r = item.getBoundingClientRect();
+      lens.style.opacity = '1';
+      lens.style.height = r.height + 'px';
+      lens.style.width = r.width + 'px';
+      lens.style.transform = 'translate(' + (r.left - n.left + nav.scrollLeft) + 'px,' +
+                             (r.top - n.top + nav.scrollTop) + 'px)';
+    }
+    function home() { to(nav.querySelector('.nav-item.active')); }
+    nav.addEventListener('mouseover', function (e) {
+      var item = e.target.closest('.nav-item'); if (item) to(item);
+    });
+    nav.addEventListener('focusin', function (e) {
+      var item = e.target.closest('.nav-item'); if (item) to(item);
+    });
+    var over = false;
+    nav.addEventListener('mouseenter', function () { over = true; });
+    nav.addEventListener('mouseleave', function () { over = false; home(); });
+    // The doors fade up into place when the page opens; measured before they
+    // land, the lens sat beside the page you are on. Settle it after each.
+    nav.addEventListener('animationend', function () { if (!over) home(); });
+    window.addEventListener('resize', home);
+    // Sections fold and the rail changes widths: put it back once they settle.
+    nav.addEventListener('click', function () { setTimeout(home, 220); });
+    document.addEventListener('transitionend', function (e) {
+      if (e.target.classList && e.target.classList.contains('sidebar')) home();
+    });
+    lens.style.transition = 'none'; home();
+    requestAnimationFrame(function () { lens.style.transition = ''; });
+  })();
+  {% endif %}
 
   // The menu's sections fold, for this person on this browser only; the one
   // holding the page they are on never does (`utils/nav_menu`).

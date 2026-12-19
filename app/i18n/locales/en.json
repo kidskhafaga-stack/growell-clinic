@@ -3163,7 +3163,11 @@
     "my_chips_hint": "Yours alone. Leave empty to use the clinic's list.",
     "chips_ph": "One per line — بالعربي|English",
     "print_size": "Print size",
-    "rx_name_en": "Prescription name (English)"
+    "rx_name_en": "Prescription name (English)",
+    "sidebar_look": "Side menu look",
+    "look_classic": "Classic (clinic colours)",
+    "look_glass": "Glass",
+    "night_mode": "Night mode"
   },
   "rxtpl": {
     "title": "Prescription print templates",

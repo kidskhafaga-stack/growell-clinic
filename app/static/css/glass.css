@@ -1,0 +1,224 @@
+/* «زجاجي» — the sidebar look a person can choose on «صفحتي».
+
+   Everything here sits under `.layout[data-look="glass"]`, so a person who
+   did not choose it sees exactly the sidebar they had: the clinic's gradient,
+   flush to the edge. Looks only — the doors, the search, the sections, the
+   rail and the phone drawer are the same elements, styled differently.
+
+   The glass is the clinic's own colour (`--green-*`, which a clinic's accent
+   already overrides) made translucent and blurred over a softly coloured
+   page, floating clear of the screen's edge with rounded ends. The motion:
+   it slides in once, a lens of glass follows the pointer down the doors
+   and settles back on the page you are on, and the doors lean in on hover.
+   `prefers-reduced-motion` stops all of it (animations.css). */
+
+.layout[data-look="glass"] {
+  --glass-gap: 12px;
+  --glass-radius: 26px;
+  background:
+    radial-gradient(900px 520px at 0% 0%, color-mix(in srgb, var(--green-500) 16%, transparent), transparent 70%),
+    radial-gradient(700px 480px at 100% 100%, color-mix(in srgb, #f59e0b 12%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+.layout[data-look="glass"] .sidebar {
+  inset-block: var(--glass-gap);
+  inset-inline-start: var(--glass-gap);
+  border-radius: var(--glass-radius);
+  /* A solid fallback first: a browser without color-mix keeps this one. */
+  background: linear-gradient(180deg, var(--green-800), var(--green-600));
+  background: linear-gradient(180deg,
+              color-mix(in srgb, var(--green-800) 74%, transparent) 0%,
+              color-mix(in srgb, var(--green-600) 60%, transparent) 60%,
+              color-mix(in srgb, var(--green-500) 52%, transparent) 100%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  backdrop-filter: blur(22px) saturate(150%);
+  border: 1px solid rgb(255 255 255 / 24%);
+  box-shadow: 0 24px 60px -18px rgb(0 0 0 / 38%),
+              inset 0 1px 0 rgb(255 255 255 / 30%);
+  overflow: visible;
+  animation: glass-in 0.5s cubic-bezier(.2, .9, .25, 1.15) both;
+}
+:root[data-theme="dark"] .layout[data-look="glass"] .sidebar {
+  background: linear-gradient(180deg,
+              color-mix(in srgb, var(--green-800) 36%, rgb(8 12 16 / 72%)) 0%,
+              color-mix(in srgb, var(--green-900, #0b3d28) 30%, rgb(6 9 12 / 66%)) 100%);
+  border: 1px solid rgb(255 255 255 / 12%);
+}
+.layout[data-look="glass"] .main {
+  margin-inline-start: calc(var(--sidebar-w) + var(--glass-gap) * 2);
+}
+
+@keyframes glass-in {
+  from { opacity: 0; transform: translateX(calc(var(--glass-dir, -1) * 18px)) scale(.98); }
+  to   { opacity: 1; transform: none; }
+}
+body[dir="rtl"] .layout[data-look="glass"] { --glass-dir: 1; }
+
+/* --- the top: logo, name, the round toggle ------------------------------ */
+.layout[data-look="glass"] .sidebar__brand { border-bottom: 0; padding: 20px 18px 10px; }
+.layout[data-look="glass"] .sidebar__brand .logo {
+  border-radius: 999px;
+  box-shadow: 0 6px 16px -4px rgb(0 0 0 / 30%), inset 0 1px 0 rgb(255 255 255 / 35%);
+}
+.layout[data-look="glass"] .sidebar__toggle {
+  top: 24px;
+  inset-inline-end: -14px;
+  width: 30px; height: 30px;
+  border: 0;
+  background: #fff;
+  color: #1f2937;
+  box-shadow: 0 6px 18px rgb(0 0 0 / 22%);
+  transition: transform 0.2s ease;
+}
+.layout[data-look="glass"] .sidebar__toggle:hover { transform: scale(1.08); }
+.layout[data-look="glass"] .sidebar__toggle i { transition: transform 0.3s cubic-bezier(.3, 1.4, .5, 1); }
+
+/* --- the search: a pill -------------------------------------------------- */
+.layout[data-look="glass"] .navfind {
+  border-radius: 999px;
+  background: rgb(255 255 255 / 12%);
+  border-color: rgb(255 255 255 / 20%);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 12%);
+  margin-inline: 14px;
+}
+.layout[data-look="glass"] .navfind kbd {
+  border-radius: 7px; background: rgb(255 255 255 / 16%); border: 0;
+}
+
+/* --- the doors and the lens ---------------------------------------------- */
+.layout[data-look="glass"] .sidebar__nav { position: relative; padding: 12px 14px; }
+.layout[data-look="glass"] .nav-item {
+  position: relative;
+  z-index: 1;
+  border-radius: 999px;
+  background: transparent;
+  transition: transform 0.25s cubic-bezier(.3, 1.4, .5, 1), color 0.2s ease;
+}
+.layout[data-look="glass"] .nav-item:hover,
+.layout[data-look="glass"] .nav-item.active { background: transparent; }
+.layout[data-look="glass"] .nav-item:hover { transform: translateX(calc(var(--glass-dir, -1) * -3px)); }
+.layout[data-look="glass"] .nav-item .bi { transition: transform 0.3s cubic-bezier(.3, 1.6, .5, 1); }
+.layout[data-look="glass"] .nav-item:hover .bi { transform: scale(1.14); }
+
+/* The menu's doors fade up in turn (`.gc-stagger`), and an animation beats
+   an inline style: left in that list, the lens kept the animation's
+   transform and never moved. It is not a door, so it does not fade up. */
+.layout[data-look="glass"] .gc-stagger > .glass-lens { animation: none; }
+.glass-lens {
+  position: absolute;
+  top: 0; left: 0;
+  z-index: 0;
+  width: 0; height: 0;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 30%), rgb(255 255 255 / 10%) 55%, rgb(255 255 255 / 16%));
+  border: 1px solid rgb(255 255 255 / 45%);
+  box-shadow: 0 10px 24px -10px rgb(0 0 0 / 45%),
+              inset 0 1px 0 rgb(255 255 255 / 60%),
+              inset 0 -6px 12px -6px rgb(255 255 255 / 25%);
+  -webkit-backdrop-filter: blur(6px) saturate(180%);
+  backdrop-filter: blur(6px) saturate(180%);
+  transition: transform 0.45s cubic-bezier(.25, 1.3, .4, 1),
+              width 0.3s ease, height 0.3s ease, opacity 0.2s ease;
+}
+
+/* --- sections: the heading in small capitals, like the picture ------------ */
+.layout[data-look="glass"] .navsec__head span {
+  font-size: 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.75;
+}
+.layout[data-look="glass"] .navsec__body { animation: glass-open 0.25s ease both; }
+@keyframes glass-open {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* --- the bottom: night switch and the person ------------------------------ */
+.glass-foot {
+  padding: 8px 14px 6px;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  display: grid; gap: 6px;
+}
+.glass-night, .glass-me {
+  display: flex; align-items: center; gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0; border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 92%);
+  font: inherit; font-size: 0.9rem;
+  cursor: pointer;
+  text-align: start;
+  transition: background 0.2s ease;
+}
+.glass-night:hover, .glass-me:hover { background: rgb(255 255 255 / 12%); color: #fff; }
+.glass-switch {
+  margin-inline-start: auto;
+  width: 38px; height: 22px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 22%);
+  position: relative;
+  transition: background 0.25s ease;
+}
+.glass-switch > span {
+  position: absolute; top: 3px; inset-inline-start: 3px;
+  width: 16px; height: 16px; border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
+  transition: inset-inline-start 0.3s cubic-bezier(.3, 1.5, .5, 1);
+}
+:root[data-theme="dark"] .glass-switch { background: var(--green-500); }
+:root[data-theme="dark"] .glass-switch > span { inset-inline-start: 19px; }
+:root[data-theme="dark"] .glass-night .bi-sun::before { content: "\f496"; } /* bi-moon-stars */
+.glass-me__pic {
+  width: 34px; height: 34px; flex: none;
+  border-radius: 999px;
+  object-fit: cover;
+  display: grid; place-items: center;
+  background: rgb(255 255 255 / 22%);
+  font-weight: 700;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 35%);
+}
+.glass-me__meta { display: grid; min-width: 0; line-height: 1.25; }
+.glass-me__meta b, .glass-me__meta small {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.glass-me__meta small { opacity: 0.7; font-size: 0.74rem; }
+.glass-me > .bi { margin-inline-start: auto; opacity: 0.7; }
+.layout[data-look="glass"] .sidebar__footer {
+  border-top: 0;
+  border-radius: 0 0 var(--glass-radius) var(--glass-radius);
+}
+
+/* --- the rail: a floating pill of icons ------------------------------------ */
+.layout[data-look="glass"][data-sidebar="rail"] .sidebar__brand { padding: 20px 10px 10px; }
+.layout[data-look="glass"][data-sidebar="rail"] .navfind { margin-inline: 10px; }
+.layout[data-look="glass"][data-sidebar="rail"] .sidebar__nav { padding: 12px 8px; }
+.layout[data-look="glass"][data-sidebar="rail"] .glass-foot { padding: 8px 8px 6px; }
+.layout[data-look="glass"][data-sidebar="rail"] .glass-night,
+.layout[data-look="glass"][data-sidebar="rail"] .glass-me { justify-content: center; padding: 8px 0; }
+.layout[data-look="glass"][data-sidebar="rail"] .glass-night > span,
+.layout[data-look="glass"][data-sidebar="rail"] .glass-me__meta,
+.layout[data-look="glass"][data-sidebar="rail"] .glass-me > .bi { display: none; }
+.layout[data-look="glass"][data-sidebar="rail"] .nav-item:hover { transform: none; }
+
+/* --- the phone: the drawer, still glass, clear of the edges ---------------- */
+@media (max-width: 880px) {
+  .layout[data-look="glass"] .main { margin-inline-start: 0; }
+  .layout[data-look="glass"] .sidebar { animation: none; }
+  .layout[data-look="glass"][data-sidebar="rail"] .glass-night > span,
+  .layout[data-look="glass"][data-sidebar="rail"] .glass-me__meta { display: flex; }
+  .layout[data-look="glass"][data-sidebar="rail"] .glass-me__meta { display: grid; }
+  .layout[data-look="glass"][data-sidebar="rail"] .glass-night,
+  .layout[data-look="glass"][data-sidebar="rail"] .glass-me { justify-content: flex-start; padding: 8px 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-lens { transition: opacity 0.001ms; }
+}
+
+@media print {
+  .layout[data-look="glass"] { background: none; }
+}

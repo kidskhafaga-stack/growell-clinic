@@ -49,7 +49,11 @@ SECTIONS = [
              "المستشفى، الفلوس والمخزن، الجودة، التقارير والرسايل، الإدارة)، وكل "
              "قسم بيتقفل ويتفتح من عنوانه والاختيار بيفضل محفوظ على الجهاز ده؛ "
              "القسم اللي فيه الصفحة اللي انت فيها بيفضل مفتوح. وزرار [ بيصغّر "
-             "القايمة لأيقونات.",
+             "القايمة لأيقونات. ومن «صفحتي» ← «تخصيص الواجهة» ← «شكل القايمة "
+             "الجانبية» تقدر تختار «زجاجي»: القايمة بتبقى لوح زجاج عايم بألوان "
+             "العيادة، وعدسة زجاج بتمشي ورا الماوس على الصفحات، وتحت زرار الوضع "
+             "الليلي وصورتك. ده شكل بس وليك انت لوحدك — نفس الصفحات ونفس "
+             "الصلاحيات، وكل واحد تاني بيفضل يشوف الشكل اللي يختاره.",
              "<b>The side menu:</b> at its top, «Find a page or a child» — type a "
              "page's name, a child's name, file number or a parent's phone, pick "
              "with the arrows and Enter, or press Ctrl+K from anywhere. Only pages "
@@ -58,7 +62,12 @@ SECTIONS = [
              "(Clinic, Hospital, Money and stock, Quality, Reports and messages, "
              "Administration); each folds from its title and stays as you left it "
              "on this computer, and the section holding the page you are on stays "
-             "open. The [ key shrinks the menu to icons."),
+             "open. The [ key shrinks the menu to icons. On «My page» → "
+             "«Interface» → «Side menu look» you can choose «Glass»: a floating "
+             "glass panel in the clinic's colours, a glass lens that follows the "
+             "pointer down the pages, and the night switch and your photo at the "
+             "bottom. Looks only, and yours alone — the same pages and "
+             "permissions, and everybody else keeps the look they chose."),
             ("من الشريط العلوي: تبديل اللغة (عربي/إنجليزي) والوضع الليلي/النهاري "
              "— الاختيار بيتحفظ لحسابك.",
              "From the top bar: switch language (Arabic/English) and "
