@@ -40,7 +40,7 @@ def outside(clinic, monkeypatch):
     store = {"brand": None, "surveys": {}, "answers": {}, "calls": [],
              "refuse": set()}
 
-    def fake(action, payload=None):
+    def fake(action, payload=None, where=None):
         payload = payload or {}
         store["calls"].append((action, json.loads(json.dumps(payload))))
         if action == "push":
@@ -151,7 +151,7 @@ def test_a_survey_that_could_not_go_out_waits_and_goes_next_time(outside, monkey
 
     real = survey_outside._call
 
-    def down(action, payload=None):
+    def down(action, payload=None, where=None):
         raise OSError("no internet")
 
     monkeypatch.setattr(survey_outside, "_call", down)
