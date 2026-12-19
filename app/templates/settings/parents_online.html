@@ -1,0 +1,97 @@
+{% extends "shell.html" %}
+{% set active_module = 'settings' %}
+{% block title %}{{ t('parents_online.title') }}{% endblock %}
+{% block page_heading %}{{ t('parents_online.title') }}{% endblock %}
+
+{# PARENTS_ONLINE_PLAN.md أ-١ — `utils/parents_outside`. The address and the
+   key are in clinic.env only: this page says whether they are written,
+   never what the key is. #}
+{% block content %}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-globe2"></i> {{ t('parents_online.title') }}</h1>
+    <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('parents_online.intro') }}</p>
+  </div>
+  <a class="btn btn-outline gc-press" href="{{ url_for('settings.doors') }}">
+    <i class="bi bi-arrow-right"></i> {{ t('settings_doors.title') }}</a>
+</div>
+
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-status="{{ 'ready' if st.configured else 'not_ready' }}">
+  <h3 style="margin:0 0 10px;"><i class="bi bi-plug"></i> {{ t('parents_online.status') }}</h3>
+  <ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;">
+    <li>{% if st.url %}<span class="badge badge--green"><i class="bi bi-check2"></i></span>
+        {{ t('parents_online.url_ok') }} <code dir="ltr">{{ st.url }}</code>
+        {% elif st.url_not_https %}<span class="badge badge--danger"><i class="bi bi-x"></i></span> {{ t('parents_online.url_not_https') }}
+        {% else %}<span class="badge"><i class="bi bi-dash"></i></span> {{ t('parents_online.url_missing') }}{% endif %}</li>
+    <li>{% if st.key_written and not st.key_short %}<span class="badge badge--green"><i class="bi bi-check2"></i></span> {{ t('parents_online.key_ok') }}
+        {% elif st.key_short %}<span class="badge badge--danger"><i class="bi bi-x"></i></span> {{ t('parents_online.key_short') }}
+        {% else %}<span class="badge"><i class="bi bi-dash"></i></span> {{ t('parents_online.key_missing') }}{% endif %}</li>
+  </ul>
+  {% if not st.configured %}
+  <p class="hint" style="margin:12px 0 0;">{{ t('parents_online.how') }}</p>
+  <pre dir="ltr" style="margin:8px 0 0;white-space:pre-wrap;">PARENTS_PAGE_URL=https://clinic-parents.&lt;your-subdomain&gt;.workers.dev
+PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
+  {% endif %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+    <a class="btn btn-outline gc-press" href="{{ url_for('settings.parents_online_files') }}" data-parents-files>
+      <i class="bi bi-file-earmark-zip"></i> {{ t('parents_online.files') }}</a>
+    <form method="post" style="margin:0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-primary gc-press" name="action" value="try" {{ '' if st.configured else 'disabled' }} data-parents-try>
+        <i class="bi bi-plug-fill"></i> {{ t('parents_online.try') }}</button>
+      <button class="btn btn-outline gc-press" name="action" value="brand" {{ '' if st.configured else 'disabled' }} data-parents-brand>
+        <i class="bi bi-palette"></i> {{ t('parents_online.brand') }}</button>
+    </form>
+  </div>
+</div>
+
+{% if tried %}
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-tried>
+  <p style="margin:0 0 6px;"><span class="badge badge--green"><i class="bi bi-check2-all"></i> {{ t('parents_online.try_ok') }}</span></p>
+  {% if tried.outdated %}<p style="margin:0 0 6px;" data-parents-outdated><span class="badge badge--danger"><i class="bi bi-arrow-repeat"></i> {{ t('parents_online.outdated', theirs=tried.version or '?', ours=st.version) }}</span></p>{% endif %}
+  <p class="hint" style="margin:0 0 6px;">{{ t('parents_online.try_open', dob=tried.dob, last4=tried.last4) }}</p>
+  <p style="margin:0;word-break:break-all;" dir="ltr"><a href="{{ tried.link }}" target="_blank" rel="noopener">{{ tried.link }}</a></p>
+</div>
+{% endif %}
+
+<div class="card gc-scale-in" style="margin-bottom:14px;">
+  <h3 style="margin:0 0 10px;"><i class="bi bi-sliders"></i> {{ t('parents_online.choices') }}</h3>
+  <form method="post" style="display:grid;gap:12px;max-width:720px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>{{ t('parents_online.keep') }}
+      <input class="input" type="number" name="keep_days" min="{{ po.KEEP_MIN }}" max="{{ po.KEEP_MAX }}" value="{{ keep }}" style="max-width:140px;"></label>
+    <label>{{ t('parents_online.whatsapp') }}
+      <input class="input" name="{{ po.WHATSAPP_KEY }}" dir="ltr" value="{{ form[po.WHATSAPP_KEY] }}" placeholder="2010…"></label>
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));">
+      <label>{{ t('parents_online.hours') }}
+        <textarea class="input" name="{{ po.HOURS_KEY }}" rows="4">{{ form[po.HOURS_KEY] }}</textarea></label>
+      <label>{{ t('parents_online.hours_en') }}
+        <textarea class="input" name="{{ po.HOURS_EN_KEY }}" rows="4" dir="ltr">{{ form[po.HOURS_EN_KEY] }}</textarea></label>
+      <label>{{ t('parents_online.announce') }}
+        <textarea class="input" name="{{ po.ANNOUNCE_KEY }}" rows="2">{{ form[po.ANNOUNCE_KEY] }}</textarea></label>
+      <label>{{ t('parents_online.announce_en') }}
+        <textarea class="input" name="{{ po.ANNOUNCE_EN_KEY }}" rows="2" dir="ltr">{{ form[po.ANNOUNCE_EN_KEY] }}</textarea></label>
+    </div>
+    <label>{{ t('parents_online.map') }}
+      <input class="input" name="{{ po.MAP_KEY }}" dir="ltr" value="{{ form[po.MAP_KEY] }}" placeholder="https://maps.app.goo.gl/…"></label>
+    <p class="hint" style="margin:0;">{{ t('parents_online.from_clinic') }}
+      <a href="{{ url_for('settings.index') }}">{{ t('parents_online.clinic_details') }}</a></p>
+    <div><button class="btn btn-primary gc-press" name="action" value="save"><i class="bi bi-check2"></i> {{ t('parents_online.save') }}</button></div>
+  </form>
+</div>
+
+<div class="card gc-scale-in" data-parents-preview>
+  <h3 style="margin:0 0 10px;"><i class="bi bi-eye"></i> {{ t('parents_online.preview') }}</h3>
+  <p class="hint" style="margin:0 0 8px;">{{ t('parents_online.preview_hint') }}</p>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    {% if brand.logo %}<img src="{{ brand.logo }}" alt="" style="width:56px;height:56px;object-fit:contain;border-radius:12px;background:#fff;">{% endif %}
+    <div><strong>{{ brand.name or '—' }}</strong>{% if brand.tagline %}<div class="hint">{{ brand.tagline }}</div>{% endif %}</div>
+  </div>
+  <ul class="hint" style="margin:10px 0 0;padding-inline-start:18px;">
+    {% for ln in brand.hours or [] %}<li>{{ ln }}</li>{% endfor %}
+    {% if brand.phones %}<li>☎ <span dir="ltr">{{ brand.phones|join(' · ') }}</span></li>{% endif %}
+    {% if brand.address %}<li>📍 {{ brand.address }}</li>{% endif %}
+    {% if brand.announce %}<li>📣 {{ brand.announce }}</li>{% endif %}
+  </ul>
+</div>
+{% endblock %}

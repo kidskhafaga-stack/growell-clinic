@@ -1,0 +1,160 @@
+// The Worker against a fake KV: run with `node outside/parents/test/worker.test.mjs`.
+// The program's test suite runs this (tests/test_the_parents_page_outside.py) and
+// passes PP_FIXTURE: a page sealed by app/utils/parents_crypto.py, so what Python
+// seals is opened here with the very functions the page uses.
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import vm from 'node:vm'
+import worker, { VIEWER, VERSION, cleanRecord } from '../worker.js'
+
+// ------------------------------------------------------------ fake KV
+class KV {
+  constructor() { this.m = new Map() }
+  async get(k) { const v = this.m.get(k); return v === undefined ? null : v.v }
+  async put(k, v, o = {}) { this.m.set(k, { v: String(v), o }) }
+  async delete(k) { this.m.delete(k) }
+  async list({ prefix = '' } = {}) { return { keys: [...this.m.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true } }
+}
+const TOKEN = 'u'.repeat(40)
+const env = { CERTS: new KV(), UPLOAD_TOKEN: TOKEN }
+const call = (method, path, body, auth) => worker.fetch(new Request('https://pp.example.workers.dev' + path, {
+  method, headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + TOKEN } : {}), 'User-Agent': 'Mozilla/5.0 (Linux; Android 14)' },
+  body: body === undefined ? undefined : JSON.stringify(body) }), env)
+
+// The page's own two functions, taken out of the page itself.
+const script = VIEWER.split('<script>')[1].split('</script>')[0]
+new vm.Script(script) // the page's script parses (the reference once broke on an apostrophe)
+const ctx = { atob, TextEncoder, TextDecoder, Uint8Array, JSON, Error }
+vm.createContext(ctx)
+vm.runInContext(script.split('\n(function viewerMain')[0], ctx)
+const { ppDerive, ppDecrypt } = ctx
+const subtle = globalThis.crypto.subtle
+
+let passed = 0
+const test = async (name, fn) => { await fn(); passed++; console.log('ok -', name) }
+
+await test('ping needs the key, and says the version', async () => {
+  assert.equal((await call('GET', '/api/ping')).status, 401)
+  const r = await call('GET', '/api/ping', undefined, true)
+  assert.equal(r.status, 200)
+  assert.deepEqual(await r.json(), { ok: true, version: VERSION, kv: true })
+})
+
+await test('a short UPLOAD_TOKEN never authorises', async () => {
+  const weak = { CERTS: new KV(), UPLOAD_TOKEN: 'short' }
+  const r = await worker.fetch(new Request('https://x/api/ping', { headers: { Authorization: 'Bearer short' } }), weak)
+  assert.equal(r.status, 401)
+})
+
+const now = Math.floor(Date.now() / 1000)
+const good = {
+  v: 1, mode: 'dob_phone', salt: Buffer.alloc(16, 1).toString('base64'), it: 210000,
+  nonce: Buffer.alloc(12, 2).toString('base64'), ct: Buffer.alloc(40, 3).toString('base64'),
+  wraps: [{ check: 'a'.repeat(64), w: Buffer.alloc(60, 4).toString('base64') }], exp: now + 86400,
+  hint: [{ r: 'mother', d: '012' }, { r: 'x', d: '010' }, { r: 'father', d: '0101' }]
+}
+
+await test('what is uploaded is checked: weak rounds, no wraps, plain fields all refused', async () => {
+  assert.ok(cleanRecord(good, now))
+  for (const bad of [{ it: 1000 }, { wraps: [] }, { v: 2 }, { mode: 'x' }, { exp: now + 10 }, { salt: 'AA==' },
+    { wraps: [{ check: 'zz', w: good.wraps[0].w }] }]) {
+    assert.equal(cleanRecord({ ...good, ...bad }, now), null, JSON.stringify(bad))
+  }
+  // Anything else the program might send is dropped, never stored.
+  const kept = cleanRecord({ ...good, name: 'Ahmed', phone: '01012345678' }, now)
+  assert.equal(kept.name, undefined); assert.equal(kept.phone, undefined)
+  // Only a known relation and exactly three digits make a hint.
+  assert.deepEqual(kept.hint, [{ r: 'mother', d: '012' }])
+})
+
+await test('upload needs the key; meta shows the mode, the hints and the salt only', async () => {
+  assert.equal((await call('PUT', '/api/p/abcdefgh12', good)).status, 401)
+  assert.equal((await call('PUT', '/api/p/abcdefgh12', good, true)).status, 200)
+  const meta = await (await call('GET', '/api/p/abcdefgh12/meta')).json()
+  assert.deepEqual(Object.keys(meta).sort(), ['hint', 'it', 'mode', 'salt'])
+  assert.equal((await call('GET', '/api/p/nothere123/meta')).status, 404)
+  assert.equal((await call('GET', '/api/zz/abcdefgh12/meta')).status, 404)
+})
+
+await test('five wrong tries lock the page for a quarter of an hour', async () => {
+  for (let i = 0; i < 5; i++) {
+    const r = await call('POST', '/api/p/abcdefgh12/open', { check: 'b'.repeat(64) })
+    assert.equal(r.status, 401)
+    assert.equal((await r.json()).left, 4 - i)
+  }
+  const r = await call('POST', '/api/p/abcdefgh12/open', { check: 'a'.repeat(64) })
+  assert.equal(r.status, 429)
+  assert.equal((await r.json()).minutes, 15)
+  const st = JSON.parse(await env.CERTS.get('s:p:abcdefgh12'))
+  assert.equal(st.bad, 5)
+})
+
+await test('twenty wrong tries in a day lock it for the day', async () => {
+  const K = new KV(); const e2 = { CERTS: K, UPLOAD_TOKEN: TOKEN }
+  await worker.fetch(new Request('https://x/api/p/daylock123', { method: 'PUT', headers: { Authorization: 'Bearer ' + TOKEN }, body: JSON.stringify(good) }), e2)
+  for (let i = 0; i < 20; i++) { await K.delete('f:p:daylock123'); await worker.fetch(new Request('https://x/api/p/daylock123/open', { method: 'POST', body: JSON.stringify({ check: 'c'.repeat(64) }) }), e2) }
+  await K.delete('f:p:daylock123')
+  const r = await worker.fetch(new Request('https://x/api/p/daylock123/open', { method: 'POST', body: JSON.stringify({ check: 'a'.repeat(64) }) }), e2)
+  assert.equal(r.status, 429); assert.equal((await r.json()).day, 1)
+})
+
+await test('the page and the not-found page', async () => {
+  const r = await call('GET', '/p/abcdefgh12')
+  assert.equal(r.status, 200)
+  assert.match(r.headers.get('Content-Security-Policy'), /frame-ancestors 'none'/)
+  assert.equal(r.headers.get('Cache-Control'), 'no-store')
+  const body = await r.text()
+  assert.ok(!/cdn|googleapis|sha3/i.test(body), 'no outside library or font')
+  assert.equal((await call('GET', '/p/bad')).status, 404)
+  assert.equal((await call('GET', '/nope')).status, 404)
+})
+
+await test('brand: only the program sets it, everyone reads it', async () => {
+  assert.equal((await call('PUT', '/api/brand', { name: 'x' })).status, 401)
+  assert.equal((await call('PUT', '/api/brand', { name: 'عيادة', logo: 'data:image/png;base64,iVBORw0KGgo=' }, true)).status, 200)
+  assert.equal((await (await call('GET', '/api/brand')).json()).name, 'عيادة')
+  assert.equal((await call('GET', '/icon.png')).headers.get('Content-Type'), 'image/png')
+})
+
+const fx = process.env.PP_FIXTURE ? JSON.parse(readFileSync(process.env.PP_FIXTURE, 'utf8')) : null
+if (fx) {
+  await test('a page sealed by the program opens here, with each registered number', async () => {
+    assert.equal((await call('PUT', '/api/p/' + fx.id, fx.record, true)).status, 200)
+    const meta = await (await call('GET', '/api/p/' + fx.id + '/meta')).json()
+    for (const secret of fx.secrets) {
+      const d = await ppDerive(subtle, fx.id, fx.key, secret, meta.salt, meta.it)
+      assert.equal(d.check.length, 64)
+      const r = await call('POST', '/api/p/' + fx.id + '/open?x=1', { check: d.check, s: 'qr-cert', lang: 'ar' })
+      assert.equal(r.status, 200)
+      const opened = await r.json()
+      assert.deepEqual(await ppDecrypt(subtle, fx.id, d.wrapKey, opened), fx.payload)
+    }
+    const st = JSON.parse(await env.CERTS.get('s:p:' + fx.id))
+    assert.equal(st.n, fx.secrets.length); assert.equal(st.ch['qr-cert'], fx.secrets.length); assert.equal(st.dv.android, fx.secrets.length)
+  })
+  await test('a wrong secret gives a check the Worker does not know', async () => {
+    const meta = await (await call('GET', '/api/p/' + fx.id + '/meta')).json()
+    const d = await ppDerive(subtle, fx.id, fx.key, fx.wrong, meta.salt, meta.it)
+    assert.equal((await call('POST', '/api/p/' + fx.id + '/open', { check: d.check })).status, 401)
+  })
+  await test('the same secret with another link key does not open either', async () => {
+    const meta = await (await call('GET', '/api/p/' + fx.id + '/meta')).json()
+    const d = await ppDerive(subtle, fx.id, 'f'.repeat(32), fx.secrets[0], meta.salt, meta.it)
+    assert.equal((await call('POST', '/api/p/' + fx.id + '/open', { check: d.check })).status, 401)
+  })
+  await test('one changed byte and the page says it was tampered with', async () => {
+    const meta = await (await call('GET', '/api/p/' + fx.id + '/meta')).json()
+    const d = await ppDerive(subtle, fx.id, fx.key, fx.secrets[0], meta.salt, meta.it)
+    const opened = await (await call('POST', '/api/p/' + fx.id + '/open', { check: d.check })).json()
+    const ct = Buffer.from(opened.ct, 'base64'); ct[3] ^= 1
+    await assert.rejects(ppDecrypt(subtle, fx.id, d.wrapKey, { ...opened, ct: ct.toString('base64') }), /tamper/)
+    await assert.rejects(ppDecrypt(subtle, 'otherid123', d.wrapKey, opened), /tamper/)
+  })
+  await test('closing a page removes it and its counters', async () => {
+    assert.equal((await call('DELETE', '/api/p/' + fx.id, undefined, true)).status, 200)
+    assert.equal((await call('GET', '/api/p/' + fx.id + '/meta')).status, 404)
+    assert.equal(await env.CERTS.get('s:p:' + fx.id), null)
+  })
+}
+
+console.log(`${passed} passed`)

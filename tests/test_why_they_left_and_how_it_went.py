@@ -40,6 +40,9 @@ def ward(hospital):
 
     with hospital["app"].app_context():
         Setting.set("mod_enabled:emergency", "1")
+        # A survey link that opens at home — one that opens only inside the
+        # hospital is not sent (WEBSITE_PLAN.md م-٩).
+        Setting.set("wa_public_base_url", "https://clinic.example.com")
         hospital["db"].session.commit()
     return hospital
 

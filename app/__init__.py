@@ -212,6 +212,7 @@ def create_app(config_name="default"):
     from app.blueprints.webhooks import webhooks_bp
     from app.blueprints.fhir_api import fhir_api_bp
     from app.blueprints.interop import interop_bp
+    from app.blueprints.website import website_bp
     from app.blueprints.lab_intake import lab_intake_bp
     from app.blueprints.forms import forms_bp
     from app.blueprints.telephony import telephony_bp
@@ -301,6 +302,8 @@ def create_app(config_name="default"):
     app.register_blueprint(fhir_api_bp)
     csrf.exempt(fhir_api_bp)
     app.register_blueprint(interop_bp)
+    # «إدارة موقعك» (WEBSITE_PLAN.md): the clinic's website, from inside.
+    app.register_blueprint(website_bp)
     # The laboratory middleware's door: a key per analyser (lab_device_import).
     app.register_blueprint(forms_bp)
     app.register_blueprint(lab_intake_bp)

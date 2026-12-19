@@ -4694,6 +4694,27 @@ SECTIONS = [
              "name or phone. The program collects answers every 10 minutes "
              "and deletes them outside. Its address and key live in "
              "clinic.env; the steps are in outside/survey/README.md."),
+            ("<b>التقييم على موقع العيادة:</b> لعيادة فاتحة «إدارة موقعك»: "
+             "في شاشة الاستبيان (الرسائل ← الاستبيان) اختار «صفحة التقييم على "
+             "موقع العيادة»، واللينك اللي بيوصل الأهل بيبقى على موقعك نفسه "
+             "(‎/rate/‎) من غير Vercel ولا Supabase — بنفس مفاتيح الموقع "
+             "SITE_URL وSITE_SYNC_KEY. الأسئلة بتظهر وتستخبى من نفس الشاشة "
+             "(خانة «ظاهر» جنب كل سؤال)، والردود بتتسحب للبرنامج. ولو الطريقة "
+             "«لينك الصفحة المدمجة» واللينك مش هيفتح برّه العيادة، الشاشة بتقولها "
+             "بالأحمر، والبرنامج ما بيبعتوش (بيتسجّل «ما اتبعتش» في سجل الرسائل). "
+             "وأي تعديل في الأسئلة بيترفع على طول للاستبيانات اللي لسه محدش "
+             "جاوبها.",
+             "<b>The survey on the clinic's website:</b> for a clinic running "
+             "«Your website»: in the survey screen (Messages → Survey) choose "
+             "«The survey page on the clinic's website», and the link families "
+             "get is on your own site (/rate/) — no Vercel, no Supabase, with "
+             "the site's keys SITE_URL and SITE_SYNC_KEY. Questions are shown "
+             "and hidden on the same screen (the «shown» box by each), and the "
+             "answers come into the program. If the mode is «built-in page "
+             "link» and the link would not open outside the clinic, the screen "
+             "says so in red and the program does not send it (it is logged as "
+             "not sent). Any change to the questions goes up at once to the "
+             "surveys not answered yet."),
             ("<b>هب واحد</b> لكل الرسائل: قالب لكل نوع (تأكيد حجز، تذكير "
              "تطعيم، متابعة، استبيان…)، وتشغيل/إيقاف و<b>تلقائي أو يدوي</b> "
              "لكل نوع على حدة.",
@@ -4849,6 +4870,20 @@ SECTIONS = [
         "icon": "plug",
         "title": ("ربط القنوات وصفحة «اطلب موعد»", "Connecting channels, and the request page"),
         "lines": [
+            ("<b>الأهل أونلاين</b> (الإعدادات ← كل الإعدادات في أبوابها ← التقنية ← «الأهل أونلاين»، للمدير): "
+             "صفحة الطفل بتتحط برّه العيادة على Cloudflare متشفّرة، والأهل بيفتحوها بتاريخ ميلاد الطفل وآخر ٤ أرقام "
+             "من الموبايل، ومفيش حاجة من برّه بتدخل البرنامج. «جهّز ملفات Cloudflare» بينزّل الملفات والشرح للـ IT، "
+             "والعنوان والمفتاح بيتكتبوا في <code>clinic.env</code> بس (الشاشة بتقول اتكتبوا ولا لأ، ومابتعرضش المفتاح). "
+             "«جرّب الاتصال» بيرفع صفحة طفل وهمي ويفتحها ويدّيك لينكها تجرّبه من الموبايل، و«حدّث صفحة العيادة» "
+             "بيبعت الاسم واللوجو والمواعيد والإعلان. مدة الصفحة من ٧ لـ ٧٣٠ يوم (افتراضي ٩٠).",
+             "<b>Parents online</b> (Settings → All settings by door → IT → «Parents online», for the admin): the "
+             "child's page goes outside the clinic on Cloudflare, encrypted, and parents open it with the child's "
+             "date of birth and the last 4 digits of the mobile; nothing from outside reaches the program. «Prepare "
+             "the Cloudflare files» downloads the files and the guide for IT; the address and the key go in "
+             "<code>clinic.env</code> only (the screen says whether they are written and never shows the key). "
+             "«Test the connection» uploads a made-up child's page, opens it back and gives you its link to try on a "
+             "phone; «Update the clinic's page» sends the name, logo, hours and notice. A page stays 7 to 730 days "
+             "(90 by default)."),
             ("<b>القنوات</b> (خدمة العملاء ← «القنوات»): علّم على القنوات اللي "
              "العيادة بتستخدمها بس. القناة اللي مش متربطة بتشتغل تسجيل يدوي "
              "بمصدرها.",
@@ -4904,6 +4939,34 @@ SECTIONS = [
              "tells the family «your request arrived, we will call» — never "
              "«booked» — and if their words sound urgent it tells them at "
              "once to call or go to the emergency department."),
+            ("<b>إدارة موقعك</b> — لعيادة عندها موقع بتاعها: مقفولة لحد ما تفتحها من "
+             "«الموديولات» («موقع العيادة»)، وأي عيادة عندها موقع تقدر تفتحها. "
+             "(الإعدادات ← التشغيلية ← «إدارة موقعك»، للمدير): "
+             "اكتب النبذة ومواعيد العمل والخدمات والمقالات بالعربي والإنجليزي، "
+             "وروابط الفيديوهات (يوتيوب / تيك توك / فيسبوك بس)، وصور العيادة — "
+             "الصورة اللي فيها طفل ما تتحفظش غير لما تعلّم إن الأهل وافقوا "
+             "كتابة. آراء الأهل بتظهر هنا لو وافقوا وهم بيقيّموا، وما تطلعش على "
+             "الموقع غير لما تدوس «اعرضه»، وبالاسم الأول اللي كتبوه بس، واسم "
+             "الطفل وأي تاريخ أو تليفون بيتشالوا من النص. «شوف قبل ما تنشر» "
+             "بتوريك اللي هيطلع بالظبط، وزرار «انشر على الموقع» جوّاها. وطلبات "
+             "الحجز من الموقع بتيجي طابور «طلبات المواعيد» بمصدر «الموقع». "
+             "البرنامج هو اللي بيكلّم الموقع بمفتاح في clinic.env؛ مفيش حاجة "
+             "على الإنترنت بتوصل للبرنامج.",
+             "<b>Your website</b> — for a clinic that has a website of its own: "
+             "off until you switch it on under «Modules» («Clinic website»); any "
+             "clinic with a website can. (Settings → Operational → «Your website», "
+             "for the administrator): write the about text, opening hours, "
+             "services and articles in Arabic and English, video links "
+             "(YouTube / TikTok / Facebook only) and clinic photos — a photo "
+             "with a child is kept only once you tick that the parents agreed "
+             "in writing. Parents' reviews appear here if they agreed when "
+             "rating, and reach the website only once you press «Show», under "
+             "the first name they typed, with the child's name and any date or "
+             "phone taken out. «Preview before publishing» shows exactly what "
+             "goes out, and «Publish to the website» is on it. Booking requests "
+             "from the website arrive in «Appointment requests» marked "
+             "«Website». The program calls the website with a key in "
+             "clinic.env; nothing on the internet reaches the program."),
             ("<b>لينكات الحملات</b>: لكل بوست أو إعلان لينك بعلامة مصدر (ومعاه "
              "دكتور لو حبيت)، عشان تقرير العملاء المحتملين يقولك أنهي حملة "
              "جابت حجوزات.",

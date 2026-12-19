@@ -1,0 +1,8 @@
+{
+  "name": "pediapro-parents-page",
+  "private": true,
+  "type": "module",
+  "description": "The parents' page outside the clinic: one Cloudflare Worker per clinic. No dependencies.",
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node test/worker.test.mjs" }
+}

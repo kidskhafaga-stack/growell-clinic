@@ -12,13 +12,20 @@
     :root { --ink:#e6edf3; --muted:#93a3b1; --line:#2b3644; --soft:#0f151c; --card:#171e28; --bg:#0f151c; --bad:#ef9a93; --bad-soft:#442221; }
   }
   * { box-sizing:border-box; }
-  body { margin:0; padding:22px 14px; background:var(--bg); color:var(--ink); font-family:system-ui,"Segoe UI",Tahoma,sans-serif; }
-  .fb { max-width:520px; margin:0 auto; background:var(--card); border-radius:18px; box-shadow:0 14px 44px rgba(0,0,0,.12); padding:24px 20px; }
-  .head { text-align:center; margin-bottom:16px; }
-  .head img { width:64px; height:64px; object-fit:contain; border-radius:14px; background:#fff; }
-  .head .mark { width:56px; height:56px; border-radius:16px; display:inline-grid; place-items:center; background:var(--brand); color:#fff; font-size:1.5rem; font-weight:800; }
-  .head h1 { margin:8px 0 2px; font-size:1.25rem; }
-  .head p { margin:0; color:var(--muted); font-size:.92rem; }
+  body { margin:0; padding:0 0 28px; background:var(--bg); color:var(--ink); font-family:system-ui,"Segoe UI",Tahoma,sans-serif;
+         background-image:linear-gradient(180deg, color-mix(in srgb, var(--brand) 22%, var(--bg)) 0, var(--bg) 260px); background-repeat:no-repeat; min-height:100vh; }
+  .fb { max-width:520px; margin:0 auto; padding:0 14px; }
+  /* The clinic: its logo on a white tile, its name, the part of it the visit was in. */
+  .band { text-align:center; padding:26px 8px 18px; }
+  .band .logo { width:84px; height:84px; margin:0 auto; border-radius:22px; background:#fff; display:grid; place-items:center;
+                box-shadow:0 8px 24px color-mix(in srgb, var(--brand) 30%, transparent); overflow:hidden; }
+  .band .logo img { width:100%; height:100%; object-fit:contain; padding:8px; box-sizing:border-box; }
+  .band .logo .mark { width:100%; height:100%; display:grid; place-items:center; background:var(--brand); color:#fff; font-size:2rem; font-weight:800; }
+  .band .name { margin:12px 0 4px; font-size:1.15rem; font-weight:800; letter-spacing:.2px; }
+  .band .unit { display:inline-block; font-size:.8rem; color:var(--brand); background:color-mix(in srgb, var(--brand) 12%, var(--card));
+                border:1px solid color-mix(in srgb, var(--brand) 30%, transparent); border-radius:999px; padding:2px 12px; }
+  .card { background:var(--card); border-radius:22px; box-shadow:0 14px 44px rgba(0,0,0,.10); padding:22px 20px 18px; }
+  .head h1 { margin:0 0 14px; font-size:1.05rem; font-weight:600; color:var(--muted); text-align:center; line-height:1.6; }
   .prog { height:5px; background:var(--soft); border-radius:999px; overflow:hidden; margin-bottom:12px; }
   .prog span { display:block; height:100%; width:0; background:var(--brand); transition:width .3s ease; }
   .count { color:var(--muted); font-size:.8rem; margin-bottom:6px; }
@@ -48,6 +55,10 @@
   .nav button { flex:1; border:0; border-radius:12px; padding:13px; font-size:1rem; font-weight:700; cursor:pointer; background:var(--brand); color:#fff; }
   .nav button.back { flex:0 0 auto; padding-inline:18px; background:var(--card); color:var(--muted); border:1px solid var(--line); }
   .note { text-align:center; color:var(--muted); font-size:.78rem; margin-top:14px; }
+  .publish { margin-top:10px; font-size:.88rem; }
+  .publish label { display:flex; gap:8px; align-items:flex-start; cursor:pointer; }
+  .publish input[type=text] { width:100%; box-sizing:border-box; margin-top:6px; border:1.5px solid var(--line); border-radius:10px; padding:8px 10px; font:inherit; background:var(--card); color:var(--ink); }
+  .publish .note { text-align:start; margin-top:4px; }
   .thanks { text-align:center; line-height:1.8; }
   .thanks h2 { margin:8px 0 4px; }
   .care { background:var(--bad-soft); color:var(--bad); border-radius:12px; padding:10px 12px; margin:12px 0; }
@@ -57,7 +68,7 @@
 </head>
 <body>
 <main class="fb" id="app" aria-live="polite">
-  <div class="head"><div class="mark">…</div></div>
+  <div class="card" style="margin-top:26px;text-align:center;color:#6c7a89">…</div>
 </main>
 <script src="survey.js"></script>
 </body>
