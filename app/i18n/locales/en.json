@@ -18669,7 +18669,10 @@
     "in_days": "{n} days left",
     "last": "Last heart review",
     "no_table": "The clinic has not written a heart follow-up table, and the doctor has not set a date.",
-    "no_row": "No row of the clinic's table matches this child (defect type, size or symptoms not written?), and the doctor has not set a date."
+    "no_row": "No row of the clinic's table matches this child (defect type, size or symptoms not written?), and the doctor has not set a date.",
+    "subtypes": "Subtype (optional)",
+    "subtypes_how": "With a subtype ticked, this row applies only to a child whose doctor wrote one of these subtypes. None ticked: every subtype.",
+    "excluded": "The doctor marked this child «{scope}» — the isolated-defect table suggests no date. Write the next heart review yourself on the panel."
   },
   "vcomp": {
     "title": "Measles, mumps, rubella and varicella — each component on its own",
