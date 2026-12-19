@@ -139,6 +139,7 @@ NOT_SETTINGS = {
     "visits.mine_followups_csv": "a download of that list",
     "website.preview": "the preview of «إدارة موقعك» (its «انشر على الموقع» button)",
     "website.photo": "a photo of «إدارة موقعك», shown on that screen",
+    "auth.two_factor_setup": "each person setting up their own phone for the two-step sign-in (the door is their profile); the clinic's rule for it is under «سياسات التشغيل»",
 }
 
 

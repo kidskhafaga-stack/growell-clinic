@@ -106,6 +106,8 @@ TEXT_KEYS = [
     # …and per device, and the shortest password (SECURITY_PLAN أ-٢).
     "login_device_attempts", "login_device_window", "login_device_block",
     "password_min_length",
+    # Two-step sign-in and the temporary password (SECURITY_PLAN أ-٤).
+    "two_factor_required", "two_factor_deferrals", "temp_password_first_login",
     # «Come back at once if…» on the emergency paper for the family — the
     # hospital's own words; the program writes none (DOCTOR_EASE ط-٦).
     "er_return_signs",
@@ -115,7 +117,9 @@ TEXT_KEYS = [
 # The sign-in guards, logged with before/after whenever they change.
 SECURITY_KEYS = ("login_max_attempts", "login_lockout_minutes",
                  "login_device_attempts", "login_device_window",
-                 "login_device_block", "password_min_length")
+                 "login_device_block", "password_min_length",
+                 "two_factor_required", "two_factor_deferrals",
+                 "temp_password_first_login")
 
 TOGGLE_KEYS = ["show_logo_login", "show_logo_print", "eta_enabled", "ai_enabled",
                "ai_patient_context", "ai_anonymize", "ai_discussion",

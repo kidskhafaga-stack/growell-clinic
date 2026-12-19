@@ -461,6 +461,7 @@ from app.models.lab_device import LabDevice, LabDeviceCode, LabImportLine, LabIm
 from app.models.interop import FhirReceiver, FhirShare
 # SPECIALTY_REVIEW «جراحة الأطفال» — the child's own operations.
 from app.models.surgery_history import PatientSurgery
+from app.models.two_factor import BackupCode, UserSecurity
 
 __all__ = [
     "KMC_CARERS", "KangarooSession",
@@ -1046,4 +1047,6 @@ __all__ = [
     "FhirReceiver",
     "FhirShare",
     "PatientSurgery",
+    "BackupCode",
+    "UserSecurity",
 ]
