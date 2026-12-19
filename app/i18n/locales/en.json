@@ -3691,7 +3691,8 @@
     "steps_meta_4": "The Meta app secret must be set above, or receiving is refused outright.",
     "steps_meta_5": "Once Meta accepts the URL, subscribe the WABA to the messages field — without it the URL is accepted and no message ever arrives.",
     "steps_meta_missing": "Set a Verify Token above and save to complete these steps.",
-    "reason_recent_survey": "This family was sent a survey this week"
+    "reason_recent_survey": "This family was sent a survey this week",
+    "reason_link_internal": "the survey link opens only inside the clinic — choose another way in the survey screen"
   },
   "update": {
     "do_it": "Close the program and update",
@@ -4833,7 +4834,8 @@
     "link_internal_no_base": "No public address is set, so the link is made from the address this screen was opened on (such as 127.0.0.1 or 192.168…) — which opens only inside the clinic's network.",
     "link_internal_lan": "The public address set is inside the clinic's network — it opens only inside the clinic.",
     "link_internal_fix": "Choose «The survey page outside the program», or set a public address (domain/tunnel) in the WhatsApp settings.",
-    "link_internal_fix_site": "Choose «The survey page on the clinic's website», or «The survey page outside the program»."
+    "link_internal_fix_site": "Choose «The survey page on the clinic's website», or «The survey page outside the program».",
+    "link_internal_stopped": "and the program does not send it: it is written down as not sent in the message log."
   },
   "data_export": {
     "title": "Data export",

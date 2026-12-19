@@ -31,7 +31,7 @@
       {% if reach %}
       <div x-show="mode==='link'" class="alert-pill danger" data-link-internal="{{ reach }}" style="margin:6px 26px 0;display:block;line-height:1.7;">
         <i class="bi bi-exclamation-octagon"></i> <strong>{{ t('survey.link_internal') }}</strong>
-        {{ t('survey.link_internal_' ~ reach) }}
+        {{ t('survey.link_internal_' ~ reach) }} {{ t('survey.link_internal_stopped') }}
         {{ t('survey.link_internal_fix_site') if site.on else t('survey.link_internal_fix') }}
       </div>
       {% endif %}

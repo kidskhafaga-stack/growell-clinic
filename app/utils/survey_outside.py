@@ -221,6 +221,32 @@ def push(rows=None, lang="ar", where=None):
     return len(went)
 
 
+def refresh(lang="ar"):
+    """The questions or the survey's words changed: every survey that is out
+    and not answered yet goes up again with them, now — so a question added,
+    taken out or hidden is what the next family who opens their link sees
+    (the owner, 19 Dec 2026: «ويترفع التغيير على الصفحة على طول … عايز ازود
+    سؤال، عايز انقص سؤال»). Returns how many went; a survey that could not go
+    stays waiting for the next sync, as any other."""
+    from app.models import Feedback
+
+    if not configured():
+        return 0
+    since = datetime.utcnow() - timedelta(days=DAYS)
+    for fb in (Feedback.query.filter(Feedback.outside_state == "out",
+                                     Feedback.status == "sent",
+                                     Feedback.created_at >= since).all()):
+        fb.outside_state = "pending"
+    db.session.commit()
+    try:
+        went = push(lang=lang)
+    except (urllib.error.URLError, OSError, ValueError, RuntimeError):
+        db.session.rollback()
+        return 0
+    db.session.commit()
+    return went
+
+
 def _form(payload):
     """The page's answers as the form the clinic's own page would send."""
     from werkzeug.datastructures import MultiDict

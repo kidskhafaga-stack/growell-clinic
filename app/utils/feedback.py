@@ -227,6 +227,12 @@ def deliver(fb, patient, doctor=None, user_id=None, lang="ar"):
     elif mode == "inline":
         link = ""
     else:
+        # The built-in page. A link that opens only inside the clinic is not
+        # sent to a family at home: it is written down as not sent, and why,
+        # the way a file with no number is (the owner, 19 Dec 2026: «وقّف
+        # اللينك الداخلي»). A message with no {link} in it is still sent.
+        if link_reach() and "{link}" in (wa.template_body("feedback") or ""):
+            return unsent(patient, "link_internal", user_id)
         link = wa.feedback_link(fb.token)
     body = wa.render(wa.template_body("feedback"), {
         "patient": patient.display_name(lang) if patient else "",

@@ -212,3 +212,84 @@ def test_the_workers_survey_and_its_page():
                          cwd=SITE, capture_output=True, text=True, timeout=60)
     assert out.returncode == 0, out.stdout + out.stderr
     assert "site survey: ok" in out.stdout
+
+
+# -------------------------------- «وقّف اللينك الداخلي» (the owner, 19 Dec)
+def _complete(clinic):
+    from app.models import MessageLog, Patient
+
+    with clinic["app"].app_context():
+        kid = clinic["db"].session.get(Patient, clinic["ids"]["child"])
+        kid.own_phone = "01012345678"
+        clinic["db"].session.commit()
+    page = clinic["sign_in"]("doc").post(f"/visits/{clinic['ids']['visit']}/complete",
+                                         follow_redirects=True).get_data(as_text=True)
+    with clinic["app"].app_context():
+        logs = MessageLog.query.filter_by(template_type="feedback").all()
+        return page, [(m.status, m.error) for m in logs]
+
+
+def test_a_link_that_opens_only_inside_is_not_sent_and_says_why(clinic):
+    _set(clinic, wa_public_base_url="http://192.168.1.10:5000", survey_mode="link")
+    page, logs = _complete(clinic)
+    assert logs == [("skipped", "link_internal")]
+    assert "لينك التقييم بيفتح من جوه العيادة بس" in page
+    # The message log says it too, beside the other reasons.
+    log_page = clinic["sign_in"]("boss").get("/messages/").get_data(as_text=True)
+    assert "لينك التقييم بيفتح من جوه العيادة بس" in log_page
+
+
+def test_a_link_that_opens_at_home_still_goes(clinic):
+    _set(clinic, wa_public_base_url="https://clinic.example.com", survey_mode="link")
+    _, logs = _complete(clinic)
+    assert len(logs) == 1 and logs[0][0] != "skipped"
+
+
+def test_the_questions_inside_the_message_need_no_link(clinic):
+    _set(clinic, wa_public_base_url="", survey_mode="inline")
+    _, logs = _complete(clinic)
+    assert len(logs) == 1 and logs[0][0] != "skipped"
+
+
+# ------------------- «ويترفع التغيير على الصفحة على طول» (the owner, 19 Dec)
+def test_a_question_added_goes_up_at_once_to_the_surveys_already_out(site):
+    from app.models import Feedback
+
+    token, _ = _send(site)
+    with site["app"].app_context():
+        assert Feedback.query.filter_by(token=token).one().outside_state == "out"
+    before = [s["key"] for s in site["store"]["website"]["surveys"][token]["steps"]]
+    site["sign_in"]("boss").post("/messages/survey/questions/new",
+                                 data={"kind": "yesno", "text_ar": "المكان كان نضيف؟"})
+    after = site["store"]["website"]["surveys"][token]["steps"]
+    assert len(after) == len(before) + 1
+    assert any(s["label"] == "المكان كان نضيف؟" for s in after)
+    with site["app"].app_context():
+        assert Feedback.query.filter_by(token=token).one().outside_state == "out"
+
+
+def test_a_question_hidden_goes_up_at_once_too(site):
+    token, _ = _send(site)
+    site["sign_in"]("boss").post("/messages/survey", data={
+        "survey_mode": "website", "show_doctor": "1", "show_service": "1",
+        "show_nps": "1", "show_comment": "1"})
+    keys = [s["key"] for s in site["store"]["website"]["surveys"][token]["steps"]]
+    assert "finance" not in keys and "doctor" in keys
+
+
+def test_a_page_that_cannot_be_reached_does_not_break_the_screen(site, monkeypatch):
+    from app.models import Feedback
+    from app.utils import survey_outside
+
+    token, _ = _send(site)
+
+    def down(action, payload=None, where=None):
+        raise OSError("down")
+
+    monkeypatch.setattr(survey_outside, "_call", down)
+    res = site["sign_in"]("boss").post("/messages/survey/questions/new",
+                                       data={"kind": "yesno", "text_ar": "سؤال"})
+    assert res.status_code == 302
+    with site["app"].app_context():
+        # Waiting, and goes up on the next sync.
+        assert Feedback.query.filter_by(token=token).one().outside_state == "pending"
