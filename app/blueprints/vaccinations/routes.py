@@ -1806,6 +1806,12 @@ def parents_page(patient_id):
                     flash(t("parents_page.published"), "success")
                 elif action == "stop" and pp.stop(patient, current_user):
                     flash(t("parents_page.stopped"), "success")
+                elif action == "new_code":
+                    page = pp.page_for(patient)
+                    if page is not None:
+                        page.code = pp.new_code()
+                        pp.publish(patient, current_user, force=True)
+                        flash(t("parents_page.code_new"), "success")
             except pp.NoNumber:
                 flash(t("parents_page.no_number"), "warning")
             except po.OutsideError as exc:
@@ -1820,5 +1826,68 @@ def parents_page(patient_id):
     lang = getattr(g, "lang", "ar")
     return render_template("vaccinations/parents_page.html", patient=patient, page=page, url=url,
                            configured=po.configured(), phones=pp._phones(patient),
+                           login=po.login_mode(),
                            qr_svg=_qr_svg(url, scale=4) if url else None,
                            wa_text=pp.whatsapp_text(patient, page, lang) if url else "")
+
+
+# ------------------------------------------- صفحة العيلة — أ-٤
+@vaccinations_bp.route("/family/<int:family_id>/parents-page", methods=["GET", "POST"])
+@module_required(MODULE)
+def family_parents_page(family_id):
+    """One link for the family with every child on it (PARENTS_ONLINE_PLAN.md
+    أ-٤ §3-ج). Opens with any of the children's date of birth and the last
+    four digits of a parent's number — or the family's code, when the clinic
+    chose codes. The reception can take a child off the page."""
+    from app.models import Family
+    from app.utils import parents_outside as po
+    from app.utils import parents_pages as pp
+
+    family = db.get_or_404(Family, family_id)
+    back = request.values.get("patient_id", type=int)
+    if back is not None and not any(k.id == back for k in family.patients):
+        back = None
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        if not po.configured():
+            flash(t("parents_online.not_configured"), "warning")
+        else:
+            try:
+                if action == "publish":
+                    pp.publish_family(family, current_user, force=True)
+                    flash(t("parents_page.family_published"), "success")
+                elif action == "stop" and pp.stop_family(family, current_user):
+                    flash(t("parents_page.stopped"), "success")
+                elif action == "new_code" and pp.new_family_code(family, current_user):
+                    flash(t("parents_page.code_new"), "success")
+                elif action in ("leave_out", "put_back"):
+                    child = request.form.get("child_id", type=int)
+                    if child and any(k.id == child for k in family.patients):
+                        page = pp.set_left_out(family, child, action == "leave_out", current_user)
+                        if page is not None and page.live:
+                            try:
+                                pp.publish_family(family, current_user, force=True)
+                            except pp.NoChildren:
+                                pp.stop_family(family, current_user)
+                        flash(t("parents_page.family_changed"), "success")
+            except pp.NoNumber:
+                flash(t("parents_page.no_number"), "warning")
+            except pp.NoChildren:
+                flash(t("parents_page.family_no_children"), "warning")
+            except po.OutsideError as exc:
+                reason = str(exc).split(" ")[0].rstrip(":")
+                known = ("key_mismatch", "no_answer", "upload_refused")
+                flash(t(f"parents_online.err_{reason}" if reason in known
+                        else "parents_online.err_other"), "danger")
+                current_app.logger.info("family page: %s", exc)
+        return redirect(url_for("vaccinations.family_parents_page", family_id=family.id,
+                                patient_id=back))
+    page = pp.family_page(family)
+    url = pp.link(page) if page is not None and page.live else None
+    lang = getattr(g, "lang", "ar")
+    return render_template("vaccinations/family_parents_page.html", family=family, page=page,
+                           url=url, back=back, configured=po.configured(),
+                           phones=pp.family_phones(family), kids=pp.family_children(family),
+                           mode=po.family_mode(), login=po.login_mode(),
+                           qr_svg=_qr_svg(pp.link(page, "qr-f"), scale=4) if url else None,
+                           wa_text=pp.family_whatsapp_text(family, page, lang) if url else "")

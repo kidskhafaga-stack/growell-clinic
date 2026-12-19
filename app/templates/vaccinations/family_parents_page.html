@@ -1,0 +1,104 @@
+{% extends "shell.html" %}
+{% set active_module = 'vaccinations' %}
+{% set fam_name = family.display_name(g.lang if g.lang else 'ar') %}
+{% block title %}{{ t('parents_page.family_title') }} — {{ fam_name }}{% endblock %}
+{% block page_heading %}{{ t('parents_page.family_title') }}{% endblock %}
+
+{# PARENTS_ONLINE_PLAN.md أ-٤ — `utils/parents_pages.publish_family`. One link
+   for the family with every child on it; nothing leaves the clinic until a
+   person presses the button. #}
+{% block content %}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-people"></i> {{ t('parents_page.family_title') }} — {{ fam_name }}</h1>
+    <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('parents_page.family_intro') }}</p>
+  </div>
+  {% if back %}
+  <a class="btn btn-outline gc-press" href="{{ url_for('vaccinations.parents_page', patient_id=back) }}">
+    <i class="bi bi-arrow-right"></i> {{ t('parents_page.title') }}</a>
+  {% endif %}
+</div>
+
+{% if not configured %}
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-family-page="not_configured">
+  <p style="margin:0;">{{ t('parents_page.not_configured') }}
+    {% if current_user.role == 'admin' %}<a href="{{ url_for('settings.parents_online') }}">{{ t('parents_online.title') }}</a>{% endif %}</p>
+</div>
+{% else %}
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-family-page="{{ 'live' if url else 'none' }}">
+  <h3 style="margin:0 0 10px;"><i class="bi bi-telephone"></i> {{ t('parents_page.numbers') }}</h3>
+  {% if phones %}
+  <ul style="margin:0 0 6px;padding-inline-start:18px;">
+    {% for ph, rel in phones %}<li>{{ t('parents_page.r_' ~ rel) }} — <span dir="ltr">{{ ph[:3] }}••••{{ ph[-4:] }}</span></li>{% endfor %}
+  </ul>
+  <p class="hint" style="margin:0;">{{ t('parents_page.family_opens_code' if login == 'code' else 'parents_page.family_opens_with') }}</p>
+  {% else %}
+  <p style="margin:0;" data-parents-no-number>{{ t('parents_page.no_number') }}</p>
+  {% endif %}
+
+  <h3 style="margin:16px 0 8px;"><i class="bi bi-person-hearts"></i> {{ t('parents_page.family_kids') }}</h3>
+  <p class="hint" style="margin:0 0 8px;">{{ t('parents_page.family_mode_days') if mode == 'days' else t('parents_page.family_mode_live') }}</p>
+  <div class="table-wrap"><table class="table" data-family-kids>
+    <tbody>
+    {% for kid, why in kids %}
+      <tr data-family-kid="{{ kid.id }}" data-why="{{ why or 'on' }}">
+        <td><b>{{ kid.full_name }}</b> <span class="hint" dir="ltr">{{ kid.date_of_birth.isoformat() }}</span></td>
+        <td>{% if why %}<span class="badge badge--muted">{{ t('parents_page.why_' ~ why) }}</span>
+            {% else %}<span class="badge badge--green">{{ t('parents_page.on_page') }}</span>{% endif %}</td>
+        <td style="text-align:end;">
+          {% if why == 'no_page' %}
+          <a class="btn btn-sm btn-outline gc-press" href="{{ url_for('vaccinations.parents_page', patient_id=kid.id) }}">{{ t('parents_page.make') }}</a>
+          {% endif %}
+          {% if page and why in (None, 'left_out') %}
+          <form method="post" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="child_id" value="{{ kid.id }}">
+            {% if back %}<input type="hidden" name="patient_id" value="{{ back }}">{% endif %}
+            {% if why == 'left_out' %}
+            <button class="btn btn-sm btn-outline gc-press" name="action" value="put_back" data-family-put-back>{{ t('parents_page.put_back') }}</button>
+            {% else %}
+            <button class="btn btn-sm btn-outline gc-press" name="action" value="leave_out" data-family-leave-out>{{ t('parents_page.leave_out') }}</button>
+            {% endif %}
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+
+  <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if back %}<input type="hidden" name="patient_id" value="{{ back }}">{% endif %}
+    <button class="btn btn-primary gc-press" name="action" value="publish" {{ '' if phones else 'disabled' }} data-family-publish>
+      <i class="bi bi-cloud-arrow-up"></i> {{ t('parents_page.update' if url else 'parents_page.family_make') }}</button>
+    {% if url and login == 'code' %}
+    <button class="btn btn-outline gc-press" name="action" value="new_code" data-family-new-code
+            onclick="return confirm('{{ t('parents_page.code_new_confirm') }}')">
+      <i class="bi bi-arrow-repeat"></i> {{ t('parents_page.code_new_btn') }}</button>
+    {% endif %}
+    {% if url %}
+    <button class="btn btn-outline gc-press" name="action" value="stop" data-family-stop
+            onclick="return confirm('{{ t('parents_page.stop_confirm') }}')">
+      <i class="bi bi-slash-circle"></i> {{ t('parents_page.stop') }}</button>
+    {% endif %}
+  </form>
+</div>
+
+{% if url %}
+<div class="card gc-scale-in" data-family-link>
+  <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;">
+    <div style="background:#fff;padding:8px;border-radius:12px;line-height:0;">{{ qr_svg|safe }}</div>
+    <div style="flex:1;min-width:220px;">
+      <p class="hint" style="margin:0 0 6px;">{{ t('parents_page.until', date=page.expires_at.date().isoformat(), sent=page.uploaded_at.strftime('%Y-%m-%d %H:%M')) }}</p>
+      {% if login == 'code' and page.code %}<p style="margin:0 0 6px;" data-family-code>{{ t('parents_page.code_is') }} <b dir="ltr" style="font-size:1.2em;letter-spacing:.15em;">{{ page.code }}</b></p>{% endif %}
+      <p style="margin:0 0 10px;word-break:break-all;" dir="ltr"><a href="{{ url }}" target="_blank" rel="noopener">{{ url }}</a></p>
+      <label class="hint">{{ t('parents_page.message') }}</label>
+      <textarea class="input" rows="3" readonly data-family-wa>{{ wa_text }}</textarea>
+      <p class="hint" style="margin:6px 0 0;">{{ t('parents_page.code_in_message') if login == 'code' else t('parents_page.no_secret') }}</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

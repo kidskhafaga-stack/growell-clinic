@@ -11,8 +11,14 @@
     <h1 class="page-title"><i class="bi bi-globe2"></i> {{ t('parents_page.title') }} — {{ patient.full_name }}</h1>
     <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('parents_page.intro') }}</p>
   </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+  {% if patient.family_id %}
+  <a class="btn btn-outline gc-press" href="{{ url_for('vaccinations.family_parents_page', family_id=patient.family_id, patient_id=patient.id) }}" data-family-page-door>
+    <i class="bi bi-people"></i> {{ t('parents_page.family_door') }}</a>
+  {% endif %}
   <a class="btn btn-outline gc-press" href="{{ url_for('vaccinations.view', patient_id=patient.id) }}">
     <i class="bi bi-arrow-right"></i> {{ t('parents_page.back') }}</a>
+  </div>
 </div>
 
 {% if not configured %}
@@ -27,7 +33,7 @@
   <ul style="margin:0 0 6px;padding-inline-start:18px;">
     {% for ph, rel in phones %}<li>{{ t('parents_page.r_' ~ rel) }} — <span dir="ltr">{{ ph[:3] }}••••{{ ph[-4:] }}</span></li>{% endfor %}
   </ul>
-  <p class="hint" style="margin:0;">{{ t('parents_page.opens_with') }}</p>
+  <p class="hint" style="margin:0;">{{ t('parents_page.opens_code') if login == 'code' else t('parents_page.opens_with') }}</p>
   {% else %}
   <p style="margin:0;" data-parents-no-number>{{ t('parents_page.no_number') }}</p>
   {% endif %}
@@ -35,6 +41,11 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="btn btn-primary gc-press" name="action" value="publish" {{ '' if phones else 'disabled' }} data-parents-publish>
       <i class="bi bi-cloud-arrow-up"></i> {{ t('parents_page.update' if url else 'parents_page.make') }}</button>
+    {% if url and login == 'code' %}
+    <button class="btn btn-outline gc-press" name="action" value="new_code" data-parents-new-code
+            onclick="return confirm('{{ t('parents_page.code_new_confirm') }}')">
+      <i class="bi bi-arrow-repeat"></i> {{ t('parents_page.code_new_btn') }}</button>
+    {% endif %}
     {% if url %}
     <button class="btn btn-outline gc-press" name="action" value="stop" data-parents-stop
             onclick="return confirm('{{ t('parents_page.stop_confirm') }}')">
@@ -49,10 +60,11 @@
     <div style="background:#fff;padding:8px;border-radius:12px;line-height:0;">{{ qr_svg|safe }}</div>
     <div style="flex:1;min-width:220px;">
       <p class="hint" style="margin:0 0 6px;">{{ t('parents_page.until', date=page.expires_at.date().isoformat(), sent=page.uploaded_at.strftime('%Y-%m-%d %H:%M')) }}</p>
+      {% if login == 'code' and page.code %}<p style="margin:0 0 6px;" data-parents-code>{{ t('parents_page.code_is') }} <b dir="ltr" style="font-size:1.2em;letter-spacing:.15em;">{{ page.code }}</b></p>{% endif %}
       <p style="margin:0 0 10px;word-break:break-all;" dir="ltr"><a href="{{ url }}" target="_blank" rel="noopener">{{ url }}</a></p>
       <label class="hint">{{ t('parents_page.message') }}</label>
       <textarea class="input" rows="3" readonly data-parents-wa>{{ wa_text }}</textarea>
-      <p class="hint" style="margin:6px 0 0;">{{ t('parents_page.no_secret') }}</p>
+      <p class="hint" style="margin:6px 0 0;">{{ t('parents_page.code_in_message') if login == 'code' else t('parents_page.no_secret') }}</p>
     </div>
   </div>
 </div>
