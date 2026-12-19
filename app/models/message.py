@@ -39,7 +39,9 @@ SEND_MODES = ["manual", "auto"]
 # errors — a file with no number, a family that asked not to be messaged, a
 # notification type switched off — so they are shown in words. Anything else
 # in ``MessageLog.error`` came from the provider and is shown as it arrived.
-SKIP_REASONS = ["missing_phone", "opted_out", "type_off"]
+#: ``link_internal``: a survey whose link would open only inside the clinic
+#: (WEBSITE_PLAN.md م-٩ — the owner, 19 Dec 2026: «وقّف اللينك الداخلي»).
+SKIP_REASONS = ["missing_phone", "opted_out", "type_off", "link_internal"]
 
 # System (automatic-trigger) template types + manual occasion types.
 SYSTEM_TEMPLATE_TYPES = [

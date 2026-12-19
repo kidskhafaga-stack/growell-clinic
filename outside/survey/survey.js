@@ -27,7 +27,7 @@
 
   function message(text) {
     app.textContent = '';
-    app.appendChild(el('p', { class: 'thanks', text: text }));
+    app.appendChild(el('div', { class: 'card', style: 'margin-top:26px' }, [el('p', { class: 'thanks', text: text })]));
   }
 
   // ------------------------------------------------------------- the rules
@@ -49,13 +49,24 @@
   }
 
   // ------------------------------------------------------------- the page
-  function head(brand, survey) {
+  // The clinic at the top — its logo on a white tile, its name, the unit —
+  // and under it a card that holds the question.
+  function band(brand, survey) {
     var logo = brand.logo && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(brand.logo)
-      ? el('img', { src: brand.logo, alt: '' })
+      ? el('img', { src: brand.logo, alt: brand.name || '' })
       : el('div', { class: 'mark', text: (brand.name || '★').trim().charAt(0) });
-    return el('div', { class: 'head' }, [
-      logo, el('h1', { text: survey.intro || '' }),
-      el('p', { text: [brand.name, survey.unit].filter(Boolean).join(' · ') })]);
+    return el('div', { class: 'band' }, [
+      el('div', { class: 'logo' }, [logo]),
+      brand.name ? el('div', { class: 'name', text: brand.name }) : null,
+      survey.unit ? el('span', { class: 'unit', text: survey.unit }) : null]);
+  }
+  function page(brand, survey, kids) {
+    app.textContent = '';
+    app.appendChild(band(brand, survey));
+    app.appendChild(el('div', { class: 'card' }, kids));
+  }
+  function head(brand, survey) {
+    return el('div', { class: 'head' }, [survey.intro ? el('h1', { text: survey.intro }) : null]);
   }
 
   function run(brand, survey) {
@@ -144,18 +155,18 @@
     function draw(keepOpen) {
       var cur = trail[trail.length - 1], s = steps[cur];
       var total = trail.length - 1 + ahead(cur);
-      app.textContent = '';
-      app.appendChild(head(brand, survey));
       var bar = el('span'); bar.style.width = Math.round((trail.length - 1) * 100 / Math.max(total, 1)) + '%';
-      app.appendChild(el('div', { class: 'prog' }, [bar]));
-      app.appendChild(el('div', { class: 'count', text: trail.length + ' / ' + total }));
-      app.appendChild(el('div', { class: 'q' }, [el('label', { class: 'qlab', text: s.label }), body(s), why(s)]));
       var last = next(steps, cur, answers) === -1;
-      app.appendChild(el('div', { class: 'nav' }, [
-        trail.length > 1 ? el('button', { type: 'button', class: 'back', text: L.back || '←',
-          on: { click: function () { trail.pop(); draw(); } } }) : null,
-        el('button', { type: 'button', text: last ? (L.send || '✓') : (L.next || '→'), on: { click: forward } })]));
-      app.appendChild(el('p', { class: 'note', text: L.privacy || '' }));
+      page(brand, survey, [
+        head(brand, survey),
+        el('div', { class: 'prog' }, [bar]),
+        el('div', { class: 'count', text: trail.length + ' / ' + total }),
+        el('div', { class: 'q' }, [el('label', { class: 'qlab', text: s.label }), body(s), why(s)]),
+        el('div', { class: 'nav' }, [
+          trail.length > 1 ? el('button', { type: 'button', class: 'back', text: L.back || '←',
+            on: { click: function () { trail.pop(); draw(); } } }) : null,
+          el('button', { type: 'button', text: last ? (L.send || '✓') : (L.next || '→'), on: { click: forward } })]),
+        el('p', { class: 'note', text: L.privacy || '' })]);
     }
 
     function forward() {
@@ -186,8 +197,6 @@
     function thanks() {
       var low = ['doctor', 'service', 'finance'].some(function (k) { return answers[k] !== undefined && answers[k] <= 2; });
       var promoter = answers.nps !== undefined && answers.nps >= 9;
-      app.textContent = '';
-      app.appendChild(head(brand, { intro: '', unit: '' }));
       var box = el('div', { class: 'thanks' }, [
         el('h2', { text: L.thanks_title || '' }),
         el('p', { text: brand.thanks || '' }),
@@ -196,7 +205,7 @@
       else if (promoter && brand.review_url && /^https?:\/\//.test(brand.review_url)) {
         box.appendChild(el('div', {}, [el('a', { class: 'review', href: brand.review_url, target: '_blank', rel: 'noopener', text: '★ ' + (L.review || '') })]));
       }
-      app.appendChild(box);
+      page(brand, { unit: survey.unit }, [box]);
     }
 
     draw();

@@ -4680,6 +4680,27 @@ SECTIONS = [
              "name or phone. The program collects answers every 10 minutes "
              "and deletes them outside. Its address and key live in "
              "clinic.env; the steps are in outside/survey/README.md."),
+            ("<b>التقييم على موقع العيادة:</b> لعيادة فاتحة «إدارة موقعك»: "
+             "في شاشة الاستبيان (الرسائل ← الاستبيان) اختار «صفحة التقييم على "
+             "موقع العيادة»، واللينك اللي بيوصل الأهل بيبقى على موقعك نفسه "
+             "(‎/rate/‎) من غير Vercel ولا Supabase — بنفس مفاتيح الموقع "
+             "SITE_URL وSITE_SYNC_KEY. الأسئلة بتظهر وتستخبى من نفس الشاشة "
+             "(خانة «ظاهر» جنب كل سؤال)، والردود بتتسحب للبرنامج. ولو الطريقة "
+             "«لينك الصفحة المدمجة» واللينك مش هيفتح برّه العيادة، الشاشة بتقولها "
+             "بالأحمر، والبرنامج ما بيبعتوش (بيتسجّل «ما اتبعتش» في سجل الرسائل). "
+             "وأي تعديل في الأسئلة بيترفع على طول للاستبيانات اللي لسه محدش "
+             "جاوبها.",
+             "<b>The survey on the clinic's website:</b> for a clinic running "
+             "«Your website»: in the survey screen (Messages → Survey) choose "
+             "«The survey page on the clinic's website», and the link families "
+             "get is on your own site (/rate/) — no Vercel, no Supabase, with "
+             "the site's keys SITE_URL and SITE_SYNC_KEY. Questions are shown "
+             "and hidden on the same screen (the «shown» box by each), and the "
+             "answers come into the program. If the mode is «built-in page "
+             "link» and the link would not open outside the clinic, the screen "
+             "says so in red and the program does not send it (it is logged as "
+             "not sent). Any change to the questions goes up at once to the "
+             "surveys not answered yet."),
             ("<b>هب واحد</b> لكل الرسائل: قالب لكل نوع (تأكيد حجز، تذكير "
              "تطعيم، متابعة، استبيان…)، وتشغيل/إيقاف و<b>تلقائي أو يدوي</b> "
              "لكل نوع على حدة.",

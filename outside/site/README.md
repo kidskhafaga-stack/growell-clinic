@@ -48,8 +48,29 @@ SITE_SYNC_KEY=<نفس المفتاح>
 
 الأماكن: `services` · `articles` · `videos` · `photos` · `reviews` · `about` · `hours`.
 
+## التقييم بعد الزيارة على الموقع (م-٩)
+
+نفس الـ Worker بيقدّم صفحة التقييم على `‎/rate/‎` — نفس الصفحة اللي في
+`outside/survey` بالظبط، من غير Vercel ولا Supabase. في البرنامج: الرسائل ←
+الاستبيان ← «صفحة التقييم على موقع العيادة» (بتظهر بس لما «إدارة موقعك» تكون
+مفتوحة، والسطرين `SITE_URL` و`SITE_SYNC_KEY` في `clinic.env`).
+
+* لو الـ Worker على عنوان `workers.dev`، اللينك بيبقى عليه.
+* لو عايزه يبقى جزء من موقعك نفسه (`growellclinic.com/rate/`): في Cloudflare
+  حط للـ Worker «Route» على `growellclinic.com/rate*` و`growellclinic.com/api/*`،
+  واكتب `SITE_URL=https://growellclinic.com`.
+* اللي بيطلع: اسم المؤسسة واللوجو واسم القسم والأسئلة بس. الردود بتتسحب
+  للبرنامج وبتتمسح من هنا، والاستبيان اللي محدش جاوبه بيخلص بعد 30 يوم.
+
+لو اتغيّر `outside/survey/index.html` أو `survey.js`:
+
+```
+node build-rate.mjs
+```
+
 ## الاختبار
 
 ```
 node test/worker.test.mjs
+node test/survey.test.mjs
 ```
