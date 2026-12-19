@@ -170,6 +170,76 @@
           "_note_ar": "بتفضل لحد ما تتغيّر. بيقرا منها جدول متابعة القلب اللي العيادة كتبته (قرار صاحب العيادة ١٠ ديسمبر)."
         },
         {
+          "code": "asd_subtype",
+          "label_ar": "نوع الـ ASD",
+          "label_en": "ASD subtype",
+          "type": "choice",
+          "options": [
+            "Secundum",
+            "Primum",
+            "Sinus venosus",
+            "Coronary sinus"
+          ],
+          "show_if": {
+            "code": "defect_kind",
+            "in": [
+              "ASD"
+            ]
+          },
+          "_note_ar": "النوع الفرعي من قايمة طلب صاحب العيادة (١٧ ديسمبر ٢٠٢٦) — الطبيب بيختاره، والبرنامج ما بيخمّنوش. سطر في جدول متابعة القلب ممكن يكون لنوع فرعي بعينه."
+        },
+        {
+          "code": "vsd_subtype",
+          "label_ar": "نوع الـ VSD",
+          "label_en": "VSD subtype",
+          "type": "choice",
+          "options": [
+            "Perimembranous",
+            "Muscular",
+            "Inlet",
+            "Outlet",
+            "Multiple"
+          ],
+          "show_if": {
+            "code": "defect_kind",
+            "in": [
+              "VSD"
+            ]
+          },
+          "_note_ar": "النوع الفرعي من قايمة طلب صاحب العيادة (١٧ ديسمبر ٢٠٢٦) — الطبيب بيختاره، والبرنامج ما بيخمّنوش. سطر في جدول متابعة القلب ممكن يكون لنوع فرعي بعينه."
+        },
+        {
+          "code": "avsd_subtype",
+          "label_ar": "نوع الـ AVSD",
+          "label_en": "AVSD subtype",
+          "type": "choice",
+          "options": [
+            "Complete",
+            "Partial",
+            "Transitional",
+            "Intermediate"
+          ],
+          "show_if": {
+            "code": "defect_kind",
+            "in": [
+              "AVSD"
+            ]
+          },
+          "_note_ar": "النوع الفرعي من قايمة طلب صاحب العيادة (١٧ ديسمبر ٢٠٢٦) — الطبيب بيختاره، والبرنامج ما بيخمّنوش. سطر في جدول متابعة القلب ممكن يكون لنوع فرعي بعينه."
+        },
+        {
+          "code": "lesion_scope",
+          "label_ar": "الفتحة معزولة ولا جزء من حالة أكبر؟",
+          "label_en": "Isolated, or part of something larger?",
+          "type": "choice",
+          "options": [
+            "معزولة",
+            "مركبة (جزء من عيب أكبر)",
+            "مستبعدة من متابعة الفتحة المعزولة"
+          ],
+          "_note_ar": "الطبيب بس اللي بيعلّمها، والبرنامج عمره ما بيخمّنها. جدول متابعة القلب للفتحة المعزولة: الحالة المركبة أو المستبعدة ما بيتقترحلهاش ميعاد منه، وميعاد الطبيب نفسه بيفضل شغال (CARDIOLOGY_FOLLOWUP_PLAN.md ق-١)."
+        },
+        {
           "code": "vs_last_visit",
           "label_ar": "مقارنة بآخر زيارة",
           "label_en": "Compared with the last visit",
