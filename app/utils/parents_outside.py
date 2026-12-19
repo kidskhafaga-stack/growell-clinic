@@ -15,11 +15,15 @@ Stage أ-٠ is the connection and a test page (``flask --app run parents-try``).
 A failure outside is reported calmly, never as «the server is down»
 (PARENTS_ONLINE_PLAN §8).
 """
+import base64
+import io
 import json
+import mimetypes
 import os
 import time
 import urllib.error
 import urllib.request
+import zipfile
 
 from app.utils import parents_crypto as pc
 
@@ -123,3 +127,99 @@ def try_page(keep_days=1):
     return {"version": info.get("version"), "outdated": info.get("version") != WORKER_VERSION,
             "link": f"{base_url()}/p/{page_id}?s=try#{link_key}", "page_id": page_id,
             "dob": TRY_DOB, "last4": TRY_PHONE[-4:]}
+
+
+# ----------------------------------------------------- أ-١: the screen's moves
+#: What the clinic chooses on the screen (not secrets — those stay in clinic.env).
+KEEP_KEY = "parents_keep_days"
+ANNOUNCE_KEY, ANNOUNCE_EN_KEY = "parents_announce", "parents_announce_en"
+HOURS_KEY, HOURS_EN_KEY = "parents_hours", "parents_hours_en"
+MAP_KEY = "parents_map_url"
+WHATSAPP_KEY = "parents_whatsapp"
+KEEP_DEFAULT, KEEP_MIN, KEEP_MAX = 90, 7, 730
+MAX_LOGO = 300 * 1024
+
+#: The files the IT person uploads — and only these: never the tests, never
+#: the reference from the vaccination unit's program.
+FILES = ("worker.js", "package.json", "wrangler.toml.template", "README.md", ".gitignore")
+
+
+def keep_days():
+    from app.models import Setting
+
+    try:
+        days = int(Setting.get(KEEP_KEY) or KEEP_DEFAULT)
+    except (TypeError, ValueError):
+        days = KEEP_DEFAULT
+    return min(KEEP_MAX, max(KEEP_MIN, days))
+
+
+def _lines(text):
+    return [ln.strip() for ln in (text or "").splitlines() if ln.strip()][:14]
+
+
+def brand():
+    """The clinic as the parents' page shows it. Nothing here is a secret or
+    anyone's data: it is what the clinic would print on its door."""
+    from app.data_home import upload_dir
+    from app.models import Setting
+
+    get = lambda k: (Setting.get(k) or "").strip()  # noqa: E731
+    out = {"name": get("clinic_name_ar") or get("clinic_name"),
+           "name_en": get("clinic_name_en") or get("clinic_name"),
+           "tagline": get("clinic_tagline"),
+           "address": get("clinic_address"), "address_en": get("clinic_address_en"),
+           "phones": [p for p in [get("clinic_phone")] if p],
+           "whatsapp": get(WHATSAPP_KEY) or get("clinic_phone"),
+           "hours": _lines(Setting.get(HOURS_KEY)), "hours_en": _lines(Setting.get(HOURS_EN_KEY)),
+           "announce": get(ANNOUNCE_KEY), "announce_en": get(ANNOUNCE_EN_KEY)}
+    colour = get("clinic_accent")
+    if len(colour) == 7 and colour.startswith("#"):
+        out["color"] = colour
+    map_url = get(MAP_KEY)
+    if map_url.startswith("https://"):
+        out["map"] = map_url
+    logo = Setting.get("clinic_logo") or ""
+    if logo:
+        path = os.path.join(upload_dir("clinic"), os.path.basename(logo))
+        mime = mimetypes.guess_type(path)[0] or ""
+        if (mime in ("image/png", "image/jpeg", "image/webp", "image/gif")
+                and os.path.isfile(path) and os.path.getsize(path) <= MAX_LOGO):
+            with open(path, "rb") as fh:
+                out["logo"] = f"data:{mime};base64," + base64.b64encode(fh.read()).decode()
+    return {k: v for k, v in out.items() if v}
+
+
+def push_brand():
+    status, data = _call("PUT", "/api/brand", brand())
+    if status == 401:
+        raise OutsideError("key_mismatch")
+    if status != 200:
+        raise OutsideError(f"upload_refused ({status} {data.get('error', '')})")
+    return True
+
+
+def files_dir():
+    return os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                        "outside", "parents")
+
+
+def files_zip():
+    """The Cloudflare files as one zip for the IT person, with the guide."""
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        for name in FILES:
+            path = os.path.join(files_dir(), name)
+            if os.path.isfile(path):
+                zf.write(path, f"clinic-parents/{name}")
+    return buf.getvalue()
+
+
+def status():
+    """What the screen says before anyone presses anything — read from
+    clinic.env only, and never the key itself."""
+    raw = (os.environ.get(ENV_URL) or "").strip()
+    return {"url": base_url(), "url_written": bool(raw), "url_not_https": bool(raw) and not base_url(),
+            "key_written": bool((os.environ.get(ENV_KEY) or "").strip()),
+            "key_short": bool(os.environ.get(ENV_KEY)) and len(key() or "") < MIN_KEY,
+            "configured": configured(), "version": WORKER_VERSION}
