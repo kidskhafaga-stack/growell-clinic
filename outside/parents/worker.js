@@ -21,7 +21,7 @@
 //     POST /api/<kind>/<id>/open     { check } ← المحتوى المتشفّر. ٥ غلطات = ربع ساعة، و٢٠ في اليوم
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-1'
+export const VERSION = 'pp-2'
 
 const KINDS = ['p', 'f', 'c', 'rx', 'r']
 const ID_RE = /^[A-Za-z0-9_-]{8,40}$/
@@ -392,6 +392,13 @@ function viewerMain() {
       if (kids.length > 1) { const s = el('summary', '', k.name || ''); box.appendChild(s); if (i === 0) box.open = true }
       ;(Array.isArray(k.cards) ? k.cards : []).length && box.appendChild(cards(k.cards))
       ;(Array.isArray(k.sections) ? k.sections : []).forEach(sec => box.appendChild(section(sec)))
+      // A report as the clinic's own page (أ-٣ب: assessments, lab results):
+      // in a sandboxed frame — its own opaque origin, no reach into this page.
+      if (typeof k.doc === 'string' && k.doc) {
+        const f = el('iframe', 'doc'); f.setAttribute('sandbox', 'allow-scripts allow-modals')
+        f.setAttribute('title', k.name || ''); f.srcdoc = (L === 'en' && typeof k.doc_en === 'string' && k.doc_en) ? k.doc_en : k.doc
+        box.appendChild(f)
+      }
       v.appendChild(box)
     })
     v.hidden = false
@@ -509,6 +516,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .bar .meta{flex:1;font-size:13px;color:var(--muted);min-width:0}.bar .meta b{color:var(--ink);font-size:15px}
 .lnk{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
 .kid{display:block;margin-bottom:12px}details.kid>summary{background:#fff;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(15,47,69,.06)}
+.doc{display:block;width:100%;height:80vh;border:1px solid #d8dde2;border-radius:12px;background:#fff;margin:8px 0}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
 .stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.stat small{display:block;color:var(--muted);font-size:12px}.stat b{font-size:18px}
 .sec{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(15,47,69,.06);padding:12px 14px;margin:10px 0;overflow-x:auto}

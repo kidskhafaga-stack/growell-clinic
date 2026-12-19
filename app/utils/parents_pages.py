@@ -122,11 +122,11 @@ def payload(patient):
             "cards": cards, "sections": sections}
 
 
-def page_for(patient, kind="p", ref_id=None):
+def page_for(patient, kind="p", ref_id=None, ref_kind=None):
     from app.models import ParentPage
 
     return (ParentPage.query.filter_by(patient_id=patient.id, kind=kind, ref_id=ref_id,
-                                       stopped_at=None)
+                                       ref_kind=ref_kind, stopped_at=None)
             .order_by(ParentPage.id.desc()).first())
 
 
@@ -141,7 +141,7 @@ def link(page, source=None):
     return f"{base}/{page.kind}/{page.page_id}{tag}#{page.link_key}"
 
 
-def _put(patient, kind, ref_id, body, user=None, force=False):
+def _put(patient, kind, ref_id, body, user=None, force=False, ref_kind=None):
     """Seal ``body`` for the family's numbers and put it at the page for
     (``kind``, ``ref_id``), made the first time. Returns the ParentPage."""
     from app.models import ActivityLog, ParentPage
@@ -149,9 +149,9 @@ def _put(patient, kind, ref_id, body, user=None, force=False):
     phones = _phones(patient)
     if not phones:
         raise NoNumber()
-    page = page_for(patient, kind, ref_id)
+    page = page_for(patient, kind, ref_id, ref_kind)
     if page is None:
-        page = ParentPage(patient_id=patient.id, kind=kind, ref_id=ref_id,
+        page = ParentPage(patient_id=patient.id, kind=kind, ref_id=ref_id, ref_kind=ref_kind,
                           page_id=pc.new_page_id(), link_key=pc.new_link_key(),
                           created_by=getattr(user, "id", None))
         db.session.add(page)
@@ -260,3 +260,35 @@ def whatsapp_text(patient, page, lang="ar"):
                 "افتحوها بتاريخ ميلاد الطفل وآخر ٤ أرقام من رقم الموبايل المسجّل في العيادة.")
     return (f"{patient.full_name}'s page at {clinic}: {link(page)}\n"
             "Open it with the child's date of birth and the last 4 digits of the mobile registered at the clinic.")
+
+
+# ------------------------------------------- a report or results (أ-٣ب)
+def publish_doc(patient, ref_kind, ref_id, title, doc_ar, doc_en=None, user=None):
+    """A report the clinic already makes as a page of its own (an approved
+    assessment, lab results the doctor has seen) put on the parents' site as
+    ``r``: shown inside the family's page in a sandboxed frame. Raises
+    ``NoNumber`` or ``parents_outside.OutsideError``."""
+    from app.utils.clock import local_today
+
+    if not _phones(patient):
+        raise NoNumber()
+    body = {"name": title, "updated": local_today().isoformat(), "cards": [],
+            "sections": [], "doc": doc_ar, "doc_en": doc_en or doc_ar}
+    return _put(patient, "r", ref_id, body, user, force=True, ref_kind=ref_kind)
+
+
+def station_link(patient, ref_kind, ref_id, title, make_docs, user=None):
+    """The family's link to the report on the parents' site — or None when
+    the site is not set up, the family has no number, or it did not answer;
+    the caller then sends the way it did before. ``make_docs`` returns
+    ``(doc_ar, doc_en)`` and is only called when the site is set up."""
+    import logging
+
+    if not po.configured() or patient is None or not _phones(patient):
+        return None
+    try:
+        doc_ar, doc_en = make_docs()
+        return link(publish_doc(patient, ref_kind, ref_id, title, doc_ar, doc_en, user), "wa")
+    except po.OutsideError as exc:
+        logging.getLogger(__name__).info("parents report page: %s", exc)
+        return None

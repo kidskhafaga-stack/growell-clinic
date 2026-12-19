@@ -291,9 +291,15 @@ def send(orders, user, audience="family", doctor=None, lang="ar"):
     from app.models.result_share import FILE, LINK
     from app.utils import lab_cards
 
-    mode = LINK if online() else FILE
-    if mode == FILE:
-        template += "_file"
+    # PARENTS_ONLINE_PLAN.md أ-٣ب: the family's results go to the parents'
+    # site once it is set up (opened with the child's date of birth and the
+    # family's number); a referring doctor's copy goes the way it did.
+    from app.utils import parents_outside as po
+    from app.utils import parents_pages as pp
+
+    station_ready = (audience == FAMILY and po.configured()
+                     and bool(pp._phones(patient)))
+    mode = LINK if (online() or station_ready) else FILE
     share = ResultShare(token=secrets.token_urlsafe(24), patient_id=patient.id,
                         order_ids=[o.id for o in orders], audience=audience,
                         mode=mode, external_doctor_id=getattr(doctor, "id", None),
@@ -301,15 +307,32 @@ def send(orders, user, audience="family", doctor=None, lang="ar"):
                         expires_at=datetime.utcnow() + timedelta(days=days()))
     db.session.add(share)
     db.session.flush()
+    station = None
+    if station_ready:
+        from app.i18n import translate
+
+        station = pp.station_link(
+            patient, "lab", share.id,
+            f"{translate('lab_share.sheet_title')} — {patient.display_name(lang)}",
+            lambda: (sheet(orders, patient, lang, "ar"), sheet(orders, patient, lang, "en")),
+            user)
+        if station is None and not online():
+            mode = share.mode = FILE
+    if mode == FILE:
+        template += "_file"
     body = wa.render(wa.template_body(template), {
         "patient": patient.display_name(lang),
         "first_name": (patient.display_name(lang) or "").split(" ")[0],
         "doctor": getattr(doctor, "name", "") or "",
         "clinic": _clinic_name(),
-        "link": _link(share.token) if mode == LINK else "",
+        "link": station or (_link(share.token) if mode == LINK else ""),
         "days": days(),
         "numbers": lab_cards.numbers_text(orders, lang) if audience == DOCTOR else "",
     })
+    if station:
+        from app.i18n import t
+
+        body += "\n" + t("parents_page.open_hint")
     family_id = patient.id if audience == FAMILY else None
     if mode == LINK:
         log = wa.send(body, phone, patient_id=family_id,
@@ -324,7 +347,7 @@ def send(orders, user, audience="family", doctor=None, lang="ar"):
     share.message_id = log.id
     ActivityLog.record("lab.result_sent", user_id=getattr(user, "id", None),
                        entity="lab_result_share", entity_id=share.id,
-                       detail=f"{audience} {mode} orders={share.order_ids}")
+                       detail=f"{audience} {'station' if station else mode} orders={share.order_ids}")
     return share, log
 
 
