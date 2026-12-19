@@ -19255,6 +19255,12 @@
     "r_guardian": "Guardian",
     "r_self": "Child's own number",
     "r_other": "Relative",
-    "scan_online": "Scan — date of birth and last 4 digits"
+    "scan_online": "Scan — date of birth and last 4 digits",
+    "rx_make": "Prescription page for the family",
+    "rx_refresh": "Update the prescription page",
+    "rx_published": "The prescription page is made — its code prints on the paper.",
+    "rx_scan": "This prescription online",
+    "rx_scan_hint": "Scan the code and open it with the child's date of birth and the last 4 digits of the mobile registered at the clinic.",
+    "open_hint": "Open it with the child's date of birth and the last 4 digits of the mobile registered at the clinic."
   }
 }

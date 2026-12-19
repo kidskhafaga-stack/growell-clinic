@@ -17,6 +17,10 @@ class ParentPage(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     patient_id = db.Column(db.Integer, db.ForeignKey("patients.id"), nullable=False, index=True)
     kind = db.Column(db.String(4), nullable=False, default="p")
+    # What the page is about when it is one document (أ-٣): the
+    # prescription for ``rx``, the report for ``r``. Empty for the child's
+    # page (``p``).
+    ref_id = db.Column(db.Integer, index=True)
     page_id = db.Column(db.String(40), unique=True, nullable=False)
     link_key = db.Column(db.String(64), nullable=False)
     digest = db.Column(db.String(64))

@@ -4839,6 +4839,15 @@ SECTIONS = [
              "registered for the family. The code, the link and a WhatsApp message without the secret are shown, and «Close the "
              "page» takes it down. When the child has a page, the vaccination certificate's code opens it, refreshed first. "
              "Nothing leaves on its own."),
+            ("<b>صفحة الروشتة للأهل</b> (الروشتة ← «صفحة الروشتة للأهل»، لما صفحة الأهل تكون متظبطة): بترفع الروشتة زي ما "
+             "الدكتور كتبها — الأدوية اللي بتتطبع بجرعتها ومدتها وتعليماتها — في صفحة متشفّرة لوحدها، وبعدها كود بيطلع على الروشتة "
+             "المطبوعة يفتحها بتاريخ الميلاد وآخر ٤ أرقام. و«ابعت للأهل» على الواتساب بيبعت لينك الصفحة دي بدل لينك العيادة. "
+             "«اقفل الصفحة» بيشيلها.",
+             "<b>The prescription page for the family</b> (The prescription → «Prescription page for the family», once the "
+             "parents' page is set up): uploads the prescription as the doctor wrote it — the printed medicines with dose, "
+             "duration and instructions — as its own encrypted page; a code then prints on the paper and opens it with the date "
+             "of birth and the last 4 digits. «Send to the family» on WhatsApp sends this page's link instead of the clinic's. "
+             "«Close the page» takes it down."),
             ("<b>القنوات</b> (خدمة العملاء ← «القنوات»): علّم على القنوات اللي "
              "العيادة بتستخدمها بس. القناة اللي مش متربطة بتشتغل تسجيل يدوي "
              "بمصدرها.",
