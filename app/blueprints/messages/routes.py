@@ -5,10 +5,11 @@ configured provider the message is either sent through an API or surfaced as a
 click-to-send wa.me link for the front desk.
 """
 import os
+import re
 import uuid
 from datetime import datetime, timedelta
 
-from flask import (abort, current_app, flash, g, jsonify, redirect,
+from flask import (Response, abort, current_app, flash, g, jsonify, redirect,
                    render_template, request, url_for)
 from flask_login import current_user
 from werkzeug.utils import secure_filename
@@ -1349,6 +1350,14 @@ def survey_builder():
         review = (request.form.get("survey_review_url") or "").strip()[:500]
         Setting.set("survey_review_url",
                     review if review.startswith(("https://", "http://")) else "")
+        # «شكل الصفحة»: a template, a way of moving, corners, a colour.
+        from app.utils.survey_outside import LOOKS, look
+        chosen = look({k: request.form.get(f"look_{k}") or "" for k in LOOKS}
+                      | {"colour": request.form.get("look_colour") or ""})
+        for name in LOOKS:
+            Setting.set(f"survey_{name}", chosen[name])
+        colour = (request.form.get("look_colour") or "").strip()
+        Setting.set("survey_colour", colour if re.match(r"^#[0-9a-fA-F]{6}$", colour) else "")
         db.session.commit()
         _survey_changed()
         flash(t("survey.saved"), "success")
@@ -1369,9 +1378,30 @@ def survey_builder():
                  "last": Setting.get("survey_outside_last") or "",
                  "error": Setting.get("survey_outside_error") or ""},
         cfg={lang: survey_config(lang) for lang in langs},
+        looks=survey_outside.LOOKS, look=survey_outside.look(),
+        clinic_colour=(Setting.get("clinic_accent") or "").strip(),
         questions=SURVEY_QUESTIONS,
         values={s.key: s.value for s in Setting.query.filter(
             Setting.key.like("survey_%")).all()})
+
+
+@messages_bp.route("/survey/look-preview")
+@admin_required
+def survey_look_preview():
+    """«معاينة» of «شكل صفحة التقييم» — the outside family's page, as it will look, with the look chosen on
+    the builder before it is saved (``?theme=…&motion=…``). Nothing is sent."""
+    from app.utils import survey_outside
+
+    lang = request.args.get("lang") if request.args.get("lang") in ("ar", "en") else "ar"
+    overrides = {k: request.args.get(k) or "" for k in survey_outside.LOOKS}
+    if "colour" in request.args:
+        overrides["colour"] = request.args.get("colour") or ""
+    try:
+        html = survey_outside.preview_page(lang, overrides)
+    except (OSError, RuntimeError):
+        abort(404)
+    return Response(html, mimetype="text/html",
+                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
 # --------------------------------------------------- the survey's own questions
