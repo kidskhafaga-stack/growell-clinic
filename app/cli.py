@@ -412,6 +412,30 @@ def register_commands(app):
             raise SystemExit(1)
         click.secho(f"Sent {res['pushed']}, collected {res['answered']}.", fg="green")
 
+    @app.cli.command("parents-try")
+    @click.option("--days", default=1, show_default=True, type=click.IntRange(1, 7),
+                  help="How long the test page stays online.")
+    def parents_try_cmd(days):
+        """The parents' page outside (PARENTS_ONLINE_PLAN أ-٠): check the
+        connection and put up a test page with made-up data."""
+        from app.utils import parents_outside as po
+        if not po.configured():
+            click.secho("PARENTS_PAGE_URL / PARENTS_SYNC_KEY are not set in clinic.env "
+                        "(see outside/parents/README.md).", fg="yellow")
+            raise SystemExit(1)
+        try:
+            res = po.try_page(keep_days=days)
+        except po.OutsideError as exc:
+            click.secho(f"The parents' page did not answer as expected: {exc}", fg="red")
+            raise SystemExit(1)
+        click.secho(f"Connected (worker {res['version']}). A test page is up for {days} day(s):",
+                    fg="green")
+        if res["outdated"]:
+            click.secho("The worker on Cloudflare is older than this program's — "
+                        "deploy outside/parents/worker.js again.", fg="yellow")
+        click.echo(res["link"])
+        click.echo(f"Open it on a phone with date of birth {res['dob']} and last 4 digits {res['last4']}.")
+
     @app.cli.command("archive-inactive")
     @click.option("--force", is_flag=True,
                   help="Run even when auto-archiving is disabled in settings.")
