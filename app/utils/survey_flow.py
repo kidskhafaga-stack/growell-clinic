@@ -215,6 +215,12 @@ def save(fb, form, lang="ar"):
     fb.nps = built_in("nps", 0, 10)
     fb.comment = ((raw.get("comment") or "").strip()[:MAX_TEXT] or None
                   if "comment" in asked else None)
+    # «انشروا رأيي على موقع العيادة» (WEBSITE_PLAN.md م-١): only with
+    # something written to publish, and only the first word of the name the
+    # family typed — never one taken from the child's file.
+    fb.publish_ok = bool(fb.comment) and (form.get("publish_ok") or "") in ("1", "yes", "on")
+    name = (form.get("publish_name") or "").strip().split()
+    fb.publish_name = name[0][:30] if (fb.publish_ok and name) else None
     sides = {"doctor": "doctor", "service": "service", "finance": "finance"}
     fb.concerns = clean_concerns(
         [c for c in form.getlist("concern")

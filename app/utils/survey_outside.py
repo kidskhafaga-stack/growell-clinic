@@ -105,7 +105,8 @@ def _labels(lang):
     from app.i18n import t
 
     keys = ("next", "back", "yes", "no", "why_q", "nps_low", "nps_high",
-            "thanks_title", "privacy", "care", "review")
+            "thanks_title", "privacy", "care", "review",
+            "publish_ok", "publish_name_ph", "publish_hint")
     out = {k: t(f"feedback.{k}") for k in keys}
     out.update(send=t("feedback.submit"), sending=t("survey_out.sending"),
                failed=t("survey_out.failed"), already=t("survey_out.already"),

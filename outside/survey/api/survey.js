@@ -11,8 +11,9 @@
 const { call, eq, bodyOf, TOKEN } = require('../lib/store');
 
 // The fields a page can send: the built-in questions, the "what bothered
-// you" taps, and the clinic's own questions (a_q<n>).
-const FIELD = /^(doctor_rating|service_rating|finance_rating|nps|comment|concern|a_q[0-9]{1,4})$/;
+// you" taps, the clinic's own questions (a_q<n>), and «انشروا رأيي على
+// الموقع» with the name to show (judged again by the program).
+const FIELD = /^(doctor_rating|service_rating|finance_rating|nps|comment|publish_ok|publish_name|concern|a_q[0-9]{1,4})$/;
 const MAX_VALUE = 2000;
 const MAX_BODY = 20000;
 

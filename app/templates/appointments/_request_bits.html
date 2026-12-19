@@ -140,6 +140,8 @@
 {% macro source_tag(r) %}
 {% if r.source == 'whatsapp' %}
 <span class="rq-source is-whatsapp" data-source="whatsapp"><i class="bi bi-whatsapp"></i> {{ t('booking_requests.source_whatsapp') }}</span>
+{% elif r.source == 'website' %}
+<span class="rq-source" data-source="website"><i class="bi bi-globe2"></i> {{ t('booking_requests.source_website') }}</span>
 {% endif %}
 {% endmacro %}
 

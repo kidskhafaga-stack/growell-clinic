@@ -35,6 +35,10 @@
     .nps-ends { display:flex; justify-content:space-between; color:#8593a0; font-size:0.75rem; margin-top:5px; }
     textarea.fb-comment { width:100%; box-sizing:border-box; border:1px solid #d8dde2; border-radius:12px; padding:11px;
       font-size:0.95rem; font-family:inherit; resize:vertical; min-height:80px; }
+    .fb-publish { margin-top:10px; font-size:.86rem; color:#41505e; }
+    .fb-publish-ok { display:flex; gap:8px; align-items:flex-start; cursor:pointer; }
+    .fb-publish-name { width:100%; box-sizing:border-box; margin-top:6px; border:1px solid #d8dde2; border-radius:10px; padding:8px 10px; font:inherit; }
+    .fb-publish-hint { color:#8593a0; font-size:.76rem; margin:4px 0 0; }
     .fb-btn { width:100%; margin-top:20px; padding:13px; border:0; border-radius:12px; background:#12855f; color:#fff;
       font-size:1rem; font-weight:700; cursor:pointer; }
     .fb-btn:hover { background:#0f6f50; }
@@ -49,6 +53,8 @@
       .fb { background:#171e28; box-shadow:0 14px 44px rgba(0,0,0,.5); }
       .nps label { border-color:#2b3644; color:#c4cfda; }
       textarea.fb-comment { background:#0f151c; border-color:#2b3644; color:#e6edf3; }
+      .fb-publish { color:#c4cfda; }
+      .fb-publish-name { background:#0f151c; border-color:#2b3644; color:#e6edf3; }
       .rate label { color:#3a4652; }
       .ro-row { border-color:#232d39; }
     }
@@ -166,6 +172,11 @@
           {% elif s.builtin and s.key == 'comment' %}
           <label class="qlab">{{ s.label }} <span class="sub">{{ t('feedback.optional') }}</span></label>
           <textarea class="fb-comment" name="comment" dir="auto" placeholder="{{ t('feedback.comment_ph') }}"></textarea>
+          <div class="fb-publish" data-publish-consent>
+            <label class="fb-publish-ok"><input type="checkbox" name="publish_ok" value="1"> {{ t('feedback.publish_ok') }}</label>
+            <input type="text" class="fb-publish-name" name="publish_name" maxlength="30" dir="auto" placeholder="{{ t('feedback.publish_name_ph') }}">
+            <p class="fb-publish-hint">{{ t('feedback.publish_hint') }}</p>
+          </div>
           {% else %}
           {# The clinic's own question. #}
           {% set name = 'a_' ~ s.key %}
