@@ -4870,7 +4870,9 @@ SECTIONS = [
              "tells the family «your request arrived, we will call» — never "
              "«booked» — and if their words sound urgent it tells them at "
              "once to call or go to the emergency department."),
-            ("<b>إدارة موقعك</b> (الإعدادات ← التشغيلية ← «إدارة موقعك»، للمدير): "
+            ("<b>إدارة موقعك</b> — لعيادة عندها موقع بتاعها: مقفولة لحد ما تفتحها من "
+             "«الموديولات» («موقع العيادة»)، وأي عيادة عندها موقع تقدر تفتحها. "
+             "(الإعدادات ← التشغيلية ← «إدارة موقعك»، للمدير): "
              "اكتب النبذة ومواعيد العمل والخدمات والمقالات بالعربي والإنجليزي، "
              "وروابط الفيديوهات (يوتيوب / تيك توك / فيسبوك بس)، وصور العيادة — "
              "الصورة اللي فيها طفل ما تتحفظش غير لما تعلّم إن الأهل وافقوا "
@@ -4881,7 +4883,9 @@ SECTIONS = [
              "الحجز من الموقع بتيجي طابور «طلبات المواعيد» بمصدر «الموقع». "
              "البرنامج هو اللي بيكلّم الموقع بمفتاح في clinic.env؛ مفيش حاجة "
              "على الإنترنت بتوصل للبرنامج.",
-             "<b>Your website</b> (Settings → Operational → «Your website», "
+             "<b>Your website</b> — for a clinic that has a website of its own: "
+             "off until you switch it on under «Modules» («Clinic website»); any "
+             "clinic with a website can. (Settings → Operational → «Your website», "
              "for the administrator): write the about text, opening hours, "
              "services and articles in Arabic and English, video links "
              "(YouTube / TikTok / Facebook only) and clinic photos — a photo "

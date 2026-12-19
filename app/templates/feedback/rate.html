@@ -172,11 +172,13 @@
           {% elif s.builtin and s.key == 'comment' %}
           <label class="qlab">{{ s.label }} <span class="sub">{{ t('feedback.optional') }}</span></label>
           <textarea class="fb-comment" name="comment" dir="auto" placeholder="{{ t('feedback.comment_ph') }}"></textarea>
+          {% if module_enabled('website') %}
           <div class="fb-publish" data-publish-consent>
             <label class="fb-publish-ok"><input type="checkbox" name="publish_ok" value="1"> {{ t('feedback.publish_ok') }}</label>
             <input type="text" class="fb-publish-name" name="publish_name" maxlength="30" dir="auto" placeholder="{{ t('feedback.publish_name_ph') }}">
             <p class="fb-publish-hint">{{ t('feedback.publish_hint') }}</p>
           </div>
+          {% endif %}
           {% else %}
           {# The clinic's own question. #}
           {% set name = 'a_' ~ s.key %}

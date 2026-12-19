@@ -14,7 +14,10 @@ What is held here:
   then it goes from the preview's button, with the key;
 * the site's booking requests land in «طلبات المواعيد» as «الموقع», kept
   here before they are deleted there;
-* the Worker refuses a caller without the key (run with Node).
+* the Worker refuses a caller without the key (run with Node);
+* it is the program's, not one clinic's (the owner, 19 Dec 2026): in every
+  copy, **off until switched on** — a clinic with no website sees no door, no
+  screen and no new tick on its survey, and its survey keeps no consent.
 """
 import io
 import os
@@ -48,6 +51,22 @@ def _feedback(clinic, token="tok"):
 def _get(clinic, model, pk):
     with clinic["app"].app_context():
         return clinic["db"].session.get(model, pk)
+
+
+def _switch(clinic, on):
+    from app.models import Setting
+
+    with clinic["app"].app_context():
+        Setting.set("mod_enabled:website", "1" if on else "0")
+        clinic["db"].session.commit()
+
+
+@pytest.fixture(autouse=True)
+def website_on(request):
+    """Every test here is about a clinic that switched its website on — but
+    the one about the clinic that did not."""
+    if "clinic" in request.fixturenames and "website_off" not in request.node.name:
+        _switch(request.getfixturevalue("clinic"), True)
 
 
 @pytest.fixture()
@@ -260,3 +279,33 @@ def test_the_worker_with_an_in_memory_store():
                          cwd=SITE, capture_output=True, text=True, timeout=60)
     assert out.returncode == 0, out.stdout + out.stderr
     assert "site worker: ok" in out.stdout
+
+
+# ------------------------------------- a clinic without a website (19 Dec)
+def test_website_off_by_default_and_nothing_of_it_shows(clinic):
+    from app.models import Feedback, Setting
+    from app.utils.facility import module_enabled
+    from app.utils import survey_outside
+
+    with clinic["app"].test_request_context("/"):
+        assert Setting.get("mod_enabled:website") is None
+        assert module_enabled("website") is False        # never switched on
+        assert "publish_ok" not in survey_outside._labels("ar")
+    boss = clinic["sign_in"]("boss")
+    assert boss.get("/website/").status_code == 404
+    assert 'href="/website/"' not in boss.get("/settings/doors").get_data(as_text=True)
+
+    _feedback(clinic, "off")
+    page = clinic["app"].test_client().get("/f/off").get_data(as_text=True)
+    assert "data-publish-consent" not in page and 'name="publish_ok"' not in page
+    # Even a hand-made post keeps no consent while the website is off.
+    clinic["app"].test_client().post("/f/off", data={
+        "doctor_rating": "5", "comment": "ممتاز", "publish_ok": "1", "publish_name": "منى"})
+    with clinic["app"].app_context():
+        fb = Feedback.query.filter_by(token="off").one()
+        assert fb.comment == "ممتاز" and fb.publish_ok is False and fb.publish_name is None
+
+    # Switched on, the door and the screen are there.
+    _switch(clinic, True)
+    assert boss.get("/website/").status_code == 200
+    assert 'href="/website/"' in boss.get("/settings/doors").get_data(as_text=True)

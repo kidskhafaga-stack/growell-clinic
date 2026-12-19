@@ -219,7 +219,8 @@
     "sec_admin": "Administration",
     "complaints": "Complaints",
     "quality": "Quality & patient safety (incidents, root causes)",
-    "ipc": "Infection control"
+    "ipc": "Infection control",
+    "website": "Clinic website (manage your site)"
   },
   "auth": {
     "login": "Login",

@@ -100,7 +100,7 @@ CARDS = (
     ("operational", "beds", "beds.setup", {}, "module", "beds"),
     ("operational", "theatres", "theatres.setup", {}, "module", "theatres"),
     ("operational", "forms", "forms.index", {}, "login", None),
-    ("operational", "website", "website.index", {}, "admin", None),
+    ("operational", "website", "website.index", {}, "admin", "website"),
     # ── ٣أ. التقنية — الأجهزة («الفنية») ──────────────────────────────────
     ("devices", "devices", "settings.devices", {}, "admin", None),
     ("devices", "lab_devices", "labs.devices", {}, "module", "labs"),

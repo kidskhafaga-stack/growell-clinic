@@ -1,4 +1,5 @@
-// For growellclinic.com's own pages (WEBSITE_PLAN.md م-٦): reads what the
+// For any clinic's own website pages (WEBSITE_PLAN.md م-٦; the first is
+// growellclinic.com): reads what the
 // clinic published and fills the places marked for it. Put on a page:
 //
 //   <script src="/site.js" data-api="https://<the Worker's address>" defer></script>
