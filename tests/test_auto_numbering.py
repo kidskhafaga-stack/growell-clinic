@@ -32,6 +32,21 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 import pytest  # noqa: E402
 
 
+# The contracts start today, not on a fixed date: a contract that ends within
+# the renewal window (30 days by default) gets next year's drafted for it on
+# its own (``utils/contract_renewal``) — so a fixed 2026-01-01 start turned
+# into two contracts once December 2026 came, and these tests are about
+# numbers, not dates.
+def _start(years=0):
+    from datetime import date
+
+    today = date.today()
+    try:
+        return today.replace(year=today.year + years).isoformat()
+    except ValueError:  # 29 February
+        return today.replace(year=today.year + years, day=28).isoformat()
+
+
 @pytest.fixture()
 def boss(clinic):
     return clinic["sign_in"]("boss")
@@ -54,7 +69,7 @@ def test_a_new_contract_numbers_itself(boss, payer, clinic):
     from app.models import PayerContract
 
     boss.post(f"/finance/payers/{payer}/contract/new",
-              data={"start_date": "2026-01-01"}, follow_redirects=True)
+              data={"start_date": _start()}, follow_redirects=True)
     with clinic["app"].app_context():
         assert PayerContract.query.one().number
 
@@ -65,12 +80,12 @@ def test_renewing_a_contract_numbers_itself_too(boss, payer, clinic):
     from app.models import PayerContract
 
     boss.post(f"/finance/payers/{payer}/contract/new",
-              data={"start_date": "2026-01-01"}, follow_redirects=True)
+              data={"start_date": _start()}, follow_redirects=True)
     with clinic["app"].app_context():
         first = PayerContract.query.one().id
 
     boss.post(f"/finance/contract/{first}/copy",
-              data={"start_date": "2027-01-01"}, follow_redirects=True)
+              data={"start_date": _start(1)}, follow_redirects=True)
 
     with clinic["app"].app_context():
         numbers = [c.number for c in PayerContract.query.all()]
@@ -85,13 +100,13 @@ def test_a_typed_number_can_no_longer_collide(boss, payer, clinic):
     from app.models import PayerContract
 
     boss.post(f"/finance/payers/{payer}/contract/new",
-              data={"start_date": "2026-01-01"}, follow_redirects=True)
+              data={"start_date": _start()}, follow_redirects=True)
     with clinic["app"].app_context():
         first = PayerContract.query.one()
         first_id, taken = first.id, first.number
 
     boss.post(f"/finance/contract/{first_id}/copy",
-              data={"number": taken, "start_date": "2027-01-01"},
+              data={"number": taken, "start_date": _start(1)},
               follow_redirects=True)
 
     with clinic["app"].app_context():
