@@ -52,7 +52,9 @@ def test_the_amount_is_not_prefilled(clinic):
     """The other fix, and the reason it was not taken: money recorded that
     nobody handed over is worse than a bill nobody paid."""
     _boss, page = _checkout_page(clinic)
-    assert "payments: [{amount:0, method:'cash'}]" in page
+    # The amount, not the method: the method now starts on how the family paid
+    # last time (RECEPTION_MONEY_PLAN.md ح-٣), and «كاش» only when there is none.
+    assert "payments: [{amount:0, method:" in page
 
 
 def test_confirming_with_nothing_typed_still_leaves_it_unpaid(clinic):
