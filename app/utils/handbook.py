@@ -4934,6 +4934,13 @@ SECTIONS = [
              "duration and instructions — as its own encrypted page; a code then prints on the paper and opens it with the date "
              "of birth and the last 4 digits. «Send to the family» on WhatsApp sends this page's link instead of the clinic's. "
              "«Close the page» takes it down."),
+            ("<b>التقارير والتحاليل على صفحة الأهل</b>: لما صفحة الأهل تكون متظبطة، تقرير التقييم بعد اعتماد الدكتور، ونتايج "
+             "التحاليل بعد ما الدكتور يدوس «شُفتها»، بيروحوا للأهل صفحة على النت بتتفتح بتاريخ الميلاد وآخر ٤ أرقام، والتقرير "
+             "جوّاها زي ما العيادة بتطبعه. نسخة الدكتور المحوِّل بتروح زي الأول، ولو الصفحة ما ردّتش بيتبعت بالطريقة القديمة.",
+             "<b>Reports and results on the parents' page</b>: once the parents' page is set up, an assessment report after "
+             "the doctor approved it, and lab results after the doctor pressed «Seen», reach the family as a page online that "
+             "opens with the date of birth and the last 4 digits, with the report inside as the clinic prints it. The "
+             "referring doctor's copy goes as before, and if the page does not answer it is sent the old way."),
             ("<b>القنوات</b> (خدمة العملاء ← «القنوات»): علّم على القنوات اللي "
              "العيادة بتستخدمها بس. القناة اللي مش متربطة بتشتغل تسجيل يدوي "
              "بمصدرها.",

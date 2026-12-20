@@ -21,6 +21,9 @@ class ParentPage(db.Model):
     # prescription for ``rx``, the report for ``r``. Empty for the child's
     # page (``p``).
     ref_id = db.Column(db.Integer, index=True)
+    # Which kind of document ``ref_id`` is, where one page kind serves
+    # more than one (``r``: ``assessment`` or ``lab`` — a lab share's id).
+    ref_kind = db.Column(db.String(12))
     page_id = db.Column(db.String(40), unique=True, nullable=False)
     link_key = db.Column(db.String(64), nullable=False)
     digest = db.Column(db.String(64))
