@@ -3802,6 +3802,15 @@ SECTIONS = [
              "amount, and «Handed over» offers the exact total and the notes "
              "just above it, with the change shown large. The amount is never "
              "filled in by itself — the cashier presses."),
+            ("<b>حساب العيلة في شاشة التحصيل</b>: لو العيلة (الطفل أو إخواته) "
+             "عليها فواتير قديمة مفتوحة بتظهر فوق بمبلغها وزرار «حصّلها» يفتح "
+             "كل فاتورة. ولو ليها رصيد يظهر «اخصم من رصيد العيلة» — الرصيد "
+             "ما بيتخصمش غير لو علّمت عليه.",
+             "<b>The family's account on the collect screen</b>: open bills "
+             "of the child or their brothers and sisters show at the top with "
+             "their amounts, and «Collect» opens each one. Credit on the "
+             "account shows as «Use the family's credit» — it is used only "
+             "when ticked."),
             ("<b>الدفع الزائد ممنوع</b> — النظام مش بيقبل رصيد سالب على "
              "الفاتورة.",
              "<b>Overpayment is refused</b> — the system will not leave an "

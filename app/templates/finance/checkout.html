@@ -30,13 +30,23 @@
   .co-steplist { display: flex; gap: 16px; flex-wrap: wrap; margin: 10px 0 0; padding: 0; list-style: none; }
   .co-steplist li { display: flex; align-items: center; gap: 6px; font-size: .88rem; }
   .co-stepn { background: var(--primary, #198754); color: #fff; border-radius: 50%; width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; }
+  .co-owed { margin-bottom: 14px; }
+  .co-owed-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .co-owed-head .num { color: var(--danger); font-size: 1.1rem; white-space: nowrap; }
+  .co-owed-table { margin-top: 8px; table-layout: fixed; }
+  .co-owed-table td { padding: 8px 6px; vertical-align: middle; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .co-owed-table td:nth-child(1) { width: 26%; } .co-owed-table td:nth-child(2) { width: 22%; }
+  .co-owed-table td:nth-child(3) { width: 18%; } .co-owed-table td:nth-child(4) { width: 16%; }
+  .co-credit { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; padding: 8px 10px;
+    border: 1px dashed var(--green-700, #15803d); border-radius: 10px; cursor: pointer; }
+  .co-credit .co-credit-use { margin-inline-start: auto; color: var(--green-700, #15803d); font-weight: 700; }
   @media (max-width: 1100px) {
     .co-grid { grid-template-columns: 1fr; }
     .co-side { position: static; }
   }
 </style>
 <div class="gc-animate co-wrap"
-     x-data='checkout({{ lines|tojson }}, {{ payment_methods|tojson }}, {{ suggested_amount or 0 }}, {{ (vaccine_offers_json or [])|tojson }}, {{ ({"id": vaccine_fee.id, "name": vaccine_fee.display_name(current_lang), "price": vaccine_fee.price or 0} if vaccine_fee else None)|tojson }})'>
+     x-data='checkout({{ lines|tojson }}, {{ payment_methods|tojson }}, {{ suggested_amount or 0 }}, {{ (vaccine_offers_json or [])|tojson }}, {{ ({"id": vaccine_fee.id, "name": vaccine_fee.display_name(current_lang), "price": vaccine_fee.price or 0} if vaccine_fee else None)|tojson }}, {{ credit_held or 0 }})'>
   {% set hold_patient_id = patient.id %}{% include "_hold_banner.html" %}
   <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
     <div>
@@ -143,6 +153,29 @@
        *while billing it* — the answer comes back empty and the invoice is
        saved with no doctor and no commission. #}
     {% if doctor %}<input type="hidden" name="doctor_id" value="{{ doctor.id }}">{% endif %}
+    {# RECEPTION_MONEY_PLAN.md ح-٢ — money the family already owes, said
+       before today's is taken. Each bill opens on its own screen, which has
+       the payment form; nothing is moved onto today's bill by itself. #}
+    {% if family_owed and family_owed.rows %}
+    <div class="card gc-scale-in edge-yellow co-owed" data-family-owed>
+      <div class="co-owed-head">
+        <strong><i class="bi bi-exclamation-circle"></i> {{ t('checkout.owed_title') }}</strong>
+        <b class="num">{{ family_owed.total|money }}</b>
+      </div>
+      <table class="table co-owed-table"><tbody>
+        {% for inv in family_owed.rows %}
+        <tr data-owed-bill="{{ inv.id }}">
+          <td class="co-owed-who">{{ inv.patient.display_name(current_lang) if inv.patient else '' }}</td>
+          <td class="num" dir="ltr">{{ inv.invoice_number }}</td>
+          <td class="num" dir="ltr">{{ inv.invoice_date.strftime('%Y-%m-%d') if inv.invoice_date else '' }}</td>
+          <td class="num" style="text-align:end;font-weight:700;color:var(--danger);">{{ inv.balance|money }}</td>
+          <td style="text-align:end;"><a class="btn btn-outline btn-sm gc-press" href="{{ url_for('finance.invoice_view', invoice_id=inv.id) }}"><i class="bi bi-cash-coin"></i> {{ t('checkout.owed_collect') }}</a></td>
+        </tr>
+        {% endfor %}
+      </tbody></table>
+      <p class="hint" style="margin:6px 0 0;">{{ t('checkout.owed_hint') }}</p>
+    </div>
+    {% endif %}
     <!-- Services / charges -->
     <div class="card gc-scale-in" style="margin-bottom:14px;">
       <h2 class="section-title"><i class="bi bi-list-check"></i> {{ t('checkout.services') }}</h2>
@@ -322,9 +355,16 @@
         <tr x-show="discountAmt>0"><td>{{ t('checkout.discount') }}</td><td style="text-align:end;color:var(--danger);"><span x-text="'−'+discountAmt.toFixed(2)"></span> {{ currency_symbol() }}</td></tr>
         <tr style="font-weight:800;font-size:1.05rem;border-top:2px solid var(--line);"><td>{{ t('invoices.total') }}</td><td style="text-align:end;"><span x-text="total.toFixed(2)"></span> {{ currency_symbol() }}</td></tr>
       </tbody></table>
+      {% if credit_held %}
+      <label class="co-credit" data-credit-held="{{ '%.2f'|format(credit_held) }}">
+        <input type="checkbox" name="use_credit" value="1" x-model="useCredit" @change="recalc()">
+        <span>{{ t('checkout.use_credit') }} <b class="num">{{ credit_held|money }}</b></span>
+        <span class="num co-credit-use" x-show="creditUse>0" x-cloak x-text="'−' + creditUse.toFixed(2)"></span>
+      </label>
+      {% endif %}
       <p class="hint" style="margin:10px 0 8px;">{{ t('checkout.collect_hint') }}</p>
-      <button type="button" class="btn btn-outline gc-press co-full" @click="payFull()" x-bind:disabled="total<=0" data-pay-full>
-        <i class="bi bi-cash-stack"></i> {{ t('checkout.pay_full') }} · <b class="num" x-text="total.toFixed(2)"></b></button>
+      <button type="button" class="btn btn-outline gc-press co-full" @click="payFull()" x-bind:disabled="due<=0" data-pay-full>
+        <i class="bi bi-cash-stack"></i> {{ t('checkout.pay_full') }} · <b class="num" x-text="due.toFixed(2)"></b></button>
       <template x-for="(p, i) in payments" :key="i">
         <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;">
           <input class="input" type="number" step="0.01" min="0" name="amount" x-model.number="p.amount" @input="recalc()" style="flex:1;" :placeholder="remaining.toFixed(2)">
@@ -356,7 +396,7 @@
       <p class="hint" style="margin:6px 0 0;color:var(--danger);" x-show="change>0.001" x-cloak>
         {{ t('checkout.change_hint') }}</p>
       <div class="co-actions" data-confirm-bar>
-        <span class="co-due"><span x-text="total.toFixed(2)"></span> {{ currency_symbol() }}</span>
+        <span class="co-due"><span x-text="due.toFixed(2)"></span> {{ currency_symbol() }}</span>
         <a class="btn btn-outline gc-press" href="{{ url_for('appointments.index', date=appt.appt_date.isoformat()) if appt else url_for('finance.cashier') }}">{{ t('common.cancel') }}</a>
       {# Still submittable when a line is added by hand — the block above says
          nothing was *proposed*, not that nothing may be charged. #}
@@ -466,7 +506,7 @@
   // The packages reception can sell, put where the picker can price one
   // without the template having to repeat the numbers into data attributes.
   window.__packages = {{ (package_offers or [])|tojson }};
-  function checkout(initLines, methods, autoAmt, offers, feeService) {
+  function checkout(initLines, methods, autoAmt, offers, feeService, creditHeld) {
     return {
       offers: offers || [], feeService: feeService,
       vac: { vaccineId: '', brandId: '', dose: '' },
@@ -517,6 +557,9 @@
       addId: '', pkgId: '', discountId: '', autoAmt: Number(autoAmt) || 0,
       payments: [{amount:0, method:'cash'}],
       subtotal: 0, discountAmt: 0, total: 0, tendered: 0, paid: 0, remaining: 0, change: 0,
+      // ح-٢ — the family's credit, used only when the cashier ticks it; «due» is
+      // what is left for cash and cards.
+      creditHeld: Number(creditHeld) || 0, useCredit: false, creditUse: 0, due: 0,
       // Whether this confirm is going to take money. Read off the amounts
       // rather than off which button opened the screen: the cashier can
       // change their mind after arriving, and the label has to follow what
@@ -554,22 +597,24 @@
         this.total = Math.max(0, this.subtotal - this.discountAmt);
         // What the patient put on the counter vs. what the invoice can take:
         // the surplus is change the cashier must hand back, not "paid".
+        this.creditUse = this.useCredit ? Math.min(this.creditHeld, this.total) : 0;
+        this.due = Math.max(0, this.total - this.creditUse);
         this.tendered = this.payments.reduce((s,p)=>s+(Number(p.amount)||0),0);
-        this.paid = Math.min(this.tendered, this.total);
-        this.remaining = Math.max(0, this.total - this.paid);
-        this.change = Math.max(0, this.tendered - this.total);
+        this.paid = Math.min(this.tendered, this.due);
+        this.remaining = Math.max(0, this.due - this.paid);
+        this.change = Math.max(0, this.tendered - this.due);
       },
       // «العميل ادّى» — the exact total and the notes just above it. Only for
       // one cash line: with a card or a split there is nothing handed over.
       notes() {
-        const t = Math.round(this.total * 100) / 100;
+        const t = Math.round(this.due * 100) / 100;
         if (t <= 0 || this.payments.length !== 1 || this.payments[0].method !== 'cash') return [];
         const out = [t];
         [50, 100, 200, 500].forEach(step => { const v = Math.ceil(t / step) * step; if (v > t && !out.includes(v)) out.push(v); });
         return out.sort((a, b) => a - b).slice(0, 4);
       },
       handed(n) { this.payments[0].amount = n; this.recalc(); },
-      payFull() { this.payments=[{amount:0,method:this.payments[0]?this.payments[0].method:'cash'}]; this.recalc(); this.payments[0].amount=Number(this.total.toFixed(2)); this.recalc(); },
+      payFull() { this.payments=[{amount:0,method:this.payments[0]?this.payments[0].method:'cash'}]; this.recalc(); this.payments[0].amount=Number(this.due.toFixed(2)); this.recalc(); },
       init() { this.recalc(); }
     };
   }

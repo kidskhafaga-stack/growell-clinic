@@ -3832,6 +3832,16 @@ def _checkout_screen(appt, patient):
         # (collect later — leaves an open balance the cashier can settle).
         # Every payment is clamped to the remaining balance so the invoice can
         # never be overpaid (no more negative balances from double submits).
+        # RECEPTION_MONEY_PLAN.md ح-٢ — the family's credit first, when the
+        # cashier ticked it, so the cash below is measured against what is
+        # left. Only ever on a tick: the account is the family's money.
+        credit_pay = None
+        if request.form.get("use_credit") == "1":
+            from app.utils import patient_credit
+            try:
+                credit_pay = patient_credit.apply_to(invoice, None, current_user)
+            except patient_credit.CreditError as err:
+                _credit_refused(err)
         amounts = request.form.getlist("amount")
         methods = request.form.getlist("method")
         tills = request.form.getlist("account_id")
@@ -3862,11 +3872,20 @@ def _checkout_screen(appt, patient):
         ActivityLog.record("invoice.checkout", user_id=current_user.id, entity="invoice",
                            detail=invoice.invoice_number, ip_address=client_ip())
         # Paid at the desk for today's booking: the family is here.
+        if credit_pay is not None:
+            ActivityLog.record("credit.applied", user_id=current_user.id,
+                               entity="invoice", entity_id=invoice.id,
+                               detail=f"{invoice.invoice_number}:{credit_pay.amount}",
+                               ip_address=client_ip())
         arrived = _arrived_on_payment(appt) if took else None
         db.session.commit()
         if arrived is not None:
             flash(t("arrival.marked"), "info")
         _post_journal_safe("invoice", invoice)
+        if credit_pay is not None:
+            from app.utils import patient_credit
+            patient_credit.post_applied(credit_pay, user_id=current_user.id)
+            flash(t("credit.applied", amount=format_money(credit_pay.amount)), "success")
         flash(t("invoices.created"), "success")
         if burned:
             flash(t("services.consumables_deducted", n=burned), "info")
@@ -3916,6 +3935,10 @@ def _checkout_screen(appt, patient):
         # invoice number.
         refundable=_refundable(patient_id),
         already_billed=already,
+        # RECEPTION_MONEY_PLAN.md ح-٢ — what the family already owes, and what
+        # it holds, said on the screen the money is taken on.
+        family_owed=_family_owed(patient, exclude_id=already.id if already else None),
+        credit_held=_credit_on_desk(patient_id),
         refund_needs_approval=(Setting.get("refund_approval_required", "1") != "0"
                                and not current_user.is_admin),
         services=_services,
@@ -3928,6 +3951,43 @@ def _checkout_screen(appt, patient):
         patient_packages=_open_packages(patient_id),
         payment_methods=PAYMENT_METHODS,
     )
+
+
+def _family_owed(patient, exclude_id=None, limit=10):
+    """Open bills of this child and their brothers and sisters, oldest first.
+
+    RECEPTION_MONEY_PLAN.md ح-٢. The collect screen said nothing about money
+    already owed: the family paid today's visit and left with last month's
+    bill still open, and nobody at the desk knew to ask. Reads the balance off
+    the rows, not the stored status (see the cashier's own list).
+    """
+    from sqlalchemy.orm import selectinload
+
+    ids = [patient.id]
+    if patient.family_id:
+        ids = [row.id for row in Patient.query.with_entities(Patient.id)
+               .filter(Patient.family_id == patient.family_id).all()] or ids
+    rows = (Invoice.query
+            .options(selectinload(Invoice.items), selectinload(Invoice.payments),
+                     selectinload(Invoice.patient))
+            .filter(Invoice.patient_id.in_(ids),
+                    Invoice.status.in_(["unpaid", "partial"]),
+                    # Old bills: today's are the visit being collected (or
+                    # the cashier's own list), and naming one here put an
+                    # invoice number on a screen that has a real line to
+                    # charge — the «nothing left to charge» notice's look.
+                    Invoice.invoice_date < local_today())
+            .order_by(Invoice.id).limit(limit * 3).all())
+    rows = [i for i in rows if i.id != exclude_id and i.balance > 0.009][:limit]
+    return {"rows": rows, "total": round(sum(i.balance for i in rows), 2)}
+
+
+def _credit_on_desk(patient_id):
+    """What the family holds on its account, when the clinic shows one."""
+    from app.utils import patient_credit
+
+    held = patient_credit.balance(patient_id)
+    return held if held > 0.009 and patient_credit.shown_for(patient_id, held) else 0.0
 
 
 def _package_offers(lang):
