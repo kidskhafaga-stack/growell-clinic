@@ -42,7 +42,7 @@
     <tbody>
     {% for kid, why in kids %}
       <tr data-family-kid="{{ kid.id }}" data-why="{{ why or 'on' }}">
-        <td><b>{{ kid.full_name }}</b> <span class="hint" dir="ltr">{{ kid.date_of_birth.isoformat() }}</span></td>
+        <td><b>{{ kid.display_name(current_lang) }}</b> <span class="hint" dir="ltr">{{ kid.date_of_birth.isoformat() }}</span></td>
         <td>{% if why %}<span class="badge badge--muted">{{ t('parents_page.why_' ~ why) }}</span>
             {% else %}<span class="badge badge--green">{{ t('parents_page.on_page') }}</span>{% endif %}</td>
         <td style="text-align:end;">
