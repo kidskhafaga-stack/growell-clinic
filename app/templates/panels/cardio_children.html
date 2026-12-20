@@ -1,0 +1,75 @@
+{% extends "shell.html" %}
+{% set active_module = 'panels' %}
+{% block title %}{{ t('cardio_kids.title') }}{% endblock %}
+{% block page_heading %}{{ t('cardio_kids.title') }}{% endblock %}
+
+{% block content %}
+{# ق-٨ (19 Dec 2026): every child with a septal defect or a duct on the heart
+   panel, read from the engine the visit card reads (utils/cardio_followup). #}
+<div class="gc-animate" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-people"></i> {{ t('cardio_kids.title') }} <bdi dir="ltr" style="font-size:.8em;color:var(--muted);">ASD · VSD · PDA · AVSD</bdi></h1>
+    <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('cardio_kids.sub') }}</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('panels.cardio_followup') }}" data-to-cardio-followup><i class="bi bi-calendar2-heart"></i> {{ t('cardio_fu.table_title') }}</a>
+</div>
+
+<form method="get" class="card gc-scale-in" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;" data-cardio-kids-filter>
+  <div class="form-row" style="margin:0;"><label for="defect">{{ t('cardio_kids.defect') }}</label>
+    <select class="input" id="defect" name="defect"><option value="">{{ t('cardio_kids.all') }}</option>
+      {% for d in defects %}<option value="{{ d }}" {{ 'selected' if defect == d else '' }}>{{ d }}</option>{% endfor %}</select></div>
+  <div class="form-row" style="margin:0;"><label for="state">{{ t('cardio_rules.state') }}</label>
+    <select class="input" id="state" name="state"><option value="">{{ t('cardio_kids.all') }}</option>
+      {% for s in states %}<option value="{{ s }}" {{ 'selected' if state == s else '' }}>{{ t('cardio_kids.state_' ~ s) }}</option>{% endfor %}</select></div>
+  <div class="form-row" style="margin:0;"><label for="only">{{ t('cardio_kids.show') }}</label>
+    <select class="input" id="only" name="only"><option value="">{{ t('cardio_kids.all') }}</option>
+      <option value="late" {{ 'selected' if only == 'late' else '' }}>{{ t('cardio_kids.only_late') }}</option>
+      <option value="missing" {{ 'selected' if only == 'missing' else '' }}>{{ t('cardio_kids.only_missing') }}</option></select></div>
+  <button class="btn btn-primary btn-sm gc-press" type="submit"><i class="bi bi-funnel"></i> {{ t('cardio_kids.filter') }}</button>
+  <button class="btn btn-ghost btn-sm" type="button" onclick="window.print()"><i class="bi bi-printer"></i> {{ t('cardio_kids.print') }}</button>
+</form>
+
+<div class="card gc-scale-in">
+  <p class="hint" style="margin:0 0 8px;" data-cardio-kids-count="{{ rows|length }}">{{ t('cardio_kids.count', n=rows|length) }}</p>
+  {% if not rows %}
+  <p class="hint" style="margin:0;" data-cardio-kids-empty>{{ t('cardio_kids.empty') }}</p>
+  {% else %}
+  <div class="table-wrap" style="overflow-x:auto;">
+  <table class="table" style="min-width:900px;" data-cardio-kids>
+    <thead><tr>
+      <th>{{ t('cardio_kids.col_child') }}</th><th>{{ t('cardio_kids.defect') }}</th><th>{{ t('cardio_rules.state') }}</th>
+      <th>{{ t('cardio_kids.col_size') }}</th><th>{{ t('cardio_kids.col_last') }}</th><th>{{ t('cardio_kids.col_next') }}</th>
+      <th>{{ t('cardio_kids.col_weight') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in rows %}{% set f = r.facts %}{% set w = r.weight %}
+    <tr data-cardio-kid="{{ r.patient.id }}" {% if r.late is not none %}data-late="{{ r.late }}"{% endif %}>
+      <td><a href="{{ url_for('patients.view', patient_id=r.patient.id) }}">{{ r.patient.display_name(current_lang) }}</a>
+        {% if r.patient.patient_number %}<div class="hint" dir="ltr">{{ r.patient.patient_number }}</div>{% endif %}</td>
+      <td><b dir="ltr">{{ f.kind }}</b>{% if f.subtype %}<div class="hint" dir="ltr">{{ f.subtype }}</div>{% endif %}
+        {% if f.excluded %}<div class="hint">{{ f.scope }}</div>{% endif %}</td>
+      <td>{{ t('cardio_kids.state_' ~ (f.state or 'unknown')) }}{% if f.how %} · {{ t('cardio_rules.how_' ~ f.how) }}{% endif %}
+        {% if f.repaired_on %}<div class="hint"><span dir="ltr">{{ f.repaired_on.isoformat() }}</span></div>{% endif %}</td>
+      <td dir="ltr" style="white-space:nowrap;">{{ '%g mm'|format(f.size) if f.size is not none else '—' }}</td>
+      <td dir="ltr" style="white-space:nowrap;">{{ f.last.isoformat() if f.last else '—' }}</td>
+      <td>
+        {% if r.due %}<span dir="ltr" style="white-space:nowrap;">{{ r.due.isoformat() }}</span>
+          {% if r.late is not none %}<div><b style="color:var(--danger, #b42318);" data-cardio-kid-late>{{ t('cardio_fu.late_by', n=r.late) }}</b></div>{% endif %}
+          <div class="hint">{{ t('cardio_kids.by_' ~ r.next.by) }}</div>
+        {% elif r.missing %}<span class="hint" data-cardio-kid-missing>{{ t('cardio_kids.missing') }}: <b>{% for m in r.missing %}{{ t('cardio_rules.fact_' ~ m) }}{% if not loop.last %}، {% endif %}{% endfor %}</b></span>
+        {% else %}<span class="hint">{{ t('cardio_kids.no_date') }}</span>{% endif %}
+      </td>
+      <td>
+        {% if w %}<span dir="ltr" style="white-space:nowrap;">{{ '%g'|format(w.kg) }} kg</span> <div class="hint" dir="ltr" style="white-space:nowrap;">{{ w.date.isoformat() }}</div>
+          {% if w.z is not none %}<div class="hint" data-cardio-kid-z style="white-space:nowrap;"><span dir="ltr">Z {{ '%+.1f'|format(w.z) }}</span>{% if w.prev_z is not none %} · {{ t('cardio_kids.before') }} <span dir="ltr">{{ '%+.1f'|format(w.prev_z) }}</span>{% if w.z < w.prev_z %} <i class="bi bi-arrow-down" title="{{ t('cardio_kids.z_down') }}"></i>{% elif w.z > w.prev_z %} <i class="bi bi-arrow-up" title="{{ t('cardio_kids.z_up') }}"></i>{% endif %}{% endif %}</div>{% endif %}
+          {% if growth_on %}<div><a href="{{ url_for('growth.view', patient_id=r.patient.id) }}" data-cardio-kid-growth><i class="bi bi-graph-up"></i> {{ t('cardio_kids.curve') }}</a></div>{% endif %}
+        {% else %}<span class="hint">—</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

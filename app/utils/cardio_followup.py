@@ -585,3 +585,81 @@ def late(patient_id):
     return {"date": got["due"], "days": (today - got["due"]).days,
             "by": got["by"], "row": got["row"], "months": got["months"],
             "last": got["last"]}
+
+
+# ------------------------------------------------------------- the list
+def _weight(patient):
+    """The last two weights with their Z, from the growth records as the
+    growth chart computes them (``growth.summarise``) — nothing worked out
+    here. ``{"kg", "z", "date", "prev_z", "prev_date"}`` or ``None``."""
+    from app.models import GrowthRecord
+    from app.utils import growth
+
+    recs = (GrowthRecord.query
+            .filter(GrowthRecord.patient_id == patient.id, GrowthRecord.weight_kg.isnot(None))
+            .order_by(GrowthRecord.record_date.desc(), GrowthRecord.id.desc()).limit(2).all())
+    if not recs:
+        return None
+
+    def _z(rec):
+        row = next((r for r in growth.summarise(patient, rec)
+                    if r["indicator"] == "wfa"), None)
+        return row.get("z") if row else None
+
+    out = {"kg": recs[0].weight_kg, "date": recs[0].record_date, "z": _z(recs[0]),
+           "prev_z": None, "prev_date": None}
+    if len(recs) > 1:
+        out["prev_z"], out["prev_date"] = _z(recs[1]), recs[1].record_date
+    return out
+
+
+def children(defect=None, state=None, only=None):
+    """«قايمة أطفال الفتحات» (ق-٨): every child with a defect written on the
+    heart panel, each with what the follow-up card says about them — the
+    same ``facts`` and ``next_for`` the visit screen reads, so the list and
+    the card never disagree. ``only`` is ``"late"`` or ``"missing"``.
+
+    Ordered by what needs doing: late first (the latest at the top), then
+    a fact missing, then the nearest date, then no date at all."""
+    from app.extensions import db
+    from app.models import Measurement, Patient
+    from app.utils.clock import local_today
+
+    ids = [pid for (pid,) in db.session.query(Measurement.patient_id)
+           .filter(Measurement.panel == PANEL, Measurement.code == KIND_FIELD,
+                   Measurement.value_text.isnot(None)).distinct().all()]
+    today = local_today()
+    out = []
+    for pid in ids:
+        patient = db.session.get(Patient, pid)
+        if patient is None or not patient.is_active:
+            continue                        # an archived file is not followed
+        got = facts(pid)
+        if not got["kind"]:
+            continue
+        if defect and got["kind"] != defect:
+            continue
+        if state and (got["state"] or "unknown") != state:
+            continue
+        nxt = next_for(pid) or {}
+        due = nxt.get("due")
+        late = (today - due).days if due is not None and due < today else None
+        missing_ = nxt.get("missing") or []
+        if only == "late" and late is None:
+            continue
+        if only == "missing" and not missing_:
+            continue
+        out.append({"patient": patient, "facts": got, "next": nxt, "due": due,
+                    "late": late, "missing": missing_, "weight": _weight(patient)})
+
+    def _order(r):
+        if r["late"] is not None:
+            return (0, -r["late"])
+        if r["missing"]:
+            return (1, 0)
+        if r["due"] is not None:
+            return (2, (r["due"] - today).days)
+        return (3, 0)
+
+    out.sort(key=lambda r: (_order(r), r["patient"].id))
+    return out

@@ -355,6 +355,31 @@ def cardio_followup():
                            legacy=sched.rows(), can_approve=sched.can_approve(current_user))
 
 
+@panels_bp.route("/cardio-followup/children")
+@login_required
+def cardio_children():
+    """«قايمة أطفال الفتحات» (CARDIOLOGY_FOLLOWUP_PLAN.md ق-٨): every child
+    with ASD / VSD / PDA / AVSD on the heart panel, by defect and state, the
+    late ones first, with the last weight beside the one before. Read from
+    the same engine as the card under the panel — nothing is worked out
+    twice. The same door as the rules: the administrator, or a doctor who
+    works the heart panel."""
+    from flask import request
+
+    from app.utils import cardio_followup as sched
+    from app.utils.facility import module_enabled
+
+    _heart_rules_door()
+    defect = request.args.get("defect") if request.args.get("defect") in sched.DEFECTS else None
+    states = ("unrepaired", "repaired", "residual", "unknown")
+    state = request.args.get("state") if request.args.get("state") in states else None
+    only = request.args.get("only") if request.args.get("only") in ("late", "missing") else None
+    rows = sched.children(defect, state, only)
+    return render_template("panels/cardio_children.html", rows=rows, defects=sched.DEFECTS,
+                           states=states, defect=defect, state=state, only=only,
+                           growth_on=module_enabled("growth"))
+
+
 @panels_bp.route("/cardio-followup/<int:set_id>/<action>", methods=["POST"])
 @login_required
 def cardio_rules_action(set_id, action):

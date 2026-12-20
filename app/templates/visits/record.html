@@ -1308,7 +1308,8 @@
                 </ul>
               </details>
               {% endif %}
-              {% if current_user.is_admin or cn.can_rules %}<p class="hint" style="margin:4px 0 0;"><a href="{{ url_for('panels.cardio_followup') }}" data-to-cardio-followup><i class="bi bi-table"></i> {{ t('cardio_fu.link') }}</a></p>{% endif %}
+              {% if current_user.is_admin or cn.can_rules %}<p class="hint" style="margin:4px 0 0;"><a href="{{ url_for('panels.cardio_followup') }}" data-to-cardio-followup><i class="bi bi-table"></i> {{ t('cardio_fu.link') }}</a>
+                · <a href="{{ url_for('panels.cardio_children') }}" data-to-cardio-children><i class="bi bi-people"></i> {{ t('cardio_kids.link') }}</a></p>{% endif %}
             </div>
             {% endif %}
 
