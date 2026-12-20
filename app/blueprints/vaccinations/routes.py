@@ -1524,6 +1524,21 @@ def certificate(patient_id):
     patient.ensure_qr_token()
     db.session.commit()
     verify_url = url_for("vaccinations.verify", token=patient.qr_token, _external=True)
+    # PARENTS_ONLINE_PLAN أ-٢: a child whose page is already outside gets that
+    # page on the code instead of the clinic's own address — refreshed first,
+    # so the paper and the phone say the same. A clinic without the page set
+    # up, or a child without one, prints exactly as before.
+    online = False
+    from app.utils import parents_outside as _po
+    if _po.configured():
+        from app.utils import parents_pages as _pp
+        page = _pp.page_for(patient)
+        if page is not None and page.live:
+            try:
+                page = _pp.publish(patient, current_user)
+                verify_url, online = _pp.link(page), True
+            except (_pp.NoNumber, _po.OutsideError) as exc:
+                current_app.logger.info("parents page on the certificate: %s", exc)
     # Whether the doctor and lot columns have anything to say on this paper.
     # A record built from what a family brought in carries neither, and two
     # rulings of em-dashes down a certificate read as a document nobody
@@ -1538,7 +1553,7 @@ def certificate(patient_id):
         upcoming=upcoming, suggested=suggested, with_schedule=request.args.get("schedule") == "1",
         with_suggestions=request.args.get("suggest") == "1",
         now_date=local_today().isoformat(),
-        qr_svg=_qr_svg(verify_url), verify_url=verify_url,
+        qr_svg=_qr_svg(verify_url), verify_url=verify_url, qr_online=online,
     )
 
 
@@ -1767,3 +1782,43 @@ def correct_dose(pv_id):
     db.session.commit()
     flash(t("vaccinations.dose_corrected"), "success")
     return redirect(url_for("vaccinations.view", patient_id=patient_id))
+
+
+# ------------------------------------------- صفحة الأهل أونلاين — أ-٢
+@vaccinations_bp.route("/<int:patient_id>/parents-page", methods=["GET", "POST"])
+@module_required(MODULE)
+def parents_page(patient_id):
+    """The child's page outside the clinic (PARENTS_ONLINE_PLAN.md أ-٢):
+    made or updated only when a person presses the button, taken down with
+    «اقفل الصفحة». The link and the WhatsApp message never carry the secret."""
+    from app.utils import parents_outside as po
+    from app.utils import parents_pages as pp
+
+    patient = db.get_or_404(Patient, patient_id)
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        if not po.configured():
+            flash(t("parents_online.not_configured"), "warning")
+        else:
+            try:
+                if action == "publish":
+                    pp.publish(patient, current_user, force=True)
+                    flash(t("parents_page.published"), "success")
+                elif action == "stop" and pp.stop(patient, current_user):
+                    flash(t("parents_page.stopped"), "success")
+            except pp.NoNumber:
+                flash(t("parents_page.no_number"), "warning")
+            except po.OutsideError as exc:
+                reason = str(exc).split(" ")[0].rstrip(":")
+                known = ("key_mismatch", "no_answer", "upload_refused")
+                flash(t(f"parents_online.err_{reason}" if reason in known
+                        else "parents_online.err_other"), "danger")
+                current_app.logger.info("parents page: %s", exc)
+        return redirect(url_for("vaccinations.parents_page", patient_id=patient.id))
+    page = pp.page_for(patient)
+    url = pp.link(page) if page is not None and page.live else None
+    lang = getattr(g, "lang", "ar")
+    return render_template("vaccinations/parents_page.html", patient=patient, page=page, url=url,
+                           configured=po.configured(), phones=pp._phones(patient),
+                           qr_svg=_qr_svg(url, scale=4) if url else None,
+                           wa_text=pp.whatsapp_text(patient, page, lang) if url else "")

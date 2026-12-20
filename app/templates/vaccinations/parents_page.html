@@ -1,0 +1,61 @@
+{% extends "shell.html" %}
+{% set active_module = 'vaccinations' %}
+{% block title %}{{ t('parents_page.title') }} — {{ patient.display_name(current_lang) }}{% endblock %}
+{% block page_heading %}{{ t('parents_page.title') }}{% endblock %}
+
+{# PARENTS_ONLINE_PLAN.md أ-٢ — `utils/parents_pages`. Nothing about a child
+   leaves the clinic until a person presses «اعمل صفحة الأهل». #}
+{% block content %}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-globe2"></i> {{ t('parents_page.title') }} — {{ patient.display_name(current_lang) }}</h1>
+    <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('parents_page.intro') }}</p>
+  </div>
+  <a class="btn btn-outline gc-press" href="{{ url_for('vaccinations.view', patient_id=patient.id) }}">
+    <i class="bi bi-arrow-right"></i> {{ t('parents_page.back') }}</a>
+</div>
+
+{% if not configured %}
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-page="not_configured">
+  <p style="margin:0;">{{ t('parents_page.not_configured') }}
+    {% if current_user.role == 'admin' %}<a href="{{ url_for('settings.parents_online') }}">{{ t('parents_online.title') }}</a>{% endif %}</p>
+</div>
+{% else %}
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-page="{{ 'live' if url else 'none' }}">
+  <h3 style="margin:0 0 10px;"><i class="bi bi-telephone"></i> {{ t('parents_page.numbers') }}</h3>
+  {% if phones %}
+  <ul style="margin:0 0 6px;padding-inline-start:18px;">
+    {% for ph, rel in phones %}<li>{{ t('parents_page.r_' ~ rel) }} — <span dir="ltr">{{ ph[:3] }}••••{{ ph[-4:] }}</span></li>{% endfor %}
+  </ul>
+  <p class="hint" style="margin:0;">{{ t('parents_page.opens_with') }}</p>
+  {% else %}
+  <p style="margin:0;" data-parents-no-number>{{ t('parents_page.no_number') }}</p>
+  {% endif %}
+  <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary gc-press" name="action" value="publish" {{ '' if phones else 'disabled' }} data-parents-publish>
+      <i class="bi bi-cloud-arrow-up"></i> {{ t('parents_page.update' if url else 'parents_page.make') }}</button>
+    {% if url %}
+    <button class="btn btn-outline gc-press" name="action" value="stop" data-parents-stop
+            onclick="return confirm('{{ t('parents_page.stop_confirm') }}')">
+      <i class="bi bi-slash-circle"></i> {{ t('parents_page.stop') }}</button>
+    {% endif %}
+  </form>
+</div>
+
+{% if url %}
+<div class="card gc-scale-in" data-parents-link>
+  <div style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;">
+    <div style="background:#fff;padding:8px;border-radius:12px;line-height:0;">{{ qr_svg|safe }}</div>
+    <div style="flex:1;min-width:220px;">
+      <p class="hint" style="margin:0 0 6px;">{{ t('parents_page.until', date=page.expires_at.date().isoformat(), sent=page.uploaded_at.strftime('%Y-%m-%d %H:%M')) }}</p>
+      <p style="margin:0 0 10px;word-break:break-all;" dir="ltr"><a href="{{ url }}" target="_blank" rel="noopener">{{ url }}</a></p>
+      <label class="hint">{{ t('parents_page.message') }}</label>
+      <textarea class="input" rows="3" readonly data-parents-wa>{{ wa_text }}</textarea>
+      <p class="hint" style="margin:6px 0 0;">{{ t('parents_page.no_secret') }}</p>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -39,6 +39,8 @@
   <div class="ph2-actions">
     <a class="btn btn-primary gc-press gc-ripple" href="{{ url_for('vaccinations.certificate', patient_id=patient.id) }}">
       <i class="bi bi-award"></i> {{ t('vaccinations.print_certificate') }}</a>
+    <a class="btn btn-outline gc-press" href="{{ url_for('vaccinations.parents_page', patient_id=patient.id) }}" data-parents-page-door>
+      <i class="bi bi-globe2"></i> {{ t('parents_page.door') }}</a>
     <a class="btn btn-outline gc-press" href="{{ url_for('patients.view', patient_id=patient.id) }}">
       <i class="bi bi-folder2-open"></i> {{ t('appointments.open_file') }}</a>
   </div>
