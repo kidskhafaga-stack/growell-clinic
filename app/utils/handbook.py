@@ -3886,6 +3886,18 @@ SECTIONS = [
              "rules still apply). If it was on purpose (two nebuliser sessions, "
              "say), press «Not a duplicate» and the suggestion goes quiet for "
              "that bill. The program never refunds anything on its own."),
+            ("<b>قواعد الشكل</b>: الرقم والعملة دايماً على سطر واحد في البرنامج كله، "
+             "وكروت الأرقام بتتوزع بالتساوي (الستة في شاشة الكاشير صف واحد أو صفين "
+             "تلاتة أو تلات صفوف اتنين، عمرها ما تبقى خمسة وواحد لوحده)، والأرقام في "
+             "الجداول على جنب واحد رقم تحت رقم، وزراير الصف الواحد بنفس العرض. وفي فتح "
+             "الوردية الخانات كلها على خط واحد حتى لو تحت واحدة منهم ملاحظة.",
+             "<b>Layout rules</b>: a figure and its currency always stay on "
+             "one line across the program; figure cards spread evenly (the "
+             "cashier's six are one row, two rows of three or three rows of "
+             "two — never five and one); numbers in tables sit on one side, "
+             "digit under digit; and the buttons in a row share one width. "
+             "When opening a shift the fields stand on one line even when one "
+             "has a note under it."),
             ("<b>الدفع الزائد ممنوع</b> — النظام مش بيقبل رصيد سالب على "
              "الفاتورة.",
              "<b>Overpayment is refused</b> — the system will not leave an "
