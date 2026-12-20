@@ -49,6 +49,9 @@
     .stamp { display: inline-block; border: 2px solid #000; border-radius: 5px;
       padding: 2px 12px; font-weight: 700; font-size: 13px; margin: 6px 0 2px; letter-spacing: .3px; }
     .foot { margin-top: 6px; font-size: 10.5px; white-space: pre-line; }
+    .barcode { margin: 6px auto 0; text-align: center; }
+    .barcode svg { width: 60mm; height: 11mm; display: block; margin: 0 auto; }
+    .barcode .code { font-size: 10.5px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
     .prog-logo { display: block; margin: 6px auto 0; max-width: 30mm; max-height: 10mm; object-fit: contain; }
     .prog-text { display: none; font-size: 10px; margin-top: 4px; }
     @media screen { body { box-shadow: 0 0 0 1px #ccc; padding: 6mm; margin: 22px auto; } }
@@ -130,6 +133,12 @@
     <span class="stamp">{{ t('receipt.owes') }} {{ invoice.balance|money }}</span>
     {% endif %}
   </div>
+
+  {% if barcode_svg %}
+  {# ط-٢ — scanned into the invoice search, it opens this bill. #}
+  <div class="barcode" data-receipt-barcode>{{ barcode_svg|safe }}
+    <div class="code" dir="ltr">{{ invoice.invoice_number }}</div></div>
+  {% endif %}
 
   <hr class="cut">
   <div class="center" data-receipt-foot>
