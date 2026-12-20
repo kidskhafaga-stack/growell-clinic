@@ -810,7 +810,13 @@ def profile():
         u.accent_color = (request.form.get("accent_color") or "").strip() or None
 
         # UI personalization.
-        u.theme = "dark" if request.form.get("theme") == "dark" else "light"
+        # The same three as the top bar. This field knew two, so saving the
+        # page quietly turned «زي الجهاز» chosen up there back into light.
+        # A form that does not post the field leaves the choice alone.
+        theme = request.form.get("theme")
+        if theme is not None:
+            u.theme = theme if theme in ("light", "dark", "system") else "light"
+        u.sidebar_look = "glass" if request.form.get("sidebar_look") == "glass" else None
         scale = (request.form.get("font_scale") or "md").strip()
         u.font_scale = scale if scale in ("sm", "md", "lg") else "md"
         landing = (request.form.get("default_landing") or "").strip()
@@ -850,6 +856,9 @@ def profile():
 
         if new_pw:
             u.set_password(new_pw)
+            # One's own password is never a temporary one (أ-٤).
+            from app.utils import two_factor
+            two_factor.mark_temporary(u, False)
             ActivityLog.record("profile.password", user_id=u.id, entity="user",
                                entity_id=u.id,
                                detail=f"{u.username} — password: changed",

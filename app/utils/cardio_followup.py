@@ -23,6 +23,56 @@ The date counts from the **last cardiology review** (the newest day the heart
 panel recorded anything). The doctor's own «ميعاد متابعة القلب الجاي», when
 written at or after that review, wins over the table — the clinic's interval
 is the default, the doctor's assessment of this child is the answer.
+
+**Subtypes and the complex child** (CARDIOLOGY_FOLLOWUP_PLAN.md ق-١,
+19 Dec 2026). A row may name subtypes (Secundum, Perimembranous …); such a row
+matches only a child whose subtype the doctor wrote — none written, no match.
+The table is for an *isolated* defect: a child the doctor marked «مركبة» or
+«مستبعدة» on the panel gets no date from it (``facts()["excluded"]``), and the
+doctor's own date still works for them. A table written before either existed
+reads as it always did: a row with no subtypes asks nothing about them, and a
+child with no mark is not excluded.
+
+**Rule sets with versions** (ق-٤, 19 Dec 2026 — the owner: «المحرك يقترح من
+قواعد العيادة المعتمدة»). Saving the table now writes a *draft* rule set
+(``models.CardioRuleSet``) with its source; it suggests nothing until somebody
+who works the heart panel approves it. From the first approval on, the newest
+approved set is the table, and the old unversioned one is not read again.
+Two things are new for a rule set, and only for it — the old table keeps
+working exactly as it did until a set is approved:
+
+* a row may ask whether the defect is unrepaired, repaired or has a residual
+  defect (``defect_state`` on the panel);
+* a row that asks about something the file does not hold **stops the
+  engine** instead of being passed over: an earlier, narrower row might have
+  been the one, so no date is suggested and the card says what is missing
+  («ناقص: الحجم»). Under the old table such a row simply did not match.
+
+**The suggestion and the doctor's answer** (ق-٥). The card under the panel
+offers the suggestion and the doctor answers it: «موافق», or another date
+with a reason that cannot be left empty — and a date with a reason when the
+engine stopped on a missing fact. Each answer is a ``CardioFollowupDecision``
+row that keeps what was suggested (version, source, row, facts) beside what
+was chosen; it is tied to the heart review it was made on, so a newer review
+asks again. Who wins, in order: the doctor's own «ميعاد متابعة القلب الجاي»
+written on the panel (as since 10 Dec), then the answer for this review, then
+the suggestion.
+
+**After the repair** (ق-٦, 19 Dec 2026). A repaired defect follows its own
+rows, and three things in a rule set's row are for it alone:
+
+* how it was closed — surgery or catheter — read from the same «حالة العيب»
+  the doctor writes («اتصلح جراحة» / «اتقفل بالقسطرة»); a residual defect
+  says nothing about how, so a row that asks does not match it;
+* months since the repair, from / up to — the date is the panel's
+  «تاريخ التدخل اللي اتعمل» (the intervention fields, PR #588), read only for
+  a repaired or residual defect, never typed again;
+* counting the months **from the repair** instead of from the last review,
+  for the visits fixed to the operation (a month after, six months after).
+
+A row that asks for the repair's date when the file has none stops the
+engine like any missing fact («ناقص: تاريخ التدخل»). The program ships no
+row here either — the intervals are the clinic's, from its source.
 """
 import json
 import math
@@ -34,6 +84,34 @@ DEFECTS = ("ASD", "VSD", "PDA", "AVSD")
 SYMPTOMS = ("any", "none", "some")
 KIND_FIELD, SIZE_FIELD, OWN_FIELD = "defect_kind", "defect_size_mm", "next_cardio_review"
 SYMPTOM_PREFIX = "sym_"
+#: The panel's subtype field for each defect (PDA has none in the list).
+SUBTYPE_FIELDS = {"ASD": "asd_subtype", "VSD": "vsd_subtype", "AVSD": "avsd_subtype"}
+SCOPE_FIELD = "lesion_scope"
+STATE_FIELD = "defect_state"
+#: What a row may ask about the defect itself (ق-٤), and the panel's answers.
+STATES = ("any", "unrepaired", "repaired", "residual")
+STATE_OF = {"مش مُصلح": "unrepaired", "اتصلح جراحة": "repaired",
+            "اتقفل بالقسطرة": "repaired", "فيه عيب متبقي": "residual"}
+#: The facts a row can ask for, in the words the card says them.
+FACT_NAMES = ("size", "symptoms", "subtype", "state", "repair_date")
+#: How a repaired defect was closed (ق-٦), from the «حالة العيب» text.
+HOWS = ("any", "surgery", "catheter")
+HOW_OF = {"اتصلح جراحة": "surgery", "اتقفل بالقسطرة": "catheter"}
+#: The panel's «تاريخ التدخل اللي اتعمل» (PR #588).
+DONE_FIELD = "intervention_done_on"
+#: Where a row's months count from.
+ANCHORS = ("review", "repair")
+#: «مركبة» / «مستبعدة»: not for the isolated-defect table.
+EXCLUDED_SCOPES = ("مركبة (جزء من عيب أكبر)", "مستبعدة من متابعة الفتحة المعزولة")
+
+
+def subtypes():
+    """``{defect: [subtype, …]}`` as the panel lists them."""
+    from app.utils import panels
+
+    by_code = {f["code"]: f for f in panels.panel(PANEL)["fields"]}
+    return {d: list(by_code.get(code, {}).get("options") or [])
+            for d, code in SUBTYPE_FIELDS.items()}
 MAX_MONTHS = 240
 
 
@@ -76,13 +154,25 @@ def clean(row):
     months = _num(row.get("months"))
     if not months or months > MAX_MONTHS:
         return None
+    known = {s for opts in subtypes().values() for s in opts}
     out = {"defects": [d for d in (row.get("defects") or []) if d in DEFECTS],
            "symptoms": row.get("symptoms") if row.get("symptoms") in SYMPTOMS else "any",
            "months": months}
-    for k in ("size_above", "size_upto"):
+    picked = [s for s in (row.get("subtypes") or []) if s in known]
+    if picked:
+        out["subtypes"] = picked
+    if row.get("state") in STATES and row.get("state") != "any":
+        out["state"] = row["state"]
+    for k in ("size_above", "size_upto", "since_above", "since_upto"):
         v = _num(row.get(k))
         if v is not None:
             out[k] = v
+    # After the repair (ق-٦): how it was closed, and the months counted from
+    # the repair. Kept only when set, so an older row reads as it was.
+    if row.get("how") in HOWS and row.get("how") != "any":
+        out["how"] = row["how"]
+    if row.get("anchor") == "repair":
+        out["anchor"] = "repair"
     return out
 
 
@@ -128,14 +218,19 @@ def facts(patient_id):
     from app.utils.panel_alerts import _date_in
 
     study = _study_codes()
-    found = [r for r in _panel_rows(patient_id) if _is_review(r.code, study)]
+    rows = _panel_rows(patient_id)
+    found = [r for r in rows if _is_review(r.code, study)]
     if not found:
         return {"kind": None, "size": None, "symptoms": None, "last": None,
-                "own": None}
+                "own": None, "subtype": None, "scope": None, "excluded": False,
+                "state": None, "how": None, "repaired_on": None, "since": None}
     last = _day(found[0])
     kind = next((r.value_text for r in found
                  if r.code == KIND_FIELD and r.value_text), None)
-    size = next((r.value_num for r in found
+    # The newest size from every row of it — the size box reads the echo's
+    # «قطر الفتحة» (`from_study`, ق-٢), so, like EF, writing it alone is not a
+    # review; but a size is a size, and the rules need the newest one.
+    size = next((r.value_num for r in rows
                  if r.code == SIZE_FIELD and r.value_num is not None), None)
     # The symptoms asked at the last review (the newest day a review box was
     # written) — a «yes» from a year ago is not today's answer.
@@ -150,8 +245,34 @@ def facts(patient_id):
     own = None
     if own_row is not None and _day(own_row) is not None and _day(own_row) >= last:
         own = _date_in(own_row.value_text)
+    sub_code = SUBTYPE_FIELDS.get(kind or "")
+    subtype = next((r.value_text for r in found
+                    if sub_code and r.code == sub_code and r.value_text), None)
+    scope = next((r.value_text for r in found
+                  if r.code == SCOPE_FIELD and r.value_text), None)
+    state_text = next((r.value_text for r in found
+                       if r.code == STATE_FIELD and r.value_text), None)
+    state = STATE_OF.get(state_text)
+    # The repair's date: the panel's intervention date, read only once the
+    # doctor says the defect was closed — the same box also dates an ablation
+    # or a device, which is not this defect's repair.
+    repaired_on = since = None
+    if state in ("repaired", "residual"):
+        done = next((r for r in rows if r.code == DONE_FIELD and r.value_text), None)
+        repaired_on = _date_in(done.value_text) if done is not None else None
+        if repaired_on is not None:
+            from app.utils.clock import local_today
+            since = round(max(0, (local_today() - repaired_on).days) / 30.4375, 1)
     return {"kind": kind, "size": size, "symptoms": symptoms, "last": last,
-            "own": own}
+            "own": own, "subtype": subtype, "scope": scope,
+            "excluded": scope in EXCLUDED_SCOPES,
+            "state": state, "how": HOW_OF.get(state_text),
+            "repaired_on": repaired_on, "since": since}
+
+
+def _asks_repair(row):
+    return (row.get("since_above") is not None or row.get("since_upto") is not None
+            or row.get("anchor") == "repair")
 
 
 def matches(row, got):
@@ -159,11 +280,150 @@ def matches(row, got):
     # a row with no defect ticked («any defect» is not «no defect»).
     if not got.get("kind"):
         return False
+    # The doctor marked the child complex or excluded: the table is for an
+    # isolated defect, and none of its rows is about this child.
+    if got.get("excluded"):
+        return False
     if row.get("defects") and (got.get("kind") or "") not in row["defects"]:
+        return False
+    if row.get("subtypes") and got.get("subtype") not in row["subtypes"]:
+        return False
+    if row.get("state") and got.get("state") != row["state"]:
         return False
     if row.get("symptoms", "any") != "any" and got.get("symptoms") != row["symptoms"]:
         return False
+    if row.get("how") and got.get("how") != row["how"]:
+        return False
+    if _asks_repair(row) and got.get("repaired_on") is None:
+        return False
+    if not _in(got.get("since"), row.get("since_above"), row.get("since_upto")):
+        return False
     return _in(got.get("size"), row.get("size_above"), row.get("size_upto"))
+
+
+def missing(row, got):
+    """What ``row`` asks that the file does not hold, as ``FACT_NAMES`` —
+    empty when the row can be judged. A row that is already ruled out by
+    what *is* on file (another defect, another subtype, a size outside it)
+    needs nothing more, so it misses nothing."""
+    if not got.get("kind") or got.get("excluded"):
+        return []
+    if row.get("defects") and got["kind"] not in row["defects"]:
+        return []
+    if row.get("subtypes") and got.get("subtype") is not None \
+            and got["subtype"] not in row["subtypes"]:
+        return []
+    if row.get("state") and got.get("state") is not None and got["state"] != row["state"]:
+        return []
+    if row.get("symptoms", "any") != "any" and got.get("symptoms") is not None \
+            and got["symptoms"] != row["symptoms"]:
+        return []
+    asks_size = row.get("size_above") is not None or row.get("size_upto") is not None
+    if asks_size and got.get("size") is not None \
+            and not _in(got["size"], row.get("size_above"), row.get("size_upto")):
+        return []
+    # How it was closed is known from the state: a state on file that is not
+    # this «how» (unrepaired, residual, the other way) rules the row out.
+    if row.get("how") and got.get("state") is not None and got.get("how") != row["how"]:
+        return []
+    if got.get("since") is not None \
+            and not _in(got["since"], row.get("since_above"), row.get("since_upto")):
+        return []
+    out = []
+    if asks_size and got.get("size") is None:
+        out.append("size")
+    if row.get("symptoms", "any") != "any" and got.get("symptoms") is None:
+        out.append("symptoms")
+    if row.get("subtypes") and got.get("subtype") is None:
+        out.append("subtype")
+    if (row.get("state") or row.get("how") or _asks_repair(row)) and got.get("state") is None:
+        out.append("state")
+    if _asks_repair(row) and got.get("state") is not None and got.get("repaired_on") is None:
+        # Not repaired at all is not «missing a date»: such a row is about
+        # another child, unless the row itself asks for a repaired state.
+        if got["state"] in ("repaired", "residual"):
+            out.append("repair_date")
+    return out
+
+
+# ------------------------------------------------------------- rule sets
+def approved_set():
+    """The newest approved rule set, or ``None``."""
+    from app.models import CardioRuleSet
+
+    return (CardioRuleSet.query.filter_by(status="approved")
+            .order_by(CardioRuleSet.version.desc()).first())
+
+
+def rules_mode():
+    """Has any rule set ever been approved? From then on the old table is
+    not read — retiring every set leaves no table, not the old one back."""
+    from app.models import CardioRuleSet
+
+    return CardioRuleSet.query.filter(CardioRuleSet.approved_at.isnot(None)).first() is not None
+
+
+def active_rows():
+    """The rows that suggest dates today: the approved set's, or the old
+    table's while no set was ever approved."""
+    if rules_mode():
+        got = approved_set()
+        return got.rows if got else []
+    return rows()
+
+
+def can_approve(user):
+    """Who approves a rule set: a doctor who works the heart panel (the
+    owner: «دكتور القلب يعتمدها»). An administrator alone does not."""
+    if not getattr(user, "is_authenticated", False):
+        return False
+    panels_ = [p.strip() for p in (getattr(user, "specialty_panels", None) or "").split(",")]
+    return PANEL in panels_
+
+
+def save_draft(new_rows, user, source, source_ref=None, notes=None):
+    """A new draft version from the screen's rows. ``source`` is required."""
+    from app.extensions import db
+    from app.models import CardioRuleSet
+
+    source = (source or "").strip()[:300]
+    if not source:
+        raise ValueError("source")
+    kept = [c for c in (clean(r) for r in new_rows) if c]
+    top = db.session.query(db.func.max(CardioRuleSet.version)).scalar() or 0
+    rs = CardioRuleSet(version=top + 1, status="draft", source=source,
+                       source_ref=(source_ref or "").strip()[:200] or None,
+                       notes=(notes or "").strip()[:1000] or None,
+                       rows_json=json.dumps(kept, ensure_ascii=False),
+                       written_by=user.id)
+    db.session.add(rs)
+    db.session.flush()
+    return rs
+
+
+def approve(rule_set, user):
+    """Approve a draft; the set approved before it is retired. Returns the
+    retired one, if any."""
+    from datetime import datetime
+
+    if rule_set.status != "draft":
+        raise ValueError("not_draft")
+    if not can_approve(user):
+        raise PermissionError("cardio_rules_approve")
+    before = approved_set()
+    now = datetime.utcnow()
+    if before is not None:
+        before.status, before.retired_by, before.retired_at = "retired", user.id, now
+    rule_set.status, rule_set.approved_by, rule_set.approved_at = "approved", user.id, now
+    return before
+
+
+def retire(rule_set, user):
+    from datetime import datetime
+
+    if rule_set.status != "approved":
+        raise ValueError("not_approved")
+    rule_set.status, rule_set.retired_by, rule_set.retired_at = "retired", user.id, datetime.utcnow()
 
 
 def _add_months(day, months):
@@ -178,14 +438,49 @@ def _add_months(day, months):
 
 def next_for(patient_id):
     """``{"due", "last", "by", "months", "row", "facts"}`` — ``by`` is
-    ``"doctor"`` or ``"table"`` — or ``None`` when there is no review on
-    file, or no date from the doctor and no row for this child."""
+    ``"doctor"``, ``"decision"``, ``"rules"`` or ``"table"`` — or ``None``
+    when there is no review on file, or no date from the doctor and no row
+    for this child."""
     got = facts(patient_id)
     if got["last"] is None:
         return None
     if got["own"] is not None:
         return {"due": got["own"], "last": got["last"], "by": "doctor",
                 "months": None, "row": None, "facts": got}
+    dec = decision_for(patient_id, got["last"])
+    if dec is not None:
+        return {"due": dec.final_due, "last": got["last"], "by": "decision",
+                "months": dec.months, "row": dec.row, "version": dec.rule_version,
+                "source": dec.rule_source, "decision": dec, "facts": got,
+                "missing": []}
+    return suggest(patient_id, got)
+
+
+def suggest(patient_id, got=None):
+    """The program's suggestion alone — the table or the approved rules,
+    ignoring the doctor's own date and any answer already given."""
+    got = got or facts(patient_id)
+    if got["last"] is None:
+        return None
+    if rules_mode():
+        rs = approved_set()
+        if rs is None:
+            return None
+        base = {"last": got["last"], "by": "rules", "version": rs.version,
+                "source": rs.source, "rule_set_id": rs.id, "facts": got}
+        for i, row in enumerate(rs.rows, start=1):
+            need = missing(row, got)
+            if need:
+                # An earlier, narrower row might have been the one: suggest
+                # nothing and say what the file lacks.
+                return dict(base, due=None, months=None, row=i, missing=need)
+            if matches(row, got):
+                # ق-٦: the visits fixed to the operation count from it.
+                start = got["repaired_on"] if row.get("anchor") == "repair" else got["last"]
+                return dict(base, due=_add_months(start, row["months"]),
+                            months=row["months"], row=i, missing=[],
+                            anchor=row.get("anchor") or "review")
+        return None
     for i, row in enumerate(rows(), start=1):
         if matches(row, got):
             return {"due": _add_months(got["last"], row["months"]),
@@ -194,12 +489,95 @@ def next_for(patient_id):
     return None
 
 
+def decision_for(patient_id, last):
+    """The newest answer given for the heart review on ``last``."""
+    from app.models import CardioFollowupDecision
+
+    if last is None:
+        return None
+    return (CardioFollowupDecision.query
+            .filter_by(patient_id=patient_id, last_review=last)
+            .order_by(CardioFollowupDecision.decided_at.desc(),
+                      CardioFollowupDecision.id.desc()).first())
+
+
+def history(patient_id, limit=10):
+    from app.models import CardioFollowupDecision
+
+    return (CardioFollowupDecision.query.filter_by(patient_id=patient_id)
+            .order_by(CardioFollowupDecision.decided_at.desc(),
+                      CardioFollowupDecision.id.desc()).limit(limit).all())
+
+
+REASON_MIN = 3
+
+
+class NotDecided(ValueError):
+    """Why an answer was not kept: ``nothing`` (no review / nothing to
+    answer), ``no_suggestion`` (an «موافق» with nothing suggested),
+    ``date``, ``before_review`` or ``reason``."""
+
+    def __init__(self, why):
+        super().__init__(why)
+        self.why = why
+
+
+def decide(patient_id, user, action, due=None, reason=None, visit_id=None):
+    """Keep the doctor's answer to the suggestion as it stands **now** —
+    worked out again here, never taken from the form."""
+    from app.extensions import db
+    from app.models import CardioFollowupDecision
+
+    got = facts(patient_id)
+    if got["last"] is None or not got["kind"]:
+        raise NotDecided("nothing")
+    sug = suggest(patient_id, got)
+    reason = (reason or "").strip()[:500]
+    if action == "accept":
+        if not sug or not sug.get("due"):
+            raise NotDecided("no_suggestion")
+        status, final = "accepted", sug["due"]
+    elif action == "change":
+        from app.utils.panel_alerts import _date_in
+
+        final = _date_in(due or "")
+        if final is None:
+            raise NotDecided("date")
+        if final < got["last"]:
+            raise NotDecided("before_review")
+        if len(reason) < REASON_MIN:
+            raise NotDecided("reason")
+        status = "changed"
+        # The suggested date itself, typed: that is an «موافق».
+        if sug and sug.get("due") == final:
+            status = "accepted"
+    else:
+        raise NotDecided("nothing")
+    facts_kept = {k: (v.isoformat() if hasattr(v, "isoformat") else v)
+                  for k, v in got.items()}
+    row = CardioFollowupDecision(
+        patient_id=patient_id, visit_id=visit_id, last_review=got["last"],
+        rule_set_id=(sug or {}).get("rule_set_id"),
+        rule_version=(sug or {}).get("version"),
+        rule_source=((sug or {}).get("source") or None),
+        basis=(sug or {}).get("by") or "none",
+        row=(sug or {}).get("row"), months=(sug or {}).get("months"),
+        suggested_due=(sug or {}).get("due"),
+        missing_json=json.dumps((sug or {}).get("missing") or []),
+        facts_json=json.dumps(facts_kept, ensure_ascii=False),
+        status=status, final_due=final, reason=reason or None,
+        decided_by=user.id)
+    db.session.add(row)
+    db.session.flush()
+    return row
+
+
 def late(patient_id):
     """The live alert «متابعة القلب فات ميعادها»: the due day gone by."""
     from app.utils.clock import local_today
 
     got = next_for(patient_id)
-    if got is None:
+    if got is None or got.get("due") is None:
         return None
     today = local_today()
     if got["due"] >= today:

@@ -62,9 +62,18 @@ def test_nothing_personal_leaves_in_the_clear():
     No name, no full number, no last four, no date of birth."""
     page_id, key, rec = _sealed()
     body = json.dumps(rec, ensure_ascii=False)
-    for plain in ("يوسف", "التطعيمات", DOB, "2024", FATHER, MOTHER, "5678", "5432",
-                  "12345678", key):
+    for plain in ("يوسف", "التطعيمات", DOB, FATHER, MOTHER, "12345678", key):
         assert plain not in body, plain
+    # Four digits are looked for outside the random parts only: the salt,
+    # the nonce, the sealed content, the wraps and the expiry are random
+    # bytes or a timestamp, and «5678» turns up in a random hex string about
+    # once in five hundred runs — that is chance, not the number leaking.
+    clear = {k: v for k, v in rec.items() if k not in ("salt", "nonce", "ct", "wraps", "exp")}
+    clear_body = json.dumps(clear, ensure_ascii=False)
+    for plain in ("2024", "5678", "5432"):
+        assert plain not in clear_body, plain
+    for w in rec["wraps"]:
+        assert set(w) == {"check", "w"}
     assert rec["hint"] == [{"r": "father", "d": "010"}, {"r": "mother", "d": "012"}]
     assert set(rec) == {"v", "mode", "salt", "it", "nonce", "ct", "wraps", "exp", "hint"}
     assert rec["it"] >= pc.MIN_ITERATIONS

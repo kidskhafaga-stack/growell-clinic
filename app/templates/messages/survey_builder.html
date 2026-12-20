@@ -28,7 +28,33 @@
       <label style="display:flex;gap:8px;align-items:start;font-weight:400;cursor:pointer;">
         <input type="radio" name="survey_mode" value="link" x-model="mode">
         <span><strong>{{ t('survey.mode_link') }}</strong><br><span class="hint">{{ t('survey.mode_link_hint') }}</span></span></label>
+      {% if reach %}
+      <div x-show="mode==='link'" class="alert-pill danger" data-link-internal="{{ reach }}" style="margin:6px 26px 0;display:block;line-height:1.7;">
+        <i class="bi bi-exclamation-octagon"></i> <strong>{{ t('survey.link_internal') }}</strong>
+        {{ t('survey.link_internal_' ~ reach) }} {{ t('survey.link_internal_stopped') }}
+        {{ t('survey.link_internal_fix_site') if site.on else t('survey.link_internal_fix') }}
+      </div>
+      {% endif %}
     </div>
+    {% if site.on %}
+    <div class="form-row" data-mode-website>
+      <label style="display:flex;gap:8px;align-items:start;font-weight:400;cursor:pointer;">
+        <input type="radio" name="survey_mode" value="website" x-model="mode">
+        <span><strong>{{ t('survey.mode_website') }}</strong><br><span class="hint">{{ t('survey.mode_website_hint') }}</span></span></label>
+      <div x-show="mode==='website'" x-cloak class="hint" style="margin:6px 26px 0;">
+        {% if site.configured %}
+          <span class="badge badge--green"><i class="bi bi-cloud-check"></i> {{ t('survey_out.status_on') }}</span>
+          <span class="num" dir="ltr">{{ site.url }}</span>
+          {% if outside.last %} · {{ t('survey_out.last') }} <span class="num">{{ outside.last.replace('T', ' ') }}</span>{% endif %}
+          {% if outside.error %} · <span style="color:var(--danger);">{{ t('survey_out.last_failed') }}</span>{% endif %}
+          <button class="btn btn-outline btn-sm gc-press" type="submit" form="survey-sync" style="margin-inline-start:6px;"><i class="bi bi-arrow-repeat"></i> {{ t('survey_out.sync_now') }}</button>
+        {% else %}
+          <span class="badge badge--muted">{{ t('survey_out.status_off') }}</span> {{ t('survey.mode_website_env') }}
+          <a href="{{ url_for('website.index') }}">{{ t('nav.website') }}</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
     <div class="form-row">
       <label style="display:flex;gap:8px;align-items:start;font-weight:400;cursor:pointer;">
         <input type="radio" name="survey_mode" value="external" x-model="mode">
@@ -58,6 +84,73 @@
         <span><strong>{{ t('survey.mode_inline') }}</strong><br><span class="hint">{{ t('survey.mode_inline_hint') }}</span></span></label>
     </div>
   </div>
+
+  <!-- «شكل الصفحة»: the family's page — a template, a way of moving, corners, a colour -->
+  <div class="card gc-scale-in" style="margin-bottom:14px;" data-survey-look
+       x-data="{ theme: '{{ look.theme }}', motion: '{{ look.motion }}', corners: '{{ look.corners }}',
+                 own: {{ 'true' if values.get('survey_colour') else 'false' }},
+                 colour: '{{ values.get('survey_colour') or clinic_colour or '#12855f' }}',
+                 n: 0,
+                 src() { return '{{ url_for('messages.survey_look_preview') }}?theme=' + this.theme + '&motion=' + this.motion
+                        + '&corners=' + this.corners + '&colour=' + encodeURIComponent(this.own ? this.colour : '') + '&n=' + this.n; } }">
+    <h2 style="margin-top:0;font-size:1.05rem;"><i class="bi bi-palette"></i> {{ t('survey_look.title') }}</h2>
+    <p class="hint" style="margin-top:-4px;">{{ t('survey_look.hint') }}</p>
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:16px;" class="survey-look-grid">
+      <div>
+        <label style="font-weight:600;">{{ t('survey_look.theme') }}</label>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:6px 0 12px;">
+          {% for th in looks.theme %}
+          <label class="survey-look-tile" data-look-theme="{{ th }}" :class="theme==='{{ th }}' && 'on'"
+                 style="border:1.5px solid var(--border);border-radius:12px;padding:8px;cursor:pointer;display:block;">
+            <input type="radio" name="look_theme" value="{{ th }}" x-model="theme" style="position:absolute;opacity:0;width:0;height:0;">
+            <span class="survey-look-swatch survey-look-swatch--{{ th }}" aria-hidden="true"></span>
+            <strong style="display:block;margin-top:6px;font-size:.92rem;">{{ t('survey_look.theme_' ~ th) }}</strong>
+            <span class="hint" style="font-size:.78rem;">{{ t('survey_look.theme_' ~ th ~ '_hint') }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="form-grid">
+          <div class="form-row"><label>{{ t('survey_look.motion') }}</label>
+            <select class="input" name="look_motion" x-model="motion">
+              {% for m in looks.motion %}<option value="{{ m }}">{{ t('survey_look.motion_' ~ m) }}</option>{% endfor %}
+            </select></div>
+          <div class="form-row"><label>{{ t('survey_look.corners') }}</label>
+            <select class="input" name="look_corners" x-model="corners">
+              {% for c in looks.corners %}<option value="{{ c }}">{{ t('survey_look.corners_' ~ c) }}</option>{% endfor %}
+            </select></div>
+          <div class="form-row"><label>{{ t('survey_look.colour') }}</label>
+            <label style="display:flex;gap:8px;align-items:center;font-weight:400;cursor:pointer;">
+              <input type="checkbox" x-model="own"> {{ t('survey_look.colour_own') }}</label>
+            <input type="color" name="look_colour" x-model="colour" :disabled="!own" style="width:64px;height:34px;margin-top:4px;">
+            <input type="hidden" name="look_colour" value="" :disabled="own">
+            <span class="hint">{{ t('survey_look.colour_hint') }}</span></div>
+        </div>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <label style="font-weight:600;margin:0;">{{ t('survey_look.preview') }}</label>
+          <button type="button" class="btn btn-outline btn-sm gc-press" @click="n++"><i class="bi bi-arrow-counterclockwise"></i> {{ t('survey_look.replay') }}</button>
+        </div>
+        <iframe data-survey-preview title="{{ t('survey_look.preview') }}" :src="src()" src="{{ url_for('messages.survey_look_preview') }}"
+                style="width:100%;height:560px;border:1px solid var(--border);border-radius:14px;background:#fff;"></iframe>
+        <p class="hint" style="margin-top:6px;">{{ t('survey_look.preview_hint') }}</p>
+      </div>
+    </div>
+  </div>
+  <style>
+    .survey-look-tile.on { border-color: var(--green-600) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--green-600) 18%, transparent); }
+    .survey-look-swatch { display:block; height:54px; border-radius:8px; position:relative; overflow:hidden; background:#eef1f4; }
+    .survey-look-swatch::after { content:""; position:absolute; inset:auto 12px 6px; height:22px; background:#fff; border-radius:6px; box-shadow:0 2px 6px rgba(0,0,0,.12); }
+    .survey-look-swatch--soft { background:linear-gradient(180deg, color-mix(in srgb, var(--green-600) 35%, #eef1f4), #eef1f4); }
+    .survey-look-swatch--formal { background:linear-gradient(180deg, var(--green-600) 0 45%, #f4f6f8 45%); }
+    .survey-look-swatch--formal::after { border-radius:3px; }
+    .survey-look-swatch--plain { background:#fff; border:1px solid var(--border); }
+    .survey-look-swatch--plain::after { box-shadow:none; border:1px solid var(--border); }
+    .survey-look-swatch--playful { background:radial-gradient(circle at 18% 30%, color-mix(in srgb, var(--green-600) 30%, #fff) 0 9px, transparent 10px),
+        radial-gradient(circle at 80% 22%, #ffd36b 0 7px, transparent 8px), color-mix(in srgb, var(--green-600) 10%, #fff); }
+    .survey-look-swatch--playful::after { border-radius:14px; }
+    @media (max-width: 760px) { .survey-look-grid { grid-template-columns: 1fr !important; } }
+  </style>
 
   <!-- Intro / thank-you -->
   <div class="card gc-scale-in" style="margin-bottom:14px;">

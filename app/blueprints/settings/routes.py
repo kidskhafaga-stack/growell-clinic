@@ -106,6 +106,8 @@ TEXT_KEYS = [
     # …and per device, and the shortest password (SECURITY_PLAN أ-٢).
     "login_device_attempts", "login_device_window", "login_device_block",
     "password_min_length",
+    # Two-step sign-in and the temporary password (SECURITY_PLAN أ-٤).
+    "two_factor_required", "two_factor_deferrals", "temp_password_first_login",
     # «Come back at once if…» on the emergency paper for the family — the
     # hospital's own words; the program writes none (DOCTOR_EASE ط-٦).
     "er_return_signs",
@@ -115,7 +117,9 @@ TEXT_KEYS = [
 # The sign-in guards, logged with before/after whenever they change.
 SECURITY_KEYS = ("login_max_attempts", "login_lockout_minutes",
                  "login_device_attempts", "login_device_window",
-                 "login_device_block", "password_min_length")
+                 "login_device_block", "password_min_length",
+                 "two_factor_required", "two_factor_deferrals",
+                 "temp_password_first_login")
 
 TOGGLE_KEYS = ["show_logo_login", "show_logo_print", "eta_enabled", "ai_enabled",
                "ai_patient_context", "ai_anonymize", "ai_discussion",
@@ -1248,6 +1252,18 @@ def device_measurements(device_id):
 
     if request.method == "POST":
         action = request.form.get("action")
+        if action == "add_missing":
+            # «أضف الخانات الناقصة»: the catalogue's fields this device lacks
+            # (the echo's shunt fields, ق-٢), nothing it has is touched.
+            from app.utils.device_templates import add_missing
+            n = add_missing(device)
+            db.session.commit()
+            ActivityLog.record("device.fields_added", user_id=current_user.id,
+                               entity="medical_device", entity_id=device.id,
+                               detail=str(n), ip_address=client_ip())
+            db.session.commit()
+            flash(t("measure.added_missing", n=n), "success")
+            return redirect(url_for("settings.device_measurements", device_id=device.id))
         if action == "delete":
             m = db.session.get(DeviceMeasurement, request.form.get("id", type=int))
             if m is not None and m.device_id == device.id:
@@ -1281,7 +1297,9 @@ def device_measurements(device_id):
         flash(t("measure.saved"), "success")
         return redirect(url_for("settings.device_measurements", device_id=device.id))
 
-    return render_template("settings/device_measurements.html", device=device)
+    from app.utils.device_templates import missing_for
+    return render_template("settings/device_measurements.html", device=device,
+                           missing=missing_for(device))
 
 
 @settings_bp.route("/data")

@@ -5,10 +5,11 @@ configured provider the message is either sent through an API or surfaced as a
 click-to-send wa.me link for the front desk.
 """
 import os
+import re
 import uuid
 from datetime import datetime, timedelta
 
-from flask import (abort, current_app, flash, g, jsonify, redirect,
+from flask import (Response, abort, current_app, flash, g, jsonify, redirect,
                    render_template, request, url_for)
 from flask_login import current_user
 from werkzeug.utils import secure_filename
@@ -1340,7 +1341,7 @@ def survey_builder():
         # questions answered by replying on WhatsApp.
         mode = (request.form.get("survey_mode") or "link").strip()
         Setting.set("survey_mode",
-                    mode if mode in ("link", "external", "inline", "outside")
+                    mode if mode in ("link", "external", "inline", "outside", "website")
                     else "link")
         Setting.set("survey_external_url",
                     (request.form.get("survey_external_url") or "").strip())
@@ -1349,25 +1350,73 @@ def survey_builder():
         review = (request.form.get("survey_review_url") or "").strip()[:500]
         Setting.set("survey_review_url",
                     review if review.startswith(("https://", "http://")) else "")
+        # «شكل الصفحة»: a template, a way of moving, corners, a colour.
+        from app.utils.survey_outside import LOOKS, look
+        chosen = look({k: request.form.get(f"look_{k}") or "" for k in LOOKS}
+                      | {"colour": request.form.get("look_colour") or ""})
+        for name in LOOKS:
+            Setting.set(f"survey_{name}", chosen[name])
+        colour = (request.form.get("look_colour") or "").strip()
+        Setting.set("survey_colour", colour if re.match(r"^#[0-9a-fA-F]{6}$", colour) else "")
         db.session.commit()
+        _survey_changed()
         flash(t("survey.saved"), "success")
         return redirect(url_for("messages.survey_builder"))
 
-    from app.utils import survey_outside
-    from app.utils.feedback import survey_config
+    from app.utils import site_outside, survey_outside
+    from app.utils.facility import module_enabled
+    from app.utils.feedback import link_reach, survey_config
     return render_template(
         "messages/survey_builder.html",
-        outside={"configured": survey_outside.configured(),
-                 "url": survey_outside.base_url(),
+        reach=link_reach(),
+        site={"on": module_enabled("website"),
+              "configured": survey_outside.configured(survey_outside.WEBSITE),
+              "env": site_outside.configured(),
+              "url": (survey_outside.base_url(survey_outside.WEBSITE) or "") + "/rate/"},
+        outside={"configured": survey_outside.configured(survey_outside.VERCEL),
+                 "url": survey_outside.base_url(survey_outside.VERCEL),
                  "last": Setting.get("survey_outside_last") or "",
                  "error": Setting.get("survey_outside_error") or ""},
         cfg={lang: survey_config(lang) for lang in langs},
+        looks=survey_outside.LOOKS, look=survey_outside.look(),
+        clinic_colour=(Setting.get("clinic_accent") or "").strip(),
         questions=SURVEY_QUESTIONS,
         values={s.key: s.value for s in Setting.query.filter(
             Setting.key.like("survey_%")).all()})
 
 
+@messages_bp.route("/survey/look-preview")
+@admin_required
+def survey_look_preview():
+    """«معاينة» of «شكل صفحة التقييم» — the outside family's page, as it will look, with the look chosen on
+    the builder before it is saved (``?theme=…&motion=…``). Nothing is sent."""
+    from app.utils import survey_outside
+
+    lang = request.args.get("lang") if request.args.get("lang") in ("ar", "en") else "ar"
+    overrides = {k: request.args.get(k) or "" for k in survey_outside.LOOKS}
+    if "colour" in request.args:
+        overrides["colour"] = request.args.get("colour") or ""
+    try:
+        html = survey_outside.preview_page(lang, overrides)
+    except (OSError, RuntimeError):
+        abort(404)
+    return Response(html, mimetype="text/html",
+                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
+
+
 # --------------------------------------------------- the survey's own questions
+def _survey_changed():
+    """After any change to the questions or the survey's words: the surveys
+    already out go up again with them (``survey_outside.refresh``). Never an
+    error on the screen — a page that cannot be reached gets them on the next
+    sync."""
+    from app.utils import survey_outside
+    try:
+        survey_outside.refresh(getattr(g, "lang", "ar"))
+    except Exception:  # noqa: BLE001
+        db.session.rollback()
+
+
 def _labels_for(row, lang):
     """The answer groups of a question, in words, for the jump editor."""
     if row.kind == "single":
@@ -1381,7 +1430,7 @@ def survey_sync():
     """Send waiting surveys out and collect the answers, now."""
     from app.utils import survey_outside
 
-    if not survey_outside.configured():
+    if not survey_outside.ready_places():
         flash(t("survey_out.not_configured"), "warning")
         return redirect(url_for("messages.survey_builder"))
     res = survey_outside.sync(getattr(g, "lang", "ar"))
@@ -1470,6 +1519,7 @@ def survey_question_new():
         last.sort_order += 10
     db.session.add(row)
     db.session.commit()
+    _survey_changed()
     flash(t("survey.q_added"), "success")
     return redirect(url_for("messages.survey_questions", _anchor=f"q-{row.key}"))
 
@@ -1485,6 +1535,7 @@ def survey_question_save(qid):
         row.is_active = bool(request.form.get("is_active"))
     row.jumps = _jumps_from(request.form, row)
     db.session.commit()
+    _survey_changed()
     flash(t("common.saved"), "success")
     return redirect(url_for("messages.survey_questions", _anchor=f"q-{row.key}"))
 
@@ -1513,6 +1564,7 @@ def survey_question_move(qid):
                     if to == END or order.get(to, -1) > n}
             r.jumps = json.dumps(kept) if kept else None
         db.session.commit()
+        _survey_changed()
     return redirect(url_for("messages.survey_questions", _anchor=f"q-{row.key}"))
 
 
@@ -1543,6 +1595,7 @@ def survey_question_delete(qid):
         db.session.delete(row)
         flash(t("survey.q_deleted"), "success")
     db.session.commit()
+    _survey_changed()
     return redirect(url_for("messages.survey_questions"))
 
 

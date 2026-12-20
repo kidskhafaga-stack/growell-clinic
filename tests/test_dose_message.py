@@ -42,6 +42,10 @@ def _reachable(clinic, phone="01001234567"):
                           relation="father", phone=phone,
                           is_primary_contact=True))
     db.session.get(Patient, clinic["ids"]["child"]).family_id = family.id
+    # And a survey link that opens at home: one that opens only inside the
+    # clinic is not sent (WEBSITE_PLAN.md م-٩, «وقّف اللينك الداخلي»).
+    from app.models import Setting
+    Setting.set("wa_public_base_url", "https://clinic.example.com")
     db.session.commit()
 
 

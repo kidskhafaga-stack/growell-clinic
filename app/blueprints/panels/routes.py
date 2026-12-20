@@ -270,10 +270,25 @@ def g6pd_list():
 
 
 # ------------------------ the clinic's heart follow-up table (10 Dec) --
+def _heart_rules_door():
+    """Who reaches the heart rules (ق-٤): the panels part switched on, and
+    the administrator or a doctor who works the heart panel. Not
+    ``module_required("panels")`` — that module is the administrator's, and
+    the heart doctor who approves the rules is not one."""
+    from flask import abort
+    from flask_login import current_user
+
+    from app.utils import cardio_followup as sched
+    from app.utils.facility import module_enabled
+
+    if not module_enabled(MODULE):
+        abort(404)
+    if not (current_user.is_admin or sched.can_approve(current_user)):
+        abort(403)
+
+
 @panels_bp.route("/cardio-followup", methods=["GET", "POST"])
 @login_required
-@module_required(MODULE)
-@admin_required
 def cardio_followup():
     """«جدول متابعة القلب» — the clinic's own rows for ASD / VSD / PDA /
     AVSD; the program ships none (utils/cardio_followup). The first matching
@@ -285,6 +300,11 @@ def cardio_followup():
     from app.utils import cardio_followup as sched
     from app.i18n import t
 
+    from app.models import CardioRuleSet
+
+    # The administrator, as before, and now the heart doctor who approves
+    # the rules (ق-٤) — nobody else.
+    _heart_rules_door()
     if request.method == "POST":
         n = request.form.get("n", type=int) or 0
         new = []
@@ -293,24 +313,92 @@ def cardio_followup():
                 continue
             new.append({"defects": [x for x in request.form.getlist(f"defects_{i}")
                                     if x in sched.DEFECTS],
+                        "subtypes": request.form.getlist(f"subtypes_{i}"),
+                        "state": request.form.get(f"state_{i}") or "any",
                         "symptoms": request.form.get(f"symptoms_{i}") or "any",
                         "size_above": request.form.get(f"size_above_{i}"),
                         "size_upto": request.form.get(f"size_upto_{i}"),
+                        # ق-٦: after the repair.
+                        "how": request.form.get(f"how_{i}") or "any",
+                        "since_above": request.form.get(f"since_above_{i}"),
+                        "since_upto": request.form.get(f"since_upto_{i}"),
+                        "anchor": request.form.get(f"anchor_{i}") or "review",
                         "months": request.form.get(f"months_{i}")})
-        before = sched.rows()
-        kept = sched.set_rows(new)
-        ActivityLog.record("cardio_followup_saved", user_id=current_user.id,
-                           entity="setting",
-                           detail=(f"{len(before)} → {len(kept)} rows: "
-                                   + json.dumps(kept, ensure_ascii=False))[:500])
+        # ق-٤ (19 Dec 2026): a save is a new draft version with its source;
+        # it suggests nothing until a heart doctor approves it.
+        try:
+            rs = sched.save_draft(new, current_user, request.form.get("source"),
+                                  request.form.get("source_ref"), request.form.get("notes"))
+        except ValueError:
+            flash(t("cardio_rules.need_source"), "danger")
+            return redirect(url_for("panels.cardio_followup"))
+        ActivityLog.record("cardio_rules_draft", user_id=current_user.id,
+                           entity="cardio_rule_set", entity_id=rs.id,
+                           detail=(f"v{rs.version} «{rs.source}»: "
+                                   + json.dumps(rs.rows, ensure_ascii=False))[:500])
         db.session.commit()
-        flash(t("cardio_fu.saved", n=len(kept)), "success")
+        flash(t("cardio_rules.drafted", v=rs.version, n=len(rs.rows)), "success")
         return redirect(url_for("panels.cardio_followup"))
-    rows = sched.rows()
+    sets = CardioRuleSet.query.order_by(CardioRuleSet.version.desc()).all()
+    active = sched.approved_set()
+    newest = sets[0] if sets else None
+    # What the editor starts from: the newest version (a draft waiting is
+    # the work in hand), else the old table the clinic wrote before ق-٤.
+    rows = newest.rows if newest is not None else sched.rows()
     # The handler reads 40 rows at most; no blank row past that.
     return render_template("panels/cardio_followup.html", rows=rows,
                            blank=max(0, min(3, 40 - len(rows))), defects=sched.DEFECTS,
-                           symptoms=sched.SYMPTOMS)
+                           subtypes=sched.subtypes(), states=sched.STATES,
+                           hows=sched.HOWS, anchors=sched.ANCHORS,
+                           symptoms=sched.SYMPTOMS, sets=sets, active=active,
+                           newest=newest, rules_mode=sched.rules_mode(),
+                           legacy=sched.rows(), can_approve=sched.can_approve(current_user))
+
+
+@panels_bp.route("/cardio-followup/<int:set_id>/<action>", methods=["POST"])
+@login_required
+def cardio_rules_action(set_id, action):
+    """Approve a draft (a doctor who works the heart panel) or retire the
+    approved set (the administrator, or that doctor). ق-٤."""
+    from flask import abort, flash, redirect, request, url_for
+    from flask_login import current_user
+
+    from app.i18n import t
+    from app.models import ActivityLog, CardioRuleSet
+    from app.utils import cardio_followup as sched
+
+    _heart_rules_door()
+    rs = db.session.get(CardioRuleSet, set_id) or abort(404)
+    if action == "approve":
+        if not sched.can_approve(current_user):
+            abort(403)
+        if not request.form.get("checked"):
+            flash(t("cardio_rules.tick_checked"), "danger")
+            return redirect(url_for("panels.cardio_followup"))
+        try:
+            before = sched.approve(rs, current_user)
+        except ValueError:
+            abort(400)
+        ActivityLog.record("cardio_rules_approved", user_id=current_user.id,
+                           entity="cardio_rule_set", entity_id=rs.id,
+                           detail=f"v{rs.version} «{rs.source}»"
+                                  + (f" (v{before.version} retired)" if before else ""))
+        db.session.commit()
+        flash(t("cardio_rules.approved", v=rs.version), "success")
+    elif action == "retire":
+        if not (current_user.is_admin or sched.can_approve(current_user)):
+            abort(403)
+        try:
+            sched.retire(rs, current_user)
+        except ValueError:
+            abort(400)
+        ActivityLog.record("cardio_rules_retired", user_id=current_user.id,
+                           entity="cardio_rule_set", entity_id=rs.id, detail=f"v{rs.version}")
+        db.session.commit()
+        flash(t("cardio_rules.retired", v=rs.version), "warning")
+    else:
+        abort(404)
+    return redirect(url_for("panels.cardio_followup"))
 
 
 # --------------------- the clinic's sessions-progress table (10 Dec) --

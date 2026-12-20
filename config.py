@@ -65,6 +65,14 @@ class Config:
     CLINIC_NAME = os.environ.get("CLINIC_NAME", "PediaPro")
 
 
+# SECURITY_PLAN أ-٤ — what a clinic gets until it chooses: the code is
+# required of the owner, the administrators and the doctors (the owner's
+# words, 14 Dec 2026: «الخطوتين للطبيب ومالك الجهاز»), and a password an
+# administrator sets is changed at its first use.
+Config.TWO_FACTOR_POLICY_DEFAULT = "owner_admins_doctors"
+Config.TEMP_PASSWORD_DEFAULT = True
+
+
 class DevelopmentConfig(Config):
     DEBUG = True
 
@@ -88,6 +96,11 @@ class TestingConfig(Config):
     # A suite that signs in forty times is not an attack. The tests that are
     # about the limiter switch it back on for themselves.
     RATELIMIT_ENABLED = False
+    # Two-step sign-in and the temporary password (SECURITY_PLAN أ-٤) start
+    # off here: two thousand tests sign in as an administrator and a doctor
+    # with no phone. The tests about them switch them on for themselves.
+    TWO_FACTOR_POLICY_DEFAULT = "off"
+    TEMP_PASSWORD_DEFAULT = False
 
 
 config = {
