@@ -19513,5 +19513,30 @@
     "preview": "Preview",
     "replay": "Start again",
     "preview_hint": "This is the page families see, with your questions. Try answering — nothing is sent."
+  },
+  "parents_page": {
+    "door": "Parents' page online",
+    "title": "Parents' page online",
+    "intro": "A page with the child's vaccines, next dose, last weight and next appointment, encrypted outside the clinic. Nothing leaves until you press «Make the parents' page».",
+    "back": "The child's vaccines",
+    "not_configured": "The parents' page is not set up in the program yet — the admin sets it up from",
+    "numbers": "The numbers that open the page",
+    "opens_with": "Any of these numbers opens the page with the child's date of birth and its last 4 digits. Parents see only the relation and the first 3 digits.",
+    "no_number": "No mobile number is registered for the parents or the child — write it in the family file first.",
+    "make": "Make the parents' page",
+    "update": "Update the page",
+    "stop": "Close the page",
+    "stop_confirm": "The page will close and the link will not open again. Sure?",
+    "published": "The page was uploaded",
+    "stopped": "The page was closed",
+    "until": "Uploaded {sent}; stays open until {date}.",
+    "message": "The WhatsApp message",
+    "no_secret": "The message carries the link only — not the date of birth and not the numbers.",
+    "r_father": "Father",
+    "r_mother": "Mother",
+    "r_guardian": "Guardian",
+    "r_self": "Child's own number",
+    "r_other": "Relative",
+    "scan_online": "Scan — date of birth and last 4 digits"
   }
 }
