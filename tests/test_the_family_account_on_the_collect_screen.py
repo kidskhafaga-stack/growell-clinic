@@ -91,6 +91,19 @@ def test_another_familys_bill_is_not_shown(owing, desk):  # noqa: F811
     assert "data-family-owed" not in _page(desk, owing)
 
 
+def test_todays_bills_are_not_old_bills(owing, desk):  # noqa: F811
+    """Today's invoice is the visit itself or on the cashier's own list; the
+    card is for money left over from before."""
+    from app.models import Invoice
+    from app.utils.clock import local_today
+
+    inv_id, number = _bill(owing, owing["ids"]["child"], 120)
+    with owing["app"].app_context():
+        owing["db"].session.get(Invoice, inv_id).invoice_date = local_today()
+        owing["db"].session.commit()
+    assert "data-family-owed" not in _page(desk, owing)
+
+
 # ---------------------------------------------------------------- credit
 def _credit(clinic, amount):
     from app.models import Patient, Setting
