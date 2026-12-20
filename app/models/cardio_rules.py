@@ -55,3 +55,57 @@ class CardioRuleSet(db.Model):
         except (TypeError, ValueError):
             return []
         return [r for r in got if isinstance(r, dict)]
+
+
+#: What the doctor did with a suggestion (ق-٥).
+DECISION_STATUSES = ("accepted", "changed")
+
+
+class CardioFollowupDecision(db.Model):
+    """«الاقتراح والموافقة والتجاوز» — CARDIOLOGY_FOLLOWUP_PLAN.md ق-٥.
+
+    One row each time the doctor answers the program's suggestion for the
+    next heart review: what was suggested (the rule set's version and source,
+    the row, the facts it was built on, or what was missing), what the doctor
+    chose, and — when it is not what was suggested — why. Tied to the heart
+    review it was made on (``last_review``): a newer review asks again. Rows
+    are never edited or deleted; a second answer is a second row.
+    """
+    __tablename__ = "cardio_followup_decisions"
+
+    id = db.Column(db.Integer, primary_key=True)
+    patient_id = db.Column(db.Integer, db.ForeignKey("patients.id"),
+                           nullable=False, index=True)
+    visit_id = db.Column(db.Integer, db.ForeignKey("visits.id"), index=True)
+    # The heart review the suggestion counted from.
+    last_review = db.Column(db.Date, nullable=False)
+
+    # What was suggested. No rule set for the old unversioned table.
+    rule_set_id = db.Column(db.Integer, db.ForeignKey("cardio_rule_sets.id"))
+    rule_version = db.Column(db.Integer)
+    rule_source = db.Column(db.String(300))
+    basis = db.Column(db.String(10))          # "rules" / "table" / "none"
+    row = db.Column(db.Integer)
+    months = db.Column(db.Float)
+    suggested_due = db.Column(db.Date)        # none when facts were missing
+    missing_json = db.Column(db.String(200))
+    facts_json = db.Column(db.Text)
+
+    # What the doctor chose.
+    status = db.Column(db.String(10), nullable=False)
+    final_due = db.Column(db.Date, nullable=False)
+    reason = db.Column(db.String(500))
+    decided_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
+    decided_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    doctor = db.relationship("User", foreign_keys=[decided_by])
+    rule_set = db.relationship("CardioRuleSet", foreign_keys=[rule_set_id])
+
+    @property
+    def missing(self):
+        import json
+
+        try:
+            return list(json.loads(self.missing_json or "[]"))
+        except (TypeError, ValueError):
+            return []
