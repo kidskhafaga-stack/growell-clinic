@@ -34,6 +34,10 @@ ADDITIONS = [
     # existing booking, which is true — nobody was called through this yet.
     ("appointments", "called_at", "DATETIME"),
     ("appointments", "near_sent_at", "DATETIME"),
+    # صفحات الأهل أونلاين (PARENTS_ONLINE_PLAN): the table came with أ-٢, and
+    # each later part adds to it — a clinic that updated in between has the
+    # table without them. Empty on every page already up, which is right.
+    ("parent_pages", "ref_id", "INTEGER"),
     # مراقبة التقييد: قراءة عادية متعلّمة بالحدث. عيادة شغّالة بتاخد العمود
     # فاضي على كل صف موجود، وده الصح — مفيش قراية قديمة كانت أثناء تقييد.
     ("observations", "restraint_id", "INTEGER"),

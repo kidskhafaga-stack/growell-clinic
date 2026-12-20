@@ -1308,7 +1308,14 @@ def view(rx_id):
             if rx.created_at and local_date(rx.created_at) == local_today() else [])
     from app.utils import glasses as _glasses
 
+    from app.utils import parents_outside as _po
+    from app.utils import parents_pages as _pp
+
+    rx_parents = _pp.page_for(rx.patient, "rx", rx.id) if rx.patient else None
+    rx_parents = rx_parents if (rx_parents is not None and rx_parents.live
+                                and _po.configured()) else None
     return render_template("prescriptions/view.html", rx=rx, warnings=warnings,
+                           rx_parents=rx_parents, parents_configured=_po.configured(),
                            gaps=gaps, rx_glasses=_glasses.for_rx(rx),
                            tpl=tpl, rx_vaccines=rx_vaccines, digital=digital,
                            next_appt=_next_appt(rx), rx_referrals=_rx_referrals(rx),
@@ -1611,12 +1618,29 @@ def send_copy(rx_id):
     lang = getattr(g, "lang", "ar")
     link = url_for("prescriptions.public_copy",
                    token=rx.share_link_token(), _external=True)
+    # PARENTS_ONLINE_PLAN.md أ-٣: once the parents' page outside is set up,
+    # the family gets the prescription's own page there (opened with the
+    # child's date of birth and their number) — the clinic's own address is
+    # not reachable from outside. Anything failing falls back to the old link.
+    outside = None
+    from app.utils import parents_outside as _po
+    from app.utils import parents_pages as _pp
+
+    if _po.configured() and rx.patient is not None:
+        try:
+            outside = _pp.link(_pp.publish_rx(rx, current_user), "wa")
+        except (_pp.NoNumber, _po.OutsideError) as exc:
+            current_app.logger.info("rx parents page: %s", exc)
+    if outside:
+        link = outside
     body = wa.render(wa.template_body("rx_copy"), {
         "patient": rx.patient.display_name(lang) if rx.patient else "",
         "doctor": rx.doctor.doctor_print_name(lang) if rx.doctor else "",
         "clinic": Setting.get("clinic_name_ar") or Setting.get("clinic_name") or "",
         "link": link,
     })
+    if outside:
+        body += "\n" + t("parents_page.open_hint")
     log = wa.send(body, phone, patient_id=rx.patient_id, user_id=current_user.id,
                   template_type="rx_copy")
     ActivityLog.record("rx.send_copy", user_id=current_user.id,
@@ -1625,6 +1649,55 @@ def send_copy(rx_id):
     db.session.commit()
     return render_template("messages/sent.html", log=log, appt=None,
                            back_url=url_for("prescriptions.view", rx_id=rx.id))
+
+
+@prescriptions_bp.route("/<int:rx_id>/parents-page", methods=["POST"])
+@module_required(MODULE)
+def parents_page(rx_id):
+    """The prescription's page on the parents' site (PARENTS_ONLINE_PLAN.md
+    أ-٣): made when a person presses the button — then its code prints on
+    the paper — and taken down with «اقفل». Nothing goes out on its own."""
+    from app.utils import parents_outside as po
+    from app.utils import parents_pages as pp
+
+    rx = db.get_or_404(Prescription, rx_id)
+    action = request.form.get("action", "")
+    if not po.configured():
+        flash(t("parents_online.not_configured"), "warning")
+    else:
+        try:
+            if action == "publish":
+                pp.publish_rx(rx, current_user, force=True)
+                flash(t("parents_page.rx_published"), "success")
+            elif action == "stop" and pp.stop(rx.patient, current_user, "rx", rx.id):
+                flash(t("parents_page.stopped"), "success")
+        except pp.NoNumber:
+            flash(t("parents_page.no_number"), "warning")
+        except po.OutsideError as exc:
+            reason = str(exc).split(" ")[0].rstrip(":")
+            known = ("key_mismatch", "no_answer", "upload_refused")
+            flash(t(f"parents_online.err_{reason}" if reason in known
+                    else "parents_online.err_other"), "danger")
+            current_app.logger.info("rx parents page: %s", exc)
+    return redirect(url_for("prescriptions.view", rx_id=rx.id))
+
+
+@prescriptions_bp.route("/<int:rx_id>/parents-qr.svg")
+@module_required(MODULE)
+def parents_qr(rx_id):
+    """The code printed on the paper: the prescription's page outside,
+    marked as opened from the paper (``?s=qr-rx``)."""
+    from flask import Response
+
+    from app.utils import parents_pages as pp
+
+    rx = db.get_or_404(Prescription, rx_id)
+    page = pp.page_for(rx.patient, "rx", rx.id)
+    url = pp.link(page, "qr-rx") if page is not None and page.live else None
+    svg = _qr_svg(url) if url else None
+    if svg is None:
+        abort(404)
+    return Response(svg, mimetype="image/svg+xml")
 
 
 @prescriptions_bp.route("/<int:rx_id>/verify.svg")
