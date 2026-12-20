@@ -46,6 +46,10 @@ TEXT_KEYS = [
     # always does. Zero makes every refund wait, which is how it behaved
     # before there was a line between them.
     "refund_no_approval_under",
+    # What a refund takes off the doctor when the cashier ticked lines:
+    # "lines" (blank) — those lines' own share — or "proportional", the
+    # bill's share in proportion to the money (`refunds.share_rule`).
+    "refund_share_rule",
     # How many days before a contract ends the program starts reminding.
     # Blank is the built-in 30 (`utils/contract_renewal.remind_days`).
     "contract_remind_days",

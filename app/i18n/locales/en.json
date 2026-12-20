@@ -4558,7 +4558,11 @@
     "say_share": "The doctor's share drops by {v}",
     "say_drawer": "The drawer holds only {v} — not enough for this in cash",
     "send_request": "Send to the manager",
-    "do_refund": "Give the money back"
+    "do_refund": "Give the money back",
+    "share_rule": "The doctor's share when a refund is by line",
+    "share_rule_lines": "Only the returned lines' share",
+    "share_rule_prop": "In proportion to the whole bill",
+    "share_rule_hint": "Returning a line with no commission takes nothing off the doctor under «Only the returned lines». A refund typed as an amount with no lines ticked stays proportional. The doctor's share shows on the refund form to the manager and finance only, not to reception."
   },
   "storedocs": {
     "title": "Warehouse documents",

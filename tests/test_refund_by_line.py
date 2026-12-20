@@ -162,9 +162,67 @@ def test_the_method_starts_on_how_they_paid(two_lines):
 def test_the_preview_knows_the_rules(two_lines):
     page = _invoice_page(two_lines, who="desk")
     assert '"waits": true' in page and '"under": 100.0' in page
-    assert '"share": 80' in page  # the doctor's 40% of the exam
     page = _invoice_page(two_lines, who="boss")
     assert '"waits": false' in page
+    assert '"share": 80' in page  # the doctor's 40% of the exam
+
+
+# --------------------------------------------------- the doctor's share
+def test_reception_is_not_shown_the_doctors_share(two_lines):
+    page = _invoice_page(two_lines, who="desk")
+    assert '"share": 80' not in page and '"share": 0' in page
+
+
+def _notices(clinic):
+    from app.models import RefundNotice
+
+    with clinic["app"].app_context():
+        return [n.doctor_amount for n in RefundNotice.query.filter_by(invoice_id=clinic["invoice"])]
+
+
+def test_a_line_with_no_commission_takes_nothing_off_the_doctor(two_lines):
+    _refund(two_lines, 1, line_id=str(two_lines["neb_line"]), reason_code="cancelled")
+    assert _last_refund(two_lines)[0][0] == 150
+    assert _notices(two_lines) == []
+
+
+def test_the_doctors_own_line_takes_its_own_share(two_lines):
+    _refund(two_lines, 1, line_id=str(two_lines["exam_line"]), reason_code="cancelled")
+    assert _notices(two_lines) == [80]
+
+
+def test_the_clinic_can_keep_the_proportional_rule(two_lines):
+    from app.models import Setting
+
+    with two_lines["app"].app_context():
+        Setting.set("refund_share_rule", "proportional")
+        two_lines["db"].session.commit()
+    _refund(two_lines, 1, line_id=str(two_lines["neb_line"]), reason_code="cancelled")
+    assert _notices(two_lines) == [round(80 * 150 / 350, 2)]
+    page = _invoice_page(two_lines)
+    assert '"by_lines": false' in page
+
+
+def test_an_approved_request_takes_its_lines_share(two_lines):
+    from app.models import RefundRequest
+
+    _refund(two_lines, 1, who="desk", line_id=str(two_lines["neb_line"]), reason_code="cancelled")
+    _refund(two_lines, 1, who="desk", line_id=str(two_lines["exam_line"]), reason_code="paid_twice")
+    with two_lines["app"].app_context():
+        reqs = RefundRequest.query.filter_by(invoice_id=two_lines["invoice"]).order_by(RefundRequest.id).all()
+        assert [r.line_ids for r in reqs][-1] == str(two_lines["exam_line"])
+        last = reqs[-1].id
+    two_lines["sign_in"]("boss").post(f"/finance/refund-requests/{last}/decide",
+                                      data={"decision": "approve"}, follow_redirects=True)
+    assert _notices(two_lines) == [80]
+
+
+def test_the_rule_is_a_setting_on_the_settings_page(two_lines):
+    page = two_lines["sign_in"]("boss").get("/settings/").get_data(as_text=True)
+    assert "data-refund-share-rule" in page and 'value="proportional"' in page
+    from app.blueprints.settings.routes import TEXT_KEYS
+
+    assert "refund_share_rule" in TEXT_KEYS
 
 
 def test_the_collect_screen_uses_the_same_form(two_lines):
@@ -178,7 +236,8 @@ def test_the_collect_screen_uses_the_same_form(two_lines):
     "r_cancelled", "r_wrong_price", "r_paid_twice", "r_changed", "r_other", "lines_said",
     "other_needs_words", "drawer_short", "say_max", "say_waits", "say_now", "say_share",
     "say_drawer", "send_request", "do_refund", "open_change", "change_better", "line",
-    "note_ph", "note_needed"])
+    "note_ph", "note_needed", "share_rule", "share_rule_lines", "share_rule_prop",
+    "share_rule_hint"])
 def test_the_words_are_in_both_languages(key):
     from app.i18n import _load_translations, _lookup
 

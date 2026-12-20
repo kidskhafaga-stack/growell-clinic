@@ -730,10 +730,22 @@ class RefundRequest(db.Model):
     decided_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     decided_at = db.Column(db.DateTime)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    # ر-١ — the invoice lines the cashier ticked, "12,15". Kept until the
+    # manager decides, so the doctor's share that goes with the money is
+    # those lines' share and not the whole bill's.
+    line_ids = db.Column(db.String(200))
 
     invoice = db.relationship("Invoice")
     requester = db.relationship("User", foreign_keys=[requested_by])
     decider = db.relationship("User", foreign_keys=[decided_by])
+
+    @property
+    def lines(self):
+        """The ticked lines still on the invoice, in its order."""
+        wanted = {int(x) for x in (self.line_ids or "").split(",") if x.strip().isdigit()}
+        if not wanted or self.invoice is None:
+            return []
+        return [it for it in self.invoice.items if it.id in wanted]
 
     def __repr__(self):
         return f"<RefundRequest {self.amount} inv={self.invoice_id} {self.status}>"

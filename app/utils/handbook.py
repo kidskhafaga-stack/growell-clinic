@@ -3830,8 +3830,9 @@ SECTIONS = [
              "كله»). اختار السبب: الخدمة اتلغت، اتحسبت غلط، اتدفعت مرتين، اتحولت "
              "لخدمة تانية (وده الأحسن يتعمل من «تغيير الخدمة»)، أو سبب تاني وتكتبه. "
              "طريقة الرد بتبدأ بالطريقة اللي العيلة دفعت بيها. وقبل ما تضغط بيقولك: "
-             "أقصى مبلغ يرجع، هيروح للمدير ولا هيرجع على طول، ونصيب الدكتور هيقل "
-             "كام. والاسترداد النقدي ما يعدّيش اللي في الدرج.",
+             "أقصى مبلغ يرجع، وهيروح للمدير ولا هيرجع على طول، وللمدير والحسابات بس: "
+             "نصيب الدكتور هيقل كام (بنصيب البنود اللي اترجّعت، أو بالنسبة لو العيادة "
+             "اختارت كده من الإعدادات). والاسترداد النقدي ما يعدّيش اللي في الدرج.",
              "<b>Refund by line</b>: on the invoice and on the collect screen, "
              "open «Refund» and tick the lines going back — the amount works "
              "itself out (or type it, or «All of it»). Pick the reason: service "
@@ -3839,8 +3840,10 @@ SECTIONS = [
              "(better done through «Service change»), or another reason you "
              "write. The method starts on how the family paid. Before you press, "
              "it says the most that can go back, whether it goes to a manager or "
-             "back now, and how much the doctor's share drops. A cash refund "
-             "cannot take more than the drawer holds."),
+             "back now, and — to the manager and finance only — how much the "
+             "doctor's share drops (the returned lines' own share, or in "
+             "proportion if the clinic chose that in the settings). A cash "
+             "refund cannot take more than the drawer holds."),
             ("<b>الدفع الزائد ممنوع</b> — النظام مش بيقبل رصيد سالب على "
              "الفاتورة.",
              "<b>Overpayment is refused</b> — the system will not leave an "

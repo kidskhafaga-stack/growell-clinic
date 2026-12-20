@@ -136,8 +136,17 @@
         const a = Number(this.amount) || 0;
         return this.ctx.waits && a > 0 && (this.full() || a >= this.ctx.under);
       },
-      // Proportional, as `refunds.doctor_share_of` takes it.
+      // As `refunds.doctor_share_of` takes it: ticked lines carry their own
+      // share; a typed figure with nothing ticked goes in proportion.
       share() {
+        const ids = this.picked.map(Number);
+        const lines = (this.ctx.lines || []).filter(l => ids.includes(l.id));
+        if (lines.length && this.ctx.by_lines) {
+          const net = lines.reduce((s, l) => s + l.net, 0);
+          const own = lines.reduce((s, l) => s + (l.share || 0), 0);
+          if (net <= 0 || own <= 0) return 0;
+          return Math.min(own * Math.min(Number(this.amount) || 0, net) / net, this.ctx.share);
+        }
         const a = Math.min(Number(this.amount) || 0, this.ctx.total);
         return this.ctx.total > 0 && this.ctx.share > 0 ? this.ctx.share * a / this.ctx.total : 0;
       },

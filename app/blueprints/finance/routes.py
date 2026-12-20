@@ -123,7 +123,7 @@ def refund_request_decide(req_id):
             return redirect(url_for("finance.refund_requests"))
         refund_pay, _scope, closed = _post_refund(
             invoice, req.amount, req.method, req.reason,
-            user_id=current_user.id)
+            user_id=current_user.id, lines=req.lines or None)
         if closed:
             flash(t("refunds.invoice_closed", number=invoice.invoice_number),
                   "info")
@@ -155,7 +155,7 @@ def refund_request_decide(req_id):
     return redirect(url_for("finance.refund_requests"))
 
 
-def _post_refund(invoice, amount, method, reason, *, user_id):
+def _post_refund(invoice, amount, method, reason, *, user_id, lines=None):
     """Put a refund on an invoice: the money, the closing, the doctor's copy.
 
     Both ways money goes back — an admin refunding at the desk and a manager
@@ -180,8 +180,9 @@ def _post_refund(invoice, amount, method, reason, *, user_id):
     db.session.flush()
     closed = refunds.close_if_emptied(invoice)
     invoice.recalc_status()
+    # ر-١ — ticked lines carry their own doctor's share, not the bill's.
     refunds.notify_doctor(invoice, refund_pay, amount, scope=scope,
-                          reason=reason, user_id=user_id)
+                          reason=reason, user_id=user_id, lines=lines)
     return refund_pay, scope, closed
 
 
@@ -4068,15 +4069,23 @@ def _refund_ctx(invoice):
     from app.utils import refunds
 
     approval_on = Setting.get("refund_approval_required", "1") != "0"
+    # The doctor's share is the manager's figure, not the desk's: left out of
+    # the page altogether for anyone else, not merely hidden on it.
+    sees = refunds.sees_doctor_share(current_user)
+    by_lines = refunds.share_rule() == "lines"
     shift_id = _current_shift_id()
     shift = db.session.get(CashierShift, shift_id) if shift_id else None
     return {
         "id": invoice.id,
         "paid": round(invoice.paid or 0, 2),
         "total": round(invoice.total or 0, 2),
-        "share": round(invoice.doctor_share_total or 0, 2),
+        "share": round(invoice.doctor_share_total or 0, 2) if sees else 0,
+        "by_lines": by_lines,
         "method": refunds.original_method(invoice),
-        "lines": [{"id": it.id, "desc": it.description, "net": round(it.net or 0, 2)}
+        # Each line's own doctor's share: ticked lines take theirs, not the
+        # bill's (`refunds._share_of_lines`).
+        "lines": [{"id": it.id, "desc": it.description, "net": round(it.net or 0, 2),
+                   "share": round(it.commission_amount or 0, 2) if sees else 0}
                   for it in invoice.items if (it.net or 0) > 0],
         # Who waits: nobody when the clinic turned approval off or this is
         # the manager; otherwise a full refund always, a partial one from
@@ -4931,6 +4940,7 @@ def invoice_refund(invoice_id):
             invoice_id=invoice.id, amount=round(min(amount, invoice.paid), 2),
             method=method if method in PAYMENT_METHODS else "cash",
             reason=reason,
+            line_ids=",".join(str(it.id) for it in picked) or None,
             requested_by=current_user.id))
         ActivityLog.record("refund.request", user_id=current_user.id,
                            entity="invoice", detail=invoice.invoice_number,
@@ -4957,7 +4967,7 @@ def invoice_refund(invoice_id):
         return redirect(_after_refund(invoice))
     refund_pay, _scope, closed = _post_refund(
         invoice, amount, method, reason,
-        user_id=current_user.id)
+        user_id=current_user.id, lines=picked or None)
     ActivityLog.record("invoice.refund", user_id=current_user.id, entity="invoice",
                        detail=f"{invoice.invoice_number}:-{amount}", ip_address=client_ip())
     db.session.commit()
