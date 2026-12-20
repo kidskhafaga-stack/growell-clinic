@@ -307,6 +307,12 @@ def test_the_bell_and_the_doors(clinic):
     with clinic["app"].app_context():
         db.session.add(ParentRequest(patient_id=clinic["ids"]["child"], kind="cert", page_kind="p"))
         db.session.commit()
+        # Nothing offered: the bell does not even count (no query for a
+        # clinic that never turned the requests on — tests/test_performance).
+        notifications.invalidate()
+        assert "parents_requests" not in [n["key"] for n in notifications._compute()]
+    _offer(clinic, cert={})
+    with clinic["app"].app_context():
         notifications.invalidate()
         keys = [n["key"] for n in notifications._compute()]
         assert "parents_requests" in keys

@@ -92,7 +92,7 @@ def _compute():
     # أ-٥) and it is still waiting.
     try:
         from app.utils import parents_requests
-        n = parents_requests.waiting_count()
+        n = parents_requests.waiting_count() if parents_requests.any_on() else 0
         if n:
             items.append({"key": "parents_requests", "module": "patients",
                           "icon": "envelope-paper", "severity": "warning",

@@ -220,6 +220,11 @@ def maybe_pull(min_gap_minutes=5):
         return None
 
 
+def any_on():
+    """Is any kind turned on? Read off the every-page settings — no query."""
+    return any(config(k)["on"] for k in KINDS)
+
+
 def waiting_count():
     from app.models import ParentRequest
 
