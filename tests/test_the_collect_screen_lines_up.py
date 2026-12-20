@@ -37,7 +37,9 @@ def test_the_services_stay_on_the_other_side(clinic):
 def test_the_amount_still_starts_empty(clinic):
     """«العميل ادّى» and «تحصيل كامل» fill it when pressed — nothing before."""
     page = _page(clinic)
-    assert "payments: [{amount:0, method:'cash'}]" in page
+    # The method may start on the family's last one (ح-٣); the amount never
+    # starts on anything.
+    assert "payments: [{amount:0, method:" in page
     assert re.search(r"handed\(n\) \{ this\.payments\[0\]\.amount = n;", page)
 
 
