@@ -2295,6 +2295,9 @@ def cashier_poll():
     # And the survey page outside the clinic: surveys out, answers in.
     from app.utils import survey_outside
     survey_outside.maybe_sync()
+    # And the families' requests from their page outside (أ-٥).
+    from app.utils import parents_requests
+    parents_requests.maybe_pull()
 
     on_date = _cashier_date()
     start, end = _clinic_day(on_date)

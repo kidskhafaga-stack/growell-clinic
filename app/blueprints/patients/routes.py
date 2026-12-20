@@ -146,9 +146,16 @@ def index():
         "male": Patient.query.filter_by(gender="male").count(),
         "female": Patient.query.filter_by(gender="female").count(),
     }
+    # «طلبات الأهل» (أ-٥) — a door only once the clinic offers something or
+    # a request is waiting, so the list stays as it was until then.
+    from app.utils import parents_requests as _pr
+    try:
+        requests_door = bool(_pr.offered()) or _pr.waiting_count() > 0
+    except Exception:  # noqa: BLE001 — a door never breaks the list
+        requests_door = False
     return render_template(
         "patients/list.html", patients=pagination.items, pagination=pagination,
-        q=q, stats=stats, flag=flag,
+        q=q, stats=stats, flag=flag, requests_door=requests_door,
     )
 
 
@@ -173,6 +180,58 @@ def holds():
     return render_template("patients/holds.html", rows=flags.open_holds(),
                            today=flags.held_today(),
                            may_lift=flags.can_clear(current_user))
+
+
+# ------------------------------------------- طلبات الأهل — أ-٥ ----
+@patients_bp.route("/parents-requests", methods=["GET", "POST"])
+@module_required(MODULE)
+def parents_requests():
+    """What families asked for from their page outside (PARENTS_ONLINE_PLAN
+    أ-٥): «إصدار» closes a certificate or a vaccination report and opens the
+    paper; a medical report opens the doctor's form and closes when the
+    doctor issues it. A paid one opens an unpaid bill — the cashier says
+    whether it was paid."""
+    from app.models import ParentRequest
+    from app.utils import parents_outside as po
+    from app.utils import parents_requests as pr
+
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        if action == "pull":
+            if not po.configured():
+                flash(t("parents_online.not_configured"), "warning")
+            else:
+                try:
+                    res = pr.pull()
+                    flash(t("parents_req.pulled", n=res["new"]), "success")
+                except po.OutsideError as exc:
+                    current_app.logger.info("parents requests: %s", exc)
+                    flash(t("parents_req.pull_failed"), "danger")
+            return redirect(url_for("patients.parents_requests"))
+        req = db.get_or_404(ParentRequest, request.form.get("req_id", type=int))
+        try:
+            if action == "issue":
+                return redirect(pr.issue(req, current_user))
+            if action == "bill":
+                inv = pr.bill(req, current_user)
+                db.session.commit()
+                if inv is not None:
+                    return redirect(url_for("finance.invoice_view", invoice_id=inv.id))
+            elif action == "cancel":
+                pr.cancel(req, current_user, request.form.get("reason", ""))
+                flash(t("parents_req.cancelled"), "success")
+        except pr.RequestError as err:
+            flash(t(f"parents_req.err_{err}"), "warning")
+        return redirect(url_for("patients.parents_requests"))
+    show = request.args.get("show", "new")
+    q = ParentRequest.query
+    if show != "all":
+        q = q.filter(ParentRequest.status == "new")
+    rows = q.order_by(ParentRequest.asked_at.desc()).limit(300).all()
+    lang = getattr(g, "lang", "ar")
+    return render_template("patients/parents_requests.html", rows=rows, show=show, pr=pr,
+                           configured=po.configured(), offered=pr.offered(),
+                           wa={r.id: pr.whatsapp_text(r, lang) for r in rows if r.status == "done"})
 
 
 # ------------------------------------------------------- phone worklist ----

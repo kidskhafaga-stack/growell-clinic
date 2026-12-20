@@ -2193,6 +2193,24 @@ def parents_online():
             db.session.commit()
             flash(t("parents_online.saved"), "success")
             return redirect(url_for("settings.parents_online"))
+        if action == "requests":
+            from app.utils import parents_requests as pr
+            changes = []
+            for k in pr.KINDS:
+                before = pr.config(k)
+                after = pr.save_config(
+                    k, request.form.get(f"req_{k}_on") == "1",
+                    request.form.get(f"req_{k}_pay"), request.form.get(f"req_{k}_service"),
+                    request.form.get(f"req_{k}_when"))
+                if pr.config(k) != before:
+                    changes.append(f"{k}: {after}")
+            if changes:
+                ActivityLog.record("parents_online.requests", user_id=current_user.id,
+                                   entity="setting", detail="; ".join(changes)[:1000],
+                                   ip_address=client_ip())
+            db.session.commit()
+            flash(t("parents_online.saved"), "success")
+            return redirect(url_for("settings.parents_online") + "#requests")
         if action in ("try", "brand"):
             if not po.configured():
                 flash(t("parents_online.not_configured"), "warning")
@@ -2220,8 +2238,13 @@ def parents_online():
                                               po.ANNOUNCE_EN_KEY, po.MAP_KEY, po.WHATSAPP_KEY)}
     form.update({po.LOGIN_KEY: po.login_mode(), po.FAMILY_KEY: po.family_mode(),
                  po.FAMILY_DAYS_KEY: po.family_days()})
+    from app.models import Service
+    from app.utils import parents_requests as pr
+    services = Service.query.filter(Service.is_active.is_(True)).order_by(Service.name).all()
     return render_template("settings/parents_online.html", st=po.status(), tried=tried,
-                           keep=po.keep_days(), form=form, po=po, brand=po.brand())
+                           keep=po.keep_days(), form=form, po=po, brand=po.brand(),
+                           req_kinds=pr.KINDS, req_cfg={k: pr.config(k) for k in pr.KINDS},
+                           req_module={k: pr._module_on(k) for k in pr.KINDS}, services=services)
 
 
 @settings_bp.route("/parents-online/files.zip")
