@@ -57,6 +57,22 @@ was chosen; it is tied to the heart review it was made on, so a newer review
 asks again. Who wins, in order: the doctor's own «ميعاد متابعة القلب الجاي»
 written on the panel (as since 10 Dec), then the answer for this review, then
 the suggestion.
+
+**After the repair** (ق-٦, 19 Dec 2026). A repaired defect follows its own
+rows, and three things in a rule set's row are for it alone:
+
+* how it was closed — surgery or catheter — read from the same «حالة العيب»
+  the doctor writes («اتصلح جراحة» / «اتقفل بالقسطرة»); a residual defect
+  says nothing about how, so a row that asks does not match it;
+* months since the repair, from / up to — the date is the panel's
+  «تاريخ التدخل اللي اتعمل» (the intervention fields, PR #588), read only for
+  a repaired or residual defect, never typed again;
+* counting the months **from the repair** instead of from the last review,
+  for the visits fixed to the operation (a month after, six months after).
+
+A row that asks for the repair's date when the file has none stops the
+engine like any missing fact («ناقص: تاريخ التدخل»). The program ships no
+row here either — the intervals are the clinic's, from its source.
 """
 import json
 import math
@@ -77,7 +93,14 @@ STATES = ("any", "unrepaired", "repaired", "residual")
 STATE_OF = {"مش مُصلح": "unrepaired", "اتصلح جراحة": "repaired",
             "اتقفل بالقسطرة": "repaired", "فيه عيب متبقي": "residual"}
 #: The facts a row can ask for, in the words the card says them.
-FACT_NAMES = ("size", "symptoms", "subtype", "state")
+FACT_NAMES = ("size", "symptoms", "subtype", "state", "repair_date")
+#: How a repaired defect was closed (ق-٦), from the «حالة العيب» text.
+HOWS = ("any", "surgery", "catheter")
+HOW_OF = {"اتصلح جراحة": "surgery", "اتقفل بالقسطرة": "catheter"}
+#: The panel's «تاريخ التدخل اللي اتعمل» (PR #588).
+DONE_FIELD = "intervention_done_on"
+#: Where a row's months count from.
+ANCHORS = ("review", "repair")
 #: «مركبة» / «مستبعدة»: not for the isolated-defect table.
 EXCLUDED_SCOPES = ("مركبة (جزء من عيب أكبر)", "مستبعدة من متابعة الفتحة المعزولة")
 
@@ -140,10 +163,16 @@ def clean(row):
         out["subtypes"] = picked
     if row.get("state") in STATES and row.get("state") != "any":
         out["state"] = row["state"]
-    for k in ("size_above", "size_upto"):
+    for k in ("size_above", "size_upto", "since_above", "since_upto"):
         v = _num(row.get(k))
         if v is not None:
             out[k] = v
+    # After the repair (ق-٦): how it was closed, and the months counted from
+    # the repair. Kept only when set, so an older row reads as it was.
+    if row.get("how") in HOWS and row.get("how") != "any":
+        out["how"] = row["how"]
+    if row.get("anchor") == "repair":
+        out["anchor"] = "repair"
     return out
 
 
@@ -194,7 +223,7 @@ def facts(patient_id):
     if not found:
         return {"kind": None, "size": None, "symptoms": None, "last": None,
                 "own": None, "subtype": None, "scope": None, "excluded": False,
-                "state": None}
+                "state": None, "how": None, "repaired_on": None, "since": None}
     last = _day(found[0])
     kind = next((r.value_text for r in found
                  if r.code == KIND_FIELD and r.value_text), None)
@@ -223,10 +252,27 @@ def facts(patient_id):
                   if r.code == SCOPE_FIELD and r.value_text), None)
     state_text = next((r.value_text for r in found
                        if r.code == STATE_FIELD and r.value_text), None)
+    state = STATE_OF.get(state_text)
+    # The repair's date: the panel's intervention date, read only once the
+    # doctor says the defect was closed — the same box also dates an ablation
+    # or a device, which is not this defect's repair.
+    repaired_on = since = None
+    if state in ("repaired", "residual"):
+        done = next((r for r in rows if r.code == DONE_FIELD and r.value_text), None)
+        repaired_on = _date_in(done.value_text) if done is not None else None
+        if repaired_on is not None:
+            from app.utils.clock import local_today
+            since = round(max(0, (local_today() - repaired_on).days) / 30.4375, 1)
     return {"kind": kind, "size": size, "symptoms": symptoms, "last": last,
             "own": own, "subtype": subtype, "scope": scope,
             "excluded": scope in EXCLUDED_SCOPES,
-            "state": STATE_OF.get(state_text)}
+            "state": state, "how": HOW_OF.get(state_text),
+            "repaired_on": repaired_on, "since": since}
+
+
+def _asks_repair(row):
+    return (row.get("since_above") is not None or row.get("since_upto") is not None
+            or row.get("anchor") == "repair")
 
 
 def matches(row, got):
@@ -245,6 +291,12 @@ def matches(row, got):
     if row.get("state") and got.get("state") != row["state"]:
         return False
     if row.get("symptoms", "any") != "any" and got.get("symptoms") != row["symptoms"]:
+        return False
+    if row.get("how") and got.get("how") != row["how"]:
+        return False
+    if _asks_repair(row) and got.get("repaired_on") is None:
+        return False
+    if not _in(got.get("since"), row.get("since_above"), row.get("since_upto")):
         return False
     return _in(got.get("size"), row.get("size_above"), row.get("size_upto"))
 
@@ -270,6 +322,13 @@ def missing(row, got):
     if asks_size and got.get("size") is not None \
             and not _in(got["size"], row.get("size_above"), row.get("size_upto")):
         return []
+    # How it was closed is known from the state: a state on file that is not
+    # this «how» (unrepaired, residual, the other way) rules the row out.
+    if row.get("how") and got.get("state") is not None and got.get("how") != row["how"]:
+        return []
+    if got.get("since") is not None \
+            and not _in(got["since"], row.get("since_above"), row.get("since_upto")):
+        return []
     out = []
     if asks_size and got.get("size") is None:
         out.append("size")
@@ -277,8 +336,13 @@ def missing(row, got):
         out.append("symptoms")
     if row.get("subtypes") and got.get("subtype") is None:
         out.append("subtype")
-    if row.get("state") and got.get("state") is None:
+    if (row.get("state") or row.get("how") or _asks_repair(row)) and got.get("state") is None:
         out.append("state")
+    if _asks_repair(row) and got.get("state") is not None and got.get("repaired_on") is None:
+        # Not repaired at all is not «missing a date»: such a row is about
+        # another child, unless the row itself asks for a repaired state.
+        if got["state"] in ("repaired", "residual"):
+            out.append("repair_date")
     return out
 
 
@@ -411,8 +475,11 @@ def suggest(patient_id, got=None):
                 # nothing and say what the file lacks.
                 return dict(base, due=None, months=None, row=i, missing=need)
             if matches(row, got):
-                return dict(base, due=_add_months(got["last"], row["months"]),
-                            months=row["months"], row=i, missing=[])
+                # ق-٦: the visits fixed to the operation count from it.
+                start = got["repaired_on"] if row.get("anchor") == "repair" else got["last"]
+                return dict(base, due=_add_months(start, row["months"]),
+                            months=row["months"], row=i, missing=[],
+                            anchor=row.get("anchor") or "review")
         return None
     for i, row in enumerate(rows(), start=1):
         if matches(row, got):

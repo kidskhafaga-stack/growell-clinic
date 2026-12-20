@@ -318,6 +318,11 @@ def cardio_followup():
                         "symptoms": request.form.get(f"symptoms_{i}") or "any",
                         "size_above": request.form.get(f"size_above_{i}"),
                         "size_upto": request.form.get(f"size_upto_{i}"),
+                        # ق-٦: after the repair.
+                        "how": request.form.get(f"how_{i}") or "any",
+                        "since_above": request.form.get(f"since_above_{i}"),
+                        "since_upto": request.form.get(f"since_upto_{i}"),
+                        "anchor": request.form.get(f"anchor_{i}") or "review",
                         "months": request.form.get(f"months_{i}")})
         # ق-٤ (19 Dec 2026): a save is a new draft version with its source;
         # it suggests nothing until a heart doctor approves it.
@@ -344,6 +349,7 @@ def cardio_followup():
     return render_template("panels/cardio_followup.html", rows=rows,
                            blank=max(0, min(3, 40 - len(rows))), defects=sched.DEFECTS,
                            subtypes=sched.subtypes(), states=sched.STATES,
+                           hows=sched.HOWS, anchors=sched.ANCHORS,
                            symptoms=sched.SYMPTOMS, sets=sets, active=active,
                            newest=newest, rules_mode=sched.rules_mode(),
                            legacy=sched.rows(), can_approve=sched.can_approve(current_user))

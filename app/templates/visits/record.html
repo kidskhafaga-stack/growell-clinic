@@ -1261,7 +1261,8 @@
                   <span data-cardio-decision="{{ d.status }}">{% if d.status == 'accepted' %}{{ t('cardio_dec.accepted_by', who=d.doctor.display_name(current_lang) if d.doctor else '—') }}{% else %}{{ t('cardio_dec.changed_by', who=d.doctor.display_name(current_lang) if d.doctor else '—', was=d.suggested_due.isoformat() if d.suggested_due else t('cardio_dec.nothing_suggested')) }} — {{ t('cardio_dec.reason') }}: <b>{{ d.reason }}</b>{% endif %}
                   {% if d.rule_version %}· {{ t('cardio_rules.from_version', v=d.rule_version, source=d.rule_source) }}{% if d.row %} · {{ t('cardio_dec.row', n=d.row) }}{% endif %}{% endif %}</span>
                 {% else %}{{ t('cardio_fu.by_row', n=cn.row, m='%g'|format(cn.months)) }}{% endif %}
-                {% if cn.by == 'rules' %}<span data-cardio-next-version>· {{ t('cardio_rules.from_version', v=cn.version, source=cn.source) }}</span>{% endif %}</p>
+                {% if cn.by == 'rules' %}<span data-cardio-next-version>· {{ t('cardio_rules.from_version', v=cn.version, source=cn.source) }}</span>{% endif %}
+                {% if cn.anchor == 'repair' and cn.facts and cn.facts.repaired_on %}<span data-cardio-next-from-repair>· {{ t('cardio_rules.from_repair') }} <span dir="ltr">{{ cn.facts.repaired_on.isoformat() }}</span></span>{% endif %}</p>
               {% if cn.by in ('rules', 'table') %}
               {# ق-٥: the doctor answers the suggestion. #}
               <form method="post" action="{{ url_for('visits.cardio_decide', visit_id=visit.id) }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0;" data-cardio-accept>
