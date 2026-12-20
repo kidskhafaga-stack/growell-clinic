@@ -33,14 +33,18 @@
     td.r { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     td.k { width: 26mm; }
     .b { font-weight: 700; }
-    .info { border: 1px solid #000; border-radius: 4px; padding: 4px 6px; }
-    .info td.k { font-size: 11px; }
+    /* No frame round the details: every row on the slip — details, items,
+       payments — starts and ends on the same two edges, so the eye runs
+       straight down the labels on one side and the figures on the other. */
+    .info td { padding: 1px 0; }
     .items thead td { font-weight: 700; border-bottom: 1px solid #000; padding-bottom: 2px; }
     .items td.r { width: 25mm; }
     .items .sub { font-size: 10.5px; }
     .total-bar { display: flex; justify-content: space-between; align-items: center;
       background: #000; color: #fff; font-weight: 700; font-size: 15px;
-      padding: 4px 6px; border-radius: 3px; margin: 6px 0 4px; }
+      padding: 4px 6px; border-radius: 3px; margin: 6px -6px 4px; }
+    /* The bar reaches 6px past the column on both sides, so the word and
+       the figure inside it sit on the same edges as the rows above. */
     .total-bar .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
     .stamp { display: inline-block; border: 2px solid #000; border-radius: 5px;
       padding: 2px 12px; font-weight: 700; font-size: 13px; margin: 6px 0 2px; letter-spacing: .3px; }
