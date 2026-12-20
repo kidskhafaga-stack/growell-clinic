@@ -1826,6 +1826,25 @@ def delete_coverage(coverage_id):
 
 
 # ------------------------------------------------------ parents (family) ---
+def _family_numbers(family):
+    """The family's numbers before a parent is changed — so the pages
+    outside can be sealed again for the numbers after it (أ-٤)."""
+    if family is None:
+        return set()
+    from app.utils import parents_pages as _pp
+
+    return {ph for ph, _ in _pp.family_phones(family)}
+
+
+def _after_numbers(family, before):
+    from app.utils import parents_pages as _pp
+
+    try:
+        _pp.numbers_changed(family, before, current_user)
+    except Exception:  # noqa: BLE001 — the parent is saved whatever happens outside
+        current_app.logger.exception("parents pages after a number changed")
+
+
 @patients_bp.route("/<int:patient_id>/parents/new", methods=["POST"])
 @module_required(MODULE)
 def add_parent(patient_id):
@@ -1861,12 +1880,14 @@ def add_parent(patient_id):
         client_category=category if Parent.valid_category(category) else "normal",
         is_primary_contact=bool(request.form.get("is_primary_contact")),
     )
+    before = _family_numbers(patient.family)
     db.session.add(parent)
     ActivityLog.record(
         "parent.create", user_id=current_user.id, entity="parent",
         entity_id=patient.family_id, detail=full_name, ip_address=client_ip(),
     )
     db.session.commit()
+    _after_numbers(patient.family, before)
     flash(t("patients.parent_added"), "success")
     return redirect(url_for("patients.view", patient_id=patient.id) + "#family")
 
@@ -1881,6 +1902,7 @@ def edit_parent(parent_id):
     if not full_name:
         flash(t("common.required") + ": " + t("patients.parent_name"), "danger")
         return redirect(url_for("patients.view", patient_id=patient_id) + "#family")
+    before = _family_numbers(parent.family)
 
     relation = (request.form.get("relation") or parent.relation).strip()
     category = (request.form.get("client_category") or parent.client_category).strip()
@@ -1902,6 +1924,7 @@ def edit_parent(parent_id):
         entity_id=parent.id, detail=full_name, ip_address=client_ip(),
     )
     db.session.commit()
+    _after_numbers(parent.family, before)
     flash(t("patients.parent_updated"), "success")
     return redirect(url_for("patients.view", patient_id=patient_id) + "#family")
 
@@ -1911,8 +1934,13 @@ def edit_parent(parent_id):
 def delete_parent(parent_id):
     parent = db.get_or_404(Parent, parent_id)
     patient_id = request.form.get("patient_id", type=int)
+    family = parent.family
+    before = _family_numbers(family)
     db.session.delete(parent)
     db.session.commit()
+    if family is not None:
+        db.session.refresh(family)
+    _after_numbers(family, before)
     flash(t("patients.parent_removed"), "info")
     if patient_id:
         return redirect(url_for("patients.view", patient_id=patient_id) + "#family")

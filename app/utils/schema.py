@@ -39,6 +39,9 @@ ADDITIONS = [
     # table without them. Empty on every page already up, which is right.
     ("parent_pages", "ref_id", "INTEGER"),
     ("parent_pages", "ref_kind", "VARCHAR(12)"),
+    ("parent_pages", "family_id", "INTEGER"),
+    ("parent_pages", "left_out", "VARCHAR(400)"),
+    ("parent_pages", "code", "VARCHAR(6)"),
     # مراقبة التقييد: قراءة عادية متعلّمة بالحدث. عيادة شغّالة بتاخد العمود
     # فاضي على كل صف موجود، وده الصح — مفيش قراية قديمة كانت أثناء تقييد.
     ("observations", "restraint_id", "INTEGER"),

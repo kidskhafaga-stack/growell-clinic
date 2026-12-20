@@ -60,6 +60,19 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label>{{ t('parents_online.keep') }}
       <input class="input" type="number" name="keep_days" min="{{ po.KEEP_MIN }}" max="{{ po.KEEP_MAX }}" value="{{ keep }}" style="max-width:140px;"></label>
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));" data-parents-login-choices>
+      <label>{{ t('parents_online.login') }}
+        <select class="input" name="{{ po.LOGIN_KEY }}">
+          {% for m in po.LOGIN_MODES %}<option value="{{ m }}" {{ 'selected' if form[po.LOGIN_KEY] == m }}>{{ t('parents_online.login_' ~ m) }}</option>{% endfor %}
+        </select></label>
+      <label>{{ t('parents_online.family') }}
+        <select class="input" name="{{ po.FAMILY_KEY }}">
+          {% for m in po.FAMILY_MODES %}<option value="{{ m }}" {{ 'selected' if form[po.FAMILY_KEY] == m }}>{{ t('parents_online.family_' ~ m) }}</option>{% endfor %}
+        </select></label>
+      <label>{{ t('parents_online.family_days_label') }}
+        <input class="input" type="number" name="{{ po.FAMILY_DAYS_KEY }}" min="{{ po.FAMILY_DAYS_MIN }}" max="{{ po.KEEP_MAX }}" value="{{ form[po.FAMILY_DAYS_KEY] }}" style="max-width:140px;"></label>
+    </div>
+    <p class="hint" style="margin:-4px 0 0;">{{ t('parents_online.login_hint') }}</p>
     <label>{{ t('parents_online.whatsapp') }}
       <input class="input" name="{{ po.WHATSAPP_KEY }}" dir="ltr" value="{{ form[po.WHATSAPP_KEY] }}" placeholder="2010…"></label>
     <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));">
