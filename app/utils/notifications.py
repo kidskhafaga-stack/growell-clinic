@@ -88,6 +88,18 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # A family asked for a paper from its page outside (PARENTS_ONLINE_PLAN
+    # أ-٥) and it is still waiting.
+    try:
+        from app.utils import parents_requests
+        n = parents_requests.waiting_count()
+        if n:
+            items.append({"key": "parents_requests", "module": "patients",
+                          "icon": "envelope-paper", "severity": "warning",
+                          "count": n, "endpoint": "patients.parents_requests", "kwargs": {}})
+    except Exception:  # noqa: BLE001
+        pass
+
     # The lab's released results waiting for a doctor before they go to the
     # family (LAB_GLAB360_PLAN.md م-٤) — only while the clinic sends them.
     try:

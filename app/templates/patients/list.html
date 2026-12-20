@@ -51,6 +51,11 @@
     <a class="btn btn-outline btn-sm gc-press gc-ripple" href="{{ url_for('patients.holds') }}" data-holds-link>
       <i class="bi bi-exclamation-octagon"></i> {{ t('flags.holds_title') }}
     </a>
+    {% if requests_door %}
+    <a class="btn btn-outline btn-sm gc-press gc-ripple" href="{{ url_for('patients.parents_requests') }}" data-parents-requests-door>
+      <i class="bi bi-envelope-paper"></i> {{ t('parents_req.title') }}
+    </a>
+    {% endif %}
     <a class="btn btn-outline btn-sm gc-press gc-ripple" href="{{ url_for('patients.archive') }}">
       <i class="bi bi-archive"></i> {{ t('archive.title') }}
     </a>

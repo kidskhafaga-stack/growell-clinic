@@ -1,0 +1,82 @@
+{% extends "shell.html" %}
+{% set active_module = 'patients' %}
+{% block title %}{{ t('parents_req.title') }}{% endblock %}
+{% block page_heading %}{{ t('parents_req.title') }}{% endblock %}
+
+{% block content %}
+{# PARENTS_ONLINE_PLAN.md أ-٥ — what families asked for from their page
+   outside. «إصدار» is a person's act; a medical report is the doctor's. #}
+<div class="gc-animate" style="margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-envelope-paper"></i> {{ t('parents_req.title') }}</h1>
+    <p class="page-sub" style="margin:0;">{{ t('parents_req.sub') }}</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn btn-sm {{ 'btn-primary' if show != 'all' else 'btn-outline' }}" href="{{ url_for('patients.parents_requests') }}">{{ t('parents_req.show_new') }}</a>
+    <a class="btn btn-sm {{ 'btn-primary' if show == 'all' else 'btn-outline' }}" href="{{ url_for('patients.parents_requests', show='all') }}">{{ t('parents_req.show_all') }}</a>
+    {% if configured %}
+    <form method="post" style="margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline gc-press" name="action" value="pull" data-pull><i class="bi bi-arrow-repeat"></i> {{ t('parents_req.pull') }}</button></form>
+    {% endif %}
+    {% if current_user.is_admin %}<a class="btn btn-sm btn-outline" href="{{ url_for('settings.parents_online') }}#requests"><i class="bi bi-gear"></i> {{ t('parents_req.settings') }}</a>{% endif %}
+  </div>
+</div>
+
+{% if not offered %}
+<div class="alert alert--info" data-none-offered>{{ t('parents_req.none_offered') }}</div>
+{% endif %}
+
+<div class="card gc-scale-in">
+  {% if rows %}
+  <div style="overflow-x:auto;">
+  <table class="table" style="min-width:720px;" data-parents-requests>
+    <thead><tr><th>{{ t('patients.full_name') }}</th><th>{{ t('parents_req.kind') }}</th>
+      <th>{{ t('parents_req.asked') }}</th><th>{{ t('parents_req.money') }}</th><th>{{ t('parents_req.state') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set cfg = pr.config(r.kind) %}
+      <tr data-req="{{ r.id }}" data-kind="{{ r.kind }}" data-status="{{ r.status }}">
+        <td><a href="{{ url_for('patients.view', patient_id=r.patient_id) }}">{{ r.patient.display_name(current_lang) }}</a>
+          <div class="hint" style="margin:0;">{{ t('parents_req.from_' ~ (r.page_kind or 'p')) }}</div></td>
+        <td><b>{{ t('parents_req.k_' ~ r.kind) }}</b></td>
+        <td dir="ltr" style="text-align:start;">{{ r.asked_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>
+          {% if r.invoice %}
+            <a href="{{ url_for('finance.invoice_view', invoice_id=r.invoice.id) }}" class="badge {{ 'badge--green' if r.invoice.status == 'paid' else 'badge--warn' }}" data-invoice>{{ r.invoice.invoice_number }} · {{ t('parents_req.inv_' ~ ('paid' if r.invoice.status == 'paid' else 'unpaid')) }}</a>
+          {% elif cfg.pay == 'paid' %}
+            <span class="badge badge--muted">{{ t('parents_req.when_' ~ cfg.when) }}</span>
+          {% else %}<span class="hint">{{ t('parents_req.free') }}</span>{% endif %}
+        </td>
+        <td>
+          {% if r.status == 'new' %}<span class="badge badge--warn">{{ t('parents_req.st_new') }}</span>
+          {% elif r.status == 'done' %}<span class="badge badge--green">{{ t('parents_req.st_done') }}</span>
+            <div class="hint" style="margin:0;">{{ r.doer.display_name(current_lang) if r.doer else '' }} · <span dir="ltr">{{ r.done_at.strftime('%Y-%m-%d') }}</span></div>
+          {% else %}<span class="badge badge--muted">{{ t('parents_req.st_cancelled') }}</span>
+            {% if r.cancel_reason %}<div class="hint" style="margin:0;" dir="auto">{{ r.cancel_reason }}</div>{% endif %}{% endif %}
+        </td>
+        <td style="text-align:end;">
+          {% if r.status == 'new' %}
+          <form method="post" style="display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="req_id" value="{{ r.id }}">
+            <button class="btn btn-sm btn-primary gc-press" name="action" value="issue" data-issue>
+              {% if r.kind == 'med' %}<i class="bi bi-pencil-square"></i> {{ t('parents_req.to_doctor') }}{% else %}<i class="bi bi-printer"></i> {{ t('parents_req.issue') }}{% endif %}</button>
+            {% if cfg.pay == 'paid' and not r.invoice %}<button class="btn btn-sm btn-outline gc-press" name="action" value="bill" data-bill><i class="bi bi-receipt"></i> {{ t('parents_req.bill') }}</button>{% endif %}
+            <input name="reason" class="form-control" style="width:140px;padding:4px 8px;" placeholder="{{ t('parents_req.reason') }}">
+            <button class="btn btn-sm btn-outline gc-press" name="action" value="cancel" data-cancel>{{ t('parents_req.cancel') }}</button>
+          </form>
+          {% if r.kind == 'med' %}<div class="hint" style="margin:4px 0 0;">{{ t('parents_req.med_hint') }}</div>{% endif %}
+          {% elif r.status == 'done' and wa.get(r.id) %}
+          <a class="btn btn-sm btn-outline gc-press" target="_blank" rel="noopener" data-tell
+             href="https://wa.me/?text={{ wa[r.id]|urlencode }}"><i class="bi bi-whatsapp"></i> {{ t('parents_req.tell') }}</a>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="hint" style="margin:0;" data-empty>{{ t('parents_req.empty') }}</p>
+  {% endif %}
+</div>
+{% endblock %}

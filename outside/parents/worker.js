@@ -19,9 +19,11 @@
 //     GET  /api/brand
 //     GET  /api/<kind>/<id>/meta     طريقة الدخول + التلميح + الـ salt
 //     POST /api/<kind>/<id>/open     { check } ← المحتوى المتشفّر. ٥ غلطات = ربع ساعة، و٢٠ في اليوم
+//     POST /api/(p|f)/<id>/req       { check, t, k } طلب من العيادة (أ-٥): نفس الـ check، ٦ مستنيين بالكتير، ٣٠ يوم
+//   والبرنامج بيسحب الطلبات:  GET /api/reqs  ·  DELETE /api/reqs { keys }
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-2'
+export const VERSION = 'pp-3'
 
 const KINDS = ['p', 'f', 'c', 'rx', 'r']
 const ID_RE = /^[A-Za-z0-9_-]{8,40}$/
@@ -35,6 +37,11 @@ const MAX_BRAND = 600 * 1024
 const RELS = ['father', 'mother', 'guardian', 'self', 'other']
 const MODES = ['dob_phone', 'dob', 'code']
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/
+// طلبات الأهل (أ-٥): نوع الطلب بس بيتخزن مكشوف — من غير اسم ولا ملاحظة.
+// والطفل في صفحة العيلة بـ «k»: رمز البرنامج بيعمله من رقم الطفل ومفتاحه، ومايكشفش حاجة.
+const REQ_TYPES = ['cert', 'vrep', 'med']
+const MAX_REQS = 6
+const REQ_TTL = 86400 * 30
 
 const SEC_HEADERS = {
   'Cache-Control': 'no-store',
@@ -88,7 +95,8 @@ export function cleanRecord(b, now) {
   const hint = (Array.isArray(b.hint) ? b.hint : []).slice(0, 6)
     .filter(h => h && RELS.includes(h.r) && /^[0-9]{3}$/.test(String(h.d || '')))
     .map(h => ({ r: h.r, d: String(h.d) }))
-  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint }
+  const asks = [...new Set((Array.isArray(b.asks) ? b.asks : []).filter(x => REQ_TYPES.includes(x)))]
+  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks }
 }
 
 export default {
@@ -114,6 +122,30 @@ export default {
         cursor = l.cursor
       }
       return json({ ok: true, stats: out })
+    }
+    if (p === '/api/reqs') {
+      if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
+      if (req.method === 'GET') {
+        const out = []
+        let cursor
+        for (let i = 0; i < 10; i++) {
+          const l = await env.CERTS.list({ prefix: 'q:', cursor })
+          for (const k of l.keys) {
+            const v = await env.CERTS.get(k.name)
+            const [, kind, id] = k.name.split(':')
+            if (v) out.push({ key: k.name, kind, id, ...JSON.parse(v) })
+          }
+          if (l.list_complete) break
+          cursor = l.cursor
+        }
+        return json({ ok: true, reqs: out })
+      }
+      if (req.method === 'DELETE') {
+        const b = await req.json().catch(() => ({}))
+        const keys = (Array.isArray(b && b.keys) ? b.keys : []).filter(k => typeof k === 'string' && k.startsWith('q:')).slice(0, 500)
+        for (const k of keys) await env.CERTS.delete(k)
+        return json({ ok: true, deleted: keys.length })
+      }
     }
     if (p === '/api/brand') {
       if (req.method === 'PUT') {
@@ -187,6 +219,38 @@ export default {
       await env.CERTS.delete(fk)
       if (!b.again) await stat(env, K, id, req, b, rec.exp, true)
       return json({ ct: rec.ct, nonce: rec.nonce, w: wrap.w, exp: rec.exp })
+    }
+    if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/req$/)) && req.method === 'POST') {
+      const K = m[1], id = m[2]
+      if (!ID_RE.test(id)) return json({ error: 'bad id' }, 400)
+      const fk = 'f:' + K + ':' + id
+      const dk = 'd:' + K + ':' + id + ':' + new Date().toISOString().slice(0, 10)
+      const fails = parseInt(await env.CERTS.get(fk) || '0', 10)
+      const dayFails = parseInt(await env.CERTS.get(dk) || '0', 10)
+      if (dayFails >= DAY_TRIES) return json({ error: 'locked', minutes: 0, day: 1 }, 429)
+      if (fails >= MAX_TRIES) return json({ error: 'locked', minutes: Math.ceil(LOCK_SECONDS / 60) }, 429)
+      const raw = await env.CERTS.get(K + ':' + id)
+      if (!raw) return json({ error: 'gone' }, 404)
+      const rec = JSON.parse(raw)
+      const b = await req.json().catch(() => ({}))
+      const check = b && typeof b.check === 'string' ? b.check : ''
+      if (!(/^[0-9a-f]{64}$/.test(check) && rec.wraps.some(w => w.check === check))) {
+        await env.CERTS.put(fk, String(fails + 1), { expirationTtl: LOCK_SECONDS })
+        await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
+        return json({ error: 'wrong' }, 401)
+      }
+      const t = b.t
+      if (!REQ_TYPES.includes(t) || !(rec.asks || []).includes(t)) return json({ error: 'not offered' }, 400)
+      const kid = typeof b.k === 'string' && /^[0-9a-f]{16}$/.test(b.k) ? b.k : ''
+      if (K === 'f' && !kid) return json({ error: 'bad kid' }, 400)
+      const l = await env.CERTS.list({ prefix: 'q:' + K + ':' + id + ':' })
+      const waiting = []
+      for (const k of l.keys) { const v = await env.CERTS.get(k.name); if (v) waiting.push(JSON.parse(v)) }
+      if (waiting.some(x => x.t === t && (x.k || '') === kid)) return json({ ok: true, dup: 1 })
+      if (waiting.length >= MAX_REQS) return json({ error: 'too_many' }, 429)
+      const key = 'q:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+      await env.CERTS.put(key, JSON.stringify({ t, k: kid, at: now }), { expirationTtl: REQ_TTL })
+      return json({ ok: true })
     }
     if ((m = p.match(/^\/([a-z]+)\/([^/]+)$/)) && KINDS.includes(m[1]) && req.method === 'GET') {
       if (!ID_RE.test(m[2])) return html(PAGE_MSG('اللينك مش صحيح · This link is not valid'), 404)
@@ -285,6 +349,9 @@ function viewerMain() {
       fail: 'ماتفتحتش. جرّب تاني.', tamper: 'الصفحة دي فيها مشكلة. كلّم العيادة.',
       updated: d => 'آخر تحديث ' + d, until: d => 'متاحة لحد ' + d, print: '⬇️ حفظ PDF / طباعة',
       home: 'افتح اللينك اللي وصلك من العيادة، أو امسح الكود (QR) المطبوع على الورقة.',
+      ask_h: '📝 اطلب من العيادة', ask_sent: 'اتبعت ✅ — العيادة هتبلغك لما يجهز.', ask_dup: 'الطلب ده متبعت قبل كده ومستني.',
+      ask_many: 'فيه طلبات كتير مستنية. كلّم العيادة.', ask_fail: 'ماتبعتش. جرّب تاني.', ask_again: 'افتح الصفحة تاني وجرّب.',
+      st_new: 'مستني', st_done: 'جاهز ✅', st_pick: 'استلمه من العيادة',
       hours: '🗓️ مواعيد العيادة', call: 'اتصل', wa: 'واتساب العيادة', map: 'افتح الخريطة', loc: 'ar-EG-u-nu-latn',
       months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
     },
@@ -303,6 +370,9 @@ function viewerMain() {
       fail: "It didn't open. Try again.", tamper: 'Something is wrong with this page. Please call the clinic.',
       updated: d => 'Last updated ' + d, until: d => 'Available until ' + d, print: '⬇️ Save PDF / Print',
       home: 'Open the link the clinic sent you, or scan the QR code printed on the paper.',
+      ask_h: '📝 Ask the clinic', ask_sent: 'Sent ✅ — the clinic will let you know when it is ready.', ask_dup: 'This was already asked for and is waiting.',
+      ask_many: 'Too many requests are waiting. Please call the clinic.', ask_fail: "It wasn't sent. Try again.", ask_again: 'Open the page again and retry.',
+      st_new: 'Waiting', st_done: 'Ready ✅', st_pick: 'Collect it from the clinic',
       hours: '🗓️ Clinic hours', call: 'Call', wa: "Clinic's WhatsApp", map: 'Open map', loc: 'en-GB',
       months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
     }
@@ -320,7 +390,8 @@ function viewerMain() {
   const KEY = (location.hash || '').slice(1)
   const SRC = new URLSearchParams(location.search).get('s') || ''
   const SK = 'pp_s_' + KIND + ID
-  let brand = {}, meta = null, payload = null, opened = null, lastMsg = null
+  let brand = {}, meta = null, payload = null, opened = null, lastMsg = null, CHECK = ''
+  const asked = {}
 
   function applyLang() {
     document.documentElement.lang = L; document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr'
@@ -401,9 +472,52 @@ function viewerMain() {
         f.setAttribute('title', k.name || ''); f.srcdoc = (L === 'en' && typeof k.doc_en === 'string' && k.doc_en) ? k.doc_en : k.doc
         box.appendChild(f)
       }
+      if (Array.isArray(payload.asks) && payload.asks.length && (KIND === 'p' || KIND === 'f')) box.appendChild(asks(k))
       v.appendChild(box)
     })
     v.hidden = false
+  }
+  // «اطلب من العيادة» (أ-٥): اللي الطفل طلبه وحالته، وزرار لكل نوع العيادة فاتحاه.
+  function asks(k) {
+    const s = el('section', 'sec asks')
+    s.appendChild(el('h2', '', t('ask_h')))
+    const label = a => pick(a, 'label')
+    const byT = {}; payload.asks.forEach(a => { byT[a.t] = a })
+    const mine = (Array.isArray(k.reqs) ? k.reqs : []).filter(r => byT[r.t] || r.state === 'done')
+    if (mine.length) {
+      const tb = el('table'); const body = el('tbody')
+      mine.slice(0, 12).forEach(r => {
+        const tr = el('tr')
+        tr.appendChild(el('td', '', label(byT[r.t] || r)))
+        tr.appendChild(el('td', '', String(r.at || '')))
+        const st = el('td'); st.appendChild(el('b', '', t(r.state === 'done' ? 'st_done' : 'st_new')))
+        if (r.state === 'done') st.appendChild(el('small', 'note', ' ' + t('st_pick')))
+        tr.appendChild(st); body.appendChild(tr)
+      })
+      tb.appendChild(body); s.appendChild(tb)
+    }
+    const waiting = new Set(mine.filter(r => r.state !== 'done').map(r => r.t))
+    const row = el('div', 'askrow')
+    const msg = el('p', 'note')
+    payload.asks.forEach(a => {
+      const b = el('button', 'btn small ghost', label(a))
+      const id = (k.k || '') + a.t
+      if (waiting.has(a.t) || asked[id]) b.disabled = true
+      b.onclick = async () => {
+        b.disabled = true; msg.textContent = ''
+        try {
+          const r = await fetch('/api/' + KIND + '/' + ID + '/req', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ check: CHECK, t: a.t, k: k.k || '' }) })
+          const j = await r.json().catch(() => ({}))
+          if (r.ok) { asked[id] = 1; msg.textContent = t(j.dup ? 'ask_dup' : 'ask_sent'); return }
+          msg.textContent = t(r.status === 429 && j.error === 'too_many' ? 'ask_many' : r.status === 401 || r.status === 404 ? 'ask_again' : 'ask_fail')
+          if (r.status !== 429) b.disabled = false
+        } catch (e) { msg.textContent = t('ask_fail'); b.disabled = false }
+      }
+      row.appendChild(b)
+      const n = pick(a, 'note'); if (n) row.appendChild(el('small', 'note', n))
+    })
+    s.appendChild(row); s.appendChild(msg)
+    return s
   }
   function cards(list) {
     const g = el('div', 'cards')
@@ -445,6 +559,7 @@ function viewerMain() {
       let o
       try { o = await ppDecrypt(subtle, ID, d.wrapKey, j) } catch (e) { say('tamper', true); return }
       try { if ($('remember').checked) localStorage.setItem(SK, secret); else localStorage.removeItem(SK) } catch (e) {}
+      CHECK = d.check
       show(j, o)
     } catch (e) { say('fail', true); $('go').disabled = false }
   }
@@ -525,6 +640,8 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .sec h2{font-size:16px;margin:0 0 8px}
 .sec table{width:100%;border-collapse:collapse;font-size:14px}.sec td{border-top:1px solid var(--line);padding:7px 6px;vertical-align:top}
 .sec .note{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+.askrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.askrow small{flex-basis:100%;margin:0 0 4px}
+.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}.btn.ghost:disabled{opacity:.45}
 #ad{max-width:460px;margin:14px auto;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px}
 #ad h2{margin:0 0 8px;font-size:16px}#hrs{list-style:none;margin:0;padding:0}#hrs li{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:14px}
 #ann{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0;white-space:pre-line}
@@ -533,7 +650,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 #acts a small{color:var(--muted);font-size:11px}#acts .wa{grid-column:1/-1;background:#16a34a;color:#fff;border:0;text-align:center;font-weight:700}
 #addr{font-size:12.5px;color:#475569;margin:10px 0 0}#addr a{color:var(--brand);font-weight:700}
 footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px}
-@media print{.hero,#lang,.bar .btn,.lnk,#ad,.safe,footer{display:none}#view{margin:0}body{background:#fff}}
+@media print{.hero,#lang,.bar .btn,.lnk,#ad,.safe,footer,.asks{display:none}#view{margin:0}body{background:#fff}}
 </style></head><body>
 <header class="hero">
   <button id="lang" type="button">English</button>

@@ -16,6 +16,8 @@
   <a class="btn btn-outline gc-press" href="{{ url_for('vaccinations.family_parents_page', family_id=patient.family_id, patient_id=patient.id) }}" data-family-page-door>
     <i class="bi bi-people"></i> {{ t('parents_page.family_door') }}</a>
   {% endif %}
+  <a class="btn btn-outline gc-press" href="{{ url_for('patients.parents_requests') }}" data-requests-door>
+    <i class="bi bi-envelope-paper"></i> {{ t('parents_req.title') }}</a>
   <a class="btn btn-outline gc-press" href="{{ url_for('vaccinations.view', patient_id=patient.id) }}">
     <i class="bi bi-arrow-right"></i> {{ t('parents_page.back') }}</a>
   </div>

@@ -3605,6 +3605,10 @@ def cert_new(visit_id):
                            entity="medical_certificate", entity_id=row.id,
                            ip_address=client_ip())
         db.session.commit()
+        # A family that asked for a medical report from its page (أ-٥) is
+        # answered by the one the doctor just issued.
+        from app.utils import parents_requests
+        parents_requests.closed_by_certificate(row, current_user)
         return redirect(url_for("visits.cert_print", cert_id=row.id))
     return render_template("visits/cert_new.html", visit=visit, kind=kind,
                            kinds=CERT_KINDS, lang=_cert_lang(),
