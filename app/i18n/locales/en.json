@@ -3785,7 +3785,8 @@
     "backup_drill_bad": "The monthly restore test failed or is overdue",
     "owner_lock_changed": "The program owner's file changed on the server machine — check who the owner is now",
     "two_factor_bypassed": "The file that switches off two-step sign-in is on the server — nobody is asked for the code",
-    "parents_requests": "{count} parents' request(s) waiting"
+    "parents_requests": "{count} parents' request(s) waiting",
+    "refund_approved": "{count} refund(s) approved — hand the money to the family"
   },
   "analytics": {
     "title": "Patient analytics",
@@ -4578,7 +4579,21 @@
     "receipt_short": "Refund receipt",
     "no_phone": "No phone for the parents",
     "made_say": "{amount} returned from invoice {number} — print the receipt or send it to the parents.",
-    "wa_text": "{clinic}: we returned {amount} from invoice {number} for {child} on {date} ({method}). Any question, call us."
+    "wa_text": "{clinic}: we returned {amount} from invoice {number} for {child} on {date} ({method}). Any question, call us.",
+    "to_hand_title": "Approved — hand the money over ({n})",
+    "to_hand_hint": "A manager approved these refunds. Print the receipt, give the family the money, then press «Handed over».",
+    "handed": "Handed over",
+    "handed_done": "Recorded: the money is with the family.",
+    "back_by": "Back by",
+    "approved_by": "Approved by",
+    "paid_by": "Paid by",
+    "lines_title": "Lines",
+    "lines_none": "An amount, no lines",
+    "month_title": "Family's refunds this month",
+    "month_say": "{n} time(s) — {total}",
+    "month_none": "None",
+    "share_title": "Doctor's share drops by",
+    "paid_now": "Paid on the invoice"
   },
   "storedocs": {
     "title": "Warehouse documents",

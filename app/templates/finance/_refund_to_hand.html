@@ -1,0 +1,57 @@
+{# «اتوافق — سلّم الفلوس» (RECEPTION_MONEY_PLAN.md ر-٣). The manager approved
+   in an office; the money still has to reach the family at the counter. Same
+   columns on the cashier screen and the requests page, so the desk learns one
+   shape. Buttons are equal width: receipt, then «سلّمت». #}
+{% if to_hand %}
+<style>
+  .rh-table { table-layout:fixed; width:100%; min-width:720px; }
+  .rh-table td, .rh-table th { height:52px; vertical-align:middle; }
+  .rh-acts { display:grid; grid-template-columns:repeat(2, 132px); gap:8px; justify-content:end; }
+  .rh-acts .btn, .rh-acts form, .rh-acts form .btn { width:100%; justify-content:center; }
+  .rh-acts .btn { height:36px; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; }
+  .rh-table .rh-amt { white-space:nowrap; }
+</style>
+<div class="card gc-scale-in edge-green" data-refund-to-hand style="padding:0;overflow:hidden;margin-bottom:16px;">
+  <h2 class="section-title" style="padding:16px 18px 0;"><i class="bi bi-cash-coin"></i>
+    {{ t('refunds.to_hand_title', n=to_hand|length) }}</h2>
+  <p class="hint" style="margin:-4px 18px 8px;">{{ t('refunds.to_hand_hint') }}</p>
+  <div style="overflow-x:auto;">
+    <table class="table rh-table">
+      <colgroup><col style="width:120px"><col><col style="width:130px"><col style="width:110px"><col style="width:180px"><col style="width:284px"></colgroup>
+      <thead><tr>
+        <th>{{ t('invoices.invoice_number') }}</th><th>{{ t('refunds.patient') }}</th>
+        <th style="text-align:end;">{{ t('refunds.amount') }}</th>
+        <th>{{ t('refunds.back_by') }}</th>
+        <th>{{ t('refunds.approved_by') }}</th>
+        <th style="text-align:end;">{{ t('common.actions') }}</th>
+      </tr></thead>
+      <tbody>
+        {% for r in to_hand %}
+        <tr data-hand-row="{{ r.id }}">
+          <td dir="ltr"><a href="{{ url_for('finance.invoice_view', invoice_id=r.invoice_id) }}">{{ r.invoice.invoice_number if r.invoice }}</a></td>
+          <td>{{ r.invoice.patient.display_name(current_lang) if r.invoice and r.invoice.patient }}
+            <div class="hint" style="margin:0;">{{ t('refunds.requested_by') }}: {{ r.requester.display_name(current_lang) if r.requester else '—' }}</div></td>
+          <td class="num rh-amt" style="text-align:end;font-weight:800;">{{ r.amount | money }}</td>
+          <td>{{ t('payment_methods.' ~ r.method) }}</td>
+          <td>{{ r.decider.display_name(current_lang) if r.decider else '—' }}
+            <div class="num hint" style="margin:0;">{{ r.decided_at | clinic_stamp if r.decided_at }}</div></td>
+          <td>
+            <div class="rh-acts">
+              <a class="btn btn-outline btn-sm gc-press" data-hand-receipt target="_blank" rel="noopener"
+                 href="{{ url_for('finance.refund_receipt', payment_id=r.payment_id, print=1) }}">
+                <i class="bi bi-printer"></i> {{ t('refunds.receipt_thermal') }}</a>
+              <form method="post" action="{{ url_for('finance.refund_request_handed', req_id=r.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button class="btn btn-primary btn-sm gc-press" type="submit" data-hand-done>
+                  <i class="bi bi-check2-circle"></i> {{ t('refunds.handed') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}

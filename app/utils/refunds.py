@@ -73,6 +73,36 @@ def original_method(invoice):
     return max(paid, key=lambda p: (round(p.amount or 0, 2), p.id or 0)).method
 
 
+def family_this_month(invoice):
+    """How many refunds this child's family had this month, and how much
+    (ر-٣) — brothers and sisters count, it is the same parents at the desk.
+
+    The manager deciding a request saw one bill. A family that gets money back
+    every week looks exactly like one that got it back once, unless somebody
+    puts the month beside the request. Counts refunds that went out, not
+    requests, and the month is the clinic's own calendar month.
+    """
+    from datetime import datetime as _dt
+
+    from app.models import Invoice, Patient, Payment
+    from app.utils.clock import local_today, to_utc
+
+    patient = invoice.patient if invoice is not None else None
+    if patient is None:
+        return {"count": 0, "total": 0.0}
+    ids = [patient.id]
+    if patient.family_id:
+        ids = [r.id for r in Patient.query.with_entities(Patient.id)
+               .filter(Patient.family_id == patient.family_id).all()] or ids
+    first = local_today().replace(day=1)
+    since = to_utc(_dt(first.year, first.month, 1))
+    rows = (db.session.query(Payment.amount)
+            .join(Invoice, Invoice.id == Payment.invoice_id)
+            .filter(Invoice.patient_id.in_(ids), Payment.kind == "refund",
+                    Payment.paid_at >= since).all())
+    return {"count": len(rows), "total": round(sum(r[0] or 0 for r in rows), 2)}
+
+
 def approval_threshold():
     """The figure under which a partial refund goes through unapproved."""
     from app.models import Setting

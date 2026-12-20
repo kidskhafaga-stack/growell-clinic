@@ -84,11 +84,75 @@ def refund_requests():
 
     return render_template("finance/refund_requests.html",
                            pending=pending, history=history,
+                           details={r.id: _request_details(r) for r in pending},
+                           to_hand=RefundRequest.to_hand_over(),
                            # The other half of a refund: the doctor's answer
                            # to one that already went out. It stops nothing,
                            # so it has to be somewhere a person reads.
                            objections=RefundNotice.open_objections(),
                            refund_made=_refund_just_made())
+
+
+def _to_hand_over():
+    """Approved refunds the desk still has to hand over — every one of them,
+    not only the viewer's: the cashier who asked may have gone home."""
+    from app.models import RefundRequest
+
+    return RefundRequest.to_hand_over()
+
+
+def _request_details(req):
+    """What the manager needs beside «وافق / ارفض» (ر-٣): how the family paid,
+    the lines asked for, the family's refunds this month — and, to the people
+    allowed to see it, how much the doctor's share drops."""
+    from app.utils import refunds as rf
+
+    invoice = req.invoice
+    if invoice is None:
+        return {}
+    lines = req.lines
+    share = None
+    if rf.sees_doctor_share(current_user):
+        share = rf.doctor_share_of(invoice, min(req.amount, invoice.paid or 0),
+                                   lines=lines or None)
+    return {
+        "paid_by": rf.original_method(invoice),
+        "back_by": req.method,
+        "lines": [it.description for it in lines],
+        "month": rf.family_this_month(invoice),
+        "share": share,
+        "paid": round(invoice.paid or 0, 2),
+    }
+
+
+@finance_bp.route("/refund-requests/<int:req_id>/handed", methods=["POST"])
+@cashier_access
+@once_per_form
+def refund_request_handed(req_id):
+    """The desk says the approved money is in the family's hand (ر-٣) — the
+    requester's bell stops ringing, and the row leaves the hand-over list."""
+    from datetime import datetime as _dt
+
+    from flask import abort
+
+    from app.models import RefundRequest
+
+    req = db.get_or_404(RefundRequest, req_id)
+    if req.status != "approved" or req.payment_id is None:
+        abort(404)
+    if req.handed_at is None:
+        req.handed_at = _dt.utcnow()
+        req.handed_by = current_user.id
+        ActivityLog.record("refund.handed", user_id=current_user.id,
+                           entity="invoice",
+                           detail=req.invoice.invoice_number if req.invoice else "",
+                           ip_address=client_ip())
+        db.session.commit()
+        flash(t("refunds.handed_done"), "success")
+    back = request.form.get("next") or ""
+    if back.startswith("/") and not back.startswith("//"):
+        return redirect(back)
+    return redirect(url_for("finance.cashier"))
 
 
 @finance_bp.route("/refund-requests/<int:req_id>/decide", methods=["POST"])
@@ -131,6 +195,7 @@ def refund_request_decide(req_id):
         req.status = "approved"
         req.decided_by = current_user.id
         req.decided_at = _dt.utcnow()
+        req.payment_id = refund_pay.id
         from app.blueprints.finance.service_change_routes import settle_request
 
         settle_request(req, True, refund_pay)
@@ -2225,6 +2290,7 @@ def cashier():
         payment_methods=PAYMENT_METHODS,
         open_shift=open_shift, recent_shifts=recent_shifts,
         uncollected=uncollected, unbilled=unbilled,
+        to_hand=_to_hand_over(),
         shift_label_presets=_shift_label_presets(),
         settlements=pending_settlements(),
         suggested_float=treasury.suggested_float(),

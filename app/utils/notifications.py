@@ -593,6 +593,22 @@ def get_notifications(user):
                         "kwargs": {}})
     except Exception:  # noqa: BLE001 — the bell never breaks a page
         pass
+    # **«اتوافق — سلّم الفلوس»** (RECEPTION_MONEY_PLAN.md ر-٣): the refunds
+    # this person asked for that a manager approved and nobody has handed
+    # over. Per person — it is the requester's family at the counter — and
+    # never dismissed from here: it goes when the desk presses «سلّمت الفلوس».
+    try:
+        from app.models import RefundRequest
+
+        if user.can_access("finance") or user.can("cashier"):
+            mine = len(RefundRequest.to_hand_over(user.id))
+            if mine:
+                out.insert(0, {"key": "refund_approved", "module": "finance",
+                               "icon": "cash-coin", "severity": "info",
+                               "count": mine, "endpoint": "finance.cashier",
+                               "kwargs": {}})
+    except Exception:  # noqa: BLE001 — the bell never breaks a page
+        pass
     # Assessments the specialists sent for a doctor's approval
     # (ASSESSMENTS_PLAN.md ت-١) — per person, because only a doctor approves.
     try:

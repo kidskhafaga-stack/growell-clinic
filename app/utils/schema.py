@@ -132,6 +132,9 @@ ADDITIONS = [
     ("payments", "tendered", "FLOAT"),
     ("payments", "reference", "VARCHAR(40)"),
     ("refund_requests", "line_ids", "VARCHAR(200)"),
+    ("refund_requests", "payment_id", "INTEGER"),
+    ("refund_requests", "handed_at", "DATETIME"),
+    ("refund_requests", "handed_by", "INTEGER"),
     ("invoice_items", "vaccine_brand_id", "INTEGER"),
     ("invoice_items", "vaccine_dose_number", "INTEGER"),
     # Whose line this is when it is not the invoice's own doctor — the
