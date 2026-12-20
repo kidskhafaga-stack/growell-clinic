@@ -12,7 +12,10 @@ from datetime import date, timedelta
 from app.utils.clock import local_today
 
 # Short process-level cache so the (heavier) scans run at most every TTL seconds.
-_CACHE = {"at": 0.0, "data": None}
+_CACHE = {"at": 0.0, "data": None, "handover": {}}
+# What ``_compute`` found for the per-person handover bell, handed to
+# ``_all`` to store beside the shared list once the list is stored.
+_HANDOVER_NEXT = {}
 _LOCK = threading.Lock()
 _TTL = 90
 BIRTHDAY_AHEAD_DAYS = 7
@@ -21,6 +24,7 @@ BIRTHDAY_AHEAD_DAYS = 7
 def invalidate():
     _CACHE["at"] = 0.0
     _CACHE["data"] = None
+    _CACHE["handover"] = {}
 
 
 def _compute():
@@ -201,9 +205,26 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # One read serves two bells: the manager's «طلبات استرداد مستنية» count
+    # and, per requester, «اتوافق — سلّم الفلوس» (RECEPTION_MONEY_PLAN.md ر-٣).
+    # The per-person part used to be its own query on *every* page, which put
+    # the home page one over its ceiling (`tests/test_performance.py`); now it
+    # rides this read and is kept beside the list, never inside it — the list
+    # is shared by everybody logged in, and one person's refunds are theirs.
+    handover = {}
     try:
+        from app.extensions import db
         from app.models import RefundRequest
-        n = RefundRequest.query.filter_by(status="pending").count()
+        rows = (db.session.query(RefundRequest.status, RefundRequest.requested_by)
+                .filter(db.or_(RefundRequest.status == "pending",
+                               db.and_(RefundRequest.status == "approved",
+                                       RefundRequest.handed_at.is_(None),
+                                       RefundRequest.payment_id.isnot(None))))
+                .all())
+        n = sum(1 for st, _who in rows if st == "pending")
+        for st, who in rows:
+            if st == "approved" and who:
+                handover[who] = handover.get(who, 0) + 1
         if n:
             items.append({"key": "refund_requests", "module": "finance",
                           "icon": "arrow-counterclockwise", "severity": "warning",
@@ -211,6 +232,7 @@ def _compute():
                           "kwargs": {}})
     except Exception:  # noqa: BLE001
         pass
+    _HANDOVER_NEXT["v"] = handover
 
     # --- vaccines due + birthdays this week ------------------------------
     # Computed with a handful of bulk queries instead of a per-patient plan
@@ -511,6 +533,7 @@ def _all():
                 and (time.time() - _CACHE["at"]) <= _TTL):
             return _CACHE["data"]
         fresh = _compute()
+        _CACHE["handover"] = _HANDOVER_NEXT.pop("v", {})
         _CACHE["data"] = fresh
         _CACHE["at"] = time.time()
         return fresh
@@ -598,10 +621,9 @@ def get_notifications(user):
     # over. Per person — it is the requester's family at the counter — and
     # never dismissed from here: it goes when the desk presses «سلّمت الفلوس».
     try:
-        from app.models import RefundRequest
-
         if user.can_access("finance") or user.can("cashier"):
-            mine = len(RefundRequest.to_hand_over(user.id))
+            _all()
+            mine = _CACHE.get("handover", {}).get(user.id, 0)
             if mine:
                 out.insert(0, {"key": "refund_approved", "module": "finance",
                                "icon": "cash-coin", "severity": "info",

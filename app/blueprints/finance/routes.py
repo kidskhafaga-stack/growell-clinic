@@ -148,6 +148,10 @@ def refund_request_handed(req_id):
                            detail=req.invoice.invoice_number if req.invoice else "",
                            ip_address=client_ip())
         db.session.commit()
+        # The bell's «اتوافق — سلّم الفلوس» goes now, not a refresh later.
+        from app.utils import notifications
+
+        notifications.invalidate()
         flash(t("refunds.handed_done"), "success")
     # Back to one of the two pages the card lives on — named, never a URL
     # taken from the form.
@@ -204,6 +208,10 @@ def refund_request_decide(req_id):
                            entity="invoice", detail=invoice.invoice_number,
                            ip_address=client_ip())
         db.session.commit()
+        # The requester's bell says «اتوافق» on their next page.
+        from app.utils import notifications
+
+        notifications.invalidate()
         session["refund_receipt"] = refund_pay.id
         _post_journal_safe("payment", refund_pay)
         flash(t("refunds.approved"), "success")
