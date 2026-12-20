@@ -18,6 +18,17 @@
   .co-pay .table td { padding: 8px 4px; }
   .co-pay .table td:last-child, .co-pay .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
   .co-full { width: 100%; justify-content: center; margin-bottom: 10px; }
+  /* ح-٣ — one payment line: amount | method | ✕, then «رقم العملية» under
+     both at full width. Same columns on every line, so two lines of a split
+     sit exactly under each other. */
+  .co-payrow { display: grid; grid-template-columns: minmax(0,1fr) 132px 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .co-payrow .co-x { width: 36px; height: 36px; padding: 0; justify-content: center; }
+  .co-payrow .co-ref { grid-column: 1 / 3; display: grid; grid-template-columns: auto minmax(0,1fr); gap: 8px; align-items: center; margin: 0; }
+  .co-payrow .co-ref span { font-size: .85rem; color: var(--muted); white-space: nowrap; }
+  .co-last { margin: 0 0 8px; }
+  /* Two buttons side by side, the same width whatever their words. */
+  .co-twin { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .co-twin .btn { justify-content: center; }
   .co-notes { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 2px 0 6px; }
   .co-notes .btn { min-width: 64px; justify-content: center; }
   .co-change td { font-weight: 800; font-size: 1.25rem; background: var(--amber-50, #fff8e1); }
@@ -46,7 +57,7 @@
   }
 </style>
 <div class="gc-animate co-wrap"
-     x-data='checkout({{ lines|tojson }}, {{ payment_methods|tojson }}, {{ suggested_amount or 0 }}, {{ (vaccine_offers_json or [])|tojson }}, {{ ({"id": vaccine_fee.id, "name": vaccine_fee.display_name(current_lang), "price": vaccine_fee.price or 0} if vaccine_fee else None)|tojson }}, {{ credit_held or 0 }})'>
+     x-data='checkout({{ lines|tojson }}, {{ payment_methods|tojson }}, {{ suggested_amount or 0 }}, {{ (vaccine_offers_json or [])|tojson }}, {{ ({"id": vaccine_fee.id, "name": vaccine_fee.display_name(current_lang), "price": vaccine_fee.price or 0} if vaccine_fee else None)|tojson }}, {{ credit_held or 0 }}, {{ (last_method or 'cash')|tojson }}, {{ (reference_methods or [])|list|tojson }})'>
   {% set hold_patient_id = patient.id %}{% include "_hold_banner.html" %}
   <div style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
     <div>
@@ -365,13 +376,23 @@
       <p class="hint" style="margin:10px 0 8px;">{{ t('checkout.collect_hint') }}</p>
       <button type="button" class="btn btn-outline gc-press co-full" @click="payFull()" x-bind:disabled="due<=0" data-pay-full>
         <i class="bi bi-cash-stack"></i> {{ t('checkout.pay_full') }} · <b class="num" x-text="due.toFixed(2)"></b></button>
+      {% if last_method and last_method != 'cash' %}
+      <p class="hint co-last" data-last-method="{{ last_method }}">
+        <i class="bi bi-clock-history"></i> {{ t('checkout.last_method').replace('{method}', t('payment_methods.' ~ last_method)) }}</p>
+      {% endif %}
       <template x-for="(p, i) in payments" :key="i">
-        <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;">
-          <input class="input" type="number" step="0.01" min="0" name="amount" x-model.number="p.amount" @input="recalc()" style="flex:1;" :placeholder="remaining.toFixed(2)">
-          <select class="select" name="method" x-model="p.method" style="width:auto;">
+        <div class="co-payrow" data-pay-row>
+          <input class="input num" type="number" step="0.01" min="0" name="amount" x-model.number="p.amount" @input="recalc()" :placeholder="remaining.toFixed(2)" aria-label="{{ t('invoices.amount') }}">
+          <select class="select" name="method" x-model="p.method" aria-label="{{ t('invoices.method') }}">
             {% for m in payment_methods %}<option value="{{ m }}">{{ t('payment_methods.' ~ m) }}</option>{% endfor %}
           </select>
-          <button type="button" class="btn btn-outline btn-sm" @click="payments.splice(i,1); recalc()" x-show="payments.length>1"><i class="bi bi-x-lg"></i></button>
+          <button type="button" class="btn btn-outline btn-sm co-x" @click="payments.splice(i,1); recalc()" :style="payments.length>1 ? '' : 'visibility:hidden'" title="{{ t('common.delete') }}"><i class="bi bi-x-lg"></i></button>
+          {# ح-٣ — always sent, so the nth number stays with the nth line; the
+             server keeps it only for a method that has one. #}
+          <label class="co-ref" x-show="hasRef(p.method)" x-cloak>
+            <span>{{ t('checkout.reference') }}</span>
+            <input class="input" type="text" name="reference" maxlength="40" dir="ltr" autocomplete="off"
+                   x-model="p.reference" placeholder="{{ t('checkout.reference_hint') }}" data-reference></label>
         </div>
       </template>
       <div class="co-notes" x-show="notes().length" x-cloak data-cash-notes>
@@ -380,9 +401,9 @@
           <button type="button" class="btn btn-outline btn-sm gc-press num" @click="handed(n)" x-text="n"></button>
         </template>
       </div>
-      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-outline btn-sm gc-press" @click="payments.push({amount:0,method:'cash'})"><i class="bi bi-plus-lg"></i> {{ t('invoices.add_method') }}</button>
-        <button type="button" class="btn btn-outline btn-sm" @click="payments=[{amount:0,method:'cash'}]; recalc()">{{ t('checkout.pay_later') }}</button>
+      <div class="co-twin">
+        <button type="button" class="btn btn-outline btn-sm gc-press" @click="payments.push({amount:0,method:'cash',reference:''})"><i class="bi bi-plus-lg"></i> {{ t('invoices.add_method') }}</button>
+        <button type="button" class="btn btn-outline btn-sm" @click="payments=[{amount:0,method:lastMethod,reference:''}]; recalc()">{{ t('checkout.pay_later') }}</button>
       </div>
       <p class="hint" style="margin:6px 0 0;">{{ t('checkout.pay_later_hint') }}</p>
       <table class="table" style="margin-top:10px;"><tbody>
@@ -506,7 +527,7 @@
   // The packages reception can sell, put where the picker can price one
   // without the template having to repeat the numbers into data attributes.
   window.__packages = {{ (package_offers or [])|tojson }};
-  function checkout(initLines, methods, autoAmt, offers, feeService, creditHeld) {
+  function checkout(initLines, methods, autoAmt, offers, feeService, creditHeld, lastMethod, refMethods) {
     return {
       offers: offers || [], feeService: feeService,
       vac: { vaccineId: '', brandId: '', dose: '' },
@@ -555,7 +576,13 @@
       // charges for is never marked billed.
       lines: initLines.map(l => ({service_id:l.service_id||'', description:l.description, unit_price:Number(l.unit_price)||0, quantity:l.quantity||1, no_commission:l.no_commission||'0', brand_id:l.brand_id||'', dose_id:l.dose_id||'', vs_id:l.vs_id||'', op_id:l.op_id||'', test_id:l.test_id||'', rx_line_id:l.rx_line_id||'', er_order_id:l.er_order_id||'', er_item_id:l.er_item_id||'', dose_number:l.dose_number||'', pkg_id:l.pkg_id||'', pkg_sale_id:l.pkg_sale_id||'', anaes_op_id:l.anaes_op_id||''})),
       addId: '', pkgId: '', discountId: '', autoAmt: Number(autoAmt) || 0,
-      payments: [{amount:0, method:'cash'}],
+      // ح-٣ — the first line opens on how this family paid last time; the
+      // amount still starts empty (see ح-١: a figure nobody typed is money
+      // that never reached the drawer).
+      lastMethod: (methods || []).includes(lastMethod) ? lastMethod : 'cash',
+      refMethods: refMethods || [],
+      hasRef(m) { return this.refMethods.includes(m); },
+      payments: [{amount:0, method:(methods || []).includes(lastMethod) ? lastMethod : 'cash', reference:''}],
       subtotal: 0, discountAmt: 0, total: 0, tendered: 0, paid: 0, remaining: 0, change: 0,
       // ح-٢ — the family's credit, used only when the cashier ticks it; «due» is
       // what is left for cash and cards.
@@ -614,7 +641,7 @@
         return out.sort((a, b) => a - b).slice(0, 4);
       },
       handed(n) { this.payments[0].amount = n; this.recalc(); },
-      payFull() { this.payments=[{amount:0,method:this.payments[0]?this.payments[0].method:'cash'}]; this.recalc(); this.payments[0].amount=Number(this.due.toFixed(2)); this.recalc(); },
+      payFull() { const first = this.payments[0] || {}; this.payments=[{amount:0,method:first.method||'cash',reference:first.reference||''}]; this.recalc(); this.payments[0].amount=Number(this.due.toFixed(2)); this.recalc(); },
       init() { this.recalc(); }
     };
   }

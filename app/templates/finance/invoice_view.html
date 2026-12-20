@@ -346,7 +346,7 @@
           <td style="color:{{ 'var(--danger)' if pay.kind == 'refund' else 'inherit' }};">
             {% if pay.kind == 'refund' %}<i class="bi bi-arrow-return-left"></i> −{% endif %}{{ pay.amount }}
             {% if pay.change_due > 0 %}<span class="badge badge--role" title="{{ t('checkout.change_due') }}">{{ t('checkout.tendered') }} {{ pay.tendered }} · {{ t('checkout.change_due') }} {{ pay.change_due }}</span>{% endif %}</td>
-          <td>{{ t('payment_methods.' ~ pay.method) }}</td><td>{{ pay.receiver.display_name(current_lang) if pay.receiver else '—' }}</td></tr>
+          <td>{{ t('payment_methods.' ~ pay.method) }}{% if pay.reference %}<div class="hint" style="margin:0;" dir="ltr" data-pay-ref>#{{ pay.reference }}</div>{% endif %}</td><td>{{ pay.receiver.display_name(current_lang) if pay.receiver else '—' }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
@@ -354,7 +354,7 @@
 
   {% if invoice.balance > 0 %}
   <form method="post" action="{{ url_for('finance.invoice_payment', invoice_id=invoice.id) }}" style="margin-top:10px;"
-        x-data="splitPay({{ invoice.balance }})">
+        x-data='splitPay({{ invoice.balance }}, {{ (last_method or "cash")|tojson }}, {{ (reference_methods or [])|list|tojson }})'>
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="form_key" value="{{ form_key() }}">
     <template x-for="(row, i) in rows" :key="i">
@@ -375,20 +375,26 @@
             {% for till in tills %}<option value="{{ till.id }}">{{ till.name }}</option>{% endfor %}
           </select></div>
         {% endif %}
+        {# ح-٣ — «رقم العملية», sent on every line so it stays with its own. #}
+        <div class="form-row"><label x-show="i===0">{{ t('checkout.reference') }}</label>
+          <input class="input" type="text" name="reference" maxlength="40" dir="ltr" autocomplete="off"
+                 x-model="row.reference" :readonly="!refMethods.includes(row.method)"
+                 :placeholder="refMethods.includes(row.method) ? '{{ t('checkout.reference_hint') }}' : '—'" data-reference></div>
         <div class="form-row" style="max-width:46px;justify-content:end;">
           <button type="button" class="btn btn-outline btn-sm gc-press" x-show="rows.length>1" x-on:click="rows.splice(i,1)" title="{{ t('common.delete') }}"><i class="bi bi-x-lg"></i></button></div>
       </div>
     </template>
     <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0 10px;">
-      <button type="button" class="btn btn-outline btn-sm gc-press" x-on:click="rows.push({method:'cash', amount:remaining(), account_id:''})"><i class="bi bi-plus-lg"></i> {{ t('invoices.add_method') }}</button>
+      <button type="button" class="btn btn-outline btn-sm gc-press" x-on:click="rows.push({method:'cash', amount:remaining(), account_id:'', reference:''})"><i class="bi bi-plus-lg"></i> {{ t('invoices.add_method') }}</button>
       <span class="hint" style="margin:0;">{{ t('invoices.total') }}: <strong x-text="total().toFixed(2)"></strong>
         · {{ t('invoices.balance') }}: <strong x-text="(balance - total()).toFixed(2)"></strong></span>
     </div>
     <button class="btn btn-primary btn-sm gc-press gc-ripple" type="submit"><i class="bi bi-check-lg"></i> {{ t('invoices.add_payment') }}</button>
   </form>
   <script>
-    function splitPay(balance){
-      return { balance: balance, rows: [{ method: 'cash', amount: balance, account_id: '' }],
+    function splitPay(balance, lastMethod, refMethods){
+      return { balance: balance, refMethods: refMethods || [],
+        rows: [{ method: lastMethod || 'cash', amount: balance, account_id: '', reference: '' }],
         total(){ return this.rows.reduce((s, r) => s + (parseFloat(r.amount) || 0), 0); },
         remaining(){ return Math.max(0, +(this.balance - this.total()).toFixed(2)); } };
     }

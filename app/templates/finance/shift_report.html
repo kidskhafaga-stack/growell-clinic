@@ -158,7 +158,8 @@
         <td style="color:var(--muted);">{{ p.paid_at.strftime('%H:%M') }}</td>
         <td>{% if p.invoice %}<a href="{{ url_for('finance.invoice_view', invoice_id=p.invoice.id) }}"><span class="badge badge--role">{{ p.invoice.invoice_number }}</span></a>{% else %}—{% endif %}</td>
         <td>{{ p.invoice.patient.display_name(current_lang) if p.invoice and p.invoice.patient else '—' }}</td>
-        <td>{{ t('payment_methods.' ~ p.method) }}{% if p.kind == 'refund' %} <span class="badge" style="color:var(--danger);">{{ t('invoices.refund') }}</span>{% endif %}</td>
+        <td>{{ t('payment_methods.' ~ p.method) }}{% if p.kind == 'refund' %} <span class="badge" style="color:var(--danger);">{{ t('invoices.refund') }}</span>{% endif %}
+          {% if p.reference %}<div class="hint" style="margin:0;" dir="ltr" data-pay-ref>#{{ p.reference }}</div>{% endif %}</td>
         <td style="text-align:end;font-weight:600;{% if p.kind == 'refund' %}color:var(--danger);{% endif %}">
           {{ '−' if p.kind == 'refund' else '' }}{{ p.amount|money }}</td>
       </tr>

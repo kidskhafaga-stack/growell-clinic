@@ -65,6 +65,11 @@
     <tr><td>{{ t('checkout.tendered') }}</td><td class="r" dir="ltr">{{ '%.2f'|format(invoice.tendered) }}</td></tr>
     {% endif %}
     <tr><td>{{ t('invoices.paid') }}</td><td class="r" dir="ltr">{{ '%.2f'|format(invoice.paid) }}</td></tr>
+    {# ح-٣ — the reference the family can show their bank, one per payment. #}
+    {% for pay in invoice.payments if pay.reference and pay.kind == 'payment' %}
+    <tr data-pay-ref><td>{{ t('payment_methods.' ~ pay.method) }} · {{ t('checkout.reference') }}</td>
+      <td class="r" dir="ltr">{{ pay.reference }}</td></tr>
+    {% endfor %}
     {% if invoice.change_given > 0 %}
     <tr class="b"><td>{{ t('checkout.change_due') }}</td>
       <td class="r" dir="ltr">{{ '%.2f'|format(invoice.change_given) }}</td></tr>

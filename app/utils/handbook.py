@@ -3811,6 +3811,20 @@ SECTIONS = [
              "their amounts, and «Collect» opens each one. Credit on the "
              "account shows as «Use the family's credit» — it is used only "
              "when ticked."),
+            ("<b>طريقة الدفع ورقم العملية</b>: شاشة التحصيل بتفتح على آخر طريقة "
+             "العيلة دفعت بيها (كاش، فيزا، إنستاباي…) ومكتوب تحتها «آخر مرة دفعوا "
+             "…» — المبلغ بيفضل فاضي لحد ما تكتبه. ولو الطريقة فيزا أو إنستاباي "
+             "أو تحويل أو محفظة تظهر خانة «رقم العملية» (اختياري): اكتب الرقم "
+             "اللي على إشعار التحويل أو ورقة الماكينة، وهيظهر في الإيصال وفي "
+             "الفاتورة وكشف الوردية عشان تلاقي التحويل في كشف البنك.",
+             "<b>Payment method and reference number</b>: the collect screen "
+             "opens on the method the family paid by last time (cash, card, "
+             "InstaPay…) with «Paid by … last time» under it — the amount "
+             "stays empty until you type it. For card, InstaPay, transfer or "
+             "wallet a «Reference no.» box appears (optional): type the number "
+             "on the transfer notice or the machine slip, and it shows on the "
+             "receipt, the invoice and the shift report so the transfer can be "
+             "found in the bank statement."),
             ("<b>الدفع الزائد ممنوع</b> — النظام مش بيقبل رصيد سالب على "
              "الفاتورة.",
              "<b>Overpayment is refused</b> — the system will not leave an "
