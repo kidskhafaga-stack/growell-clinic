@@ -2758,6 +2758,20 @@ SECTIONS = [
              "They are device studies, done in any clinic and at any bedside, "
              "with their own «Diagnostic studies» board beside the visit — "
              "bookings and each device's template."),
+            ("<b>الإيكو بيكمّل لوح القلب، مش نسخة تانية منه.</b> قالب جهاز الإيكو فيه "
+             "قياسات الفتحات (قطر الفتحة، اتجاه الشنت، Qp:Qs، فرق الضغط، الحواف، أحجام "
+             "الأذين والبطينين، ضغط الشريان الرئوي المقدَّر) والشرايين التاجية (LMCA وLAD "
+             "وLCx وRCA). اللي يتكتب في دراسة الإيكو بيظهر جنب خانته في لوح القلب ويدخل "
+             "منحناها — مش بيتكتب في الخانة بداله، والطبيب هو اللي يكتب. جهاز اتعمل قبل كده "
+             "بيظهر له في «خانات القياس» كارت «أضف الخانات الناقصة»: بيزوّدها في الآخر "
+             "ومش بيلمس أي خانة موجودة.",
+             "<b>The echo completes the heart panel, it is not a second copy.</b> The echo "
+             "device's template has the shunt measurements (defect diameter, shunt direction, "
+             "Qp:Qs, gradient, rims, atrial and ventricular sizes, estimated PA pressure) and "
+             "the coronary arteries (LMCA, LAD, LCx, RCA). What a study records shows beside "
+             "its box in the heart panel and joins its curve — it is not written into the box; "
+             "the doctor writes that. A device set up earlier gets an «Add the missing fields» "
+             "card in «Measurement fields»: it appends them and touches no existing field."),
         ],
     },
     {
@@ -4701,6 +4715,22 @@ SECTIONS = [
              "says so in red and the program does not send it (it is logged as "
              "not sent). Any change to the questions goes up at once to the "
              "surveys not answered yet."),
+            ("<b>شكل صفحة التقييم:</b> في شاشة الاستبيان (الرسائل ← الاستبيان) "
+             "كارت «شكل صفحة التقييم»: ٤ قوالب (ناعم، رسمي، بسيط، مرح للأطفال)، "
+             "و٤ طرق حركة (ظهور هادي، انزلاق، نطّة خفيفة، من غير حركة)، والزوايا، "
+             "ولون خاص بالتقييم لو مش عايز لون العيادة. اللوجو والاسم من الإعدادات. "
+             "المعاينة جنبك هي الصفحة نفسها بأسئلتك وتقدر تجاوب فيها من غير ما "
+             "حاجة تتبعت، والشكل بيطلع على صفحة Vercel وعلى موقع العيادة أول ما "
+             "تحفظ. واللي عامل «تقليل الحركة» على موبايله مش بيشوف حركة خالص.",
+             "<b>How the survey page looks:</b> on the survey screen (Messages → "
+             "Survey), the «How the survey page looks» card: 4 templates (soft, "
+             "formal, plain, playful), 4 kinds of motion (gentle fade, slide, "
+             "little bounce, none), the corners, and a colour of its own if not "
+             "the clinic's. The logo and name come from Settings. The preview "
+             "beside you is the page itself with your questions — you can answer "
+             "it and nothing is sent — and the look reaches the Vercel page and "
+             "the clinic's website as soon as you save. A phone set to reduce "
+             "motion gets none."),
             ("<b>هب واحد</b> لكل الرسائل: قالب لكل نوع (تأكيد حجز، تذكير "
              "تطعيم، متابعة، استبيان…)، وتشغيل/إيقاف و<b>تلقائي أو يدوي</b> "
              "لكل نوع على حدة.",

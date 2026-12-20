@@ -189,7 +189,8 @@ def facts(patient_id):
     from app.utils.panel_alerts import _date_in
 
     study = _study_codes()
-    found = [r for r in _panel_rows(patient_id) if _is_review(r.code, study)]
+    rows = _panel_rows(patient_id)
+    found = [r for r in rows if _is_review(r.code, study)]
     if not found:
         return {"kind": None, "size": None, "symptoms": None, "last": None,
                 "own": None, "subtype": None, "scope": None, "excluded": False,
@@ -197,7 +198,10 @@ def facts(patient_id):
     last = _day(found[0])
     kind = next((r.value_text for r in found
                  if r.code == KIND_FIELD and r.value_text), None)
-    size = next((r.value_num for r in found
+    # The newest size from every row of it — the size box reads the echo's
+    # «قطر الفتحة» (`from_study`, ق-٢), so, like EF, writing it alone is not a
+    # review; but a size is a size, and the rules need the newest one.
+    size = next((r.value_num for r in rows
                  if r.code == SIZE_FIELD and r.value_num is not None), None)
     # The symptoms asked at the last review (the newest day a review box was
     # written) — a «yes» from a year ago is not today's answer.

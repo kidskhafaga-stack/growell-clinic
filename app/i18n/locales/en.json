@@ -5004,7 +5004,11 @@
     "add": "Add field",
     "none": "No fields yet — add measurement fields",
     "saved": "Field saved",
-    "deleted": "Field deleted"
+    "deleted": "Field deleted",
+    "missing_title": "Template fields this device doesn't have ({n})",
+    "missing_hint": "These are in the template but not on this device — like the shunt and coronary measurements added to the echo. The button only appends them at the end — it doesn't change or remove any existing field. A field you renamed counts as present under either name.",
+    "add_missing": "Add the missing fields",
+    "added_missing": "{n} field(s) added to the device"
   },
   "study": {
     "title": "Device report",
@@ -19464,6 +19468,34 @@
     "err_reason": "Write why the date changed — it cannot be left empty.",
     "saved_accepted": "Saved: accepted {due}.",
     "saved_changed": "Saved: {due} with your reason."
+  },
+  "survey_look": {
+    "title": "How the survey page looks",
+    "hint": "The page families open from the link: choose a template and a way of moving, and change the corners and the colour if you like. The logo and the clinic's name come from Settings. The preview beside you follows your choice, and the page changes as soon as you save.",
+    "theme": "Template",
+    "theme_soft": "Soft",
+    "theme_soft_hint": "A wash of the clinic's colour, the logo on top",
+    "theme_formal": "Formal",
+    "theme_formal_hint": "A band in the clinic's colour with the logo in it, a white page",
+    "theme_plain": "Plain",
+    "theme_plain_hint": "No colour behind the page — suits a hospital",
+    "theme_playful": "Playful",
+    "theme_playful_hint": "Coloured bubbles, round corners, bigger stars",
+    "motion": "Motion",
+    "motion_fade": "Gentle fade",
+    "motion_slide": "Slide in",
+    "motion_pop": "Little bounce",
+    "motion_none": "No motion",
+    "corners": "Corners",
+    "corners_round": "Round",
+    "corners_medium": "Medium",
+    "corners_square": "Sharp",
+    "colour": "Colour",
+    "colour_own": "A colour of its own",
+    "colour_hint": "Without one, the page takes the clinic's colour from Settings.",
+    "preview": "Preview",
+    "replay": "Start again",
+    "preview_hint": "This is the page families see, with your questions. Try answering — nothing is sent."
   },
   "parents_page": {
     "door": "Parents' page online",

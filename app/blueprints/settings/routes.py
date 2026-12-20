@@ -1252,6 +1252,18 @@ def device_measurements(device_id):
 
     if request.method == "POST":
         action = request.form.get("action")
+        if action == "add_missing":
+            # «أضف الخانات الناقصة»: the catalogue's fields this device lacks
+            # (the echo's shunt fields, ق-٢), nothing it has is touched.
+            from app.utils.device_templates import add_missing
+            n = add_missing(device)
+            db.session.commit()
+            ActivityLog.record("device.fields_added", user_id=current_user.id,
+                               entity="medical_device", entity_id=device.id,
+                               detail=str(n), ip_address=client_ip())
+            db.session.commit()
+            flash(t("measure.added_missing", n=n), "success")
+            return redirect(url_for("settings.device_measurements", device_id=device.id))
         if action == "delete":
             m = db.session.get(DeviceMeasurement, request.form.get("id", type=int))
             if m is not None and m.device_id == device.id:
@@ -1285,7 +1297,9 @@ def device_measurements(device_id):
         flash(t("measure.saved"), "success")
         return redirect(url_for("settings.device_measurements", device_id=device.id))
 
-    return render_template("settings/device_measurements.html", device=device)
+    from app.utils.device_templates import missing_for
+    return render_template("settings/device_measurements.html", device=device,
+                           missing=missing_for(device))
 
 
 @settings_bp.route("/data")

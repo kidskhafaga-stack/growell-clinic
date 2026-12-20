@@ -88,6 +88,27 @@ DEFAULT_MEASUREMENTS = {
         ("الصمامات", "Valves", None, None, None),
         ("الحاجز بين الأذينين/البطينين", "ASD / VSD", None, None, None),
         ("ارتشاح التامور", "Pericardial effusion", None, None, None),
+        # The shunt lesions (CARDIOLOGY_FOLLOWUP_PLAN.md ق-٢): what the
+        # follow-up of an ASD, VSD, PDA or AVSD is decided on — written once,
+        # on the echo report, and read from there by the cardiology panel
+        # (`from_study` in specialty_panels.json) and its curves. **No range
+        # on any of them**: every one scales with the child or is a category,
+        # and the list is the starting set the clinic edits — ASE 2024 fills
+        # in the rest once its text is here (ق-٠).
+        ("قطر الفتحة", "Defect diameter", "mm", None, None),
+        ("اتجاه الشنت", "Shunt direction", None, None, None),
+        ("Qp:Qs", "Qp:Qs", None, None, None),
+        ("فرق الضغط عبر الفتحة", "Gradient across the defect", "mmHg", None, None),
+        ("حواف الفتحة", "Defect rims", None, None, None),
+        ("حجم الأذين الأيسر", "LA size", None, None, None),
+        ("حجم البطين الأيسر", "LV size", None, None, None),
+        ("حجم البطين الأيمن", "RV size", None, None, None),
+        ("ضغط الشريان الرئوي المقدَّر", "Estimated PA pressure", "mmHg", None, None),
+        # The coronaries (Kawasaki): the panel's Z-score reads these four.
+        ("LMCA", "LMCA", "mm", None, None),
+        ("LAD", "LAD", "mm", None, None),
+        ("LCx", "LCx", "mm", None, None),
+        ("RCA", "RCA", "mm", None, None),
         ("الانطباع", "Impression", None, None, None),
     ],
     "eeg": [
@@ -140,6 +161,44 @@ DEFAULT_MEASUREMENTS = {
 def measurements_for(device_type):
     """The default fields for a device type — empty for one we cannot guess."""
     return DEFAULT_MEASUREMENTS.get(device_type or "", [])
+
+
+def _key(name):
+    return (name or "").strip().casefold()
+
+
+def missing_for(device):
+    """The catalogue's fields this device does not have yet, by name.
+
+    For a device the clinic set up before a field joined the catalogue — the
+    echo before the shunt fields (ق-٢): the seeding below never touches a
+    device that has fields, so without this the new ones would reach only a
+    clinic installed after them. A field is there when either of its names is
+    on the device, whatever its unit or range: a renamed one is the clinic's.
+    """
+    have = set()
+    for m in getattr(device, "measurements", []) or []:
+        have.add(_key(m.name))
+        have.add(_key(m.name_en))
+    have.discard("")
+    return [f for f in measurements_for(getattr(device, "device_type", None))
+            if _key(f[0]) not in have and _key(f[1]) not in have]
+
+
+def add_missing(device):
+    """Add :func:`missing_for` to the device, after its own fields — asked for
+    by a person on the device's screen, never on its own. Nothing the device
+    has is changed or moved. Returns how many were added."""
+    from app.extensions import db
+    from app.models import DeviceMeasurement
+
+    fields = missing_for(device)
+    start = max([m.sort_order or 0 for m in device.measurements] or [-1]) + 1
+    for n, (name, name_en, unit, low, high) in enumerate(fields):
+        db.session.add(DeviceMeasurement(
+            device_id=device.id, name=name, name_en=name_en, unit=unit,
+            normal_low=low, normal_high=high, sort_order=start + n))
+    return len(fields)
 
 
 def seed_device_measurements(device=None):

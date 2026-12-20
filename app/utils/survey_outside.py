@@ -36,6 +36,7 @@ import base64
 import json
 import mimetypes
 import os
+import re
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta
@@ -131,7 +132,39 @@ def _call(action, payload=None, where=None):
 
 
 # ------------------------------------------------------------- what leaves
-def brand(lang="ar"):
+#: «شكل الصفحة» — the owner, 19 Dec 2026: «ممكن نعمل زي تمبلت كده، 3 تمبلت
+#: 4 تمبلت كده لشكل شاشة الاستبيان، والعيادة تقدر تعمل لها كاستمايز».
+#: Each a name the page knows (outside/survey/index.html); the first of each
+#: is what a clinic that chose nothing gets — the page as it was.
+LOOKS = {
+    "theme": ("soft", "formal", "plain", "playful"),
+    "motion": ("fade", "slide", "pop", "none"),
+    "corners": ("round", "medium", "square"),
+}
+_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def look(overrides=None):
+    """The page's look: a template, a way of moving, corners and a colour.
+    ``overrides`` (the builder's preview, before anything is saved) wins over
+    what is saved; anything not one of the known names is the default."""
+    from app.models import Setting
+
+    overrides = overrides or {}
+    out = {}
+    for name, allowed in LOOKS.items():
+        v = (overrides.get(name) or Setting.get(f"survey_{name}") or "").strip()
+        out[name] = v if v in allowed else allowed[0]
+    colour = (overrides.get("colour") if "colour" in overrides
+              else Setting.get("survey_colour")) or ""
+    colour = colour.strip()
+    # No colour of its own: the clinic's colour, as before.
+    out["colour"] = colour if _COLOUR.match(colour) else (
+        (Setting.get("clinic_accent") or "").strip())
+    return out
+
+
+def brand(lang="ar", overrides=None):
     """The clinic as the page shows it."""
     from flask import current_app
 
@@ -141,8 +174,8 @@ def brand(lang="ar"):
     out = {"name": (Setting.get("clinic_name_ar") if lang == "ar" else None)
            or Setting.get("clinic_name") or "",
            "thanks": survey_config(lang)["thanks"],
-           "review_url": (Setting.get("survey_review_url") or "").strip(),
-           "colour": (Setting.get("clinic_accent") or "").strip()}
+           "review_url": (Setting.get("survey_review_url") or "").strip()}
+    out.update(look(overrides))
     logo = Setting.get("clinic_logo") or ""
     if logo:
         path = os.path.join(upload_dir("clinic"), os.path.basename(logo))
@@ -172,7 +205,7 @@ def _labels(lang):
     return out
 
 
-def config(fb, lang="ar"):
+def config(fb=None, lang="ar"):
     """One survey as the page needs it — and nothing about the family."""
     from app.i18n import t
     from app.utils import survey_flow
@@ -187,7 +220,8 @@ def config(fb, lang="ar"):
                                  "label": t(f"feedback.c_{c}")}
                                 for c in CONCERNS[s["key"]]]
         steps.append(step)
-    unit = (fb.cost_centre.display_name(lang) if fb.cost_centre is not None
+    unit = (fb.cost_centre.display_name(lang)
+            if fb is not None and fb.cost_centre is not None
             else t("board_cs.outpatient"))
     return {"intro": survey_config(lang)["intro"], "unit": unit, "lang": lang,
             "dir": "rtl" if lang == "ar" else "ltr", "steps": steps,
@@ -233,18 +267,54 @@ def refresh(lang="ar"):
     if not configured():
         return 0
     since = datetime.utcnow() - timedelta(days=DAYS)
+    out = 0
     for fb in (Feedback.query.filter(Feedback.outside_state == "out",
                                      Feedback.status == "sent",
                                      Feedback.created_at >= since).all()):
         fb.outside_state = "pending"
+        out += 1
     db.session.commit()
     try:
         went = push(lang=lang)
+        if not out and not went:
+            # Nothing out to carry it: the look and the clinic's words go up
+            # alone, so the next link sent opens on the new look too.
+            _call("push", {"brand": brand(lang), "surveys": []})
     except (urllib.error.URLError, OSError, ValueError, RuntimeError):
         db.session.rollback()
         return 0
     db.session.commit()
     return went
+
+
+# ------------------------------------------------------------ the preview
+def _page_files():
+    """outside/survey/index.html and survey.js, from the program's folder."""
+    from flask import current_app
+
+    here = os.path.join(os.path.dirname(current_app.root_path), "outside", "survey")
+    with open(os.path.join(here, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    with open(os.path.join(here, "survey.js"), encoding="utf-8") as f:
+        js = f.read()
+    return html, js
+
+
+def preview_page(lang="ar", overrides=None):
+    """The family's page itself — the same file the outside page serves —
+    with the clinic's questions put in, so the builder shows exactly what
+    the family will see. Nothing is sent: «ابعت» shows the thank-you."""
+    html, js = _page_files()
+    tag = '<script src="survey.js"></script>'
+    if html.count(tag) != 1 or "</script" in js:
+        raise RuntimeError("the survey page changed shape")
+    data = json.dumps({"brand": brand(lang, overrides), "survey": config(None, lang)},
+                      ensure_ascii=False)
+    # Inside a <script>: no "</" can close it early.
+    data = data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    page = ("<script>window.SURVEY_PREVIEW = " + data + ";</script>\n"
+            "<script>\n" + js + "</script>")
+    return html.replace(tag, page, 1)
 
 
 def _form(payload):
