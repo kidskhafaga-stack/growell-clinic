@@ -3825,6 +3825,22 @@ SECTIONS = [
              "on the transfer notice or the machine slip, and it shows on the "
              "receipt, the invoice and the shift report so the transfer can be "
              "found in the bank statement."),
+            ("<b>الاسترداد بالبند</b>: في الفاتورة وفي شاشة التحصيل، افتح «استرداد» "
+             "وعلّم البنود اللي هترجع والمبلغ بيتحسب لوحده (أو اكتبه، أو «المبلغ "
+             "كله»). اختار السبب: الخدمة اتلغت، اتحسبت غلط، اتدفعت مرتين، اتحولت "
+             "لخدمة تانية (وده الأحسن يتعمل من «تغيير الخدمة»)، أو سبب تاني وتكتبه. "
+             "طريقة الرد بتبدأ بالطريقة اللي العيلة دفعت بيها. وقبل ما تضغط بيقولك: "
+             "أقصى مبلغ يرجع، هيروح للمدير ولا هيرجع على طول، ونصيب الدكتور هيقل "
+             "كام. والاسترداد النقدي ما يعدّيش اللي في الدرج.",
+             "<b>Refund by line</b>: on the invoice and on the collect screen, "
+             "open «Refund» and tick the lines going back — the amount works "
+             "itself out (or type it, or «All of it»). Pick the reason: service "
+             "cancelled, charged wrongly, paid twice, changed to another service "
+             "(better done through «Service change»), or another reason you "
+             "write. The method starts on how the family paid. Before you press, "
+             "it says the most that can go back, whether it goes to a manager or "
+             "back now, and how much the doctor's share drops. A cash refund "
+             "cannot take more than the drawer holds."),
             ("<b>الدفع الزائد ممنوع</b> — النظام مش بيقبل رصيد سالب على "
              "الفاتورة.",
              "<b>Overpayment is refused</b> — the system will not leave an "

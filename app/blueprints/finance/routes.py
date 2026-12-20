@@ -116,6 +116,11 @@ def refund_request_decide(req_id):
     decision = (request.form.get("decision") or "").strip()
     if decision == "approve":
         invoice = req.invoice
+        held = _drawer_short(req.method, min(req.amount, invoice.paid or 0))
+        if held is not None:
+            db.session.rollback()
+            flash(t("refunds.drawer_short", held=format_money(held)), "danger")
+            return redirect(url_for("finance.refund_requests"))
         refund_pay, _scope, closed = _post_refund(
             invoice, req.amount, req.method, req.reason,
             user_id=current_user.id)
@@ -3962,7 +3967,8 @@ def _checkout_screen(appt, patient):
         # Money can come back out on the same screen it went in on. It used to
         # live only on the invoice view, which reception reaches by knowing an
         # invoice number.
-        refundable=_refundable(patient_id),
+        refundable=(_refunds_open := _refundable(patient_id)),
+        refund_ctx={inv.id: _refund_ctx(inv) for inv in _refunds_open},
         already_billed=already,
         # RECEPTION_MONEY_PLAN.md ح-٢ — what the family already owes, and what
         # it holds, said on the screen the money is taken on.
@@ -4040,6 +4046,66 @@ def _open_packages(patient_id):
     from app.utils import packages as pkgs
 
     return pkgs.open_for(patient_id)
+
+
+def _refund_ctx(invoice):
+    """Everything the refund form needs to say before the click (ر-١).
+
+    The lines to tick, the most that can go back, whether a manager has to
+    agree, how much of the doctor's share goes with it and what the drawer
+    holds — worked out by the same rules the route applies, so the preview
+    and the result cannot disagree.
+    """
+    from app.blueprints.finance.service_change_routes import _may_change
+    from app.utils import refunds
+
+    approval_on = Setting.get("refund_approval_required", "1") != "0"
+    shift_id = _current_shift_id()
+    shift = db.session.get(CashierShift, shift_id) if shift_id else None
+    return {
+        "id": invoice.id,
+        "paid": round(invoice.paid or 0, 2),
+        "total": round(invoice.total or 0, 2),
+        "share": round(invoice.doctor_share_total or 0, 2),
+        "method": refunds.original_method(invoice),
+        "lines": [{"id": it.id, "desc": it.description, "net": round(it.net or 0, 2)}
+                  for it in invoice.items if (it.net or 0) > 0],
+        # Who waits: nobody when the clinic turned approval off or this is
+        # the manager; otherwise a full refund always, a partial one from
+        # the threshold up (`refunds.needs_approval`).
+        "waits": approval_on and not current_user.is_admin,
+        "under": refunds.approval_threshold(),
+        "drawer": round(shift.expected_cash, 2) if shift is not None else None,
+        "change_url": (url_for("finance.service_change_wizard", invoice_id=invoice.id)
+                       if _may_change() else None),
+    }
+
+
+def _drawer_short(method, amount):
+    """The cash in the open drawer when it holds less than ``amount``, else
+    None (ر-١). A cash refund the drawer cannot cover is money that will be
+    taken from somewhere nobody wrote down; card and transfer refunds never
+    touch the drawer and are not asked."""
+    if method != "cash":
+        return None
+    shift_id = _current_shift_id()
+    shift = db.session.get(CashierShift, shift_id) if shift_id else None
+    if shift is None:
+        return None
+    held = round(shift.expected_cash, 2)
+    return held if round(amount, 2) > held + 0.009 else None
+
+
+def _refund_lines_picked(invoice):
+    """The lines the cashier ticked, read against the invoice's own lines —
+    an id from another bill is ignored, not refunded."""
+    wanted = set()
+    for raw in request.form.getlist("line_id"):
+        try:
+            wanted.add(int(raw))
+        except (TypeError, ValueError):
+            continue
+    return [it for it in invoice.items if it.id in wanted and (it.net or 0) > 0]
 
 
 def _refundable(patient_id, days=30):
@@ -4541,6 +4607,7 @@ def invoice_view(invoice_id):
     return render_template(
         "finance/invoice_view.html", invoice=invoice, methods=PAYMENT_METHODS,
         reference_methods=REFERENCE_METHODS,
+        refund_ctx=_refund_ctx(invoice) if (invoice.paid or 0) > 0 else None,
         last_method=(_family_last_method(invoice.patient)
                      if invoice.patient is not None and invoice.balance > 0 else "cash"),
         tills=_till_choices(),
@@ -4817,13 +4884,26 @@ def invoice_refund(invoice_id):
     invoice = db.get_or_404(Invoice, invoice_id)
     from app.utils import money
 
+    # ر-١ — ticked lines decide the figure: their net, capped at what was
+    # collected. The typed amount is only read when nothing is ticked.
+    picked = _refund_lines_picked(invoice)
     try:
         amount = money.parse_amount(request.form.get("amount"))
     except money.MoneyError as exc:
-        if str(exc) == "too_precise":
+        if str(exc) == "too_precise" and not picked:
             flash(t("money.too_precise"), "danger")
             return redirect(_after_refund(invoice))
         amount = None
+    if picked:
+        amount = round(min(sum(it.net for it in picked), invoice.paid or 0), 2)
+    from app.utils import refunds as _refunds
+
+    code = (request.form.get("reason_code") or "").strip()
+    note = (request.form.get("notes") or "").strip()
+    if code == "other" and not note:
+        flash(t("refunds.other_needs_words"), "danger")
+        return redirect(_after_refund(invoice))
+    reason = _refunds.reason_text(code, note, [it.description for it in picked])
     # The refusals go back the same way as the success. A cashier told "bad
     # amount" and then dumped on a screen they did not open has lost the family
     # they were serving as well as the typo.
@@ -4842,7 +4922,7 @@ def invoice_refund(invoice_id):
         db.session.add(RefundRequest(
             invoice_id=invoice.id, amount=round(min(amount, invoice.paid), 2),
             method=method if method in PAYMENT_METHODS else "cash",
-            reason=(request.form.get("notes") or "").strip() or None,
+            reason=reason,
             requested_by=current_user.id))
         ActivityLog.record("refund.request", user_id=current_user.id,
                            entity="invoice", detail=invoice.invoice_number,
@@ -4862,9 +4942,13 @@ def invoice_refund(invoice_id):
         flash(t("refunds.nothing_left"), "warning")
         return redirect(_after_refund(invoice))
     method = (request.form.get("method") or "cash").strip()
+    held = _drawer_short(method, amount)
+    if held is not None:
+        db.session.rollback()
+        flash(t("refunds.drawer_short", held=format_money(held)), "danger")
+        return redirect(_after_refund(invoice))
     refund_pay, _scope, closed = _post_refund(
-        invoice, amount, method,
-        (request.form.get("notes") or "").strip() or None,
+        invoice, amount, method, reason,
         user_id=current_user.id)
     ActivityLog.record("invoice.refund", user_id=current_user.id, entity="invoice",
                        detail=f"{invoice.invoice_number}:-{amount}", ip_address=client_ip())

@@ -34,6 +34,45 @@ from app.extensions import db
 DEFAULT_NO_APPROVAL_UNDER = 100.0
 
 
+# RECEPTION_MONEY_PLAN.md ر-١ — the reasons a family's money comes back, so the
+# manager reads one word instead of guessing at a cashier's shorthand. «Other»
+# needs the free text; the rest take it as a note. «changed» is the service
+# change wizard's job when the clinic allows it — the form points there.
+REASONS = ("cancelled", "wrong_price", "paid_twice", "changed", "other")
+
+
+def reason_text(code, note, lines=()):
+    """What is written on the refund: the reason's words, the cashier's note,
+    and the lines being returned — cut to the 200 the column holds."""
+    from app.i18n import t
+
+    parts = []
+    if code in REASONS and code != "other":
+        parts.append(t("refunds.r_" + code))
+    note = " ".join((note or "").split())
+    if note:
+        parts.append(note)
+    if lines:
+        parts.append(t("refunds.lines_said") + " " + "، ".join(lines))
+    text = " — ".join(parts)
+    return text[:200] or None
+
+
+def original_method(invoice):
+    """How the family paid this bill — the method of its biggest payment.
+
+    A refund defaults to it: money that came by InstaPay going back over the
+    counter as cash is a drawer that no longer adds up, and the family is
+    usually better served by the same channel."""
+    from app.models import PAYMENT_METHODS
+
+    paid = [p for p in invoice.payments
+            if p.kind == "payment" and p.method in PAYMENT_METHODS]
+    if not paid:
+        return "cash"
+    return max(paid, key=lambda p: (round(p.amount or 0, 2), p.id or 0)).method
+
+
 def approval_threshold():
     """The figure under which a partial refund goes through unapproved."""
     from app.models import Setting
