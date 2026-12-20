@@ -3931,6 +3931,16 @@ SECTIONS = [
              "print dialog opens by itself. The paper prints whole, at once. On "
              "a device set to «reduce motion» (Windows or phone settings) the "
              "receipt shows at once, without it."),
+            ("<b>إيصال الاسترداد وإيصال تغيير الخدمة</b>: بقوا زي إيصال الدفع بالظبط — "
+             "نفس قاعدة اللوجو (الأبيض والأسود أو العادي متحوّل)، وباركود رقم الفاتورة "
+             "الأصلية تحت، ولوجو البرنامج مرة واحدة، وحركة الطباعة لما يتطبعوا. "
+             "إيصال الاسترداد A5 بيفضل باللوجو الملوّن لأنه على طابعة عادية.",
+             "<b>The refund receipt and the service-change voucher</b>: now the "
+             "same as the payment receipt — the same logo rule (the black-and-"
+             "white one, or the usual one turned black and white), the original "
+             "invoice number as a barcode underneath, the program's logo once, "
+             "and the printing animation when they print. The A5 refund receipt "
+             "keeps the colour logo, since it goes to an ordinary printer."),
             ("<b>نفس القواعد في قايمة الفواتير والفاتورة وشاشة التحصيل</b>: فلاتر "
              "قايمة الفواتير خانات بنفس الارتفاع وزرايرها بنفس العرض، والمجاميع تحتها "
              "بالعملة؛ في الفاتورة السعر والكمية والخصم والصافي رقم تحت رقم، والمرتجع "

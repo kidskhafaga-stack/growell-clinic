@@ -47,3 +47,11 @@ def svg(code, height=48, narrow=2, wide=5, quiet=10):
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total} {height}" '
         f'width="{total}" height="{height}" fill="#000" '
         f'preserveAspectRatio="xMidYMid meet" role="img">{"".join(rects)}</svg>')
+
+
+def init_app(app):
+    """``{{ value|code39 }}`` — the barcode as inline SVG, for printed slips
+    (RECEIPT_PLAN.md ط-٢/ط-٤)."""
+    from markupsafe import Markup
+
+    app.jinja_env.filters["code39"] = lambda code, height=40: Markup(svg(code, height=height))
