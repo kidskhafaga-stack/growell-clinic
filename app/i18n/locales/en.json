@@ -19658,6 +19658,11 @@
     "pay": "Price",
     "service": "Service (from the price list)",
     "when": "When paid",
-    "money_hint": "A paid request opens an ordinary unpaid invoice. The program never confirms a payment on its own — the cashier records it."
+    "money_hint": "A paid request opens an ordinary unpaid invoice. The program never confirms a payment on its own — the cashier records it.",
+    "child": "Child",
+    "k_cert_sub": "A printed paper",
+    "k_vrep_sub": "The whole schedule",
+    "k_med_sub": "Written by the doctor",
+    "bill_short": "Bill"
   }
 }

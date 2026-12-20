@@ -498,7 +498,8 @@ function viewerMain() {
     }
     const waiting = new Set(mine.filter(r => r.state !== 'done').map(r => r.t))
     const row = el('div', 'askrow')
-    const msg = el('p', 'note')
+    const msg = el('p', 'note askmsg')
+    const notes = el('ul', 'asknotes')
     payload.asks.forEach(a => {
       const b = el('button', 'btn small ghost', label(a))
       const id = (k.k || '') + a.t
@@ -514,9 +515,11 @@ function viewerMain() {
         } catch (e) { msg.textContent = t('ask_fail'); b.disabled = false }
       }
       row.appendChild(b)
-      const n = pick(a, 'note'); if (n) row.appendChild(el('small', 'note', n))
+      const n = pick(a, 'note'); if (n) notes.appendChild(el('li', '', n))
     })
-    s.appendChild(row); s.appendChild(msg)
+    // The buttons in one even grid, the price notes together under them — so
+    // nothing sits between two buttons.
+    s.appendChild(row); s.appendChild(msg); if (notes.children.length) s.appendChild(notes)
     return s
   }
   function cards(list) {
@@ -640,7 +643,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .sec h2{font-size:16px;margin:0 0 8px}
 .sec table{width:100%;border-collapse:collapse;font-size:14px}.sec td{border-top:1px solid var(--line);padding:7px 6px;vertical-align:top}
 .sec .note{color:var(--muted);font-size:12.5px;margin:8px 0 0}
-.askrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.askrow small{flex-basis:100%;margin:0 0 4px}
+.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
 .btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}.btn.ghost:disabled{opacity:.45}
 #ad{max-width:460px;margin:14px auto;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px}
 #ad h2{margin:0 0 8px;font-size:16px}#hrs{list-style:none;margin:0;padding:0}#hrs li{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:14px}

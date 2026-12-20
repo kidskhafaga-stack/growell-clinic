@@ -99,24 +99,26 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
     <a href="{{ url_for('patients.parents_requests') }}">{{ t('parents_req.open_list') }}</a></p>
   <form method="post" style="display:grid;gap:10px;max-width:880px;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {# One header for the three columns, and every row centred on one line —
+       the owner wants the controls to line up, not a label over each. #}
+    <div style="display:grid;gap:12px;grid-template-columns:minmax(170px,1.1fr) 1fr 1.4fr 1fr;color:var(--muted);font-size:.82rem;font-weight:600;padding:0 2px;">
+      <span>{{ t('parents_req.kind') }}</span><span>{{ t('parents_req.pay') }}</span><span>{{ t('parents_req.service') }}</span><span>{{ t('parents_req.when') }}</span>
+    </div>
     {% for k in req_kinds %}{% set c = req_cfg[k] %}
-    <div style="display:grid;gap:8px;grid-template-columns:minmax(160px,1.1fr) 1fr 1.4fr 1fr;align-items:end;border-top:1px solid var(--border,#e2e8f0);padding-top:8px;" data-req-kind="{{ k }}">
-      <label style="display:flex;gap:8px;align-items:center;font-weight:700;">
+    <div style="display:grid;gap:12px;grid-template-columns:minmax(170px,1.1fr) 1fr 1.4fr 1fr;align-items:center;border-top:1px solid var(--border,#e2e8f0);padding:10px 2px 0;" data-req-kind="{{ k }}">
+      <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:0;">
         <input type="checkbox" name="req_{{ k }}_on" value="1" {{ 'checked' if c.on }} {{ '' if req_module[k] else 'disabled' }}> {{ t('parents_req.k_' ~ k) }}
         {% if not req_module[k] %}<span class="badge badge--muted">{{ t('parents_req.module_off') }}</span>{% endif %}</label>
-      <label>{{ t('parents_req.pay') }}
-        <select class="input" name="req_{{ k }}_pay">
-          <option value="free" {{ 'selected' if c.pay == 'free' }}>{{ t('parents_req.free') }}</option>
-          <option value="paid" {{ 'selected' if c.pay == 'paid' }}>{{ t('parents_req.paid') }}</option></select></label>
-      <label>{{ t('parents_req.service') }}
-        <select class="input" name="req_{{ k }}_service">
-          <option value="">—</option>
-          {% for s in services %}<option value="{{ s.id }}" {{ 'selected' if c.service_id == s.id }}>{{ s.name }} · {{ '%g'|format(s.price or 0) }}</option>{% endfor %}
-        </select></label>
-      <label>{{ t('parents_req.when') }}
-        <select class="input" name="req_{{ k }}_when">
-          {% for w in ('later', 'before') %}<option value="{{ w }}" {{ 'selected' if c.when == w }}>{{ t('parents_req.when_' ~ w) }}</option>{% endfor %}
-        </select></label>
+      <select class="input" name="req_{{ k }}_pay" aria-label="{{ t('parents_req.pay') }}">
+        <option value="free" {{ 'selected' if c.pay == 'free' }}>{{ t('parents_req.free') }}</option>
+        <option value="paid" {{ 'selected' if c.pay == 'paid' }}>{{ t('parents_req.paid') }}</option></select>
+      <select class="input" name="req_{{ k }}_service" aria-label="{{ t('parents_req.service') }}">
+        <option value="">—</option>
+        {% for s in services %}<option value="{{ s.id }}" {{ 'selected' if c.service_id == s.id }}>{{ s.name }} · {{ '%g'|format(s.price or 0) }}</option>{% endfor %}
+      </select>
+      <select class="input" name="req_{{ k }}_when" aria-label="{{ t('parents_req.when') }}">
+        {% for w in ('later', 'before') %}<option value="{{ w }}" {{ 'selected' if c.when == w }}>{{ t('parents_req.when_' ~ w) }}</option>{% endfor %}
+      </select>
     </div>
     {% endfor %}
     <p class="hint" style="margin:0;">{{ t('parents_req.money_hint') }}</p>
