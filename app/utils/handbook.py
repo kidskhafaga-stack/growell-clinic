@@ -3791,6 +3791,17 @@ SECTIONS = [
              "booking for another day, or a child already inside, is left "
              "alone, and paying online from home does not mark an arrival. "
              "The clinic can turn it off in Settings."),
+            ("<b>شاشة التحصيل بعمودين</b>: الخدمات والخصم على جنب، و«التحصيل» "
+             "على الجنب التاني ثابت وزرار التأكيد دايماً باين. «تحصيل كامل» "
+             "مكتوب عليه المبلغ، و«العميل ادّى» بيقترح المبلغ بالظبط وأقرب "
+             "فلوس فوقه والباقي يظهر كبير. المبلغ ما بيتكتبش لوحده — الكاشير "
+             "هو اللي يدوس.",
+             "<b>The collect screen in two columns</b>: the services and the "
+             "discount on one side, «Collect» on the other, kept on screen with "
+             "the confirm button always in view. «Collect in full» shows its "
+             "amount, and «Handed over» offers the exact total and the notes "
+             "just above it, with the change shown large. The amount is never "
+             "filled in by itself — the cashier presses."),
             ("<b>الدفع الزائد ممنوع</b> — النظام مش بيقبل رصيد سالب على "
              "الفاتورة.",
              "<b>Overpayment is refused</b> — the system will not leave an "
