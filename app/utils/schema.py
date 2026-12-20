@@ -152,6 +152,9 @@ ADDITIONS = [
     # has switched anything off yet, which is exactly true of one that has
     # never seen a pop-up.
     ("users", "muted_popups", "VARCHAR(200)"),
+    # The sidebar's look (glass or the clinic's gradient). Empty on every
+    # existing user means the look they had yesterday.
+    ("users", "sidebar_look", "VARCHAR(10)"),
     ("drug_interactions", "generic_a_id", "INTEGER"),
     ("drug_interactions", "generic_b_id", "INTEGER"),
     ("drug_interactions", "alternative", "VARCHAR(200)"),

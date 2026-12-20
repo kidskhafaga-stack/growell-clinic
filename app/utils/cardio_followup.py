@@ -47,6 +47,16 @@ working exactly as it did until a set is approved:
   engine** instead of being passed over: an earlier, narrower row might have
   been the one, so no date is suggested and the card says what is missing
   («ناقص: الحجم»). Under the old table such a row simply did not match.
+
+**The suggestion and the doctor's answer** (ق-٥). The card under the panel
+offers the suggestion and the doctor answers it: «موافق», or another date
+with a reason that cannot be left empty — and a date with a reason when the
+engine stopped on a missing fact. Each answer is a ``CardioFollowupDecision``
+row that keeps what was suggested (version, source, row, facts) beside what
+was chosen; it is tied to the heart review it was made on, so a newer review
+asks again. Who wins, in order: the doctor's own «ميعاد متابعة القلب الجاي»
+written on the panel (as since 10 Dec), then the answer for this review, then
+the suggestion.
 """
 import json
 import math
@@ -179,7 +189,8 @@ def facts(patient_id):
     from app.utils.panel_alerts import _date_in
 
     study = _study_codes()
-    found = [r for r in _panel_rows(patient_id) if _is_review(r.code, study)]
+    rows = _panel_rows(patient_id)
+    found = [r for r in rows if _is_review(r.code, study)]
     if not found:
         return {"kind": None, "size": None, "symptoms": None, "last": None,
                 "own": None, "subtype": None, "scope": None, "excluded": False,
@@ -187,7 +198,10 @@ def facts(patient_id):
     last = _day(found[0])
     kind = next((r.value_text for r in found
                  if r.code == KIND_FIELD and r.value_text), None)
-    size = next((r.value_num for r in found
+    # The newest size from every row of it — the size box reads the echo's
+    # «قطر الفتحة» (`from_study`, ق-٢), so, like EF, writing it alone is not a
+    # review; but a size is a size, and the rules need the newest one.
+    size = next((r.value_num for r in rows
                  if r.code == SIZE_FIELD and r.value_num is not None), None)
     # The symptoms asked at the last review (the newest day a review box was
     # written) — a «yes» from a year ago is not today's answer.
@@ -360,14 +374,30 @@ def _add_months(day, months):
 
 def next_for(patient_id):
     """``{"due", "last", "by", "months", "row", "facts"}`` — ``by`` is
-    ``"doctor"`` or ``"table"`` — or ``None`` when there is no review on
-    file, or no date from the doctor and no row for this child."""
+    ``"doctor"``, ``"decision"``, ``"rules"`` or ``"table"`` — or ``None``
+    when there is no review on file, or no date from the doctor and no row
+    for this child."""
     got = facts(patient_id)
     if got["last"] is None:
         return None
     if got["own"] is not None:
         return {"due": got["own"], "last": got["last"], "by": "doctor",
                 "months": None, "row": None, "facts": got}
+    dec = decision_for(patient_id, got["last"])
+    if dec is not None:
+        return {"due": dec.final_due, "last": got["last"], "by": "decision",
+                "months": dec.months, "row": dec.row, "version": dec.rule_version,
+                "source": dec.rule_source, "decision": dec, "facts": got,
+                "missing": []}
+    return suggest(patient_id, got)
+
+
+def suggest(patient_id, got=None):
+    """The program's suggestion alone — the table or the approved rules,
+    ignoring the doctor's own date and any answer already given."""
+    got = got or facts(patient_id)
+    if got["last"] is None:
+        return None
     if rules_mode():
         rs = approved_set()
         if rs is None:
@@ -390,6 +420,89 @@ def next_for(patient_id):
                     "last": got["last"], "by": "table", "months": row["months"],
                     "row": i, "facts": got}
     return None
+
+
+def decision_for(patient_id, last):
+    """The newest answer given for the heart review on ``last``."""
+    from app.models import CardioFollowupDecision
+
+    if last is None:
+        return None
+    return (CardioFollowupDecision.query
+            .filter_by(patient_id=patient_id, last_review=last)
+            .order_by(CardioFollowupDecision.decided_at.desc(),
+                      CardioFollowupDecision.id.desc()).first())
+
+
+def history(patient_id, limit=10):
+    from app.models import CardioFollowupDecision
+
+    return (CardioFollowupDecision.query.filter_by(patient_id=patient_id)
+            .order_by(CardioFollowupDecision.decided_at.desc(),
+                      CardioFollowupDecision.id.desc()).limit(limit).all())
+
+
+REASON_MIN = 3
+
+
+class NotDecided(ValueError):
+    """Why an answer was not kept: ``nothing`` (no review / nothing to
+    answer), ``no_suggestion`` (an «موافق» with nothing suggested),
+    ``date``, ``before_review`` or ``reason``."""
+
+    def __init__(self, why):
+        super().__init__(why)
+        self.why = why
+
+
+def decide(patient_id, user, action, due=None, reason=None, visit_id=None):
+    """Keep the doctor's answer to the suggestion as it stands **now** —
+    worked out again here, never taken from the form."""
+    from app.extensions import db
+    from app.models import CardioFollowupDecision
+
+    got = facts(patient_id)
+    if got["last"] is None or not got["kind"]:
+        raise NotDecided("nothing")
+    sug = suggest(patient_id, got)
+    reason = (reason or "").strip()[:500]
+    if action == "accept":
+        if not sug or not sug.get("due"):
+            raise NotDecided("no_suggestion")
+        status, final = "accepted", sug["due"]
+    elif action == "change":
+        from app.utils.panel_alerts import _date_in
+
+        final = _date_in(due or "")
+        if final is None:
+            raise NotDecided("date")
+        if final < got["last"]:
+            raise NotDecided("before_review")
+        if len(reason) < REASON_MIN:
+            raise NotDecided("reason")
+        status = "changed"
+        # The suggested date itself, typed: that is an «موافق».
+        if sug and sug.get("due") == final:
+            status = "accepted"
+    else:
+        raise NotDecided("nothing")
+    facts_kept = {k: (v.isoformat() if hasattr(v, "isoformat") else v)
+                  for k, v in got.items()}
+    row = CardioFollowupDecision(
+        patient_id=patient_id, visit_id=visit_id, last_review=got["last"],
+        rule_set_id=(sug or {}).get("rule_set_id"),
+        rule_version=(sug or {}).get("version"),
+        rule_source=((sug or {}).get("source") or None),
+        basis=(sug or {}).get("by") or "none",
+        row=(sug or {}).get("row"), months=(sug or {}).get("months"),
+        suggested_due=(sug or {}).get("due"),
+        missing_json=json.dumps((sug or {}).get("missing") or []),
+        facts_json=json.dumps(facts_kept, ensure_ascii=False),
+        status=status, final_due=final, reason=reason or None,
+        decided_by=user.id)
+    db.session.add(row)
+    db.session.flush()
+    return row
 
 
 def late(patient_id):

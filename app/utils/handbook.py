@@ -49,7 +49,10 @@ SECTIONS = [
              "المستشفى، الفلوس والمخزن، الجودة، التقارير والرسايل، الإدارة)، وكل "
              "قسم بيتقفل ويتفتح من عنوانه والاختيار بيفضل محفوظ على الجهاز ده؛ "
              "القسم اللي فيه الصفحة اللي انت فيها بيفضل مفتوح. وزرار [ بيصغّر "
-             "القايمة لأيقونات.",
+             "القايمة لأيقونات. ومن «صفحتي» ← «تخصيص الواجهة» ← «شكل القايمة "
+             "الجانبية» تقدر تختار «زجاجي»: القايمة بتبقى لوح زجاج عايم بألوان "
+             "العيادة، وعدسة زجاج بتمشي ورا الماوس على الصفحات، وتحت صورتك. ده شكل بس وليك انت لوحدك — نفس الصفحات ونفس "
+             "الصلاحيات، وكل واحد تاني بيفضل يشوف الشكل اللي يختاره.",
              "<b>The side menu:</b> at its top, «Find a page or a child» — type a "
              "page's name, a child's name, file number or a parent's phone, pick "
              "with the arrows and Enter, or press Ctrl+K from anywhere. Only pages "
@@ -58,11 +61,16 @@ SECTIONS = [
              "(Clinic, Hospital, Money and stock, Quality, Reports and messages, "
              "Administration); each folds from its title and stays as you left it "
              "on this computer, and the section holding the page you are on stays "
-             "open. The [ key shrinks the menu to icons."),
-            ("من الشريط العلوي: تبديل اللغة (عربي/إنجليزي) والوضع الليلي/النهاري "
-             "— الاختيار بيتحفظ لحسابك.",
-             "From the top bar: switch language (Arabic/English) and "
-             "light/dark mode — the choice is saved to your account."),
+             "open. The [ key shrinks the menu to icons. On «My page» → "
+             "«Interface» → «Side menu look» you can choose «Glass»: a floating "
+             "glass panel in the clinic's colours, a glass lens that follows the "
+             "pointer down the pages, and your photo at the bottom. Looks only, and yours alone — the same pages and "
+             "permissions, and everybody else keeps the look they chose."),
+            ("من الشريط العلوي: تبديل اللغة (عربي/إنجليزي) والشكل: فاتح أو داكن أو "
+             "زي الجهاز — الاختيار بيتحفظ لحسابك، وهو نفسه اللي في «صفحتي».",
+             "From the top bar: switch language (Arabic/English) and the look: "
+             "light, dark or same as the device — the choice is saved to your "
+             "account, and it is the same one as on «My page»."),
             ("<b>حسابي</b>: تغيير كلمة المرور والصورة الشخصية. الأطباء كمان "
              "بيرفعوا التوقيع والختم اللي بيظهروا على الروشتة والتقارير.",
              "<b>My profile</b>: change your password and photo. Doctors also "
@@ -1152,7 +1160,11 @@ SECTIONS = [
              "ما بتاخدش ميعاد من الجدول. <b>القواعد بإصدارات (١٩ ديسمبر):</b> الحفظ بيعمل مسودة إصدار جديد بمصدرها (إجباري)، "
              "وما بتقترحش حاجة لحد ما طبيب شغال على لوح القلب يعتمدها بعد ما يراجعها على المصدر؛ ومن أول اعتماد الإصدار المعتمد "
              "بس هو اللي بيقترح، والقديم ما بيتعدّلش. السطر ممكن يسأل عن حالة العيب (مش مُصلح / اتصلح / فيه متبقي). ولو سطر "
-             "بيسأل عن حاجة مش مكتوبة في الملف، البرنامج بيقف وبيقول «ناقص: …» بدل ما يقترح.",
+             "بيسأل عن حاجة مش مكتوبة في الملف، البرنامج بيقف وبيقول «ناقص: …» بدل ما يقترح. <b>الاقتراح وقرار الطبيب:</b> "
+             "تحت الكارت زرار «موافق»، أو «غيّر الميعاد» بتاريخ وسبب إجباري (ولو المحرك وقف على معلومة ناقصة: «اكتب الميعاد» "
+             "بسبب). كل قرار بيتحفظ بالاقتراح اللي كان قدامه (الإصدار والسطر والبيانات)، وعمره ما بيتمسح، وبيظهر في «قرارات "
+             "متابعة القلب». القرار مربوط بمراجعة القلب اللي اتاخد عليها: مراجعة أحدث بتسأل تاني. وميعاد الطبيب المكتوب في "
+             "اللوح بيفضل يكسب.",
              "<b>Heart follow-up for septal defects and the duct (decision of 10 Dec):</b> on the heart panel choose "
              "<b>«Defect type»</b> (ASD / VSD / PDA / AVSD) and write its size and the symptoms. The clinic writes the "
              "<b>heart follow-up table</b> (Settings → specialty panels → alerts → «Heart follow-up table»): each row "
@@ -1167,7 +1179,11 @@ SECTIONS = [
              "approves it after checking it against the source. From the first approval on, only the approved version "
              "suggests, and old versions are never edited. A row may ask about the defect (unrepaired / repaired / "
              "residual). When a row asks about something the file does not hold, the program stops and says "
-             "«Missing: …» instead of suggesting."),
+             "«Missing: …» instead of suggesting. <b>The suggestion and the doctor's answer:</b> under the card, "
+             "«Accept», or «Change the date» with a date and a required reason (and when the engine stopped on a "
+             "missing fact, «Set the date» with a reason). Each answer is kept with the suggestion it answered "
+             "(version, row, facts), never deleted, under «Heart follow-up answers». An answer belongs to the heart "
+             "review it was given on: a newer review asks again. The doctor's own date on the panel still wins."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
              "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "
@@ -2750,6 +2766,20 @@ SECTIONS = [
              "They are device studies, done in any clinic and at any bedside, "
              "with their own «Diagnostic studies» board beside the visit — "
              "bookings and each device's template."),
+            ("<b>الإيكو بيكمّل لوح القلب، مش نسخة تانية منه.</b> قالب جهاز الإيكو فيه "
+             "قياسات الفتحات (قطر الفتحة، اتجاه الشنت، Qp:Qs، فرق الضغط، الحواف، أحجام "
+             "الأذين والبطينين، ضغط الشريان الرئوي المقدَّر) والشرايين التاجية (LMCA وLAD "
+             "وLCx وRCA). اللي يتكتب في دراسة الإيكو بيظهر جنب خانته في لوح القلب ويدخل "
+             "منحناها — مش بيتكتب في الخانة بداله، والطبيب هو اللي يكتب. جهاز اتعمل قبل كده "
+             "بيظهر له في «خانات القياس» كارت «أضف الخانات الناقصة»: بيزوّدها في الآخر "
+             "ومش بيلمس أي خانة موجودة.",
+             "<b>The echo completes the heart panel, it is not a second copy.</b> The echo "
+             "device's template has the shunt measurements (defect diameter, shunt direction, "
+             "Qp:Qs, gradient, rims, atrial and ventricular sizes, estimated PA pressure) and "
+             "the coronary arteries (LMCA, LAD, LCx, RCA). What a study records shows beside "
+             "its box in the heart panel and joins its curve — it is not written into the box; "
+             "the doctor writes that. A device set up earlier gets an «Add the missing fields» "
+             "card in «Measurement fields»: it appends them and touches no existing field."),
         ],
     },
     {
@@ -4693,6 +4723,22 @@ SECTIONS = [
              "says so in red and the program does not send it (it is logged as "
              "not sent). Any change to the questions goes up at once to the "
              "surveys not answered yet."),
+            ("<b>شكل صفحة التقييم:</b> في شاشة الاستبيان (الرسائل ← الاستبيان) "
+             "كارت «شكل صفحة التقييم»: ٤ قوالب (ناعم، رسمي، بسيط، مرح للأطفال)، "
+             "و٤ طرق حركة (ظهور هادي، انزلاق، نطّة خفيفة، من غير حركة)، والزوايا، "
+             "ولون خاص بالتقييم لو مش عايز لون العيادة. اللوجو والاسم من الإعدادات. "
+             "المعاينة جنبك هي الصفحة نفسها بأسئلتك وتقدر تجاوب فيها من غير ما "
+             "حاجة تتبعت، والشكل بيطلع على صفحة Vercel وعلى موقع العيادة أول ما "
+             "تحفظ. واللي عامل «تقليل الحركة» على موبايله مش بيشوف حركة خالص.",
+             "<b>How the survey page looks:</b> on the survey screen (Messages → "
+             "Survey), the «How the survey page looks» card: 4 templates (soft, "
+             "formal, plain, playful), 4 kinds of motion (gentle fade, slide, "
+             "little bounce, none), the corners, and a colour of its own if not "
+             "the clinic's. The logo and name come from Settings. The preview "
+             "beside you is the page itself with your questions — you can answer "
+             "it and nothing is sent — and the look reaches the Vercel page and "
+             "the clinic's website as soon as you save. A phone set to reduce "
+             "motion gets none."),
             ("<b>هب واحد</b> لكل الرسائل: قالب لكل نوع (تأكيد حجز، تذكير "
              "تطعيم، متابعة، استبيان…)، وتشغيل/إيقاف و<b>تلقائي أو يدوي</b> "
              "لكل نوع على حدة.",

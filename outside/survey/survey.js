@@ -13,6 +13,21 @@
   var token = (new URLSearchParams(location.search).get('t') || '').trim();
   var FIELD = { doctor: 'doctor_rating', service: 'service_rating',
                 finance: 'finance_rating', nps: 'nps', comment: 'comment' };
+  // «شكل الصفحة», chosen in the program (survey_outside.LOOKS): only a name
+  // the page knows is put on it; anything else is the first, the page as it was.
+  var LOOKS = { theme: ['soft', 'formal', 'plain', 'playful'],
+                motion: ['fade', 'slide', 'pop', 'none'],
+                corners: ['round', 'medium', 'square'] };
+  // The program's own preview (/messages/survey/preview): the clinic's
+  // questions put in the page, nothing fetched and nothing sent.
+  var PREVIEW = window.SURVEY_PREVIEW || null;
+  function dress(brand) {
+    var root = document.documentElement;
+    Object.keys(LOOKS).forEach(function (k) {
+      root.setAttribute('data-' + k, LOOKS[k].indexOf(brand[k]) !== -1 ? brand[k] : LOOKS[k][0]);
+    });
+    if (brand.colour && /^#[0-9a-fA-F]{6}$/.test(brand.colour)) root.style.setProperty('--brand', brand.colour);
+  }
 
   function el(tag, attrs, kids) {
     var node = document.createElement(tag);
@@ -73,7 +88,7 @@
     var L = survey.labels || {};
     var steps = survey.steps || [];
     var answers = {}, concerns = [], pub = { ok: false, name: '' };
-    if (brand.colour && /^#[0-9a-fA-F]{6}$/.test(brand.colour)) document.documentElement.style.setProperty('--brand', brand.colour);
+    dress(brand);
     document.title = brand.name || document.title;
     if (survey.dir) document.documentElement.dir = survey.dir;
     if (survey.lang) document.documentElement.lang = survey.lang;
@@ -186,6 +201,7 @@
       });
       out.concern = concerns.filter(function (c) { return asked[c.split(':')[0]]; });
       if (asked.comment && pub.ok && out.comment) { out.publish_ok = '1'; out.publish_name = pub.name; }
+      if (PREVIEW) return thanks();
       message(L.sending || '…');
       fetch('/api/survey', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ t: token, answers: out }) })
@@ -211,6 +227,7 @@
     draw();
   }
 
+  if (PREVIEW) return run(PREVIEW.brand || {}, PREVIEW.survey || {});
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) return message('✕');
   fetch('/api/survey?t=' + encodeURIComponent(token))
     .then(function (r) { return r.json(); })
