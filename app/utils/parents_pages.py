@@ -119,8 +119,15 @@ def payload(patient):
             "note_en": "These dates are approximate; the clinic confirms them."})
     for c in cards:
         c.setdefault("value_en", c["value"])
-    return {"name": patient.full_name, "updated": local_today().isoformat(),
-            "cards": cards, "sections": sections}
+    out = {"name": patient.full_name, "updated": local_today().isoformat(),
+           "cards": cards, "sections": sections}
+    # أ-٥ «اطلب من العيادة»: only when the clinic offers something — a page
+    # with nothing on offer stays exactly as it was.
+    from app.utils import parents_requests as pr
+    offered = pr.asks()
+    if offered:
+        out.update({"asks": offered, "k": pr.kid_token(patient.id), "reqs": pr.for_page(patient)})
+    return out
 
 
 def page_for(patient, kind="p", ref_id=None, ref_kind=None):
@@ -175,6 +182,10 @@ def _send(page, body, dob_list, phones, user=None, force=False, days=None, log_i
         hints = [pc.hint_for(ph, rel) for ph, rel in phones]
     rec = pc.seal(page.page_id, page.link_key, body, wanted, exp=int(exp.timestamp()),
                   hints=hints, mode=mode)
+    # The kinds a family may ask for (أ-٥) — only the type names, so the
+    # Worker can refuse one the clinic does not offer.
+    if page.kind in ("p", "f") and body.get("asks"):
+        rec["asks"] = [a["t"] for a in body["asks"]]
     status, data = po._call("PUT", f"/api/{page.kind}/{page.page_id}", rec)
     if status == 401:
         raise po.OutsideError("key_mismatch")
@@ -286,8 +297,14 @@ def family_children(family):
 def family_payload(family, kids):
     from app.utils.clock import local_today
 
-    return {"name": family.display_name("ar"), "updated": local_today().isoformat(),
-            "kids": [payload(k) for k in kids]}
+    from app.utils import parents_requests as pr
+
+    out = {"name": family.display_name("ar"), "updated": local_today().isoformat(),
+           "kids": [payload(k) for k in kids]}
+    offered = pr.asks()
+    if offered:
+        out["asks"] = offered
+    return out
 
 
 def publish_family(family, user=None, force=False):
