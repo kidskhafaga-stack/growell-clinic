@@ -4,7 +4,9 @@ Asked for with a picture of a floating glass sidebar and one word more:
 «والحركات» — the motion too. So: a translucent, blurred panel in the
 clinic's own colours, clear of the screen's edge, a lens of glass that
 follows the pointer down the doors and settles back on the page you are on,
-and the night switch and the person at the bottom.
+and the person at the bottom. The picture's night switch was built and
+then taken out on the owner's word (٢٠ ديسمبر): the top bar already has
+light / dark / system, and a second switch was the same thing twice.
 
 **A choice, not a change.** CLAUDE.md: the clinic's behaviour does not
 change after an update without being asked. Nobody's sidebar changes until
@@ -59,13 +61,56 @@ def test_anything_else_posted_is_the_classic_look(clinic):
         assert User.query.filter_by(username="doc").first().sidebar_look is None
 
 
-def test_the_glass_brings_the_lens_the_night_switch_and_the_person(clinic):
+def test_the_glass_brings_the_lens_and_the_person(clinic):
     _look(clinic, "doc", "glass")
     page = clinic["sign_in"]("doc").get("/dashboard").get_data(as_text=True)
     assert "data-glass-lens" in page
-    assert "data-glass-night" in page and "glassNight()" in page
     foot = page[page.index("data-glass-foot"):]
     assert 'href="/profile"' in foot[:2500]
+
+
+def test_the_night_switch_is_in_one_place(clinic):
+    """«اشيله من القايمة»: light / dark / system is the top bar's, for both
+    looks; the glass sidebar does not carry a second switch."""
+    _look(clinic, "doc", "glass")
+    page = clinic["sign_in"]("doc").get("/dashboard").get_data(as_text=True)
+    assert page.count('class="theme-switch"') == 1
+    assert "glass-night" not in page and "glassNight" not in page
+    assert "glass-night" not in _read("app", "static", "css", "glass.css")
+
+
+def test_the_profile_offers_same_as_the_device(clinic):
+    """«زوّد ‹زي الجهاز› في صفحتي» — the same three as the top bar."""
+    client = clinic["sign_in"]("doc")
+    page = client.get("/profile").get_data(as_text=True)
+    box = page[page.index("data-profile-theme"):]
+    box = box[:box.index("</select>")]
+    assert 'value="system"' in box and 'value="light"' in box and 'value="dark"' in box
+    client.post("/profile", data={"theme": "system"}, follow_redirects=True)
+    with clinic["app"].app_context():
+        assert User.query.filter_by(username="doc").first().theme == "system"
+    page = client.get("/profile").get_data(as_text=True)
+    box = page[page.index("data-profile-theme"):]
+    assert 'value="system" selected' in box[:box.index("</select>")]
+
+
+def test_saving_the_profile_keeps_the_top_bars_choice(clinic):
+    """The bug behind it: the profile knew two values, so saving the page
+    turned «زي الجهاز» chosen in the top bar back into light."""
+    client = clinic["sign_in"]("doc")
+    client.post("/set-theme", data={"theme": "system"})
+    page = client.get("/profile").get_data(as_text=True)
+    box = page[page.index("data-profile-theme"):]
+    assert 'value="system" selected' in box[:box.index("</select>")]
+    # Saving the page with what it shows keeps it.
+    client.post("/profile", data={"theme": "system", "full_name": "د. تجربة"},
+                follow_redirects=True)
+    with clinic["app"].app_context():
+        assert User.query.filter_by(username="doc").first().theme == "system"
+    # Nonsense is light, as it always was.
+    client.post("/profile", data={"theme": "purple"}, follow_redirects=True)
+    with clinic["app"].app_context():
+        assert User.query.filter_by(username="doc").first().theme == "light"
 
 
 def test_it_is_one_persons_choice(clinic):

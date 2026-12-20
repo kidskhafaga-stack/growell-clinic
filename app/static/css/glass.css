@@ -10,6 +10,7 @@
    page, floating clear of the screen's edge with rounded ends. The motion:
    it slides in once, a lens of glass follows the pointer down the doors
    and settles back on the page you are on, and the doors lean in on hover.
+   No night switch here: the top bar has light / dark / system for everyone.
    `prefers-reduced-motion` stops all of it (animations.css). */
 
 .layout[data-look="glass"] {
@@ -135,13 +136,13 @@ body[dir="rtl"] .layout[data-look="glass"] { --glass-dir: 1; }
   to   { opacity: 1; transform: none; }
 }
 
-/* --- the bottom: night switch and the person ------------------------------ */
+/* --- the bottom: the person ----------------------------------------------- */
 .glass-foot {
   padding: 8px 14px 6px;
   border-top: 1px solid rgb(255 255 255 / 14%);
   display: grid; gap: 6px;
 }
-.glass-night, .glass-me {
+.glass-me {
   display: flex; align-items: center; gap: 10px;
   width: 100%;
   padding: 8px 12px;
@@ -153,25 +154,7 @@ body[dir="rtl"] .layout[data-look="glass"] { --glass-dir: 1; }
   text-align: start;
   transition: background 0.2s ease;
 }
-.glass-night:hover, .glass-me:hover { background: rgb(255 255 255 / 12%); color: #fff; }
-.glass-switch {
-  margin-inline-start: auto;
-  width: 38px; height: 22px;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 22%);
-  position: relative;
-  transition: background 0.25s ease;
-}
-.glass-switch > span {
-  position: absolute; top: 3px; inset-inline-start: 3px;
-  width: 16px; height: 16px; border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 30%);
-  transition: inset-inline-start 0.3s cubic-bezier(.3, 1.5, .5, 1);
-}
-:root[data-theme="dark"] .glass-switch { background: var(--green-500); }
-:root[data-theme="dark"] .glass-switch > span { inset-inline-start: 19px; }
-:root[data-theme="dark"] .glass-night .bi-sun::before { content: "\f496"; } /* bi-moon-stars */
+.glass-me:hover { background: rgb(255 255 255 / 12%); color: #fff; }
 .glass-me__pic {
   width: 34px; height: 34px; flex: none;
   border-radius: 999px;
@@ -197,9 +180,7 @@ body[dir="rtl"] .layout[data-look="glass"] { --glass-dir: 1; }
 .layout[data-look="glass"][data-sidebar="rail"] .navfind { margin-inline: 10px; }
 .layout[data-look="glass"][data-sidebar="rail"] .sidebar__nav { padding: 12px 8px; }
 .layout[data-look="glass"][data-sidebar="rail"] .glass-foot { padding: 8px 8px 6px; }
-.layout[data-look="glass"][data-sidebar="rail"] .glass-night,
 .layout[data-look="glass"][data-sidebar="rail"] .glass-me { justify-content: center; padding: 8px 0; }
-.layout[data-look="glass"][data-sidebar="rail"] .glass-night > span,
 .layout[data-look="glass"][data-sidebar="rail"] .glass-me__meta,
 .layout[data-look="glass"][data-sidebar="rail"] .glass-me > .bi { display: none; }
 .layout[data-look="glass"][data-sidebar="rail"] .nav-item:hover { transform: none; }
@@ -208,10 +189,7 @@ body[dir="rtl"] .layout[data-look="glass"] { --glass-dir: 1; }
 @media (max-width: 880px) {
   .layout[data-look="glass"] .main { margin-inline-start: 0; }
   .layout[data-look="glass"] .sidebar { animation: none; }
-  .layout[data-look="glass"][data-sidebar="rail"] .glass-night > span,
-  .layout[data-look="glass"][data-sidebar="rail"] .glass-me__meta { display: flex; }
   .layout[data-look="glass"][data-sidebar="rail"] .glass-me__meta { display: grid; }
-  .layout[data-look="glass"][data-sidebar="rail"] .glass-night,
   .layout[data-look="glass"][data-sidebar="rail"] .glass-me { justify-content: flex-start; padding: 8px 12px; }
 }
 

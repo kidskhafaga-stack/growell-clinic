@@ -228,15 +228,13 @@
       {% endif %}
     </nav>
 
-    {# «زجاجي» ends like the picture it was asked from: the night switch and
-       the person, with their photo, opening «صفحتي». The classic look keeps
-       both in the top bar only, as it always had. #}
+    {# «زجاجي» ends with the person, their photo opening «صفحتي». The night
+       switch in the picture it was asked from is left out on purpose: the
+       top bar already has light / dark / system for everybody, and a second
+       switch here was one more place for the same thing (صاحب العيادة،
+       ٢٠ ديسمبر: «اشيله من القايمة»). #}
     {% if glass %}
     <div class="glass-foot" data-glass-foot>
-      <button type="button" class="glass-night" onclick="glassNight()" data-glass-night>
-        <i class="bi bi-sun"></i><span>{{ t('profile.night_mode') }}</span>
-        <span class="glass-switch" aria-hidden="true"><span></span></span>
-      </button>
       <a class="glass-me" href="{{ url_for('main.profile') }}" title="{{ t('profile.my_profile') }}">
         {% if current_user.photo %}
         <img class="glass-me__pic" src="{{ url_for('static', filename='uploads/users/' ~ current_user.photo) }}" alt="">
@@ -436,11 +434,7 @@
   _markThemeActive(document.documentElement.getAttribute('data-theme-mode') || 'light');
 
   {% if glass %}
-  // «زجاجي»: the night switch flips between light and dark (the top bar
-  // still offers «النظام»), and the lens follows the pointer down the menu.
-  function glassNight() {
-    setThemeMode(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
-  }
+  // «زجاجي»: the lens follows the pointer down the menu.
   (function glassLens() {
     var lens = document.querySelector('[data-glass-lens]');
     if (!lens) return;

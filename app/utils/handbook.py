@@ -51,8 +51,7 @@ SECTIONS = [
              "القسم اللي فيه الصفحة اللي انت فيها بيفضل مفتوح. وزرار [ بيصغّر "
              "القايمة لأيقونات. ومن «صفحتي» ← «تخصيص الواجهة» ← «شكل القايمة "
              "الجانبية» تقدر تختار «زجاجي»: القايمة بتبقى لوح زجاج عايم بألوان "
-             "العيادة، وعدسة زجاج بتمشي ورا الماوس على الصفحات، وتحت زرار الوضع "
-             "الليلي وصورتك. ده شكل بس وليك انت لوحدك — نفس الصفحات ونفس "
+             "العيادة، وعدسة زجاج بتمشي ورا الماوس على الصفحات، وتحت صورتك. ده شكل بس وليك انت لوحدك — نفس الصفحات ونفس "
              "الصلاحيات، وكل واحد تاني بيفضل يشوف الشكل اللي يختاره.",
              "<b>The side menu:</b> at its top, «Find a page or a child» — type a "
              "page's name, a child's name, file number or a parent's phone, pick "
@@ -65,13 +64,13 @@ SECTIONS = [
              "open. The [ key shrinks the menu to icons. On «My page» → "
              "«Interface» → «Side menu look» you can choose «Glass»: a floating "
              "glass panel in the clinic's colours, a glass lens that follows the "
-             "pointer down the pages, and the night switch and your photo at the "
-             "bottom. Looks only, and yours alone — the same pages and "
+             "pointer down the pages, and your photo at the bottom. Looks only, and yours alone — the same pages and "
              "permissions, and everybody else keeps the look they chose."),
-            ("من الشريط العلوي: تبديل اللغة (عربي/إنجليزي) والوضع الليلي/النهاري "
-             "— الاختيار بيتحفظ لحسابك.",
-             "From the top bar: switch language (Arabic/English) and "
-             "light/dark mode — the choice is saved to your account."),
+            ("من الشريط العلوي: تبديل اللغة (عربي/إنجليزي) والشكل: فاتح أو داكن أو "
+             "زي الجهاز — الاختيار بيتحفظ لحسابك، وهو نفسه اللي في «صفحتي».",
+             "From the top bar: switch language (Arabic/English) and the look: "
+             "light, dark or same as the device — the choice is saved to your "
+             "account, and it is the same one as on «My page»."),
             ("<b>حسابي</b>: تغيير كلمة المرور والصورة الشخصية. الأطباء كمان "
              "بيرفعوا التوقيع والختم اللي بيظهروا على الروشتة والتقارير.",
              "<b>My profile</b>: change your password and photo. Doctors also "
