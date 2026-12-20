@@ -215,6 +215,10 @@ class Invoice(db.Model):
     # refund that empties it; it is what makes `recalc_status` say "refunded"
     # instead of "unpaid" for ever afterwards.
     refunded_at = db.Column(db.DateTime)
+    # ر-٤ — somebody at the desk looked at «paid twice today?» for this bill
+    # and said it was not: the same service twice on purpose (two nebuliser
+    # sessions, a second dressing). The suggestion stays quiet afterwards.
+    twice_ok = db.Column(db.Boolean, default=False)
 
     @property
     def fully_refunded(self):

@@ -3872,6 +3872,20 @@ SECTIONS = [
              "alert «hand the money to the family», and the cashier screen shows "
              "«Approved — hand the money over» with the receipt and a «Handed "
              "over» button. The alert stays until somebody presses it."),
+            ("<b>اتدفعت مرتين النهارده؟</b>: لو نفس الطفل دفع نفس الخدمة بنفس السعر في "
+             "فاتورتين في نفس اليوم، البرنامج بيقول كده في شاشة الكاشير وفي الفاتورة التانية. "
+             "«افتح الاسترداد» بيفتح الاسترداد على الفاتورة التانية والبند متعلّم والسبب "
+             "«اتدفعت مرتين» متختار — وانت اللي بتأكد وتضغط (وقواعد موافقة المدير زي ما هي). "
+             "ولو كانت مقصودة (جلستين بخار مثلاً) اضغط «مش مكرر» والاقتراح يسكت على الفاتورة دي. "
+             "البرنامج عمره ما يرجّع فلوس لوحده.",
+             "<b>Paid twice today?</b>: when the same child paid for the same "
+             "service at the same price on two bills the same day, the cashier "
+             "screen and the second bill say so. «Open the refund» opens the "
+             "refund on the second bill with the line ticked and «paid twice» "
+             "chosen — you check it and press the button (the manager-approval "
+             "rules still apply). If it was on purpose (two nebuliser sessions, "
+             "say), press «Not a duplicate» and the suggestion goes quiet for "
+             "that bill. The program never refunds anything on its own."),
             ("<b>الدفع الزائد ممنوع</b> — النظام مش بيقبل رصيد سالب على "
              "الفاتورة.",
              "<b>Overpayment is refused</b> — the system will not leave an "

@@ -103,6 +103,88 @@ def family_this_month(invoice):
     return {"count": len(rows), "total": round(sum(r[0] or 0 for r in rows), 2)}
 
 
+def _same_thing(line):
+    """What makes two lines «the same service»: the service, or the vaccine
+    brand for a dose, and the same money. None for a typed line with neither —
+    two free-text lines are not evidence of anything."""
+    if line.service_id is not None:
+        key = ("s", line.service_id)
+    elif getattr(line, "vaccine_brand_id", None) is not None:
+        key = ("v", line.vaccine_brand_id)
+    else:
+        return None
+    return key + (round(line.net or 0, 2),)
+
+
+def _live_paid(invoice):
+    return (invoice.status != "refunded" and (invoice.paid or 0) > 0.009)
+
+
+def paid_twice_for(invoice):
+    """Lines on this bill that the same child already paid for on another
+    bill **the same day** (ر-٤) — the second bill is the one to refund.
+
+    A suggestion, never a refund: the desk opens the refund form with the line
+    ticked and «اتدفعت مرتين» chosen, and still presses the button — or says
+    «مش مكرر» (``Invoice.twice_ok``). Only the later bill asks, so the pair is
+    raised once and the first payment stays the real one. A line whose money
+    already went back on this bill is not raised again.
+    """
+    from app.models import Invoice
+
+    if (invoice is None or invoice.twice_ok or invoice.patient_id is None
+            or not _live_paid(invoice)):
+        return []
+    mine = {}
+    for it in invoice.items:
+        key = _same_thing(it)
+        if key is not None and key[-1] > 0:
+            mine.setdefault(key, it)
+    if not mine:
+        return []
+    earlier = (Invoice.query
+               .filter(Invoice.patient_id == invoice.patient_id,
+                       Invoice.invoice_date == invoice.invoice_date,
+                       Invoice.id < invoice.id)
+               .order_by(Invoice.id).all())
+    out, room = [], round((invoice.paid or 0), 2)
+    for other in earlier:
+        if not _live_paid(other):
+            continue
+        for it in other.items:
+            key = _same_thing(it)
+            line = mine.pop(key, None) if key is not None else None
+            if line is None:
+                continue
+            if room + 0.009 < (line.net or 0):
+                continue          # the money on this bill is already short of it
+            room -= line.net or 0
+            out.append({"line_id": line.id, "desc": line.description,
+                        "net": round(line.net or 0, 2),
+                        "other_id": other.id, "other_no": other.invoice_number})
+    return out
+
+
+def paid_twice_on(day):
+    """Every «paid twice» suggestion for bills dated ``day`` — the cashier's
+    card. Each entry carries its bill; the same rules as ``paid_twice_for``."""
+    from collections import Counter
+
+    from app.models import Invoice
+
+    bills = (Invoice.query.filter(Invoice.invoice_date == day,
+                                  Invoice.patient_id.isnot(None))
+             .order_by(Invoice.id).all())
+    seen = Counter(b.patient_id for b in bills)
+    out = []
+    for bill in bills:
+        if seen[bill.patient_id] < 2:
+            continue
+        for hit in paid_twice_for(bill):
+            out.append(dict(hit, invoice=bill))
+    return out
+
+
 def approval_threshold():
     """The figure under which a partial refund goes through unapproved."""
     from app.models import Setting
