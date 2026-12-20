@@ -1152,7 +1152,11 @@ SECTIONS = [
              "ما بتاخدش ميعاد من الجدول. <b>القواعد بإصدارات (١٩ ديسمبر):</b> الحفظ بيعمل مسودة إصدار جديد بمصدرها (إجباري)، "
              "وما بتقترحش حاجة لحد ما طبيب شغال على لوح القلب يعتمدها بعد ما يراجعها على المصدر؛ ومن أول اعتماد الإصدار المعتمد "
              "بس هو اللي بيقترح، والقديم ما بيتعدّلش. السطر ممكن يسأل عن حالة العيب (مش مُصلح / اتصلح / فيه متبقي). ولو سطر "
-             "بيسأل عن حاجة مش مكتوبة في الملف، البرنامج بيقف وبيقول «ناقص: …» بدل ما يقترح.",
+             "بيسأل عن حاجة مش مكتوبة في الملف، البرنامج بيقف وبيقول «ناقص: …» بدل ما يقترح. <b>الاقتراح وقرار الطبيب:</b> "
+             "تحت الكارت زرار «موافق»، أو «غيّر الميعاد» بتاريخ وسبب إجباري (ولو المحرك وقف على معلومة ناقصة: «اكتب الميعاد» "
+             "بسبب). كل قرار بيتحفظ بالاقتراح اللي كان قدامه (الإصدار والسطر والبيانات)، وعمره ما بيتمسح، وبيظهر في «قرارات "
+             "متابعة القلب». القرار مربوط بمراجعة القلب اللي اتاخد عليها: مراجعة أحدث بتسأل تاني. وميعاد الطبيب المكتوب في "
+             "اللوح بيفضل يكسب.",
              "<b>Heart follow-up for septal defects and the duct (decision of 10 Dec):</b> on the heart panel choose "
              "<b>«Defect type»</b> (ASD / VSD / PDA / AVSD) and write its size and the symptoms. The clinic writes the "
              "<b>heart follow-up table</b> (Settings → specialty panels → alerts → «Heart follow-up table»): each row "
@@ -1167,7 +1171,11 @@ SECTIONS = [
              "approves it after checking it against the source. From the first approval on, only the approved version "
              "suggests, and old versions are never edited. A row may ask about the defect (unrepaired / repaired / "
              "residual). When a row asks about something the file does not hold, the program stops and says "
-             "«Missing: …» instead of suggesting."),
+             "«Missing: …» instead of suggesting. <b>The suggestion and the doctor's answer:</b> under the card, "
+             "«Accept», or «Change the date» with a date and a required reason (and when the engine stopped on a "
+             "missing fact, «Set the date» with a reason). Each answer is kept with the suggestion it answered "
+             "(version, row, facts), never deleted, under «Heart follow-up answers». An answer belongs to the heart "
+             "review it was given on: a newer review asks again. The doctor's own date on the panel still wins."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
              "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "
