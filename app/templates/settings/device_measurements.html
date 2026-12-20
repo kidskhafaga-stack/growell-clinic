@@ -13,6 +13,20 @@
     <i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('devices.title') }}</a>
 </div>
 
+{% if missing %}
+<!-- «أضف الخانات الناقصة»: the catalogue's fields this device does not have yet -->
+<div class="card gc-scale-in" style="margin-bottom:16px;border-inline-start:4px solid var(--green-600);" data-missing-fields>
+  <h2 class="section-title" style="margin-top:0;"><i class="bi bi-plus-square"></i> {{ t('measure.missing_title', n=missing|length) }}</h2>
+  <p class="hint" style="margin-top:-4px;">{{ t('measure.missing_hint') }}</p>
+  <p style="margin:6px 0 10px;">{% for f in missing %}<span class="badge badge--muted" style="margin:2px;">{{ f[1] if current_lang == 'en' else f[0] }}{% if f[2] %} <span dir="ltr">({{ f[2] }})</span>{% endif %}</span>{% endfor %}</p>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="add_missing">
+    <button class="btn btn-primary btn-sm gc-press" type="submit"><i class="bi bi-plus-lg"></i> {{ t('measure.add_missing') }}</button>
+  </form>
+</div>
+{% endif %}
+
 <!-- Existing fields -->
 <div class="card gc-scale-in" style="padding:0;overflow:hidden;margin-bottom:16px;">
   <h2 class="section-title" style="padding:16px 18px 0;"><i class="bi bi-info-circle"></i> {{ t('measure.fields') }}</h2>

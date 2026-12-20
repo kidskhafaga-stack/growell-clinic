@@ -2758,6 +2758,20 @@ SECTIONS = [
              "They are device studies, done in any clinic and at any bedside, "
              "with their own «Diagnostic studies» board beside the visit — "
              "bookings and each device's template."),
+            ("<b>الإيكو بيكمّل لوح القلب، مش نسخة تانية منه.</b> قالب جهاز الإيكو فيه "
+             "قياسات الفتحات (قطر الفتحة، اتجاه الشنت، Qp:Qs، فرق الضغط، الحواف، أحجام "
+             "الأذين والبطينين، ضغط الشريان الرئوي المقدَّر) والشرايين التاجية (LMCA وLAD "
+             "وLCx وRCA). اللي يتكتب في دراسة الإيكو بيظهر جنب خانته في لوح القلب ويدخل "
+             "منحناها — مش بيتكتب في الخانة بداله، والطبيب هو اللي يكتب. جهاز اتعمل قبل كده "
+             "بيظهر له في «خانات القياس» كارت «أضف الخانات الناقصة»: بيزوّدها في الآخر "
+             "ومش بيلمس أي خانة موجودة.",
+             "<b>The echo completes the heart panel, it is not a second copy.</b> The echo "
+             "device's template has the shunt measurements (defect diameter, shunt direction, "
+             "Qp:Qs, gradient, rims, atrial and ventricular sizes, estimated PA pressure) and "
+             "the coronary arteries (LMCA, LAD, LCx, RCA). What a study records shows beside "
+             "its box in the heart panel and joins its curve — it is not written into the box; "
+             "the doctor writes that. A device set up earlier gets an «Add the missing fields» "
+             "card in «Measurement fields»: it appends them and touches no existing field."),
         ],
     },
     {
