@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="soft" data-motion="fade" data-corners="round">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,35 +7,53 @@
 <meta name="referrer" content="no-referrer">
 <title>تقييم</title>
 <style>
-  :root { --brand:#12855f; --ink:#1b2733; --muted:#6c7a89; --line:#d8dde2; --soft:#f5f8fa; --card:#fff; --bg:#eef1f4; --bad:#b43b35; --bad-soft:#fdecea; }
+  :root { --brand:#12855f; --ink:#1b2733; --muted:#6c7a89; --line:#d8dde2; --soft:#f5f8fa; --card:#fff; --bg:#eef1f4; --bad:#b43b35; --bad-soft:#fdecea; --r:22px; --rb:12px; }
   @media (prefers-color-scheme: dark) {
     :root { --ink:#e6edf3; --muted:#93a3b1; --line:#2b3644; --soft:#0f151c; --card:#171e28; --bg:#0f151c; --bad:#ef9a93; --bad-soft:#442221; }
   }
   * { box-sizing:border-box; }
-  body { margin:0; padding:22px 14px; background:var(--bg); color:var(--ink); font-family:system-ui,"Segoe UI",Tahoma,sans-serif; }
-  .fb { max-width:520px; margin:0 auto; background:var(--card); border-radius:18px; box-shadow:0 14px 44px rgba(0,0,0,.12); padding:24px 20px; }
-  .head { text-align:center; margin-bottom:16px; }
-  .head img { width:64px; height:64px; object-fit:contain; border-radius:14px; background:#fff; }
-  .head .mark { width:56px; height:56px; border-radius:16px; display:inline-grid; place-items:center; background:var(--brand); color:#fff; font-size:1.5rem; font-weight:800; }
-  .head h1 { margin:8px 0 2px; font-size:1.25rem; }
-  .head p { margin:0; color:var(--muted); font-size:.92rem; }
+  body { margin:0; padding:0 0 28px; background:var(--bg); color:var(--ink); font-family:system-ui,"Segoe UI",Tahoma,sans-serif;
+         background-image:linear-gradient(180deg, color-mix(in srgb, var(--brand) 22%, var(--bg)) 0, var(--bg) 260px); background-repeat:no-repeat; min-height:100vh; }
+  .fb { max-width:520px; margin:0 auto; padding:0 14px; }
+  /* The clinic: its logo on a white tile, its name, the part of it the visit was in. */
+  .band { text-align:center; padding:26px 8px 18px; }
+  .band .logo { width:84px; height:84px; margin:0 auto; border-radius:var(--r); background:#fff; display:grid; place-items:center;
+                box-shadow:0 8px 24px color-mix(in srgb, var(--brand) 30%, transparent); overflow:hidden; }
+  .band .logo img { width:100%; height:100%; object-fit:contain; padding:8px; box-sizing:border-box; }
+  .band .logo .mark { width:100%; height:100%; display:grid; place-items:center; background:var(--brand); color:#fff; font-size:2rem; font-weight:800; }
+  .band .name { margin:12px 0 4px; font-size:1.15rem; font-weight:800; letter-spacing:.2px; }
+  .band .unit { display:inline-block; font-size:.8rem; color:var(--brand); background:color-mix(in srgb, var(--brand) 12%, var(--card));
+                border:1px solid color-mix(in srgb, var(--brand) 30%, transparent); border-radius:999px; padding:2px 12px; }
+  .card { background:var(--card); border-radius:var(--r); box-shadow:0 14px 44px rgba(0,0,0,.10); padding:22px 20px 18px; }
+  .head h1 { margin:0 0 14px; font-size:1.05rem; font-weight:600; color:var(--muted); text-align:center; line-height:1.6; }
   .prog { height:5px; background:var(--soft); border-radius:999px; overflow:hidden; margin-bottom:12px; }
   .prog span { display:block; height:100%; width:0; background:var(--brand); transition:width .3s ease; }
   .count { color:var(--muted); font-size:.8rem; margin-bottom:6px; }
-  .q { animation:qin .28s ease-out; }
-  @media (prefers-reduced-motion: reduce) { .q { animation:none; } .prog span { transition:none; } }
+  /* «طريقة الحركة»: how each question comes in. */
+  [data-motion="fade"] .q, [data-motion="fade"] .thanks { animation:qin .28s ease-out; }
+  [data-motion="slide"] .q, [data-motion="slide"] .thanks { animation:qslide .34s cubic-bezier(.2,.8,.2,1); }
+  [dir="rtl"][data-motion="slide"] .q, [dir="rtl"][data-motion="slide"] .thanks { animation-name:qslide-rtl; }
+  [data-motion="pop"] .q, [data-motion="pop"] .thanks { animation:qpop .38s cubic-bezier(.34,1.56,.64,1); }
+  [data-motion="pop"] .stars button.on, [data-motion="pop"] .nps button.on, [data-motion="pop"] .choices button.on { animation:tap .3s ease-out; }
+  [data-motion="pop"] .band .logo { animation:qpop .5s cubic-bezier(.34,1.56,.64,1) both; }
+  [data-motion="none"] .q, [data-motion="none"] .thanks, [data-motion="none"] .band .logo { animation:none; }
   @keyframes qin { from { opacity:0; transform:translateY(6px); } }
+  @keyframes qslide { from { opacity:0; transform:translateX(28px); } }
+  @keyframes qslide-rtl { from { opacity:0; transform:translateX(-28px); } }
+  @keyframes qpop { from { opacity:0; transform:scale(.9); } }
+  @keyframes tap { 50% { transform:scale(1.18); } }
+  @media (prefers-reduced-motion: reduce) { *, *::before { animation:none !important; transition:none !important; } }
   .qlab { display:block; font-weight:700; font-size:1.05rem; line-height:1.5; margin-bottom:12px; }
   .stars { display:flex; flex-direction:row-reverse; justify-content:center; gap:4px; direction:ltr; }
   .stars button { border:0; background:none; font-size:2.4rem; line-height:1; color:#d8dde2; cursor:pointer; padding:0 2px; }
   .stars button.on { color:#f5b301; }
   .nps { display:grid; grid-template-columns:repeat(6,1fr); gap:6px; direction:ltr; }
-  .nps button { border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:10px; padding:9px 0; font-weight:700; cursor:pointer; }
+  .nps button { border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:calc(var(--rb) - 2px); padding:9px 0; font-weight:700; cursor:pointer; }
   .nps button.on { background:var(--brand); border-color:var(--brand); color:#fff; }
   .ends { display:flex; justify-content:space-between; color:var(--muted); font-size:.75rem; margin-top:5px; }
   .choices { display:grid; gap:8px; }
   .choices.yn { grid-template-columns:1fr 1fr; }
-  .choices button { border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:12px; padding:12px 14px; text-align:start; font-size:.98rem; cursor:pointer; }
+  .choices button { border:1.5px solid var(--line); background:var(--card); color:var(--ink); border-radius:var(--rb); padding:12px 14px; text-align:start; font-size:.98rem; cursor:pointer; }
   .choices.yn button { text-align:center; font-weight:700; }
   .choices button.on { border-color:var(--brand); background:color-mix(in srgb, var(--brand) 12%, var(--card)); font-weight:600; }
   .why { margin-top:12px; font-size:.88rem; }
@@ -43,21 +61,65 @@
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
   .chips button { border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:999px; padding:5px 12px; cursor:pointer; }
   .chips button.on { border-color:var(--bad); background:var(--bad-soft); color:var(--bad); }
-  textarea { width:100%; min-height:100px; border:1.5px solid var(--line); border-radius:12px; padding:11px; font:inherit; background:var(--card); color:var(--ink); resize:vertical; }
+  textarea { width:100%; min-height:100px; border:1.5px solid var(--line); border-radius:var(--rb); padding:11px; font:inherit; background:var(--card); color:var(--ink); resize:vertical; }
   .nav { display:flex; gap:8px; margin-top:18px; }
-  .nav button { flex:1; border:0; border-radius:12px; padding:13px; font-size:1rem; font-weight:700; cursor:pointer; background:var(--brand); color:#fff; }
+  .nav button { flex:1; border:0; border-radius:var(--rb); padding:13px; font-size:1rem; font-weight:700; cursor:pointer; background:var(--brand); color:#fff; }
   .nav button.back { flex:0 0 auto; padding-inline:18px; background:var(--card); color:var(--muted); border:1px solid var(--line); }
   .note { text-align:center; color:var(--muted); font-size:.78rem; margin-top:14px; }
+  .publish { margin-top:10px; font-size:.88rem; }
+  .publish label { display:flex; gap:8px; align-items:flex-start; cursor:pointer; }
+  .publish input[type=text] { width:100%; box-sizing:border-box; margin-top:6px; border:1.5px solid var(--line); border-radius:10px; padding:8px 10px; font:inherit; background:var(--card); color:var(--ink); }
+  .publish .note { text-align:start; margin-top:4px; }
   .thanks { text-align:center; line-height:1.8; }
   .thanks h2 { margin:8px 0 4px; }
-  .care { background:var(--bad-soft); color:var(--bad); border-radius:12px; padding:10px 12px; margin:12px 0; }
-  .review { display:inline-block; margin:10px 0; padding:10px 16px; border:1.5px solid var(--brand); border-radius:12px; color:var(--brand); font-weight:700; text-decoration:none; }
+  .care { background:var(--bad-soft); color:var(--bad); border-radius:var(--rb); padding:10px 12px; margin:12px 0; }
+  .review { display:inline-block; margin:10px 0; padding:10px 16px; border:1.5px solid var(--brand); border-radius:var(--rb); color:var(--brand); font-weight:700; text-decoration:none; }
   :focus-visible { outline:2px solid var(--brand); outline-offset:2px; }
+
+  /* «الزوايا» */
+  [data-corners="medium"] { --r:14px; --rb:9px; }
+  [data-corners="square"] { --r:4px; --rb:3px; }
+
+  /* «القالب» — soft is the page above: a wash of the clinic's colour, the logo on a white tile. */
+  /* رسمي: a solid band in the clinic's colour, the logo inside it, a white page. */
+  [data-theme="formal"] body { background-image:none; }
+  [data-theme="formal"] .band { background:var(--brand); color:#fff; margin:0 -14px 18px; padding:24px 14px 26px; }
+  [data-theme="formal"] .band .logo { box-shadow:none; width:72px; height:72px; }
+  [data-theme="formal"] .band .logo .mark { background:#fff; color:var(--brand); }
+  [data-theme="formal"] .band .unit { color:#fff; background:rgba(255,255,255,.16); border-color:rgba(255,255,255,.35); }
+  [data-theme="formal"] .card { box-shadow:0 1px 3px rgba(0,0,0,.08); border:1px solid var(--line); }
+  [data-theme="formal"] .head h1 { text-align:start; }
+  /* بسيط: no colour behind the page — the logo beside the name, a card with a line round it. */
+  [data-theme="plain"] body { background:var(--card); background-image:none; }
+  [data-theme="plain"] .band { display:flex; align-items:center; gap:12px; text-align:start; padding:20px 2px 14px; border-bottom:1px solid var(--line); margin-bottom:16px; }
+  [data-theme="plain"] .band .logo { width:52px; height:52px; margin:0; box-shadow:none; border:1px solid var(--line); flex:0 0 auto; }
+  [data-theme="plain"] .band .name { margin:0; }
+  [data-theme="plain"] .band .unit { margin-inline-start:auto; white-space:nowrap; }
+  [data-theme="plain"] .card { box-shadow:none; border:1px solid var(--line); }
+  /* مرح للأطفال: bubbles in the clinic's colour, rounder, bigger stars. */
+  [data-theme="playful"] body { background-color:color-mix(in srgb, var(--brand) 9%, var(--bg));
+    background-image:radial-gradient(circle at 8% 12%, color-mix(in srgb, var(--brand) 26%, transparent) 0 34px, transparent 35px),
+      radial-gradient(circle at 92% 8%, rgba(255,196,64,.45) 0 22px, transparent 23px),
+      radial-gradient(circle at 85% 42%, color-mix(in srgb, var(--brand) 18%, transparent) 0 16px, transparent 17px),
+      radial-gradient(circle at 6% 70%, rgba(255,120,150,.25) 0 26px, transparent 27px),
+      radial-gradient(circle at 95% 88%, color-mix(in srgb, var(--brand) 22%, transparent) 0 40px, transparent 41px);
+    background-attachment:fixed; }
+  [data-theme="playful"] { --r:30px; --rb:18px; }
+  [data-theme="playful"][data-corners="medium"] { --r:18px; --rb:12px; }
+  [data-theme="playful"][data-corners="square"] { --r:6px; --rb:4px; }
+  [data-theme="playful"] .band .logo { border-radius:50%; border:4px solid #fff; box-shadow:0 0 0 4px color-mix(in srgb, var(--brand) 35%, transparent), 0 10px 24px rgba(0,0,0,.12); }
+  [data-theme="playful"] .stars button { font-size:2.9rem; }
+  [data-theme="playful"] .nav button { border-radius:999px; }
+  [data-theme="playful"] .prog { height:9px; }
+  [data-theme="playful"] .prog span { background:linear-gradient(90deg, var(--brand), #ffc440); }
+  @media (prefers-color-scheme: dark) {
+    [data-theme="plain"] body { background:var(--bg); }
+  }
 </style>
 </head>
 <body>
 <main class="fb" id="app" aria-live="polite">
-  <div class="head"><div class="mark">…</div></div>
+  <div class="card" style="margin-top:26px;text-align:center;color:#6c7a89">…</div>
 </main>
 <script src="survey.js"></script>
 </body>

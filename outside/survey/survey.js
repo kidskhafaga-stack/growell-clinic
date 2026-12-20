@@ -13,6 +13,21 @@
   var token = (new URLSearchParams(location.search).get('t') || '').trim();
   var FIELD = { doctor: 'doctor_rating', service: 'service_rating',
                 finance: 'finance_rating', nps: 'nps', comment: 'comment' };
+  // «شكل الصفحة», chosen in the program (survey_outside.LOOKS): only a name
+  // the page knows is put on it; anything else is the first, the page as it was.
+  var LOOKS = { theme: ['soft', 'formal', 'plain', 'playful'],
+                motion: ['fade', 'slide', 'pop', 'none'],
+                corners: ['round', 'medium', 'square'] };
+  // The program's own preview (/messages/survey/preview): the clinic's
+  // questions put in the page, nothing fetched and nothing sent.
+  var PREVIEW = window.SURVEY_PREVIEW || null;
+  function dress(brand) {
+    var root = document.documentElement;
+    Object.keys(LOOKS).forEach(function (k) {
+      root.setAttribute('data-' + k, LOOKS[k].indexOf(brand[k]) !== -1 ? brand[k] : LOOKS[k][0]);
+    });
+    if (brand.colour && /^#[0-9a-fA-F]{6}$/.test(brand.colour)) root.style.setProperty('--brand', brand.colour);
+  }
 
   function el(tag, attrs, kids) {
     var node = document.createElement(tag);
@@ -27,7 +42,7 @@
 
   function message(text) {
     app.textContent = '';
-    app.appendChild(el('p', { class: 'thanks', text: text }));
+    app.appendChild(el('div', { class: 'card', style: 'margin-top:26px' }, [el('p', { class: 'thanks', text: text })]));
   }
 
   // ------------------------------------------------------------- the rules
@@ -49,20 +64,31 @@
   }
 
   // ------------------------------------------------------------- the page
-  function head(brand, survey) {
+  // The clinic at the top — its logo on a white tile, its name, the unit —
+  // and under it a card that holds the question.
+  function band(brand, survey) {
     var logo = brand.logo && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(brand.logo)
-      ? el('img', { src: brand.logo, alt: '' })
+      ? el('img', { src: brand.logo, alt: brand.name || '' })
       : el('div', { class: 'mark', text: (brand.name || '★').trim().charAt(0) });
-    return el('div', { class: 'head' }, [
-      logo, el('h1', { text: survey.intro || '' }),
-      el('p', { text: [brand.name, survey.unit].filter(Boolean).join(' · ') })]);
+    return el('div', { class: 'band' }, [
+      el('div', { class: 'logo' }, [logo]),
+      brand.name ? el('div', { class: 'name', text: brand.name }) : null,
+      survey.unit ? el('span', { class: 'unit', text: survey.unit }) : null]);
+  }
+  function page(brand, survey, kids) {
+    app.textContent = '';
+    app.appendChild(band(brand, survey));
+    app.appendChild(el('div', { class: 'card' }, kids));
+  }
+  function head(brand, survey) {
+    return el('div', { class: 'head' }, [survey.intro ? el('h1', { text: survey.intro }) : null]);
   }
 
   function run(brand, survey) {
     var L = survey.labels || {};
     var steps = survey.steps || [];
-    var answers = {}, concerns = [];
-    if (brand.colour && /^#[0-9a-fA-F]{6}$/.test(brand.colour)) document.documentElement.style.setProperty('--brand', brand.colour);
+    var answers = {}, concerns = [], pub = { ok: false, name: '' };
+    dress(brand);
     document.title = brand.name || document.title;
     if (survey.dir) document.documentElement.dir = survey.dir;
     if (survey.lang) document.documentElement.lang = survey.lang;
@@ -112,7 +138,18 @@
       var box = el('textarea', { maxlength: '2000', dir: 'auto' });
       box.value = v || '';
       box.addEventListener('input', function () { answers[s.key] = box.value; });
-      return box;
+      if (!(s.builtin && s.key === 'comment') || !L.publish_ok) return box;
+      // «انشروا رأيي على موقع العيادة» — the program judges it again, and
+      // shows nothing until somebody at the clinic also presses «اعرضه».
+      var tick = el('input', { type: 'checkbox' });
+      tick.checked = pub.ok;
+      tick.addEventListener('change', function () { pub.ok = tick.checked; });
+      var who = el('input', { type: 'text', maxlength: '30', dir: 'auto', placeholder: L.publish_name_ph || '' });
+      who.value = pub.name;
+      who.addEventListener('input', function () { pub.name = who.value; });
+      return el('div', {}, [box, el('div', { class: 'publish' }, [
+        el('label', {}, [tick, el('span', { text: ' ' + L.publish_ok })]), who,
+        el('p', { class: 'note', text: L.publish_hint || '' })])]);
     }
 
     function why(s) {
@@ -133,18 +170,18 @@
     function draw(keepOpen) {
       var cur = trail[trail.length - 1], s = steps[cur];
       var total = trail.length - 1 + ahead(cur);
-      app.textContent = '';
-      app.appendChild(head(brand, survey));
       var bar = el('span'); bar.style.width = Math.round((trail.length - 1) * 100 / Math.max(total, 1)) + '%';
-      app.appendChild(el('div', { class: 'prog' }, [bar]));
-      app.appendChild(el('div', { class: 'count', text: trail.length + ' / ' + total }));
-      app.appendChild(el('div', { class: 'q' }, [el('label', { class: 'qlab', text: s.label }), body(s), why(s)]));
       var last = next(steps, cur, answers) === -1;
-      app.appendChild(el('div', { class: 'nav' }, [
-        trail.length > 1 ? el('button', { type: 'button', class: 'back', text: L.back || '←',
-          on: { click: function () { trail.pop(); draw(); } } }) : null,
-        el('button', { type: 'button', text: last ? (L.send || '✓') : (L.next || '→'), on: { click: forward } })]));
-      app.appendChild(el('p', { class: 'note', text: L.privacy || '' }));
+      page(brand, survey, [
+        head(brand, survey),
+        el('div', { class: 'prog' }, [bar]),
+        el('div', { class: 'count', text: trail.length + ' / ' + total }),
+        el('div', { class: 'q' }, [el('label', { class: 'qlab', text: s.label }), body(s), why(s)]),
+        el('div', { class: 'nav' }, [
+          trail.length > 1 ? el('button', { type: 'button', class: 'back', text: L.back || '←',
+            on: { click: function () { trail.pop(); draw(); } } }) : null,
+          el('button', { type: 'button', text: last ? (L.send || '✓') : (L.next || '→'), on: { click: forward } })]),
+        el('p', { class: 'note', text: L.privacy || '' })]);
     }
 
     function forward() {
@@ -163,6 +200,8 @@
         if (field) out[field] = answers[s.key];
       });
       out.concern = concerns.filter(function (c) { return asked[c.split(':')[0]]; });
+      if (asked.comment && pub.ok && out.comment) { out.publish_ok = '1'; out.publish_name = pub.name; }
+      if (PREVIEW) return thanks();
       message(L.sending || '…');
       fetch('/api/survey', { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ t: token, answers: out }) })
@@ -174,8 +213,6 @@
     function thanks() {
       var low = ['doctor', 'service', 'finance'].some(function (k) { return answers[k] !== undefined && answers[k] <= 2; });
       var promoter = answers.nps !== undefined && answers.nps >= 9;
-      app.textContent = '';
-      app.appendChild(head(brand, { intro: '', unit: '' }));
       var box = el('div', { class: 'thanks' }, [
         el('h2', { text: L.thanks_title || '' }),
         el('p', { text: brand.thanks || '' }),
@@ -184,12 +221,13 @@
       else if (promoter && brand.review_url && /^https?:\/\//.test(brand.review_url)) {
         box.appendChild(el('div', {}, [el('a', { class: 'review', href: brand.review_url, target: '_blank', rel: 'noopener', text: '★ ' + (L.review || '') })]));
       }
-      app.appendChild(box);
+      page(brand, { unit: survey.unit }, [box]);
     }
 
     draw();
   }
 
+  if (PREVIEW) return run(PREVIEW.brand || {}, PREVIEW.survey || {});
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(token)) return message('✕');
   fetch('/api/survey?t=' + encodeURIComponent(token))
     .then(function (r) { return r.json(); })

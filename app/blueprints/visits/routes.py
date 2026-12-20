@@ -3931,10 +3931,44 @@ def _cardio_next(patient_id):
             # is not about this child — saying «no row matches» would tell the
             # doctor something is missing when nothing is.
             return None
-        return {"due": None, "has_table": bool(cardio_followup.rows()),
-                "facts": facts}
-    return dict(got, has_table=bool(cardio_followup.rows()) or got["by"] == "table",
-                days_left=(got["due"] - local_today()).days)
+        return {"due": None, "has_table": bool(cardio_followup.active_rows()),
+                "facts": facts, "history": cardio_followup.history(patient_id)}
+    from flask_login import current_user
+
+    return dict(got, has_table=bool(cardio_followup.active_rows()) or got["by"] != "doctor",
+                can_rules=cardio_followup.can_approve(current_user),
+                history=cardio_followup.history(patient_id),
+                days_left=(got["due"] - local_today()).days if got.get("due") else None)
+
+
+@visits_bp.route("/<int:visit_id>/cardio-followup", methods=["POST"])
+@module_required(MODULE)
+def cardio_decide(visit_id):
+    """ق-٥ — the doctor answers the program's suggestion for the next heart
+    review: «موافق», or another date with a reason that cannot be empty.
+    The suggestion is worked out again here, never read from the form."""
+    from app.models import ActivityLog
+    from app.utils import cardio_followup
+
+    visit = db.get_or_404(Visit, visit_id)
+    back = redirect(url_for("visits.record", visit_id=visit.id) + "#panel")
+    try:
+        row = cardio_followup.decide(visit.patient_id, current_user,
+                                     request.form.get("action"),
+                                     request.form.get("due"), request.form.get("reason"),
+                                     visit_id=visit.id)
+    except cardio_followup.NotDecided as exc:
+        flash(t(f"cardio_dec.err_{exc.why}"), "danger")
+        return back
+    ActivityLog.record("cardio_followup_decided", user_id=current_user.id,
+                       entity="patient", entity_id=visit.patient_id,
+                       detail=(f"{row.status}: {row.final_due.isoformat()}"
+                               + (f" (suggested {row.suggested_due.isoformat()})" if row.suggested_due else "")
+                               + (f" v{row.rule_version}" if row.rule_version else "")
+                               + (f" — {row.reason}" if row.reason else ""))[:500])
+    db.session.commit()
+    flash(t("cardio_dec.saved_" + row.status, due=row.final_due.isoformat()), "success")
+    return back
 
 
 def _surgeries_for_visit(visit, keys):

@@ -54,8 +54,17 @@ OPT_IN_MODULES = {"dentistry", "panels", "observations", "beds",
 # said, they follow the wards (``beds``) — a hospital that has them keeps
 # them, a clinic without a bed does not see them. Ticking a ward, an ICU, an
 # NICU, an emergency room or a theatre in the wizard switches them on.
-FACILITY_PARTS = ["complaints", "quality", "ipc"]
+#
+# * ``website`` — «إدارة موقعك»: what a clinic that has its own website puts on
+#   it, the «انشروا رأيي على الموقع» tick on the survey, and the site's booking
+#   requests. The owner, 19 Dec 2026: «الموقع ده خاص بس بالعيادة دي لكن مش خاص
+#   بالبرنامج … لو في اي حد عنده موقع وعايز يدير من عليه احنا هنفتح له». So it
+#   is in every copy and **off until somebody switches it on** — a clinic with
+#   no website sees no door and no new tick on its survey.
+FACILITY_PARTS = ["complaints", "quality", "ipc", "website"]
 HOSPITAL_PARTS = ("quality", "ipc")
+#: Parts that are off until switched on, on every copy.
+OFF_PARTS = ("website",)
 
 # Modules an admin may turn on/off — and the parts, in the same grid.
 TOGGLEABLE_MODULES = [m for m in MODULES if m not in ALWAYS_ON] + FACILITY_PARTS
@@ -331,6 +340,8 @@ def _part_enabled(part):
     value = Setting.group("mod_enabled").get(f"mod_enabled:{part}")
     if value is not None:
         return value == "1"
+    if part in OFF_PARTS:
+        return False
     if part in HOSPITAL_PARTS and is_configured():
         return module_enabled("beds")
     return True

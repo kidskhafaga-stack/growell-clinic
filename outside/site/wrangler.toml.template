@@ -1,0 +1,11 @@
+# Copy to wrangler.toml, then put the id that
+#   npx wrangler kv namespace create SITE
+# prints below. The key is NOT written here: `npx wrangler secret put
+# SITE_SYNC_KEY` asks for it on the keyboard.
+name = "clinic-site"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "SITE"
+id = "<the id wrangler printed>"

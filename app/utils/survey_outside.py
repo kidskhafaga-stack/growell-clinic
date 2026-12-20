@@ -22,11 +22,21 @@ holds the page's address and the key the page knows the program by:
 
 Everything here is best-effort and silent to families: a survey that could
 not be sent out stays waiting and goes on the next try.
+
+**Or on the clinic's own site (WEBSITE_PLAN.md م-٩).** Asked as: «لو انت عايز
+تعملها ان هي تبقى على طول على الموقع ويفتح جزء من الموقع … يبقى زي الفل».
+A clinic that runs «إدارة موقعك» can have the same page served by its site's
+Worker (``outside/site``) at ``<SITE_URL>/rate/``: the same moves, the same
+page, the keys it already has (``SITE_URL``, ``SITE_SYNC_KEY``) — no Vercel and
+no Supabase. The clinic chooses which in the survey screen; the answers are
+collected from both wherever a key is set, so a survey sent before a change
+of mind is not lost.
 """
 import base64
 import json
 import mimetypes
 import os
+import re
 import urllib.error
 import urllib.request
 from datetime import datetime, timedelta
@@ -44,32 +54,76 @@ DAYS = 30
 MAX_LOGO = 300 * 1024
 
 
-def base_url():
+#: The two places the page can be: Vercel (``outside/survey``) or the
+#: clinic's own site (``outside/site``) — named as the survey screen names
+#: its delivery modes.
+VERCEL, WEBSITE = "outside", "website"
+WHERES = (VERCEL, WEBSITE)
+
+
+def current():
+    """The place new surveys go: the clinic's site when the survey screen
+    says so, otherwise the page on Vercel."""
+    from app.models import Setting
+
+    return WEBSITE if (Setting.get("survey_mode") or "") == WEBSITE else VERCEL
+
+
+def _site_ready():
+    from app.utils import site_outside
+    from app.utils.facility import module_enabled
+
+    return module_enabled("website") and site_outside.configured()
+
+
+def base_url(where=None):
+    where = where or current()
+    if where == WEBSITE:
+        from app.utils import site_outside
+        return site_outside.base_url() if _site_ready() else None
     url = (os.environ.get(ENV_URL) or "").strip().rstrip("/")
     return url if url.startswith("https://") else None
 
 
-def key():
+def key(where=None):
+    where = where or current()
+    if where == WEBSITE:
+        from app.utils import site_outside
+        return site_outside.key() if _site_ready() else None
     value = (os.environ.get(ENV_KEY) or "").strip()
     return value if len(value) >= MIN_KEY else None
 
 
-def configured():
-    return bool(base_url() and key())
+def configured(where=None):
+    return bool(base_url(where) and key(where))
 
 
-def link(token):
-    return f"{base_url()}/?t={token}"
+def ready_places():
+    """Every place a key is set for — where answers may be waiting."""
+    return [w for w in WHERES if configured(w)]
+
+
+def link(token, where=None):
+    where = where or current()
+    if where == WEBSITE:
+        return f"{base_url(WEBSITE)}/rate/?t={token}"
+    return f"{base_url(where)}/?t={token}"
 
 
 # ---------------------------------------------------------------- the wire
-def _call(action, payload=None):
+def _call(action, payload=None, where=None):
     """POST ``{action, ...}`` to the page's sync function. Returns the JSON
     reply, or raises. TLS is verified as it is everywhere else."""
+    where = where or current()
     body = json.dumps({"action": action, **(payload or {})}).encode("utf-8")
+    if where == WEBSITE:
+        url, headers = (f"{base_url(WEBSITE)}/api/survey/sync",
+                        {"Authorization": f"Bearer {key(WEBSITE)}"})
+    else:
+        url, headers = f"{base_url(where)}/api/sync", {"x-clinic-key": key(where)}
     req = urllib.request.Request(
-        f"{base_url()}/api/sync", data=body, method="POST",
-        headers={"Content-Type": "application/json", "x-clinic-key": key()})
+        url, data=body, method="POST",
+        headers={"Content-Type": "application/json", **headers})
     with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:  # noqa: S310
         data = json.loads(resp.read().decode("utf-8") or "{}")
     if not data.get("ok"):
@@ -78,7 +132,39 @@ def _call(action, payload=None):
 
 
 # ------------------------------------------------------------- what leaves
-def brand(lang="ar"):
+#: «شكل الصفحة» — the owner, 19 Dec 2026: «ممكن نعمل زي تمبلت كده، 3 تمبلت
+#: 4 تمبلت كده لشكل شاشة الاستبيان، والعيادة تقدر تعمل لها كاستمايز».
+#: Each a name the page knows (outside/survey/index.html); the first of each
+#: is what a clinic that chose nothing gets — the page as it was.
+LOOKS = {
+    "theme": ("soft", "formal", "plain", "playful"),
+    "motion": ("fade", "slide", "pop", "none"),
+    "corners": ("round", "medium", "square"),
+}
+_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def look(overrides=None):
+    """The page's look: a template, a way of moving, corners and a colour.
+    ``overrides`` (the builder's preview, before anything is saved) wins over
+    what is saved; anything not one of the known names is the default."""
+    from app.models import Setting
+
+    overrides = overrides or {}
+    out = {}
+    for name, allowed in LOOKS.items():
+        v = (overrides.get(name) or Setting.get(f"survey_{name}") or "").strip()
+        out[name] = v if v in allowed else allowed[0]
+    colour = (overrides.get("colour") if "colour" in overrides
+              else Setting.get("survey_colour")) or ""
+    colour = colour.strip()
+    # No colour of its own: the clinic's colour, as before.
+    out["colour"] = colour if _COLOUR.match(colour) else (
+        (Setting.get("clinic_accent") or "").strip())
+    return out
+
+
+def brand(lang="ar", overrides=None):
     """The clinic as the page shows it."""
     from flask import current_app
 
@@ -88,8 +174,8 @@ def brand(lang="ar"):
     out = {"name": (Setting.get("clinic_name_ar") if lang == "ar" else None)
            or Setting.get("clinic_name") or "",
            "thanks": survey_config(lang)["thanks"],
-           "review_url": (Setting.get("survey_review_url") or "").strip(),
-           "colour": (Setting.get("clinic_accent") or "").strip()}
+           "review_url": (Setting.get("survey_review_url") or "").strip()}
+    out.update(look(overrides))
     logo = Setting.get("clinic_logo") or ""
     if logo:
         path = os.path.join(upload_dir("clinic"), os.path.basename(logo))
@@ -104,8 +190,14 @@ def brand(lang="ar"):
 def _labels(lang):
     from app.i18n import t
 
+    from app.utils.facility import module_enabled
+
     keys = ("next", "back", "yes", "no", "why_q", "nps_low", "nps_high",
             "thanks_title", "privacy", "care", "review")
+    # «انشروا رأيي على الموقع» only for a clinic that runs «إدارة موقعك»:
+    # without the labels the outside page draws no tick (survey.js).
+    if module_enabled("website"):
+        keys += ("publish_ok", "publish_name_ph", "publish_hint")
     out = {k: t(f"feedback.{k}") for k in keys}
     out.update(send=t("feedback.submit"), sending=t("survey_out.sending"),
                failed=t("survey_out.failed"), already=t("survey_out.already"),
@@ -113,7 +205,7 @@ def _labels(lang):
     return out
 
 
-def config(fb, lang="ar"):
+def config(fb=None, lang="ar"):
     """One survey as the page needs it — and nothing about the family."""
     from app.i18n import t
     from app.utils import survey_flow
@@ -128,7 +220,8 @@ def config(fb, lang="ar"):
                                  "label": t(f"feedback.c_{c}")}
                                 for c in CONCERNS[s["key"]]]
         steps.append(step)
-    unit = (fb.cost_centre.display_name(lang) if fb.cost_centre is not None
+    unit = (fb.cost_centre.display_name(lang)
+            if fb is not None and fb.cost_centre is not None
             else t("board_cs.outpatient"))
     return {"intro": survey_config(lang)["intro"], "unit": unit, "lang": lang,
             "dir": "rtl" if lang == "ar" else "ltr", "steps": steps,
@@ -136,12 +229,13 @@ def config(fb, lang="ar"):
 
 
 # -------------------------------------------------------------- the moves
-def push(rows=None, lang="ar"):
+def push(rows=None, lang="ar", where=None):
     """Send the waiting surveys (and the clinic's brand) out. Returns how
     many went. A survey that did not go stays waiting."""
     from app.models import Feedback
 
-    if not configured():
+    where = where or current()
+    if not configured(where):
         return 0
     if rows is None:
         since = datetime.utcnow() - timedelta(days=DAYS)
@@ -153,12 +247,74 @@ def push(rows=None, lang="ar"):
         return 0
     reply = _call("push", {"brand": brand(lang), "surveys": [
         {"token": fb.token, "config": config(fb, lang), "days": DAYS}
-        for fb in rows]})
+        for fb in rows]}, where)
     went = set(reply.get("pushed") or [])
     for fb in rows:
         if fb.token in went:
             fb.outside_state = "out"
     return len(went)
+
+
+def refresh(lang="ar"):
+    """The questions or the survey's words changed: every survey that is out
+    and not answered yet goes up again with them, now — so a question added,
+    taken out or hidden is what the next family who opens their link sees
+    (the owner, 19 Dec 2026: «ويترفع التغيير على الصفحة على طول … عايز ازود
+    سؤال، عايز انقص سؤال»). Returns how many went; a survey that could not go
+    stays waiting for the next sync, as any other."""
+    from app.models import Feedback
+
+    if not configured():
+        return 0
+    since = datetime.utcnow() - timedelta(days=DAYS)
+    out = 0
+    for fb in (Feedback.query.filter(Feedback.outside_state == "out",
+                                     Feedback.status == "sent",
+                                     Feedback.created_at >= since).all()):
+        fb.outside_state = "pending"
+        out += 1
+    db.session.commit()
+    try:
+        went = push(lang=lang)
+        if not out and not went:
+            # Nothing out to carry it: the look and the clinic's words go up
+            # alone, so the next link sent opens on the new look too.
+            _call("push", {"brand": brand(lang), "surveys": []})
+    except (urllib.error.URLError, OSError, ValueError, RuntimeError):
+        db.session.rollback()
+        return 0
+    db.session.commit()
+    return went
+
+
+# ------------------------------------------------------------ the preview
+def _page_files():
+    """outside/survey/index.html and survey.js, from the program's folder."""
+    from flask import current_app
+
+    here = os.path.join(os.path.dirname(current_app.root_path), "outside", "survey")
+    with open(os.path.join(here, "index.html"), encoding="utf-8") as f:
+        html = f.read()
+    with open(os.path.join(here, "survey.js"), encoding="utf-8") as f:
+        js = f.read()
+    return html, js
+
+
+def preview_page(lang="ar", overrides=None):
+    """The family's page itself — the same file the outside page serves —
+    with the clinic's questions put in, so the builder shows exactly what
+    the family will see. Nothing is sent: «ابعت» shows the thank-you."""
+    html, js = _page_files()
+    tag = '<script src="survey.js"></script>'
+    if html.count(tag) != 1 or "</script" in js:
+        raise RuntimeError("the survey page changed shape")
+    data = json.dumps({"brand": brand(lang, overrides), "survey": config(None, lang)},
+                      ensure_ascii=False)
+    # Inside a <script>: no "</" can close it early.
+    data = data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    page = ("<script>window.SURVEY_PREVIEW = " + data + ";</script>\n"
+            "<script>\n" + js + "</script>")
+    return html.replace(tag, page, 1)
 
 
 def _form(payload):
@@ -172,16 +328,23 @@ def _form(payload):
     return MultiDict(pairs)
 
 
-def pull(lang="ar"):
+def pull(lang="ar", where=None):
     """Collect the answers waiting outside, judge them here, and have them
-    deleted outside. Returns how many surveys were answered."""
+    deleted outside. Returns how many surveys were answered. Without
+    ``where``, from every place a key is set for."""
+    if where is None:
+        return sum(pull(lang, w) for w in ready_places())
+    return _pull(lang, where)
+
+
+def _pull(lang, where):
     from app.models import Feedback
     from app.utils import survey_flow
     from app.utils.complaints import raise_from_feedback
 
-    if not configured():
+    if not configured(where):
         return 0
-    waiting = _call("pull").get("answers") or []
+    waiting = _call("pull", None, where).get("answers") or []
     taken, answered = [], 0
     for item in waiting:
         token = str(item.get("token") or "")
@@ -200,7 +363,7 @@ def pull(lang="ar"):
     # the same answers come again, and a survey already answered is skipped.
     db.session.commit()
     if taken:
-        _call("done", {"tokens": taken})
+        _call("done", {"tokens": taken}, where)
     return answered
 
 
@@ -240,7 +403,7 @@ def maybe_sync(min_gap_minutes=10):
     happened to call it."""
     from app.models import Setting
 
-    if not configured():
+    if not ready_places():
         return None
     try:
         now = datetime.utcnow()

@@ -12,8 +12,57 @@
   <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('cardio_fu.sub') }}</p>
 </div>
 
+{# ق-٤ (19 Dec 2026): which rules suggest dates today, and every version. #}
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-cardio-rules-status="{{ 'rules' if rules_mode else 'legacy' }}">
+  {% if active %}
+  <p style="margin:0;" data-cardio-rules-active="{{ active.version }}"><i class="bi bi-patch-check" style="color:var(--success, #15803d);"></i>
+    <b>{{ t('cardio_rules.active', v=active.version) }}</b> — {{ active.source }}{% if active.source_ref %} <bdi dir="ltr" class="hint">({{ active.source_ref }})</bdi>{% endif %}</p>
+  <p class="hint" style="margin:4px 0 0;">{{ t('cardio_rules.approved_by', who=active.approver.display_name(current_lang) if active.approver else '—', day=active.approved_at.strftime('%Y-%m-%d')) }}</p>
+  {% elif rules_mode %}
+  <p style="margin:0;" data-cardio-rules-none><i class="bi bi-exclamation-triangle" style="color:var(--warning, #b45309);"></i> {{ t('cardio_rules.none_active') }}</p>
+  {% else %}
+  <p style="margin:0;" data-cardio-rules-legacy><i class="bi bi-info-circle"></i> {{ t('cardio_rules.legacy', n=legacy|length) }}</p>
+  {% endif %}
+  {% if sets %}
+  <div class="table-wrap" style="margin-top:10px;overflow-x:auto;">
+  <table class="table" style="min-width:560px;" data-cardio-rules-history>
+    <thead><tr><th>{{ t('cardio_rules.col_version') }}</th><th>{{ t('cardio_rules.col_status') }}</th><th>{{ t('cardio_rules.col_source') }}</th><th>{{ t('cardio_rules.col_rows') }}</th><th>{{ t('cardio_rules.col_who') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sets %}
+    <tr data-cardio-rule-set="{{ s.version }}" data-status="{{ s.status }}">
+      <td dir="ltr">v{{ s.version }}</td>
+      <td><span class="badge {{ 'badge--green' if s.status == 'approved' else ('badge--muted' if s.status == 'retired' else '') }}">{{ t('cardio_rules.st_' ~ s.status) }}</span></td>
+      <td>{{ s.source }}{% if s.notes %}<br><span class="hint">{{ s.notes }}</span>{% endif %}</td>
+      <td>{{ s.rows|length }}</td>
+      <td class="hint">{{ t('cardio_rules.written', who=s.writer.display_name(current_lang) if s.writer else '—', day=s.written_at.strftime('%Y-%m-%d')) }}
+        {% if s.approved_at %}<br>{{ t('cardio_rules.approved_by', who=s.approver.display_name(current_lang) if s.approver else '—', day=s.approved_at.strftime('%Y-%m-%d')) }}{% endif %}</td>
+      <td>
+        {% if s.status == 'draft' and can_approve %}
+        <form method="post" action="{{ url_for('panels.cardio_rules_action', set_id=s.id, action='approve') }}" style="display:flex;flex-direction:column;gap:4px;" data-cardio-rules-approve="{{ s.version }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label class="hint" style="display:inline-flex;gap:6px;align-items:flex-start;"><input type="checkbox" name="checked" value="1" required> {{ t('cardio_rules.checked') }}</label>
+          <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-patch-check"></i> {{ t('cardio_rules.approve') }}</button>
+        </form>
+        {% elif s.status == 'draft' %}<span class="hint" data-cardio-rules-waits>{{ t('cardio_rules.waits') }}</span>
+        {% elif s.status == 'approved' %}
+        <form method="post" action="{{ url_for('panels.cardio_rules_action', set_id=s.id, action='retire') }}" data-cardio-rules-retire="{{ s.version }}" onsubmit="return confirm({{ t('cardio_rules.retire_confirm')|tojson|forceescape }});">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-sm" type="submit">{{ t('cardio_rules.retire') }}</button>
+        </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% endif %}
+</div>
+
 <form method="post" class="card gc-scale-in" data-cardio-followup="{{ rows|length }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2 style="font-size:1.05rem;margin:0 0 6px;">{{ t('cardio_rules.editor', v=(newest.version + 1) if newest else 1) }}</h2>
+  <p class="hint" style="margin:0 0 10px;">{{ t('cardio_rules.editor_how') }}</p>
   {% set all = rows + [{}] * blank %}
   <input type="hidden" name="n" value="{{ all|length }}">
   {% if not rows %}<p class="hint" style="margin:0 0 10px;" data-cardio-followup-empty>{{ t('cardio_fu.empty') }}</p>{% endif %}
@@ -27,11 +76,25 @@
         <input type="checkbox" name="defects_{{ i }}" value="{{ d }}" {{ 'checked' if d in (r.defects or []) else '' }}> {{ d }}</label>
       {% endfor %}
     </div>
+    <details style="margin-bottom:8px;" {{ 'open' if r.subtypes else '' }} data-cardio-fu-subtypes="{{ i }}">
+      <summary class="hint" style="cursor:pointer;">{{ t('cardio_fu.subtypes') }}{% if r.subtypes %} — <bdi dir="ltr">{{ r.subtypes|join(', ') }}</bdi>{% endif %}</summary>
+      <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;">
+        {% for d, opts in subtypes.items() %}{% for s in opts %}
+        <label style="display:inline-flex;gap:6px;align-items:center;font-size:.9rem;" dir="ltr">
+          <input type="checkbox" name="subtypes_{{ i }}" value="{{ s }}" {{ 'checked' if s in (r.subtypes or []) else '' }}> {{ d }} · {{ s }}</label>
+        {% endfor %}{% endfor %}
+      </div>
+      <p class="hint" style="margin:4px 0 0;">{{ t('cardio_fu.subtypes_how') }}</p>
+    </details>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
       {% for k in ('size_above', 'size_upto') %}
       <div class="form-row" style="margin:0;"><label for="{{ k }}_{{ i }}">{{ t('cardio_fu.' ~ k) }}</label>
         <input class="input" type="number" step="any" min="0" dir="ltr" id="{{ k }}_{{ i }}" name="{{ k }}_{{ i }}" value="{{ '%g'|format(r[k]) if r[k] is defined else '' }}"></div>
       {% endfor %}
+      <div class="form-row" style="margin:0;"><label for="state_{{ i }}">{{ t('cardio_rules.state') }}</label>
+        <select class="input" id="state_{{ i }}" name="state_{{ i }}">
+          {% for s in states %}<option value="{{ s }}" {{ 'selected' if (r.state or 'any') == s else '' }}>{{ t('cardio_rules.state_' ~ s) }}</option>{% endfor %}
+        </select></div>
       <div class="form-row" style="margin:0;"><label for="symptoms_{{ i }}">{{ t('cardio_fu.symptoms') }}</label>
         <select class="input" id="symptoms_{{ i }}" name="symptoms_{{ i }}">
           {% for s in symptoms %}<option value="{{ s }}" {{ 'selected' if (r.symptoms or 'any') == s else '' }}>{{ t('cardio_fu.sym_' ~ s) }}</option>{% endfor %}
@@ -39,11 +102,38 @@
       <div class="form-row" style="margin:0;"><label for="months_{{ i }}"><b>{{ t('cardio_fu.months') }}</b></label>
         <input class="input" type="number" step="any" min="0" dir="ltr" id="months_{{ i }}" name="months_{{ i }}" value="{{ '%g'|format(r.months) if r.months is defined else '' }}"></div>
     </div>
+    {% set after = r.how or r.anchor or r.since_above is defined or r.since_upto is defined %}
+    <details style="margin-top:8px;" {{ 'open' if after else '' }} data-cardio-fu-after="{{ i }}">
+      <summary class="hint" style="cursor:pointer;">{{ t('cardio_rules.after_repair') }}{% if after %} — {{ t('cardio_rules.how_' ~ (r.how or 'any')) }}{% if r.anchor == 'repair' %} · {{ t('cardio_rules.anchor_repair') }}{% endif %}{% endif %}</summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:6px;">
+        <div class="form-row" style="margin:0;"><label for="how_{{ i }}">{{ t('cardio_rules.how') }}</label>
+          <select class="input" id="how_{{ i }}" name="how_{{ i }}">
+            {% for h in hows %}<option value="{{ h }}" {{ 'selected' if (r.how or 'any') == h else '' }}>{{ t('cardio_rules.how_' ~ h) }}</option>{% endfor %}
+          </select></div>
+        {% for k in ('since_above', 'since_upto') %}
+        <div class="form-row" style="margin:0;"><label for="{{ k }}_{{ i }}">{{ t('cardio_rules.' ~ k) }}</label>
+          <input class="input" type="number" step="any" min="0" dir="ltr" id="{{ k }}_{{ i }}" name="{{ k }}_{{ i }}" value="{{ '%g'|format(r[k]) if r[k] is defined else '' }}"></div>
+        {% endfor %}
+        <div class="form-row" style="margin:0;"><label for="anchor_{{ i }}">{{ t('cardio_rules.anchor') }}</label>
+          <select class="input" id="anchor_{{ i }}" name="anchor_{{ i }}">
+            {% for a in anchors %}<option value="{{ a }}" {{ 'selected' if (r.anchor or 'review') == a else '' }}>{{ t('cardio_rules.anchor_' ~ a) }}</option>{% endfor %}
+          </select></div>
+      </div>
+      <p class="hint" style="margin:4px 0 0;">{{ t('cardio_rules.after_repair_how') }}</p>
+    </details>
     {% if r %}<label class="hint" style="display:inline-flex;gap:6px;align-items:center;margin:8px 0 0;">
       <input type="checkbox" name="drop_{{ i }}" value="1"> {{ t('cardio_fu.drop') }}</label>{% endif %}
   </fieldset>
   {% endfor %}
-  <p class="hint" style="margin:0 0 10px;">{{ t('cardio_fu.how') }}</p>
-  <button class="btn btn-primary gc-press" type="submit" data-cardio-followup-save><i class="bi bi-check2"></i> {{ t('cardio_fu.save') }}</button>
+  <p class="hint" style="margin:0 0 10px;">{{ t('cardio_fu.how') }} {{ t('cardio_rules.missing_how') }}</p>
+  <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:10px;">
+    <div class="form-row" style="margin:0;"><label for="source"><b>{{ t('cardio_rules.source') }}</b></label>
+      <input class="input" id="source" name="source" maxlength="300" required placeholder="{{ t('cardio_rules.source_ph') }}" data-cardio-rules-source></div>
+    <div class="form-row" style="margin:0;"><label for="source_ref">{{ t('cardio_rules.source_ref') }}</label>
+      <input class="input" id="source_ref" name="source_ref" maxlength="200" dir="ltr" placeholder="doi / PMID"></div>
+    <div class="form-row" style="margin:0;"><label for="notes">{{ t('cardio_rules.notes') }}</label>
+      <input class="input" id="notes" name="notes" maxlength="1000"></div>
+  </div>
+  <button class="btn btn-primary gc-press" type="submit" data-cardio-followup-save><i class="bi bi-check2"></i> {{ t('cardio_rules.save_draft') }}</button>
 </form>
 {% endblock %}

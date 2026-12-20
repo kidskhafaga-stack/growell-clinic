@@ -63,6 +63,10 @@
       <tr>
         <td>
           <strong>{{ user.display_name(current_lang) }}</strong>
+          {% set mark = security.get(user.id, {}) %}
+          {% if mark.code == 'on' %}<span title="{{ t('twofa.mark_on') }}" data-mark-2fa="on">🔐</span>
+          {% elif mark.code == 'missing' %}<span title="{{ t('twofa.mark_missing') }}" data-mark-2fa="missing">⚠️</span>{% endif %}
+          {% if mark.temporary %}<span title="{{ t('twofa.mark_temporary') }}" data-mark-temp>🔑</span>{% endif %}
           {% if user.email %}<div style="font-size:0.78rem;color:var(--muted);">{{ user.email }}</div>{% endif %}
         </td>
         <td>{{ user.username }}</td>
@@ -100,6 +104,13 @@
           <a class="btn btn-outline btn-sm" href="{{ url_for('users.edit', user_id=user.id) }}">
             <i class="bi bi-pencil"></i> {{ t('common.edit') }}
           </a>
+          {% endif %}
+          {% if current_user.is_owner and user.id != current_user.id and security.get(user.id, {}).code == 'on' %}
+          <form method="post" action="{{ url_for('users.two_factor_reset', user_id=user.id) }}" style="display:inline;"
+                onsubmit="return confirm('{{ t('twofa.reset_confirm') }}');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline btn-sm" type="submit" title="{{ t('twofa.reset') }}" data-2fa-reset>🔐 {{ t('twofa.reset_short') }}</button>
+          </form>
           {% endif %}
           <a class="btn btn-outline btn-sm" href="{{ url_for('users.staff_file', user_id=user.id) }}" data-to-staff-file>
             <i class="bi bi-person-vcard"></i> {{ t('sfile.title') }}</a>
