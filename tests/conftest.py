@@ -151,6 +151,13 @@ def clinic():
                     follow_redirects=True)
         return client
 
+    # Every clinic starts with an empty bell. The list is a process-level
+    # cache, so a test that left «اتوافق — سلّم الفلوس» in it for user 3
+    # would otherwise hand it to the next test's user 3 on a brand-new
+    # database (RECEPTION_MONEY_PLAN.md ر-٣).
+    from app.utils import notifications
+
+    notifications.invalidate()
     yield {"app": app, "db": db, "ids": ids, "sign_in": sign_in}
 
 
