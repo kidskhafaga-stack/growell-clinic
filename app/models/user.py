@@ -184,6 +184,10 @@ class User(UserMixin, db.Model):
     # Sidebar width preference. A collapse that comes back open on the next
     # page is worse than no collapse: you re-do it all day and it never sticks.
     sidebar = db.Column(db.String(10))              # full | rail
+    # How the sidebar looks, chosen by each person on «صفحتي»: the clinic's
+    # gradient (empty, as everybody had it) or «زجاجي» — a floating glass
+    # panel with a lens that follows the pointer. Looks only: the same doors.
+    sidebar_look = db.Column(db.String(10))         # None/classic | glass
     font_scale = db.Column(db.String(4))            # sm | md | lg
     default_landing = db.Column(db.String(30))      # module key after login
     # Pop-ups this person has asked not to see again, by kind, comma-separated.

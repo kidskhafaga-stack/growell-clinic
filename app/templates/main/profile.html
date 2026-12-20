@@ -143,9 +143,15 @@
     <h2 class="section-title"><i class="bi bi-sliders"></i> {{ t('profile.personalization') }}</h2>
     <div class="form-grid">
       <div class="form-row"><label>{{ t('profile.theme') }}</label>
-        <select class="select" name="theme">
-          <option value="light" {{ 'selected' if current_user.theme != 'dark' else '' }}>{{ t('profile.light') }}</option>
+        <select class="select" name="theme" data-profile-theme>
+          <option value="light" {{ 'selected' if current_user.theme not in ('dark', 'system') else '' }}>{{ t('profile.light') }}</option>
           <option value="dark" {{ 'selected' if current_user.theme == 'dark' else '' }}>{{ t('profile.dark') }}</option>
+          <option value="system" {{ 'selected' if current_user.theme == 'system' else '' }}>{{ t('profile.theme_system_long') }}</option>
+        </select></div>
+      <div class="form-row"><label>{{ t('profile.sidebar_look') }}</label>
+        <select class="select" name="sidebar_look" data-sidebar-look>
+          <option value="classic" {{ 'selected' if current_user.sidebar_look != 'glass' else '' }}>{{ t('profile.look_classic') }}</option>
+          <option value="glass" {{ 'selected' if current_user.sidebar_look == 'glass' else '' }}>{{ t('profile.look_glass') }}</option>
         </select></div>
       <div class="form-row"><label>{{ t('profile.font_size') }}</label>
         <select class="select" name="font_scale">
