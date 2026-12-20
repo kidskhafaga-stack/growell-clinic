@@ -1,0 +1,32 @@
+{#- ر-٢ — said once, on the screen a refund lands on: it went through, and
+    here is the family's paper. Three buttons of one width. -#}
+{% if refund_made %}
+{% set rp = refund_made.pay %}
+<div class="card gc-scale-in rf-made" data-refund-made="{{ rp.id }}">
+  <div class="rf-made-say">
+    <i class="bi bi-check2-circle"></i>
+    <span>{{ t('refunds.made_say', amount=rp.amount|money, number=rp.invoice.invoice_number) }}</span>
+  </div>
+  <div class="rf-made-acts">
+    <a class="btn btn-outline btn-sm gc-press" target="_blank" rel="noopener"
+       href="{{ url_for('finance.refund_receipt', payment_id=rp.id, print=1) }}"><i class="bi bi-receipt"></i> {{ t('refunds.receipt_thermal') }}</a>
+    <a class="btn btn-outline btn-sm gc-press" target="_blank" rel="noopener"
+       href="{{ url_for('finance.refund_receipt', payment_id=rp.id, size='a5', print=1) }}"><i class="bi bi-file-earmark-text"></i> {{ t('refunds.receipt_a5') }}</a>
+    {% if refund_made.whatsapp %}
+    <a class="btn btn-outline btn-sm gc-press" target="_blank" rel="noopener" data-refund-wa
+       href="{{ refund_made.whatsapp }}"><i class="bi bi-whatsapp"></i> {{ t('refunds.receipt_wa') }}</a>
+    {% else %}
+    <span class="btn btn-outline btn-sm" aria-disabled="true" style="opacity:.55;cursor:default;" title="{{ t('refunds.no_phone') }}"><i class="bi bi-whatsapp"></i> {{ t('refunds.no_phone') }}</span>
+    {% endif %}
+  </div>
+</div>
+<style>
+  .rf-made { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; align-items: center;
+             border-inline-start: 4px solid var(--green-700, #1f7a4d); margin-bottom: 14px; }
+  .rf-made-say { display: flex; gap: 8px; align-items: center; font-weight: 700; }
+  .rf-made-say .bi { color: var(--green-700, #1f7a4d); font-size: 1.2rem; }
+  .rf-made-acts { display: grid; grid-template-columns: repeat(3, 150px); gap: 8px; }
+  .rf-made-acts .btn { justify-content: center; }
+  @media (max-width: 760px) { .rf-made { grid-template-columns: 1fr; } .rf-made-acts { grid-template-columns: 1fr 1fr 1fr; } }
+</style>
+{% endif %}
