@@ -464,6 +464,7 @@ from app.models.interop import FhirReceiver, FhirShare
 # SPECIALTY_REVIEW «جراحة الأطفال» — the child's own operations.
 from app.models.surgery_history import PatientSurgery
 from app.models.parent_page import ParentPage
+from app.models.parent_request import ParentRequest
 from app.models.two_factor import BackupCode, UserSecurity
 
 __all__ = [
@@ -1052,6 +1053,7 @@ __all__ = [
     "FhirShare",
     "PatientSurgery",
     "ParentPage",
+    "ParentRequest",
     "BackupCode",
     "UserSecurity",
 ]
