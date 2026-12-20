@@ -4152,7 +4152,11 @@
     "pick_search": "Search by name, code or phone…",
     "pick_none": "No patient by that name",
     "pick_owing": "Owing money",
-    "handed": "Handed over:"
+    "handed": "Handed over:",
+    "owed_title": "The family owes from before",
+    "owed_collect": "Collect",
+    "owed_hint": "Each bill is collected on its own page. Today's bill is left as it is.",
+    "use_credit": "Use the family's credit"
   },
   "report": {
     "title": "Comprehensive medical report",
