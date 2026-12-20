@@ -567,6 +567,43 @@
 
     <hr style="border:none;border-top:1px solid var(--line);margin:18px 0;">
     <h3 class="section-title" style="font-size:1rem;"><i class="bi bi-receipt"></i> {{ t('settings.thermal_title') }}</h3>
+    <div class="th-logo" data-thermal-logo-setting>
+      <div class="th-logo__pic">
+        <img id="thermalLogoImg" src="{{ clinic.thermal_logo_url or '' }}" alt=""
+             style="{{ '' if clinic.thermal_logo_url else 'display:none;' }}">
+        <div id="thermalLogoPh" class="th-logo__ph" style="{{ 'display:none;' if clinic.thermal_logo_url else '' }}">
+          {% if clinic.logo_url %}<img src="{{ clinic.logo_url }}" alt="" style="filter:grayscale(1) contrast(1.8);">
+          {% else %}<i class="bi bi-image"></i>{% endif %}</div>
+        <div id="thermalLogoNote" class="hint" style="display:none;color:#92400e;font-weight:600;">
+          <i class="bi bi-check-circle"></i> {{ t('settings.logo_pending') }}</div>
+      </div>
+      <div class="th-logo__acts">
+        <strong>{{ t('settings.thermal_logo') }}</strong>
+        <p class="hint" style="margin:2px 0 8px;">{{ t('settings.thermal_logo_hint') }}</p>
+        <div class="th-logo__btns">
+          <label class="btn btn-outline gc-press" style="cursor:pointer;">
+            <i class="bi bi-upload"></i> {{ t('settings.upload_thermal_logo') }}
+            <input type="file" name="thermal_logo" accept="image/*" hidden
+                   onchange="previewLogo(this,'thermalLogoImg','thermalLogoPh','thermalLogoNote')">
+          </label>
+          {% if clinic.thermal_logo_url %}
+          <button class="btn btn-outline gc-press" type="submit" formaction="{{ url_for('settings.delete_thermal_logo') }}" formnovalidate>
+            <i class="bi bi-trash"></i> {{ t('settings.remove_logo') }}</button>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+    <style>
+      .th-logo { display:grid; grid-template-columns:150px minmax(0,1fr); gap:16px; align-items:center; margin-bottom:12px; }
+      .th-logo__pic { text-align:center; }
+      .th-logo__pic img, .th-logo__ph { width:150px; height:80px; object-fit:contain; border:1px solid var(--line);
+        border-radius:10px; padding:6px; background:#fff; }
+      .th-logo__ph { display:flex; align-items:center; justify-content:center; color:var(--muted); font-size:1.6rem; }
+      .th-logo__ph img { border:none; padding:0; width:100%; height:100%; }
+      .th-logo__btns { display:grid; grid-template-columns:repeat(2, minmax(0, 200px)); gap:8px; }
+      .th-logo__btns .btn { height:42px; justify-content:center; white-space:nowrap; }
+      @media (max-width: 640px) { .th-logo { grid-template-columns:1fr; } .th-logo__btns { grid-template-columns:1fr; } }
+    </style>
     <div class="form-row">
       <label>{{ t('settings.thermal_footer') }}</label>
       <textarea class="input" name="thermal_footer_text" rows="3"

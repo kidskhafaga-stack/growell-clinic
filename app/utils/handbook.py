@@ -3898,6 +3898,22 @@ SECTIONS = [
              "digit under digit; and the buttons in a row share one width. "
              "When opening a shift the fields stand on one line even when one "
              "has a note under it."),
+            ("<b>الإيصال الحراري</b>: لوجو العيادة فوق ولوجو البرنامج تحت مرة واحدة. "
+             "من الإعدادات ← اللوجو ← الإيصال الحراري تقدر ترفع «لوجو أبيض وأسود "
+             "للطابعة الحرارية»؛ لو مارفعتوش، اللوجو العادي بيتطبع أبيض وأسود بتباين "
+             "عالي علشان مايطلعش رمادي مبقّع. ولو «إظهار الشعار في المطبوعات» مقفولة "
+             "الإيصال مايطبعش لوجو. الإيصال فيه الساعة ورقم الملف، والأرقام بالعملة "
+             "على الحافة، وكل دفعة بطريقتها واللي استلمها، والإجمالي في شريط أسود، "
+             "وختم «مدفوع بالكامل» أو «عليه …».",
+             "<b>The thermal receipt</b>: the clinic's logo on top and the "
+             "program's logo once at the bottom. In Settings → Logo → Thermal "
+             "receipt you can upload a «black-and-white logo for the thermal "
+             "printer»; without one the usual logo is printed black and white at "
+             "high contrast so it does not come out as grey dots. With «show the "
+             "logo on printouts» off, the receipt prints no logo. It carries the "
+             "time and the file number, figures in currency at the edge, each "
+             "payment with its method and who took it, the total in a black bar, "
+             "and a «paid in full» or «owes …» stamp."),
             ("<b>نفس القواعد في قايمة الفواتير والفاتورة وشاشة التحصيل</b>: فلاتر "
              "قايمة الفواتير خانات بنفس الارتفاع وزرايرها بنفس العرض، والمجاميع تحتها "
              "بالعملة؛ في الفاتورة السعر والكمية والخصم والصافي رقم تحت رقم، والمرتجع "

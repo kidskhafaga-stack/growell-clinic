@@ -702,6 +702,12 @@ def create_app(config_name="default"):
                     "logo": logo,
                     "logo_url": (url_for("static", filename="uploads/clinic/" + logo)
                                  if logo else None),
+                    # ط-١: a black-and-white logo for the thermal roll,
+                    # optional — without it the receipt prints the colour
+                    # one in black and white.
+                    "thermal_logo_url": (url_for("static", filename="uploads/clinic/"
+                                                 + rows["thermal_logo"])
+                                         if rows.get("thermal_logo") else None),
                     "show_logo_login": (rows.get("show_logo_login", "1") != "0"),
                     "show_logo_print": (rows.get("show_logo_print", "1") != "0"),
                     "phone": rows.get("clinic_phone"),
