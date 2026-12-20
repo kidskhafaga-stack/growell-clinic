@@ -4715,6 +4715,22 @@ SECTIONS = [
              "says so in red and the program does not send it (it is logged as "
              "not sent). Any change to the questions goes up at once to the "
              "surveys not answered yet."),
+            ("<b>شكل صفحة التقييم:</b> في شاشة الاستبيان (الرسائل ← الاستبيان) "
+             "كارت «شكل صفحة التقييم»: ٤ قوالب (ناعم، رسمي، بسيط، مرح للأطفال)، "
+             "و٤ طرق حركة (ظهور هادي، انزلاق، نطّة خفيفة، من غير حركة)، والزوايا، "
+             "ولون خاص بالتقييم لو مش عايز لون العيادة. اللوجو والاسم من الإعدادات. "
+             "المعاينة جنبك هي الصفحة نفسها بأسئلتك وتقدر تجاوب فيها من غير ما "
+             "حاجة تتبعت، والشكل بيطلع على صفحة Vercel وعلى موقع العيادة أول ما "
+             "تحفظ. واللي عامل «تقليل الحركة» على موبايله مش بيشوف حركة خالص.",
+             "<b>How the survey page looks:</b> on the survey screen (Messages → "
+             "Survey), the «How the survey page looks» card: 4 templates (soft, "
+             "formal, plain, playful), 4 kinds of motion (gentle fade, slide, "
+             "little bounce, none), the corners, and a colour of its own if not "
+             "the clinic's. The logo and name come from Settings. The preview "
+             "beside you is the page itself with your questions — you can answer "
+             "it and nothing is sent — and the look reaches the Vercel page and "
+             "the clinic's website as soon as you save. A phone set to reduce "
+             "motion gets none."),
             ("<b>هب واحد</b> لكل الرسائل: قالب لكل نوع (تأكيد حجز، تذكير "
              "تطعيم، متابعة، استبيان…)، وتشغيل/إيقاف و<b>تلقائي أو يدوي</b> "
              "لكل نوع على حدة.",
