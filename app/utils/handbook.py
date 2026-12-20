@@ -49,7 +49,10 @@ SECTIONS = [
              "المستشفى، الفلوس والمخزن، الجودة، التقارير والرسايل، الإدارة)، وكل "
              "قسم بيتقفل ويتفتح من عنوانه والاختيار بيفضل محفوظ على الجهاز ده؛ "
              "القسم اللي فيه الصفحة اللي انت فيها بيفضل مفتوح. وزرار [ بيصغّر "
-             "القايمة لأيقونات.",
+             "القايمة لأيقونات. ومن «صفحتي» ← «تخصيص الواجهة» ← «شكل القايمة "
+             "الجانبية» تقدر تختار «زجاجي»: القايمة بتبقى لوح زجاج عايم بألوان "
+             "العيادة، وعدسة زجاج بتمشي ورا الماوس على الصفحات، وتحت صورتك. ده شكل بس وليك انت لوحدك — نفس الصفحات ونفس "
+             "الصلاحيات، وكل واحد تاني بيفضل يشوف الشكل اللي يختاره.",
              "<b>The side menu:</b> at its top, «Find a page or a child» — type a "
              "page's name, a child's name, file number or a parent's phone, pick "
              "with the arrows and Enter, or press Ctrl+K from anywhere. Only pages "
@@ -58,11 +61,16 @@ SECTIONS = [
              "(Clinic, Hospital, Money and stock, Quality, Reports and messages, "
              "Administration); each folds from its title and stays as you left it "
              "on this computer, and the section holding the page you are on stays "
-             "open. The [ key shrinks the menu to icons."),
-            ("من الشريط العلوي: تبديل اللغة (عربي/إنجليزي) والوضع الليلي/النهاري "
-             "— الاختيار بيتحفظ لحسابك.",
-             "From the top bar: switch language (Arabic/English) and "
-             "light/dark mode — the choice is saved to your account."),
+             "open. The [ key shrinks the menu to icons. On «My page» → "
+             "«Interface» → «Side menu look» you can choose «Glass»: a floating "
+             "glass panel in the clinic's colours, a glass lens that follows the "
+             "pointer down the pages, and your photo at the bottom. Looks only, and yours alone — the same pages and "
+             "permissions, and everybody else keeps the look they chose."),
+            ("من الشريط العلوي: تبديل اللغة (عربي/إنجليزي) والشكل: فاتح أو داكن أو "
+             "زي الجهاز — الاختيار بيتحفظ لحسابك، وهو نفسه اللي في «صفحتي».",
+             "From the top bar: switch language (Arabic/English) and the look: "
+             "light, dark or same as the device — the choice is saved to your "
+             "account, and it is the same one as on «My page»."),
             ("<b>حسابي</b>: تغيير كلمة المرور والصورة الشخصية. الأطباء كمان "
              "بيرفعوا التوقيع والختم اللي بيظهروا على الروشتة والتقارير.",
              "<b>My profile</b>: change your password and photo. Doctors also "
@@ -4729,6 +4737,22 @@ SECTIONS = [
              "says so in red and the program does not send it (it is logged as "
              "not sent). Any change to the questions goes up at once to the "
              "surveys not answered yet."),
+            ("<b>شكل صفحة التقييم:</b> في شاشة الاستبيان (الرسائل ← الاستبيان) "
+             "كارت «شكل صفحة التقييم»: ٤ قوالب (ناعم، رسمي، بسيط، مرح للأطفال)، "
+             "و٤ طرق حركة (ظهور هادي، انزلاق، نطّة خفيفة، من غير حركة)، والزوايا، "
+             "ولون خاص بالتقييم لو مش عايز لون العيادة. اللوجو والاسم من الإعدادات. "
+             "المعاينة جنبك هي الصفحة نفسها بأسئلتك وتقدر تجاوب فيها من غير ما "
+             "حاجة تتبعت، والشكل بيطلع على صفحة Vercel وعلى موقع العيادة أول ما "
+             "تحفظ. واللي عامل «تقليل الحركة» على موبايله مش بيشوف حركة خالص.",
+             "<b>How the survey page looks:</b> on the survey screen (Messages → "
+             "Survey), the «How the survey page looks» card: 4 templates (soft, "
+             "formal, plain, playful), 4 kinds of motion (gentle fade, slide, "
+             "little bounce, none), the corners, and a colour of its own if not "
+             "the clinic's. The logo and name come from Settings. The preview "
+             "beside you is the page itself with your questions — you can answer "
+             "it and nothing is sent — and the look reaches the Vercel page and "
+             "the clinic's website as soon as you save. A phone set to reduce "
+             "motion gets none."),
             ("<b>هب واحد</b> لكل الرسائل: قالب لكل نوع (تأكيد حجز، تذكير "
              "تطعيم، متابعة، استبيان…)، وتشغيل/إيقاف و<b>تلقائي أو يدوي</b> "
              "لكل نوع على حدة.",
