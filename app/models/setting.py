@@ -20,7 +20,11 @@ EVERY_PAGE = ("facility_configured", "clinic_timezone", "update_check",
               "nav_find",
               # The layout asks it on every page, for the «who is calling»
               # pop-up (utils/telephony) — so it rides the one query.
-              "telephony_enabled")
+              "telephony_enabled",
+              # «اطلب من العيادة» (PARENTS_ONLINE_PLAN.md أ-٥): the bell asks
+              # whether any kind is offered before it counts the waiting
+              # requests, so a clinic that offers none pays no query for it.
+              "parents_req_cert", "parents_req_vrep", "parents_req_med")
 _EVERY_PAGE = "settings:every_page"
 
 

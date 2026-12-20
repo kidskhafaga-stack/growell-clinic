@@ -1,0 +1,373 @@
+"""«اطلب من العيادة» — what a family asks for from its page outside
+(PARENTS_ONLINE_PLAN.md أ-٥, §3-د).
+
+* The clinic chooses, per kind, whether it is offered at all, free or a
+  service from its own price list, and whether the paper waits for the
+  payment. Nothing is offered until somebody switches it on: a clinic that
+  updates sees no new button on its families' pages.
+* The page carries the kinds on offer; the family's request reaches the
+  Worker as its type only (and, on a family page, an opaque token for the
+  child). :func:`pull` collects them, here every few minutes on the same
+  heartbeat as the message queue.
+* «إصدار» closes a certificate or a vaccination report and opens the paper.
+  A medical report is written and approved by the doctor; the request
+  closes on its own when the doctor issues one for that child.
+* A paid request opens an ordinary unpaid invoice. Whether it was paid is
+  what the cashier records — the program never assumes it.
+"""
+import hashlib
+import hmac
+import json
+from datetime import datetime, timedelta
+
+from app.extensions import db
+
+KINDS = ("cert", "vrep", "med")
+#: The module each kind needs (``utils/facility.py``).
+MODULE = {"cert": "vaccinations", "vrep": "vaccinations", "med": "visits"}
+PAYS = ("free", "paid")
+WHENS = ("before", "later")
+TICK_KEY = "parents_requests_tick"
+#: How long a closed request still shows on the family's page.
+SHOW_DAYS = 30
+
+LABELS = {
+    "cert": ("شهادة تطعيمات", "Vaccination certificate"),
+    "vrep": ("تقرير تطعيمات", "Vaccination report"),
+    "med": ("تقرير طبي", "Medical report"),
+}
+
+
+def _key(kind):
+    return f"parents_req_{kind}"
+
+
+def config(kind):
+    """``{"on", "pay", "service_id", "when"}`` for ``kind`` — off until the
+    clinic turns it on."""
+    from app.models import Setting
+
+    try:
+        raw = json.loads(Setting.get(_key(kind)) or "{}")
+    except (TypeError, ValueError):
+        raw = {}
+    pay = raw.get("pay") if raw.get("pay") in PAYS else "free"
+    when = raw.get("when") if raw.get("when") in WHENS else "later"
+    try:
+        service_id = int(raw.get("service_id") or 0) or None
+    except (TypeError, ValueError):
+        service_id = None
+    return {"on": bool(raw.get("on")), "pay": pay if service_id else "free",
+            "service_id": service_id, "when": when}
+
+
+def save_config(kind, on, pay, service_id, when):
+    from app.models import Setting
+
+    try:
+        service_id = int(service_id or 0) or None
+    except (TypeError, ValueError):
+        service_id = None
+    value = {"on": bool(on), "pay": pay if pay in PAYS else "free",
+             "service_id": service_id, "when": when if when in WHENS else "later"}
+    Setting.set(_key(kind), json.dumps(value, sort_keys=True))
+    return value
+
+
+def _module_on(kind):
+    from app.utils.facility import module_enabled
+
+    return module_enabled(MODULE[kind])
+
+
+def _service(cfg):
+    from app.models import Service
+
+    if cfg["pay"] != "paid" or not cfg["service_id"]:
+        return None
+    return db.session.get(Service, cfg["service_id"])
+
+
+def offered():
+    """The kinds the clinic offers right now, in order."""
+    return [k for k in KINDS if config(k)["on"] and _module_on(k)]
+
+
+def asks():
+    """What the family's page shows: a button per kind on offer, with the
+    price line when there is one."""
+    out = []
+    for k in offered():
+        cfg = config(k)
+        ar, en = LABELS[k]
+        svc = _service(cfg)
+        if svc is not None and (svc.price or 0) > 0:
+            price = f"{svc.price:g}"
+            if cfg["when"] == "before":
+                note = f"{ar}: {price} ج.م — تتدفع في الاستقبال قبل الاستلام"
+                note_en = f"{en}: {price} EGP — paid at the reception before collecting"
+            else:
+                note = f"{ar}: {price} ج.م — تتدفع في الاستقبال"
+                note_en = f"{en}: {price} EGP — paid at the reception"
+        else:
+            note, note_en = "", ""
+        out.append({"t": k, "label": ar, "label_en": en, "note": note, "note_en": note_en})
+    return out
+
+
+def kid_token(patient_id):
+    """The child on a family page, as the Worker sees it: sixteen hex
+    characters nobody outside can turn back into the child."""
+    from flask import current_app
+
+    secret = (current_app.config.get("SECRET_KEY") or "pediapro").encode()
+    return hmac.new(secret, f"pp-kid:{patient_id}".encode(), hashlib.sha256).hexdigest()[:16]
+
+
+def for_page(patient):
+    """The child's requests as the page shows them: what is waiting, and
+    what was closed in the last :data:`SHOW_DAYS` days."""
+    from app.models import ParentRequest
+
+    since = datetime.utcnow() - timedelta(days=SHOW_DAYS)
+    rows = (ParentRequest.query.filter(ParentRequest.patient_id == patient.id,
+                                       ParentRequest.status != "cancelled",
+                                       db.or_(ParentRequest.status == "new",
+                                              ParentRequest.done_at >= since))
+            .order_by(ParentRequest.asked_at.desc()).limit(12).all())
+    return [{"t": r.kind, "label": LABELS[r.kind][0], "label_en": LABELS[r.kind][1],
+             "at": r.asked_at.date().isoformat(), "state": "done" if r.status == "done" else "new"}
+            for r in rows]
+
+
+# ------------------------------------------------------------- pulling
+def pull():
+    """Collect the families' requests from the Worker and keep them.
+    Returns ``{"new": n, "dropped": n}``. Raises
+    ``parents_outside.OutsideError`` when the Worker does not answer."""
+    from app.models import Family, ParentPage, ParentRequest
+    from app.utils import notifications
+    from app.utils import parents_outside as po
+
+    status, data = po._call("GET", "/api/reqs")
+    if status == 401:
+        raise po.OutsideError("key_mismatch")
+    if status != 200:
+        raise po.OutsideError(f"pull_refused ({status})")
+    taken, new, dropped = [], 0, 0
+    for r in data.get("reqs") or []:
+        key = str(r.get("key") or "")
+        if not key.startswith("q:"):
+            continue
+        taken.append(key)
+        kind = r.get("t")
+        page = ParentPage.query.filter_by(kind=r.get("kind"), page_id=r.get("id")).first()
+        if kind not in KINDS or page is None or ParentRequest.query.filter_by(remote_key=key).first():
+            dropped += 1
+            continue
+        patient, family_id = None, None
+        if page.kind == "p":
+            patient = page.patient
+            family_id = getattr(patient, "family_id", None)
+        elif page.kind == "f" and page.family_id:
+            family = db.session.get(Family, page.family_id)
+            family_id = page.family_id
+            patient = next((k for k in (family.patients if family else [])
+                            if kid_token(k.id) == r.get("k")), None)
+        if patient is None:
+            dropped += 1
+            continue
+        try:
+            asked = datetime.utcfromtimestamp(int(r.get("at")))
+        except (TypeError, ValueError, OverflowError):
+            asked = datetime.utcnow()
+        db.session.add(ParentRequest(patient_id=patient.id, family_id=family_id, kind=kind,
+                                     page_kind=page.kind, page_id=page.page_id,
+                                     remote_key=key, asked_at=asked))
+        new += 1
+    db.session.commit()
+    if taken:
+        po._call("DELETE", "/api/reqs", {"keys": taken})
+    if new:
+        notifications.invalidate()
+    return {"new": new, "dropped": dropped}
+
+
+def maybe_pull(min_gap_minutes=5):
+    """The heartbeat: at most every five minutes, one process at a time,
+    and never an error on the screen that happened to call it."""
+    from app.models import Setting
+    from app.utils import parents_outside as po
+
+    if not po.configured() or not offered():
+        return None
+    try:
+        now = datetime.utcnow()
+        last = Setting._read(TICK_KEY)
+        if last:
+            try:
+                if now - datetime.fromisoformat(last) < timedelta(minutes=min_gap_minutes):
+                    return None
+            except ValueError:
+                pass
+        if not Setting.swap(TICK_KEY, last, now.isoformat()):
+            db.session.rollback()
+            return None
+        db.session.commit()
+        return pull()
+    except Exception:  # noqa: BLE001 — a heartbeat never breaks a screen
+        db.session.rollback()
+        return None
+
+
+def any_on():
+    """Is any kind turned on? Read off the every-page settings — no query."""
+    return any(config(k)["on"] for k in KINDS)
+
+
+def waiting_count():
+    from app.models import ParentRequest
+
+    return ParentRequest.query.filter_by(status="new").count()
+
+
+# ------------------------------------------------------------- closing
+class RequestError(ValueError):
+    """Why a request could not be closed (an i18n key's last part)."""
+
+
+def bill(req, user):
+    """The request's unpaid invoice, made the first time. ``None`` when the
+    kind is free or the clinic has no finance."""
+    from app.models import Invoice, InvoiceItem
+    from app.utils.facility import module_enabled
+    from app.utils.finance import generate_invoice_number
+    from app.utils.sequences import claim
+
+    if req.invoice_id:
+        return req.invoice
+    svc = _service(config(req.kind))
+    if svc is None or not module_enabled("finance"):
+        return None
+    invoice = Invoice(patient_id=req.patient_id, created_by=getattr(user, "id", None))
+    claim(invoice, "invoice_number", generate_invoice_number)
+    db.session.add(InvoiceItem(invoice_id=invoice.id, service_id=svc.id,
+                               description=(svc.name or LABELS[req.kind][0])[:200],
+                               unit_price=svc.price or 0, quantity=1))
+    db.session.flush()
+    invoice.recalc_status()
+    req.invoice_id = invoice.id
+    return invoice
+
+
+def paid(req):
+    inv = req.invoice
+    return inv is not None and inv.status == "paid"
+
+
+def issue(req, user):
+    """«إصدار» on a certificate or a vaccination report: closes it (billing
+    it first when it is paid later) and returns the paper's address. A paid
+    request that waits for the payment is refused until the cashier has
+    recorded it. A medical report is the doctor's: this returns the visit's
+    form for it and leaves the request open."""
+    from flask import url_for
+
+    from app.models import ActivityLog, Visit
+
+    if req.status != "new":
+        raise RequestError("not_open")
+    cfg = config(req.kind)
+    if req.kind == "med":
+        visit = (Visit.query.filter_by(patient_id=req.patient_id)
+                 .order_by(Visit.id.desc()).first())
+        if visit is None:
+            raise RequestError("no_visit")
+        return url_for("visits.cert_new", visit_id=visit.id, kind="visit_report")
+    invoice = bill(req, user)
+    if invoice is not None and cfg["when"] == "before" and not paid(req):
+        db.session.commit()
+        raise RequestError("not_paid")
+    _close(req, user)
+    ActivityLog.record("parents_request.issue", user_id=getattr(user, "id", None),
+                       entity="patient", entity_id=req.patient_id, detail=f"{req.kind}:{req.id}")
+    db.session.commit()
+    republish(req)
+    args = {"patient_id": req.patient_id}
+    if req.kind == "vrep":
+        args["schedule"] = "1"
+    return url_for("vaccinations.certificate", **args)
+
+
+def _close(req, user, certificate_id=None):
+    req.status, req.done_at = "done", datetime.utcnow()
+    req.done_by = getattr(user, "id", None)
+    if certificate_id:
+        req.certificate_id = certificate_id
+
+
+def cancel(req, user, reason=""):
+    from app.models import ActivityLog
+
+    if req.status != "new":
+        raise RequestError("not_open")
+    req.status, req.done_at = "cancelled", datetime.utcnow()
+    req.done_by = getattr(user, "id", None)
+    req.cancel_reason = (reason or "").strip()[:160] or None
+    ActivityLog.record("parents_request.cancel", user_id=getattr(user, "id", None),
+                       entity="patient", entity_id=req.patient_id, detail=f"{req.kind}:{req.id}")
+    db.session.commit()
+    republish(req)
+
+
+def closed_by_certificate(cert, user=None):
+    """The doctor issued a medical report: the child's open «تقرير طبي»
+    requests asked before it are answered by it."""
+    from app.models import ParentRequest
+
+    if getattr(cert, "kind", None) != "visit_report":
+        return 0
+    rows = ParentRequest.query.filter(ParentRequest.patient_id == cert.patient_id,
+                                      ParentRequest.kind == "med",
+                                      ParentRequest.status == "new",
+                                      ParentRequest.asked_at <= cert.issued_at).all()
+    for r in rows:
+        _close(r, user, certificate_id=cert.id)
+    if rows:
+        db.session.commit()
+        republish(rows[0])
+    return len(rows)
+
+
+def republish(req):
+    """Seal the child's page (and the family's) again so it says «جاهز ✅».
+    Best effort: the page outside not answering never undoes the request."""
+    import logging
+
+    from app.utils import parents_outside as po
+    from app.utils import parents_pages as pp
+
+    if not po.configured():
+        return
+    patient = req.patient
+    try:
+        page = pp.page_for(patient)
+        if page is not None and page.live:
+            pp.publish(patient)
+        family = getattr(patient, "family", None)
+        fpage = pp.family_page(family) if family is not None else None
+        if fpage is not None and fpage.live:
+            pp.publish_family(family)
+    except (po.OutsideError, pp.NoNumber, pp.NoChildren) as exc:
+        logging.getLogger(__name__).info("parents request republish: %s", exc)
+
+
+def whatsapp_text(req, lang="ar"):
+    from app.utils import parents_outside as po
+
+    name = req.patient.display_name(lang) if hasattr(req.patient, "display_name") else req.patient.full_name
+    clinic = po.brand().get("name_en" if lang == "en" else "name") or po.brand().get("name") or ""
+    ar, en = LABELS[req.kind]
+    if lang == "en":
+        return f"{en} for {name} is ready at {clinic}. You can collect it from the reception."
+    return f"{ar} لـ {name} جاهز في {clinic}. تقدروا تستلموه من الاستقبال."
