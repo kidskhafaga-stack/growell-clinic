@@ -3898,6 +3898,20 @@ SECTIONS = [
              "digit under digit; and the buttons in a row share one width. "
              "When opening a shift the fields stand on one line even when one "
              "has a note under it."),
+            ("<b>نفس القواعد في قايمة الفواتير والفاتورة وشاشة التحصيل</b>: فلاتر "
+             "قايمة الفواتير خانات بنفس الارتفاع وزرايرها بنفس العرض، والمجاميع تحتها "
+             "بالعملة؛ في الفاتورة السعر والكمية والخصم والصافي رقم تحت رقم، والمرتجع "
+             "مكتوب بعلامة سالب؛ وفي التحصيل «تحصيل كامل» بيقول المبلغ بالعملة، "
+             "والإجمالي في سطر لوحده فوق زرار الإلغاء وزرار التأكيد اللي عمره ما "
+             "يتكسر على سطرين.",
+             "<b>The same rules on the invoice list, an invoice and the collect "
+             "screen</b>: the list's filters are one height and its buttons one "
+             "width, with the sums under them in currency; on an invoice the "
+             "price, quantity, discount and net stand digit under digit and a "
+             "refund shows a minus sign; on the collect screen «Collect in full» "
+             "says its amount in currency, and the total sits on its own line "
+             "above the cancel and confirm buttons, which never break onto two "
+             "lines."),
             ("<b>الدفع الزائد ممنوع</b> — النظام مش بيقبل رصيد سالب على "
              "الفاتورة.",
              "<b>Overpayment is refused</b> — the system will not leave an "

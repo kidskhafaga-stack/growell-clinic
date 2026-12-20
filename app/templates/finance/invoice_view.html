@@ -187,8 +187,8 @@
 
   <table class="table">
     <thead><tr>
-      <th>{{ t('invoices.description') }}</th><th>{{ t('invoices.unit_price') }}</th><th>{{ t('invoices.quantity') }}</th>
-      <th>{{ t('invoices.discount') }}</th><th>{{ t('invoices.line_total') }}</th><th class="no-print"></th>
+      <th>{{ t('invoices.description') }}</th><th class="num">{{ t('invoices.unit_price') }}</th><th class="num">{{ t('invoices.quantity') }}</th>
+      <th class="num">{{ t('invoices.discount') }}</th><th class="num">{{ t('invoices.line_total') }}</th><th class="no-print"></th>
     </tr></thead>
     <tbody>
       {% for it in invoice.items %}
@@ -210,10 +210,10 @@
           {% if invoice.payer_id and it.cover_note %}
           <div data-cover-note="{{ it.cover_note }}"><span class="badge badge--muted">{{ t('limits.note_' ~ it.cover_note) }}{% if it.cover_cut %} · {{ it.cover_cut|money }}{% endif %}</span></div>
           {% endif %}</td>
-        <td>{{ it.unit_price|money }}</td>
-        <td>{{ it.quantity }}</td>
-        <td>{{ it.discount_amount }}{% if it.discount_is_percent %} <span style="color:var(--muted);">({{ it.discount_value }}%)</span>{% endif %}</td>
-        <td><strong>{{ it.net|money }}</strong></td>
+        <td class="num">{{ it.unit_price|money }}</td>
+        <td class="num">{{ it.quantity }}</td>
+        <td class="num">{{ (it.discount_amount or 0)|money }}{% if it.discount_is_percent %} <span style="color:var(--muted);">({{ it.discount_value }}%)</span>{% endif %}</td>
+        <td class="num"><strong>{{ it.net|money }}</strong></td>
         <td class="no-print" style="white-space:nowrap;">
           {% if may_change_service and it.service_id %}
           <a class="btn-x" title="{{ t('svcfix.change_service') }}" data-change-service="{{ it.id }}"
@@ -269,7 +269,7 @@
   <div style="display:flex;justify-content:flex-end;margin-top:14px;">
     <table style="min-width:280px;">
       <tr><td style="padding:4px 12px;color:var(--muted);">{{ t('invoices.subtotal') }}</td><td style="text-align:end;">{{ invoice.subtotal|money }}</td></tr>
-      <tr><td style="padding:4px 12px;color:var(--muted);">{{ t('invoices.discount') }}{% if invoice.discount_name %} <span class="badge badge--role">{{ invoice.discount_name }}</span>{% endif %}</td><td style="text-align:end;">-{{ invoice.discount_total|money }}</td></tr>
+      <tr><td style="padding:4px 12px;color:var(--muted);">{{ t('invoices.discount') }}{% if invoice.discount_name %} <span class="badge badge--role">{{ invoice.discount_name }}</span>{% endif %}</td><td style="text-align:end;white-space:nowrap;"><span dir="ltr">−{{ invoice.discount_total|money }}</span></td></tr>
       <tr style="font-size:1.1rem;font-weight:700;border-top:1px solid var(--line);"><td style="padding:6px 12px;">{{ t('invoices.total') }}</td><td style="text-align:end;">{{ invoice.total|money }}</td></tr>
       {% if invoice.change_given > 0 %}
       <tr><td style="padding:4px 12px;color:var(--muted);">{{ t('checkout.tendered') }}</td><td style="text-align:end;">{{ invoice.tendered|money }}</td></tr>
@@ -343,13 +343,13 @@
   <h2 class="section-title"><i class="bi bi-cash-coin"></i> {{ t('invoices.payments') }}</h2>
   {% if invoice.payments %}
   <table class="table">
-    <thead><tr><th>{{ t('invoices.date') }}</th><th>{{ t('invoices.amount') }}</th><th>{{ t('invoices.method') }}</th><th>{{ t('invoices.received_by') }}</th></tr></thead>
+    <thead><tr><th>{{ t('invoices.date') }}</th><th class="num">{{ t('invoices.amount') }}</th><th>{{ t('invoices.method') }}</th><th>{{ t('invoices.received_by') }}</th></tr></thead>
     <tbody>
       {% for pay in invoice.payments %}
       <tr><td dir="ltr">{{ pay.paid_at.strftime('%Y-%m-%d %H:%M') }}</td>
-          <td style="color:{{ 'var(--danger)' if pay.kind == 'refund' else 'inherit' }};">
-            {% if pay.kind == 'refund' %}<i class="bi bi-arrow-return-left"></i> −{% endif %}{{ pay.amount }}
-            {% if pay.change_due > 0 %}<span class="badge badge--role" title="{{ t('checkout.change_due') }}">{{ t('checkout.tendered') }} {{ pay.tendered }} · {{ t('checkout.change_due') }} {{ pay.change_due }}</span>{% endif %}</td>
+          <td class="num" style="color:{{ 'var(--danger)' if pay.kind == 'refund' else 'inherit' }};">
+            {% if pay.kind == 'refund' %}<i class="bi bi-arrow-return-left"></i> <span dir="ltr">−{{ pay.amount|money }}</span>{% else %}{{ pay.amount|money }}{% endif %}
+            {% if pay.change_due > 0 %}<div><span class="badge badge--role" title="{{ t('checkout.change_due') }}">{{ t('checkout.tendered') }} {{ pay.tendered|money }} · {{ t('checkout.change_due') }} {{ pay.change_due|money }}</span></div>{% endif %}</td>
           <td>{{ t('payment_methods.' ~ pay.method) }}{% if pay.kind == 'refund' %}
             <div class="hint" style="margin:0;" data-refund-paper="{{ pay.id }}">
               <a href="{{ url_for('finance.refund_receipt', payment_id=pay.id) }}" target="_blank" rel="noopener"><i class="bi bi-receipt"></i> {{ t('refunds.receipt_short') }}</a></div>{% endif %}{% if pay.reference %}<div class="hint" style="margin:0;" dir="ltr" data-pay-ref>#{{ pay.reference }}</div>{% endif %}</td><td>{{ pay.receiver.display_name(current_lang) if pay.receiver else '—' }}</td></tr>

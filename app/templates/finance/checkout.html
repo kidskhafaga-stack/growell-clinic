@@ -34,9 +34,12 @@
   .co-notes { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 2px 0 6px; }
   .co-notes .btn { min-width: 64px; justify-content: center; }
   .co-change td { font-weight: 800; font-size: 1.25rem; background: var(--amber-50, #fff8e1); }
-  .co-actions { display: flex; gap: 8px; align-items: center; }
-  .co-actions .co-due { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .co-actions .co-confirm { flex: 1; justify-content: center; }
+  /* ش-٢: the amount on its own line, then two buttons of one height that
+     never wrap — the long «إصدار فاتورة من غير تحصيل» used to break onto two
+     lines and make the bar taller than the cancel button beside it. */
+  .co-actions { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr); gap: 8px; align-items: stretch; }
+  .co-actions .co-due { grid-column: 1 / -1; text-align: end; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .co-actions .btn { height: 42px; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .co-steps { margin-bottom: 14px; border-inline-start: 4px solid var(--primary, #198754); padding-block: 12px; }
   .co-steps > summary { cursor: pointer; font-weight: 700; list-style: none; }
   .co-steps > summary::-webkit-details-marker { display: none; }
@@ -377,7 +380,7 @@
       {% endif %}
       <p class="hint" style="margin:10px 0 8px;">{{ t('checkout.collect_hint') }}</p>
       <button type="button" class="btn btn-outline gc-press co-full" @click="payFull()" x-bind:disabled="due<=0" data-pay-full>
-        <i class="bi bi-cash-stack"></i> {{ t('checkout.pay_full') }} · <b class="num" x-text="due.toFixed(2)"></b></button>
+        <i class="bi bi-cash-stack"></i> {{ t('checkout.pay_full') }} · <b class="num"><span x-text="due.toFixed(2)"></span>&nbsp;{{ currency_symbol() }}</b></button>
       {% if last_method and last_method != 'cash' %}
       <p class="hint co-last" data-last-method="{{ last_method }}">
         <i class="bi bi-clock-history"></i> {{ t('checkout.last_method').replace('{method}', t('payment_methods.' ~ last_method)) }}</p>
