@@ -122,32 +122,39 @@ def payload(patient):
             "cards": cards, "sections": sections}
 
 
-def page_for(patient):
+def page_for(patient, kind="p", ref_id=None):
     from app.models import ParentPage
 
-    return (ParentPage.query.filter_by(patient_id=patient.id, kind="p", stopped_at=None)
+    return (ParentPage.query.filter_by(patient_id=patient.id, kind=kind, ref_id=ref_id,
+                                       stopped_at=None)
             .order_by(ParentPage.id.desc()).first())
 
 
-def link(page):
+def link(page, source=None):
+    """The page's link; ``source`` (``qr-rx``, ``wa`` …) goes before the
+    ``#`` so the Worker can count where it was opened from (plan §3-ز) — it
+    is never part of the key."""
     base = po.base_url()
-    return f"{base}/{page.kind}/{page.page_id}#{page.link_key}" if base else None
+    if not base:
+        return None
+    tag = f"?s={source}" if source else ""
+    return f"{base}/{page.kind}/{page.page_id}{tag}#{page.link_key}"
 
 
-def publish(patient, user=None, force=False):
-    """Make or update the child's page; returns the ParentPage. Raises
-    ``NoNumber`` or ``parents_outside.OutsideError``."""
+def _put(patient, kind, ref_id, body, user=None, force=False):
+    """Seal ``body`` for the family's numbers and put it at the page for
+    (``kind``, ``ref_id``), made the first time. Returns the ParentPage."""
     from app.models import ActivityLog, ParentPage
 
     phones = _phones(patient)
     if not phones:
         raise NoNumber()
-    page = page_for(patient)
+    page = page_for(patient, kind, ref_id)
     if page is None:
-        page = ParentPage(patient_id=patient.id, kind="p", page_id=pc.new_page_id(),
-                          link_key=pc.new_link_key(), created_by=getattr(user, "id", None))
+        page = ParentPage(patient_id=patient.id, kind=kind, ref_id=ref_id,
+                          page_id=pc.new_page_id(), link_key=pc.new_link_key(),
+                          created_by=getattr(user, "id", None))
         db.session.add(page)
-    body = payload(patient)
     dob = patient.date_of_birth.isoformat()
     digest = hashlib.sha256(json.dumps([body, dob, phones, po.keep_days()], ensure_ascii=False,
                                        sort_keys=True).encode()).hexdigest()
@@ -171,10 +178,18 @@ def publish(patient, user=None, force=False):
     return page
 
 
-def stop(patient, user=None):
+def publish(patient, user=None, force=False):
+    """Make or update the child's page; returns the ParentPage. Raises
+    ``NoNumber`` or ``parents_outside.OutsideError``."""
+    if not _phones(patient):
+        raise NoNumber()
+    return _put(patient, "p", None, payload(patient), user, force)
+
+
+def stop(patient, user=None, kind="p", ref_id=None):
     from app.models import ActivityLog
 
-    page = page_for(patient)
+    page = page_for(patient, kind, ref_id)
     if page is None:
         return False
     status, _ = po._call("DELETE", f"/api/{page.kind}/{page.page_id}")
@@ -185,6 +200,54 @@ def stop(patient, user=None):
                        entity_id=patient.id, detail=f"{page.kind}:{page.page_id}")
     db.session.commit()
     return True
+
+
+# ---------------------------------------------------- one prescription (أ-٣)
+def _rx_line(item, lang):
+    parts = [item.dose, item.frequency, item.duration]
+    line = " · ".join(p.strip() for p in parts if p and p.strip())
+    if item.prn_reason:
+        line = f"{line} · {'عند اللزوم' if lang == 'ar' else 'as needed'}: {item.prn_reason}".strip(" ·")
+    if item.instructions:
+        line = f"{line} — {item.instructions}" if line else item.instructions
+    return line
+
+
+def rx_payload(rx):
+    """The prescription as written — the lines that print, in the doctor's
+    own words; nothing worked out or added here."""
+    from app.utils.clock import local_today
+
+    printed = [it for it in rx.items if it.printed]
+    doctor_ar = rx.doctor.doctor_print_name("ar") if rx.doctor else ""
+    doctor_en = rx.doctor.doctor_print_name("en") if rx.doctor else doctor_ar
+    cards = [{"label": "تاريخ الروشتة", "label_en": "Date", "value": rx.rx_date.isoformat()}]
+    if doctor_ar:
+        cards.append({"label": "الدكتور", "label_en": "Doctor", "value": doctor_ar,
+                      "value_en": doctor_en})
+    if rx.diagnosis:
+        cards.append({"label": "التشخيص", "label_en": "Diagnosis", "value": rx.diagnosis})
+    for c in cards:
+        c.setdefault("value_en", c["value"])
+    sections = [{
+        "title": "💊 الأدوية", "title_en": "💊 Medicines",
+        "rows": [[it.drug_name, _rx_line(it, "ar")] for it in printed],
+        "rows_en": [[it.drug_name, _rx_line(it, "en")] for it in printed],
+        "note": "" if printed else "مفيش أدوية في الروشتة دي.",
+        "note_en": "" if printed else "No medicines on this prescription."}]
+    if rx.notes:
+        sections.append({"title": "📝 ملاحظات الدكتور", "title_en": "📝 Doctor's notes",
+                         "rows": [[rx.notes]], "rows_en": [[rx.notes]], "note": "", "note_en": ""})
+    return {"name": rx.patient.full_name, "updated": local_today().isoformat(),
+            "cards": cards, "sections": sections}
+
+
+def publish_rx(rx, user=None, force=False):
+    """The prescription's own page (``rx``). Raises ``NoNumber`` or
+    ``parents_outside.OutsideError``."""
+    if not _phones(rx.patient):
+        raise NoNumber()
+    return _put(rx.patient, "rx", rx.id, rx_payload(rx), user, force)
 
 
 def whatsapp_text(patient, page, lang="ar"):
