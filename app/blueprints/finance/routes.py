@@ -185,9 +185,10 @@ def refund_request_handed(req_id):
                            ip_address=client_ip())
         db.session.commit()
         flash(t("refunds.handed_done"), "success")
-    back = request.form.get("next") or ""
-    if back.startswith("/") and not back.startswith("//"):
-        return redirect(back)
+    # Back to one of the two pages the card lives on — named, never a URL
+    # taken from the form.
+    if request.form.get("back") == "requests":
+        return redirect(url_for("finance.refund_requests"))
     return redirect(url_for("finance.cashier"))
 
 
