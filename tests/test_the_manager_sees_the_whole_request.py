@@ -124,7 +124,7 @@ def test_handing_over_stops_the_bell(billed):  # noqa: F811
     _approve(billed, req_id)
     desk = billed["sign_in"]("desk")
     page = desk.post(f"/finance/refund-requests/{req_id}/handed",
-                     data={"next": "/finance/cashier"}, follow_redirects=True).get_data(as_text=True)
+                     data={"back": "cashier"}, follow_redirects=True).get_data(as_text=True)
     assert "اتسجّل إن الفلوس اتسلّمت" in page
     assert "data-refund-to-hand" not in page and "سلّم الفلوس للأهل" not in page
     with billed["app"].app_context():
@@ -151,13 +151,24 @@ def test_a_pending_or_rejected_request_cannot_be_handed(billed):  # noqa: F811
     assert "سلّم الفلوس للأهل" not in page
 
 
-def test_handed_does_not_jump_off_site(billed):  # noqa: F811
+def test_handed_goes_back_to_a_named_page_only(billed):  # noqa: F811
+    """The form names where it came from; a URL in it is never followed."""
     _refund(billed, billed["total"], who="desk", reason_code="cancelled")
     req_id = _last_request(billed)
     _approve(billed, req_id)
     rv = billed["sign_in"]("desk").post(f"/finance/refund-requests/{req_id}/handed",
-                                        data={"next": "//evil.example/x"})
+                                        data={"next": "//evil.example/x", "back": "https://evil.example"})
     assert rv.status_code == 302 and rv.headers["Location"].endswith("/finance/cashier")
+
+
+def test_the_requests_page_card_comes_back_to_the_requests_page(billed):  # noqa: F811
+    _refund(billed, billed["total"], who="desk", reason_code="cancelled")
+    req_id = _last_request(billed)
+    page = _approve(billed, req_id).get_data(as_text=True)
+    assert 'name="back" value="requests"' in page
+    rv = billed["sign_in"]("boss").post(f"/finance/refund-requests/{req_id}/handed",
+                                        data={"back": "requests"})
+    assert rv.headers["Location"].endswith("/finance/refund-requests")
 
 
 def test_the_words_exist_in_both_languages():
