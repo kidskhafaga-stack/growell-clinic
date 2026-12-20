@@ -4156,7 +4156,10 @@
     "owed_title": "The family owes from before",
     "owed_collect": "Collect",
     "owed_hint": "Each bill is collected on its own page. Today's bill is left as it is.",
-    "use_credit": "Use the family's credit"
+    "use_credit": "Use the family's credit",
+    "reference": "Reference no.",
+    "reference_hint": "Optional",
+    "last_method": "Paid by {method} last time"
   },
   "report": {
     "title": "Comprehensive medical report",

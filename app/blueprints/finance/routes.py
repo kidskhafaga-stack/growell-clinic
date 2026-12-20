@@ -26,6 +26,7 @@ from app.models import (
     NamedDiscount,
     PAYER_TYPES,
     PAYMENT_METHODS,
+    REFERENCE_METHODS,
     SERVICE_CATEGORIES,
     ActivityLog,
     CashDrawerDay,
@@ -1731,6 +1732,35 @@ def _out_of_till(requested_id, method):
     return main.id if main else None
 
 
+def _str_at(values, index):
+    """The nth value of a form list, or "" — «رقم العملية» is optional per
+    line, and a short list must not hand one line's number to another."""
+    try:
+        return values[index] or ""
+    except (IndexError, TypeError):
+        return ""
+
+
+def _family_last_method(patient):
+    """How this family paid last time, among the real methods (ح-٣).
+
+    The collect screen opened on «كاش» for everyone; a family that pays by
+    InstaPay every visit had the cashier change it every visit — and on the
+    day they forgot, the drawer was short by a payment that was never cash.
+    Brothers and sisters count: it is the parents who pay.
+    """
+    ids = [patient.id]
+    if patient.family_id:
+        ids = [row.id for row in Patient.query.with_entities(Patient.id)
+               .filter(Patient.family_id == patient.family_id).all()] or ids
+    row = (db.session.query(Payment.method)
+           .join(Invoice, Invoice.id == Payment.invoice_id)
+           .filter(Invoice.patient_id.in_(ids), Payment.kind == "payment",
+                   Payment.method.in_(PAYMENT_METHODS))
+           .order_by(Payment.paid_at.desc(), Payment.id.desc()).first())
+    return row[0] if row else "cash"
+
+
 def _int_at(values, index):
     """The nth value of a form list as an int, or None — the till column is
     optional, so a short list must not shift every payment's till by one."""
@@ -1759,7 +1789,7 @@ def _till_for(method, requested_id=None):
 
 
 def _take_payment(invoice, amt_raw, method, remaining, shift_id, notes=None,
-                  account_id=None):
+                  account_id=None, reference=None):
     """Record one collection line and work out the change.
 
     The cashier types what the patient actually handed over — a 200 note for a
@@ -1786,6 +1816,7 @@ def _take_payment(invoice, amt_raw, method, remaining, shift_id, notes=None,
     pay = Payment(
         amount=applied, method=method,
         tendered=given if change > 0 else None, notes=notes,
+        reference=Payment.clean_reference(method, reference),
         received_by=current_user.id, shift_id=shift_id,
         account_id=till.id if till else None)
     invoice.payments.append(pay)
@@ -3842,6 +3873,7 @@ def _checkout_screen(appt, patient):
         amounts = request.form.getlist("amount")
         methods = request.form.getlist("method")
         tills = request.form.getlist("account_id")
+        refs = request.form.getlist("reference")
         # Shift gate: cash going into the drawer needs an open shift ("pay
         # later" doesn't, and neither does money that never touches it).
         paying = [m for a, m in zip(amounts, methods)
@@ -3861,7 +3893,7 @@ def _checkout_screen(appt, patient):
         for i, (amt_raw, m) in enumerate(zip(amounts, methods)):
             pay, remaining, change = _take_payment(
                 invoice, amt_raw, m, remaining, shift_id,
-                account_id=_int_at(tills, i))
+                account_id=_int_at(tills, i), reference=_str_at(refs, i))
             took = took or pay is not None
             change_total = round(change_total + change, 2)
         _till_notice(paying)
@@ -3936,6 +3968,9 @@ def _checkout_screen(appt, patient):
         # it holds, said on the screen the money is taken on.
         family_owed=_family_owed(patient, exclude_id=already.id if already else None),
         credit_held=_credit_on_desk(patient_id),
+        # ح-٣ — the screen opens on how this family paid last time.
+        last_method=_family_last_method(patient),
+        reference_methods=REFERENCE_METHODS,
         refund_needs_approval=(Setting.get("refund_approval_required", "1") != "0"
                                and not current_user.is_admin),
         services=_services,
@@ -4505,6 +4540,9 @@ def invoice_view(invoice_id):
     invoice = db.get_or_404(Invoice, invoice_id)
     return render_template(
         "finance/invoice_view.html", invoice=invoice, methods=PAYMENT_METHODS,
+        reference_methods=REFERENCE_METHODS,
+        last_method=(_family_last_method(invoice.patient)
+                     if invoice.patient is not None and invoice.balance > 0 else "cash"),
         tills=_till_choices(),
         services_active=Service.query.filter_by(is_active=True).order_by(Service.name).all(),
         payers=PayerEntity.query.filter_by(is_active=True).order_by(PayerEntity.name).all(),
@@ -4676,6 +4714,7 @@ def invoice_payment(invoice_id):
     amounts = request.form.getlist("amount")
     methods = request.form.getlist("method")
     tills = request.form.getlist("account_id")
+    refs = request.form.getlist("reference")
     if _too_precise(amounts):
         flash(t("money.too_precise"), "danger")
         return redirect(url_for("finance.invoice_view", invoice_id=invoice.id))
@@ -4707,7 +4746,7 @@ def invoice_payment(invoice_id):
     for i, (amt_raw, m) in enumerate(zip(amounts, methods)):
         pay, remaining, change = _take_payment(
             invoice, amt_raw, m, remaining, shift_id, notes=notes,
-            account_id=_int_at(tills, i))
+            account_id=_int_at(tills, i), reference=_str_at(refs, i))
         change_total = round(change_total + change, 2)
         if pay is not None:
             new_payments.append(pay)

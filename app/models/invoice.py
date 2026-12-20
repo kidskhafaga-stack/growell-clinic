@@ -22,6 +22,11 @@ INVOICE_STATUSES = ["unpaid", "partial", "paid", "refunded"]
 #: without each one spelling the pair out.
 INVOICE_KINDS = ["outpatient", "inpatient"]
 PAYMENT_METHODS = ["cash", "card", "instapay", "transfer", "wallet"]
+# RECEPTION_MONEY_PLAN.md ح-٣ — the methods that leave a number behind: the
+# card machine's approval code, the InstaPay / transfer / wallet reference.
+# Cash has none, and a field for it is a field nobody can fill honestly.
+REFERENCE_METHODS = ("card", "instapay", "transfer", "wallet")
+REFERENCE_MAX = 40
 
 
 class Invoice(db.Model):
@@ -654,8 +659,21 @@ class Payment(db.Model):
     # enters the drawer/ledger; the difference is change given back on the
     # spot. Null = the patient paid the exact amount.
     tendered = db.Column(db.Float)
+    # ح-٣ — «رقم العملية»: what the bank or the machine calls this payment,
+    # so a transfer the clinic cannot find in its statement can be traced
+    # back to the family who said they sent it. Only for REFERENCE_METHODS.
+    reference = db.Column(db.String(REFERENCE_MAX))
 
     account = db.relationship("CashAccount")
+
+    @staticmethod
+    def clean_reference(method, raw):
+        """The reference as stored: trimmed, cut to the column, and nothing
+        at all for a method that has none."""
+        if method not in REFERENCE_METHODS:
+            return None
+        text = " ".join((raw or "").split())[:REFERENCE_MAX]
+        return text or None
 
     @property
     def handed_over(self):

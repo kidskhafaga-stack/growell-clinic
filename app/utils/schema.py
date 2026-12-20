@@ -130,6 +130,7 @@ ADDITIONS = [
     ("expenses", "shift_id", "INTEGER"),
     ("supplier_payments", "shift_id", "INTEGER"),
     ("payments", "tendered", "FLOAT"),
+    ("payments", "reference", "VARCHAR(40)"),
     ("invoice_items", "vaccine_brand_id", "INTEGER"),
     ("invoice_items", "vaccine_dose_number", "INTEGER"),
     # Whose line this is when it is not the invoice's own doctor — the
