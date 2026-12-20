@@ -56,9 +56,36 @@
     .prog-text { display: none; font-size: 10px; margin-top: 4px; }
     @media screen { body { box-shadow: 0 0 0 1px #ccc; padding: 6mm; margin: 22px auto; } }
     @media print { .noprint { display: none !important; } }
+    /* ط-٣ (RECEIPT_PLAN.md) — on screen the receipt comes out of the
+       printer line by line, then the print dialog opens. Only on screen,
+       only for someone whose device has not asked for less motion, and
+       never on the paper: the printout is the whole receipt at once. */
+    @media screen {
+      body.feeding { box-shadow: none; padding-top: 0; }
+      .printer { height: 16px; margin: 0 -8mm 0; border-radius: 8px 8px 4px 4px;
+        background: linear-gradient(#3b3f46, #1f2227); position: relative; z-index: 2; }
+      .printer::after { content: ""; position: absolute; inset-inline: 7mm; bottom: 3px; height: 3px;
+        border-radius: 2px; background: #000; }
+      .paper { position: relative; }
+      body.feeding .paper { box-shadow: 0 0 0 1px #ccc, 0 6px 14px rgba(0,0,0,.12); padding: 4mm 6mm 6mm;
+        margin: 0 -6mm; background: #fff; }
+      body.feeding .paper.go { animation: feed var(--feed-ms, 1500ms) steps(var(--feed-steps, 30), end) both; }
+      body.feeding .paper.go::after { content: ""; position: absolute; inset-inline: 0; height: 2px;
+        background: rgba(0,0,0,.25); animation: head var(--feed-ms, 1500ms) steps(var(--feed-steps, 30), end) both; }
+      @keyframes feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+      @keyframes head { from { top: 0; opacity: 1; } 99% { opacity: 1; } to { top: 100%; opacity: 0; } }
+    }
+    @media print {
+      .printer { display: none !important; }
+      .paper { clip-path: none !important; animation: none !important; box-shadow: none !important;
+        padding: 0 !important; margin: 0 !important; }
+      .paper::after { display: none !important; }
+    }
   </style>
 </head>
-<body onload="setTimeout(function(){ window.print(); }, 200);">
+<body>
+  <div class="printer noprint" aria-hidden="true" data-printer hidden></div>
+  <div class="paper" data-paper>
   <div class="center" data-receipt-head>
     {% if clinic.show_logo_print %}
       {% if clinic.thermal_logo_url %}
@@ -150,10 +177,40 @@
     <div class="prog-text">{{ program.name }} · {{ program.slogan }}</div>
   </div>
 
+  </div>{# .paper #}
+
   <div class="noprint center" style="margin-top:14px;">
     <button onclick="window.print()" style="padding:8px 16px;font-size:13px;cursor:pointer;">🖨 {{ t('invoices.print') }}</button>
     {% if back_url %}<a href="{{ back_url }}" style="padding:8px 16px;font-size:13px;margin-inline-start:6px;text-decoration:none;border:1px solid #999;border-radius:4px;color:#000;">✕ {{ t('checkout.done') }}</a>{% endif %}
   </div>
+  <script>
+    // ط-٣: feed the receipt out line by line, then print. The number of
+    // steps follows the receipt's height (one step a line, about 18px), so
+    // a long bill takes a little longer than a short one — capped, because
+    // the desk is waiting. With less motion asked for, it prints as before.
+    (function () {
+      function print() { window.print(); }
+      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var paper = document.querySelector('[data-paper]');
+      if (still || !paper || !('animation' in document.body.style)) {
+        window.addEventListener('load', function () { setTimeout(print, 200); });
+        return;
+      }
+      window.addEventListener('load', function () {
+        document.body.classList.add('feeding');
+        document.querySelector('[data-printer]').hidden = false;
+        var steps = Math.max(10, Math.round(paper.offsetHeight / 18));
+        var ms = Math.min(2400, Math.max(900, steps * 45));
+        paper.style.setProperty('--feed-steps', steps);
+        paper.style.setProperty('--feed-ms', ms + 'ms');
+        var done = false;
+        function finish() { if (done) return; done = true; setTimeout(print, 150); }
+        paper.addEventListener('animationend', function (e) { if (e.target === paper) finish(); });
+        setTimeout(finish, ms + 600);   // never wait on an event that did not come
+        paper.classList.add('go');
+      });
+    })();
+  </script>
   {% if back_url %}
   <script>
     // Print-and-close: after the print dialog closes, return to the board.
