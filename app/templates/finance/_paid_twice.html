@@ -41,7 +41,7 @@
                 <i class="bi bi-arrow-return-left"></i> {{ t('refunds.twice_open') }}</a>
               <form method="post" action="{{ url_for('finance.invoice_not_twice', invoice_id=h.invoice.id) }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="next" value="{{ request.full_path if request.query_string else request.path }}">
+                <input type="hidden" name="back" value="{{ 'cashier' if request.endpoint == 'finance.cashier' else 'invoice' }}">
                 <button class="btn btn-outline btn-sm gc-press" type="submit" data-twice-ok>
                   <i class="bi bi-check2"></i> {{ t('refunds.twice_ok') }}</button>
               </form>

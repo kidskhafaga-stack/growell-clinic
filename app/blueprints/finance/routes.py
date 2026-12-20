@@ -155,9 +155,9 @@ def invoice_not_twice(invoice_id):
                            entity="invoice", detail=invoice.invoice_number,
                            ip_address=client_ip())
         db.session.commit()
-    back = request.form.get("next") or ""
-    if back.startswith("/") and not back.startswith("//"):
-        return redirect(back)
+    # Back to the page the card was on — named, never a URL from the form.
+    if request.form.get("back") == "cashier":
+        return redirect(url_for("finance.cashier"))
     return redirect(url_for("finance.invoice_view", invoice_id=invoice.id))
 
 

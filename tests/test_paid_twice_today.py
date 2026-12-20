@@ -106,10 +106,11 @@ def test_the_cashier_screen_lists_it(twice):
 def test_not_a_duplicate_quiets_it(twice):
     desk = twice["sign_in"]("desk")
     rv = desk.post(f"/finance/invoices/{twice['second']}/not-twice",
-                   data={"next": "/finance/cashier"}, follow_redirects=True)
+                   data={"back": "cashier"}, follow_redirects=True)
     assert "data-paid-twice" not in rv.get_data(as_text=True)
     assert _hits(twice, twice["second"]) == []
-    rv = desk.post(f"/finance/invoices/{twice['second']}/not-twice", data={"next": "//evil.example"})
+    rv = desk.post(f"/finance/invoices/{twice['second']}/not-twice",
+                   data={"next": "//evil.example", "back": "https://evil.example"})
     assert rv.headers["Location"].endswith(f"/finance/invoices/{twice['second']}")
 
 
