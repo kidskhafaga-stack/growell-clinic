@@ -4152,7 +4152,8 @@
     "pick_hint": "This is the only collection screen. If the patient is in front of you from an appointment or a visit, go in from there — this door is for starting without knowing who.",
     "pick_search": "Search by name, code or phone…",
     "pick_none": "No patient by that name",
-    "pick_owing": "Owing money"
+    "pick_owing": "Owing money",
+    "handed": "Handed over:"
   },
   "report": {
     "title": "Comprehensive medical report",
