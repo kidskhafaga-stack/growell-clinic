@@ -2326,6 +2326,9 @@ def cashier_poll():
     # And the survey page outside the clinic: surveys out, answers in.
     from app.utils import survey_outside
     survey_outside.maybe_sync()
+    # And the families' requests from their page outside (أ-٥).
+    from app.utils import parents_requests
+    parents_requests.maybe_pull()
 
     on_date = _cashier_date()
     start, end = _clinic_day(on_date)
@@ -4003,7 +4006,12 @@ def _family_owed(patient, exclude_id=None, limit=10):
             .options(selectinload(Invoice.items), selectinload(Invoice.payments),
                      selectinload(Invoice.patient))
             .filter(Invoice.patient_id.in_(ids),
-                    Invoice.status.in_(["unpaid", "partial"]))
+                    Invoice.status.in_(["unpaid", "partial"]),
+                    # Old bills: today's are the visit being collected (or
+                    # the cashier's own list), and naming one here put an
+                    # invoice number on a screen that has a real line to
+                    # charge — the «nothing left to charge» notice's look.
+                    Invoice.invoice_date < local_today())
             .order_by(Invoice.id).limit(limit * 3).all())
     rows = [i for i in rows if i.id != exclude_id and i.balance > 0.009][:limit]
     return {"rows": rows, "total": round(sum(i.balance for i in rows), 2)}

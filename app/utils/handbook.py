@@ -4994,6 +4994,20 @@ SECTIONS = [
              "child of the family for a number of days, or open with a 6-digit code in the WhatsApp message. «Take off the "
              "page» removes a child, and «New code» stops the old one. When a parent's number is added, changed or removed, "
              "the pages that are up are sent again for the numbers as they are, and a removed number no longer opens them."),
+            ("<b>طلبات الأهل</b> (المرضى ← «طلبات الأهل»، أو من جرس التنبيهات، أو من صفحة الأهل للطفل): من إعدادات "
+             "«الأهل أونلاين» ← «طلبات الأهل» افتح اللي عايزه (شهادة تطعيمات، تقرير تطعيمات، تقرير طبي)، وكل نوع مجاني أو خدمة "
+             "من قايمة الخدمات بسعرها، والدفع بعدين أو قبل الاستلام. يظهر للأهل زرار «اطلب من العيادة» في صفحة الطفل والعيلة، "
+             "والطلب بيوصل البرنامج كل ٥ دقايق (أو بزرار «اسحب الطلبات دلوقتي»). «إصدار» بيقفل الطلب ويفتح الشهادة، والتقرير "
+             "الطبي بيفتح فورمة الدكتور ويتقفل لوحده لما الدكتور يصدر «تقرير الزيارة». الطلب المدفوع بيعمل فاتورة مش مدفوعة، "
+             "واللي «بعد الدفع» مابيتصدرش غير لما الخزنة تسجّل الدفع. والصفحة بتكتب للأهل «جاهز ✅»، و«بلّغ الأهل» بيفتح رسالة واتساب.",
+             "<b>Parents' requests</b> (Patients → «Parents' requests», or from the bell, or from the child's parents' page): "
+             "in «Parents online» settings → «Parents' requests» turn on what you want (vaccination certificate, vaccination "
+             "report, medical report), each free or a service from the price list, paid later or before collecting. Families "
+             "see an «Ask the clinic» button on the child's and the family page, and requests reach the program every 5 "
+             "minutes (or with «Collect requests now»). «Issue» closes the request and opens the certificate; a medical report "
+             "opens the doctor's form and closes on its own when the doctor issues a «visit report». A paid request opens an "
+             "unpaid invoice, and one set to «after paying» is not issued until the cashier records the payment. The page "
+             "tells the family «Ready ✅», and «Tell the family» opens a WhatsApp message."),
             ("<b>القنوات</b> (خدمة العملاء ← «القنوات»): علّم على القنوات اللي "
              "العيادة بتستخدمها بس. القناة اللي مش متربطة بتشتغل تسجيل يدوي "
              "بمصدرها.",
