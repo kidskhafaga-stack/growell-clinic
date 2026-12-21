@@ -1341,8 +1341,12 @@ def survey_builder():
         # questions answered by replying on WhatsApp.
         mode = (request.form.get("survey_mode") or "link").strip()
         Setting.set("survey_mode",
-                    mode if mode in ("link", "external", "inline", "outside", "website")
+                    mode if mode in ("link", "external", "inline", "outside", "website", "parents")
                     else "link")
+        if mode == "parents":
+            # أ-٦: its answers are collected from now on, even after a change of mind.
+            from app.utils.survey_outside import PARENTS_USED
+            Setting.set(PARENTS_USED, "1")
         Setting.set("survey_external_url",
                     (request.form.get("survey_external_url") or "").strip())
         # Where a delighted family is invited to say so publicly — offered on
@@ -1373,6 +1377,8 @@ def survey_builder():
               "configured": survey_outside.configured(survey_outside.WEBSITE),
               "env": site_outside.configured(),
               "url": (survey_outside.base_url(survey_outside.WEBSITE) or "") + "/rate/"},
+        parents={"configured": survey_outside.configured(survey_outside.PARENTS),
+                 "url": (survey_outside.base_url(survey_outside.PARENTS) or "") + "/rate/"},
         outside={"configured": survey_outside.configured(survey_outside.VERCEL),
                  "url": survey_outside.base_url(survey_outside.VERCEL),
                  "last": Setting.get("survey_outside_last") or "",

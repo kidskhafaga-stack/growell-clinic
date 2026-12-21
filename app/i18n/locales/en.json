@@ -4908,7 +4908,10 @@
     "link_internal_lan": "The public address set is inside the clinic's network — it opens only inside the clinic.",
     "link_internal_fix": "Choose «The survey page outside the program», or set a public address (domain/tunnel) in the WhatsApp settings.",
     "link_internal_fix_site": "Choose «The survey page on the clinic's website», or «The survey page outside the program».",
-    "link_internal_stopped": "and the program does not send it: it is written down as not sent in the message log."
+    "link_internal_stopped": "and the program does not send it: it is written down as not sent in the message log.",
+    "mode_parents": "A «⭐ Rate the visit» button on the parents' page",
+    "mode_parents_hint": "The same survey page, on the «Parents online» page (/rate/) — and on the child's page a «⭐ Rate the visit» button for every visit not rated yet, so the family needs no link of its own. What leaves: the clinic's name, logo, the unit's name, the questions and a random code only. Answers are collected into the program, judged by the same rules, then deleted outside.",
+    "mode_parents_env": "Needs the parents' page uploaded (version pp-4) and PARENTS_PAGE_URL and PARENTS_SYNC_KEY in clinic.env."
   },
   "data_export": {
     "title": "Data export",

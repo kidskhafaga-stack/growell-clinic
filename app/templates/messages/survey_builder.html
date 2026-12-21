@@ -55,6 +55,23 @@
       </div>
     </div>
     {% endif %}
+    <div class="form-row" data-mode-parents>
+      <label style="display:flex;gap:8px;align-items:start;font-weight:400;cursor:pointer;">
+        <input type="radio" name="survey_mode" value="parents" x-model="mode">
+        <span><strong>{{ t('survey.mode_parents') }}</strong><br><span class="hint">{{ t('survey.mode_parents_hint') }}</span></span></label>
+      <div x-show="mode==='parents'" x-cloak class="hint" style="margin:6px 26px 0;">
+        {% if parents.configured %}
+          <span class="badge badge--green"><i class="bi bi-cloud-check"></i> {{ t('survey_out.status_on') }}</span>
+          <span class="num" dir="ltr">{{ parents.url }}</span>
+          {% if outside.last %} · {{ t('survey_out.last') }} <span class="num">{{ outside.last.replace('T', ' ') }}</span>{% endif %}
+          {% if outside.error %} · <span style="color:var(--danger);">{{ t('survey_out.last_failed') }}</span>{% endif %}
+          <button class="btn btn-outline btn-sm gc-press" type="submit" form="survey-sync" style="margin-inline-start:6px;"><i class="bi bi-arrow-repeat"></i> {{ t('survey_out.sync_now') }}</button>
+        {% else %}
+          <span class="badge badge--muted">{{ t('survey_out.status_off') }}</span> {{ t('survey.mode_parents_env') }}
+          <a href="{{ url_for('settings.parents_online') }}">{{ t('settings_doors.c_parents_online') }}</a>
+        {% endif %}
+      </div>
+    </div>
     <div class="form-row">
       <label style="display:flex;gap:8px;align-items:start;font-weight:400;cursor:pointer;">
         <input type="radio" name="survey_mode" value="external" x-model="mode">
