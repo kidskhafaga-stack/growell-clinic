@@ -813,6 +813,14 @@
              value="{{ values.get('refund_no_approval_under', '100') }}">
     </div>
     <p class="hint">{{ t('refunds.no_approval_under_hint') }}</p>
+    <div class="form-row" style="max-width:420px;" data-refund-share-rule>
+      <label for="refund_share_rule">{{ t('refunds.share_rule') }}</label>
+      <select class="select" id="refund_share_rule" name="refund_share_rule">
+        <option value="" {{ 'selected' if values.get('refund_share_rule', '') != 'proportional' else '' }}>{{ t('refunds.share_rule_lines') }}</option>
+        <option value="proportional" {{ 'selected' if values.get('refund_share_rule') == 'proportional' else '' }}>{{ t('refunds.share_rule_prop') }}</option>
+      </select>
+    </div>
+    <p class="hint">{{ t('refunds.share_rule_hint') }}</p>
     <div class="form-row" style="max-width:260px;" data-contract-remind>
       <label for="contract_remind_days">{{ t('renewal.remind_days') }}</label>
       <input class="input" type="number" min="1" max="365"
