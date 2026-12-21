@@ -11,6 +11,16 @@
   .stat-grid--compact .stat-card .value { font-size:1.3rem !important; }
   .stat-grid--compact .stat-card .label { font-size:0.72rem !important; }
   .stat-grid--compact .stat-card .ico { font-size:1rem !important; opacity:.45; }
+  /* ش-١ — the open-shift form: every field's input on one line whatever hint
+     sits under it, and the three buttons the same width on their own row. */
+  .so-form { display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:10px 12px; align-items:start; }
+  .so-form .form-row { margin:0; display:grid; grid-template-rows:auto 42px auto; gap:4px; }
+  .so-form .form-row .hint { margin:0; }
+  .so-acts { grid-column:1 / -1; display:grid; grid-template-columns:repeat(3, minmax(0, 220px)); gap:8px; }
+  .so-acts .btn { justify-content:center; height:40px; white-space:nowrap; }
+  @media (max-width: 640px) { .so-acts { grid-template-columns:1fr; } }
+  .cash-pair { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:stretch; margin-bottom:16px; }
+  @media (max-width: 860px) { .cash-pair { grid-template-columns:1fr; } }
 </style>
 <div class="no-print gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
   <div>
@@ -79,39 +89,41 @@
   {% else %}
   <h2 class="section-title"><i class="bi bi-door-open"></i> {{ t('shifts.open_title') }}</h2>
   <p class="hint" style="margin-top:-6px;">{{ t('shifts.open_hint') }}</p>
-  <form method="post" action="{{ url_for('finance.shift_open') }}" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;">
+  <form method="post" action="{{ url_for('finance.shift_open') }}" class="so-form" data-shift-open>
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {# The last shift's counted close is offered, not applied: the float is
        what the cashier counted this morning, and a number the program filled
        in for them makes the closing variance meaningless. #}
-    <div class="form-row" style="margin:0;flex:1;min-width:150px;"><label>{{ t('cashier.opening_float') }}</label>
+    <div class="form-row"><label>{{ t('cashier.opening_float') }}</label>
       <input class="input" type="number" step="0.01" name="opening_float" value="0"
              {% if suggested_float is not none %}placeholder="{{ suggested_float }}"{% endif %}>
       {% if suggested_float is not none %}
       <span class="hint">{{ t('shifts.last_close') }}: {{ suggested_float }} — {{ t('shifts.count_it') }}</span>
       {% endif %}</div>
     {% if cash_tills|length > 1 %}
-    <div class="form-row" style="margin:0;flex:1;min-width:150px;"><label>{{ t('tills.choose') }}</label>
+    <div class="form-row"><label>{{ t('tills.choose') }}</label>
       <select class="select" name="account_id">
         {% for a in cash_tills %}<option value="{{ a.id }}">{{ a.display_name(current_lang) }}</option>{% endfor %}
       </select></div>
     {% endif %}
-    <div class="form-row" style="margin:0;flex:1;min-width:170px;"><label>{{ t('shifts.label') }}</label>
+    <div class="form-row"><label>{{ t('shifts.label') }}</label>
       <input class="input" type="text" name="label" list="shift-label-presets" autocomplete="off"
              placeholder="{{ t('shifts.label_ph') }}">
       <datalist id="shift-label-presets">
         {% for p in shift_label_presets %}<option value="{{ p }}">{% endfor %}
       </datalist>
       <span class="hint">{{ t('shifts.label_hint') }}</span></div>
-    <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-play-fill"></i> {{ t('shifts.open') }}</button>
-    <a class="btn btn-outline gc-press" href="{{ url_for('finance.shifts') }}"><i class="bi bi-clock-history"></i> {{ t('shifts.history') }}</a>
+    <div class="so-acts">
+      <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-play-fill"></i> {{ t('shifts.open') }}</button>
+      <a class="btn btn-outline gc-press" href="{{ url_for('finance.shifts') }}"><i class="bi bi-clock-history"></i> {{ t('shifts.history') }}</a>
       <a class="btn btn-outline gc-press" href="{{ url_for('finance.shift_summary') }}"><i class="bi bi-people"></i> {{ t('shiftsum.title') }}</a>
+    </div>
   </form>
   {% endif %}
 </div>
 
 <!-- Drawer summary -->
-<div class="stat-grid gc-stagger print-area" style="margin-bottom:8px;">
+<div class="stat-grid stat-grid--six gc-stagger print-area" style="margin-bottom:8px;">
   <div class="stat-card edge-blue gc-lift"><i class="bi bi-wallet2 ico"></i>
     <div class="value">{{ opening_float|money }}</div><div class="label">{{ t('cashier.opening_float') }}</div></div>
   <div class="stat-card edge-green gc-lift"><i class="bi bi-cash ico"></i>
@@ -127,7 +139,7 @@
 </div>
 
 <!-- Opening float + by-method -->
-<div class="grid" style="grid-template-columns:1fr 1fr;gap:16px;align-items:start;margin-bottom:16px;">
+<div class="cash-pair">
   <div class="card gc-scale-in no-print">
     <h2 class="section-title"><i class="bi bi-wallet2"></i> {{ t('cashier.set_float') }}</h2>
     <p class="hint" style="margin-top:-6px;">{{ t('cashier.float_hint') }}</p>
@@ -145,12 +157,12 @@
       <tbody>
         {% for m in payment_methods %}
         <tr><td>{{ t('payment_methods.' ~ m) }}</td>
-          <td style="text-align:end;font-weight:600;">{{ by_method.get(m, 0)|money }}</td></tr>
+          <td class="num" style="font-weight:600;">{{ by_method.get(m, 0)|money }}</td></tr>
         {% endfor %}
         <tr style="border-top:2px solid var(--line);font-weight:700;">
-          <td>{{ t('cashier.collected_total') }}</td><td style="text-align:end;">{{ collected|money }}</td></tr>
-        <tr><td>{{ t('cashier.refunds') }}</td><td style="text-align:end;color:var(--danger);">−{{ refunds|money }}</td></tr>
-        <tr><td>{{ t('cashier.billed_today') }}</td><td style="text-align:end;">{{ billed_today|money }}</td></tr>
+          <td>{{ t('cashier.collected_total') }}</td><td class="num">{{ collected|money }}</td></tr>
+        <tr><td>{{ t('cashier.refunds') }}</td><td class="num" style="color:var(--danger);">−{{ refunds|money }}</td></tr>
+        <tr><td>{{ t('cashier.billed_today') }}</td><td class="num">{{ billed_today|money }}</td></tr>
       </tbody>
     </table>
   </div>

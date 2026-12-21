@@ -668,7 +668,17 @@ a:hover { color: var(--green-900); }
   border-inline-start: 5px solid var(--green-600);
   display: flex; flex-direction: column; gap: 4px;
 }
-.stat-card .value { font-size: 1.8rem; font-weight: 800; line-height: 1; }
+/* ش-١ — a figure is one line: it shrinks with the card instead of breaking,
+   and figures line up digit for digit. */
+.stat-card .value { font-size: clamp(1.15rem, 0.9rem + 1vw, 1.8rem); font-weight: 800; line-height: 1.1;
+  white-space: nowrap; font-variant-numeric: tabular-nums; }
+/* Six cards: one row of six, two of three, three of two — never five and an
+   orphan underneath. */
+.stat-grid--six { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+@media (max-width: 1280px) { .stat-grid--six { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px)  { .stat-grid--six { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Numbers in a table sit on one side, digit under digit. */
+td.num, th.num { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .stat-card .label { color: var(--muted); font-size: 0.85rem; }
 .stat-card .ico { float: inline-end; font-size: 1.3rem; opacity: 0.5; }
 .stat-card.edge-blue   { border-inline-start-color: #3b82f6; }

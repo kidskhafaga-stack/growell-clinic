@@ -50,7 +50,13 @@ def currency_symbol(lang=None):
 
 
 def format_money(amount, lang=None):
-    """1250 → "1,250.00 ج.م" (ar) / "EGP 1,250.00" (en)."""
+    """1250 → "1,250.00 ج.م" (ar) / "EGP 1,250.00" (en).
+
+    The space between the figure and the currency is a **no-break space**
+    (RECEPTION_MONEY_PLAN.md ش-١): on a narrow card "400.00" sat on one line
+    and "ج.م" on the next, and a figure read without its currency is a figure
+    read twice. One character here and no screen can split them again.
+    """
     ar, en, dec = CURRENCIES[current_code()]
     try:
         value = float(amount or 0)
@@ -59,8 +65,8 @@ def format_money(amount, lang=None):
     num = f"{value:,.{dec}f}"
     lang = lang or getattr(g, "lang", "ar")
     if lang == "ar":
-        return f"{num} {ar}"
-    return f"{en} {num}" if en.isalpha() else f"{en}{num}"
+        return f"{num}\u00a0{ar}"
+    return f"{en}\u00a0{num}" if en.isalpha() else f"{en}{num}"
 
 
 def init_app(app):
