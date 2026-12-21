@@ -4,6 +4,7 @@
 {% block page_heading %}{{ t('refunds.title') }}{% endblock %}
 
 {% block content %}
+{% include "finance/_refund_made.html" %}
 <div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
   <div>
     <h1 class="page-title">{{ t('refunds.title') }}</h1>

@@ -9,7 +9,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 
 from flask import (abort, flash, g, has_request_context, redirect,
-                   render_template, request, url_for)
+                   render_template, request, session, url_for)
 from flask_login import current_user
 
 from app.blueprints.finance import finance_bp
@@ -87,7 +87,8 @@ def refund_requests():
                            # The other half of a refund: the doctor's answer
                            # to one that already went out. It stops nothing,
                            # so it has to be somewhere a person reads.
-                           objections=RefundNotice.open_objections())
+                           objections=RefundNotice.open_objections(),
+                           refund_made=_refund_just_made())
 
 
 @finance_bp.route("/refund-requests/<int:req_id>/decide", methods=["POST"])
@@ -137,6 +138,7 @@ def refund_request_decide(req_id):
                            entity="invoice", detail=invoice.invoice_number,
                            ip_address=client_ip())
         db.session.commit()
+        session["refund_receipt"] = refund_pay.id
         _post_journal_safe("payment", refund_pay)
         flash(t("refunds.approved"), "success")
     else:
@@ -3973,6 +3975,7 @@ def _checkout_screen(appt, patient):
         # invoice number.
         refundable=(_refunds_open := _refundable(patient_id)),
         refund_ctx={inv.id: _refund_ctx(inv) for inv in _refunds_open},
+        refund_made=_refund_just_made(patient_id=patient_id),
         already_billed=already,
         # RECEPTION_MONEY_PLAN.md ح-٢ — what the family already owes, and what
         # it holds, said on the screen the money is taken on.
@@ -4625,6 +4628,7 @@ def invoice_view(invoice_id):
         "finance/invoice_view.html", invoice=invoice, methods=PAYMENT_METHODS,
         reference_methods=REFERENCE_METHODS,
         refund_ctx=_refund_ctx(invoice) if (invoice.paid or 0) > 0 else None,
+        refund_made=_refund_just_made(invoice=invoice),
         last_method=(_family_last_method(invoice.patient)
                      if invoice.patient is not None and invoice.balance > 0 else "cash"),
         tills=_till_choices(),
@@ -4781,6 +4785,64 @@ def invoice_receipt(invoice_id):
         "finance/receipt_thermal.html", invoice=invoice, back_url=back_url,
         thermal_footer=(Setting.get("thermal_footer_text") or "").strip(),
     )
+
+
+def refund_whatsapp(pay):
+    """The parents' WhatsApp link telling them what came back (ر-٢), or None
+    when the bill has no phone to send it to."""
+    from app.utils.whatsapp import DEFAULT_COUNTRY_CODE, normalize_phone, wa_link
+
+    invoice = pay.invoice
+    patient = invoice.patient if invoice is not None else None
+    phone = patient.contact_phone if patient is not None else None
+    if not phone:
+        return None
+    number = normalize_phone(phone, Setting.get("wa_country_code", DEFAULT_COUNTRY_CODE))
+    if not number:
+        return None
+    lang = getattr(g, "lang", "ar")
+    clinic = ((Setting.get("clinic_name_ar") if lang == "ar" else None)
+              or Setting.get("clinic_name") or "")
+    return wa_link(number, t(
+        "refunds.wa_text", clinic=clinic, amount=format_money(pay.amount),
+        number=invoice.invoice_number, child=patient.display_name(lang),
+        method=t("payment_methods." + pay.method),
+        date=pay.paid_at.strftime("%Y-%m-%d")))
+
+
+def _refund_just_made(invoice=None, patient_id=None):
+    """The refund this person has just made, once (ر-٢).
+
+    A refund stores its payment in the session; the screen it lands on shows
+    it with the receipt and the WhatsApp button, and only there — another
+    invoice's page, or the same one opened again later, says nothing.
+    """
+    pay_id = session.pop("refund_receipt", None)
+    if not pay_id:
+        return None
+    pay = db.session.get(Payment, pay_id)
+    if pay is None or pay.kind != "refund":
+        return None
+    if invoice is not None and pay.invoice_id != invoice.id:
+        return None
+    if patient_id is not None and (pay.invoice is None or pay.invoice.patient_id != patient_id):
+        return None
+    return {"pay": pay, "whatsapp": refund_whatsapp(pay)}
+
+
+@finance_bp.route("/refunds/<int:payment_id>/receipt")
+@cashier_access
+def refund_receipt(payment_id):
+    """The family's paper for money handed back (ر-٢) — 80mm by default,
+    ``?size=a5`` for a normal page with a line for the parent to sign."""
+    pay = db.get_or_404(Payment, payment_id)
+    if pay.kind != "refund":
+        abort(404)
+    return render_template(
+        "finance/refund_receipt.html", pay=pay, invoice=pay.invoice,
+        size="a5" if request.args.get("size") == "a5" else "thermal",
+        whatsapp=refund_whatsapp(pay),
+        thermal_footer=(Setting.get("thermal_footer_text") or "").strip())
 
 
 @finance_bp.route("/invoices/<int:invoice_id>/payment", methods=["POST"])
@@ -4971,6 +5033,7 @@ def invoice_refund(invoice_id):
     ActivityLog.record("invoice.refund", user_id=current_user.id, entity="invoice",
                        detail=f"{invoice.invoice_number}:-{amount}", ip_address=client_ip())
     db.session.commit()
+    session["refund_receipt"] = refund_pay.id
     if closed:
         flash(t("refunds.invoice_closed", number=invoice.invoice_number), "info")
     _post_journal_safe("payment", refund_pay)
