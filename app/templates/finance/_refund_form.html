@@ -123,6 +123,14 @@
   function refundForm(ctx, words) {
     return {
       ctx: ctx, w: words || {}, picked: [], amount: '', method: ctx.method || 'cash', code: '', note: '',
+      // ر-٤ — opened from «اتدفعت مرتين؟»: that line ticked, that reason.
+      init() {
+        if (this.ctx.preset) {
+          this.picked = [String(this.ctx.preset.line)];
+          this.code = this.ctx.preset.code;
+          this.fromLines();
+        }
+      },
       fromLines() {
         const ids = this.picked.map(Number);
         const sum = (this.ctx.lines || []).filter(l => ids.includes(l.id)).reduce((s, l) => s + l.net, 0);

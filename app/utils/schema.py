@@ -133,6 +133,7 @@ ADDITIONS = [
     ("payments", "reference", "VARCHAR(40)"),
     ("refund_requests", "line_ids", "VARCHAR(200)"),
     ("refund_requests", "payment_id", "INTEGER"),
+    ("invoices", "twice_ok", "BOOLEAN DEFAULT 0"),
     ("refund_requests", "handed_at", "DATETIME"),
     ("refund_requests", "handed_by", "INTEGER"),
     ("invoice_items", "vaccine_brand_id", "INTEGER"),

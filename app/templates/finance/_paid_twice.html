@@ -1,0 +1,56 @@
+{# «اتدفعت مرتين؟» (RECEPTION_MONEY_PLAN.md ر-٤). The same child paid for the
+   same service on two bills the same day. The program suggests; the desk
+   decides — «افتح الاسترداد» opens the refund form on the later bill with the
+   line ticked and the reason chosen, «مش مكرر» quiets it for that bill.
+   `twice_rows` is a list of hits, each with its `invoice`. #}
+{% if twice_rows %}
+<style>
+  .pt-table { table-layout:fixed; width:100%; min-width:760px; }
+  .pt-table td, .pt-table th { height:52px; vertical-align:middle; }
+  .pt-acts { display:grid; grid-template-columns:repeat(2, 132px); gap:8px; justify-content:end; }
+  .pt-acts .btn, .pt-acts form, .pt-acts form .btn { width:100%; justify-content:center; }
+  .pt-acts .btn { height:36px; white-space:nowrap; display:inline-flex; align-items:center; gap:6px; }
+  .pt-table .pt-amt { white-space:nowrap; }
+</style>
+<div class="card gc-scale-in edge-yellow no-print" data-paid-twice style="padding:0;overflow:hidden;margin-bottom:16px;">
+  <h2 class="section-title" style="padding:16px 18px 0;"><i class="bi bi-files"></i>
+    {{ t('refunds.twice_title', n=twice_rows|length) }}</h2>
+  <p class="hint" style="margin:-4px 18px 8px;">{{ t('refunds.twice_hint') }}</p>
+  <div style="overflow-x:auto;">
+    <table class="table pt-table">
+      <colgroup><col style="width:120px"><col><col><col style="width:130px"><col style="width:120px"><col style="width:284px"></colgroup>
+      <thead><tr>
+        <th>{{ t('invoices.invoice_number') }}</th><th>{{ t('refunds.patient') }}</th>
+        <th>{{ t('refunds.line') }}</th>
+        <th style="text-align:end;">{{ t('refunds.amount') }}</th>
+        <th>{{ t('refunds.twice_first') }}</th>
+        <th style="text-align:end;">{{ t('common.actions') }}</th>
+      </tr></thead>
+      <tbody>
+        {% for h in twice_rows %}
+        <tr data-twice-row="{{ h.line_id }}">
+          <td dir="ltr">{{ h.invoice.invoice_number }}</td>
+          <td>{{ h.invoice.patient.display_name(current_lang) if h.invoice.patient }}</td>
+          <td>{{ h.desc }}</td>
+          <td class="num pt-amt" style="text-align:end;font-weight:800;">{{ h.net | money }}</td>
+          <td dir="ltr"><a href="{{ url_for('finance.invoice_view', invoice_id=h.other_id) }}">{{ h.other_no }}</a></td>
+          <td>
+            <div class="pt-acts">
+              <a class="btn btn-primary btn-sm gc-press" data-twice-open
+                 href="{{ url_for('finance.invoice_view', invoice_id=h.invoice.id, twice=h.line_id) }}#refund">
+                <i class="bi bi-arrow-return-left"></i> {{ t('refunds.twice_open') }}</a>
+              <form method="post" action="{{ url_for('finance.invoice_not_twice', invoice_id=h.invoice.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="back" value="{{ 'cashier' if request.endpoint == 'finance.cashier' else 'invoice' }}">
+                <button class="btn btn-outline btn-sm gc-press" type="submit" data-twice-ok>
+                  <i class="bi bi-check2"></i> {{ t('refunds.twice_ok') }}</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}

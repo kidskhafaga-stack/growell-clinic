@@ -8,6 +8,8 @@
 
 {% block content %}
 {% include "finance/_refund_made.html" %}
+{% set twice_rows = [] %}{% for h in paid_twice or [] %}{% set _ = twice_rows.append(dict(h, invoice=invoice)) %}{% endfor %}
+{% include "finance/_paid_twice.html" %}
 <div class="no-print gc-animate" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
   <a class="btn btn-outline gc-press" href="{{ url_for('finance.invoices') }}">
     <i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('common.back') }}</a>
@@ -428,7 +430,7 @@
   {% endif %}
 
   {% if invoice.paid > 0 %}
-  <details style="margin-top:12px;" data-refund-box>
+  <details style="margin-top:12px;" data-refund-box id="refund"{% if refund_ctx and refund_ctx.preset %} open{% endif %}>
     <summary style="cursor:pointer;color:var(--danger);font-size:0.9rem;"><i class="bi bi-arrow-return-left"></i> {{ t('invoices.refund') }}</summary>
     <p class="hint" style="margin-top:10px;">{{ t('invoices.refund_hint') }}</p>
     {{ refund.refund_form(invoice, refund_ctx, methods) }}
