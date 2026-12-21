@@ -34,6 +34,45 @@ from app.extensions import db
 DEFAULT_NO_APPROVAL_UNDER = 100.0
 
 
+# RECEPTION_MONEY_PLAN.md ر-١ — the reasons a family's money comes back, so the
+# manager reads one word instead of guessing at a cashier's shorthand. «Other»
+# needs the free text; the rest take it as a note. «changed» is the service
+# change wizard's job when the clinic allows it — the form points there.
+REASONS = ("cancelled", "wrong_price", "paid_twice", "changed", "other")
+
+
+def reason_text(code, note, lines=()):
+    """What is written on the refund: the reason's words, the cashier's note,
+    and the lines being returned — cut to the 200 the column holds."""
+    from app.i18n import t
+
+    parts = []
+    if code in REASONS and code != "other":
+        parts.append(t("refunds.r_" + code))
+    note = " ".join((note or "").split())
+    if note:
+        parts.append(note)
+    if lines:
+        parts.append(t("refunds.lines_said") + " " + "، ".join(lines))
+    text = " — ".join(parts)
+    return text[:200] or None
+
+
+def original_method(invoice):
+    """How the family paid this bill — the method of its biggest payment.
+
+    A refund defaults to it: money that came by InstaPay going back over the
+    counter as cash is a drawer that no longer adds up, and the family is
+    usually better served by the same channel."""
+    from app.models import PAYMENT_METHODS
+
+    paid = [p for p in invoice.payments
+            if p.kind == "payment" and p.method in PAYMENT_METHODS]
+    if not paid:
+        return "cash"
+    return max(paid, key=lambda p: (round(p.amount or 0, 2), p.id or 0)).method
+
+
 def approval_threshold():
     """The figure under which a partial refund goes through unapproved."""
     from app.models import Setting
@@ -81,7 +120,31 @@ def needs_approval(invoice, amount, user):
     return round(amount or 0, 2) >= approval_threshold()
 
 
-def doctor_share_of(invoice, amount, doctor_id=None):
+def share_rule():
+    """How ticked lines move the doctor's share — the clinic's choice.
+
+    ``"lines"`` (the default): those lines' own commission. ``"proportional"``:
+    the bill's share in proportion to the money, as every refund was taken
+    before lines could be ticked. A typed figure with nothing ticked is always
+    proportional — there is nothing else to go on.
+    """
+    from app.models import Setting
+
+    return "proportional" if Setting.get("refund_share_rule") == "proportional" else "lines"
+
+
+def sees_doctor_share(user):
+    """Whether the refund form shows the doctor's share (ر-١).
+
+    The manager and the finance office; not the desk. What a doctor earns is
+    not reception's business, and the figure changes nothing they do."""
+    if user is None or not getattr(user, "is_authenticated", False):
+        return False
+    return bool(getattr(user, "is_admin", False)
+                or (hasattr(user, "can_access") and user.can_access("finance")))
+
+
+def doctor_share_of(invoice, amount, doctor_id=None, lines=None):
     """What refunding ``amount`` takes off a doctor's share of ``invoice``.
 
     Proportional, because that is the only split that holds together when an
@@ -97,6 +160,8 @@ def doctor_share_of(invoice, amount, doctor_id=None):
     nothing is nothing, and dividing by it is how this sort of helper
     announces itself in production.
     """
+    if lines and share_rule() == "lines":
+        return _share_of_lines(invoice, amount, doctor_id, lines)
     total = round(invoice.total or 0, 2)
     if doctor_id is None:
         share = round(invoice.doctor_share_total or 0, 2)
@@ -105,6 +170,28 @@ def doctor_share_of(invoice, amount, doctor_id=None):
     if total <= 0 or share <= 0 or not amount:
         return 0.0
     return round(share * min(round(amount, 2), total) / total, 2)
+
+
+def _share_of_lines(invoice, amount, doctor_id, lines):
+    """ر-١ — the share that goes back when the cashier said *which* lines.
+
+    Those lines' own commission, and nobody else's: handing back a nebuliser
+    session with no commission on it took a third of the doctor's exam share
+    under the proportional rule, for work that was never refunded. Scaled
+    down when less than the lines' worth goes back (a bill paid in part), and
+    never more than the doctor's whole share of the bill.
+    """
+    picked_net = round(sum(it.net or 0 for it in lines), 2)
+    if picked_net <= 0 or not amount:
+        return 0.0
+    mine = [it for it in lines if doctor_id is None or it.earner_id == doctor_id]
+    share = round(sum(it.commission_amount or 0 for it in mine), 2)
+    if share <= 0:
+        return 0.0
+    moved = share * min(round(amount, 2), picked_net) / picked_net
+    whole = (round(invoice.doctor_share_total or 0, 2) if doctor_id is None
+             else invoice.share_for(doctor_id))
+    return round(min(moved, whole), 2)
 
 
 def refunded_share(invoice):
@@ -131,7 +218,8 @@ def close_if_emptied(invoice):
     return True
 
 
-def notify_doctor(invoice, payment, amount, *, scope, reason=None, user_id=None):
+def notify_doctor(invoice, payment, amount, *, scope, reason=None, user_id=None,
+                  lines=None):
     """Write a copy of this refund for **every doctor whose share moved**.
 
     Returns the notices, newest call first — a list, because one bill can be
@@ -152,7 +240,7 @@ def notify_doctor(invoice, payment, amount, *, scope, reason=None, user_id=None)
     notices = []
     for doctor_id in sorted({i.earner_id for i in invoice.items
                              if i.earner_id is not None}):
-        moved = doctor_share_of(invoice, amount, doctor_id=doctor_id)
+        moved = doctor_share_of(invoice, amount, doctor_id=doctor_id, lines=lines)
         if not moved:
             continue
         notice = RefundNotice(

@@ -1,5 +1,6 @@
 {% extends "shell.html" %}
 {% import "_pickers.html" as pickers with context %}
+{% import "finance/_refund_form.html" as refund with context %}
 {% from "_print_header.html" import print_header with context %}
 {% set active_module = 'finance' %}
 {% block title %}{{ invoice.invoice_number }}{% endblock %}
@@ -424,20 +425,11 @@
   {% endif %}
 
   {% if invoice.paid > 0 %}
-  <details style="margin-top:12px;">
+  <details style="margin-top:12px;" data-refund-box>
     <summary style="cursor:pointer;color:var(--danger);font-size:0.9rem;"><i class="bi bi-arrow-return-left"></i> {{ t('invoices.refund') }}</summary>
-    <form method="post" action="{{ url_for('finance.invoice_refund', invoice_id=invoice.id) }}" style="margin-top:10px;">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="form_key" value="{{ form_key() }}">
-      <p class="hint">{{ t('invoices.refund_hint') }}</p>
-      <div class="form-grid">
-        <div class="form-row"><label>{{ t('invoices.amount') }} *</label><input class="input" type="number" step="0.01" name="amount" value="{{ invoice.paid if invoice.balance < 0 else '' }}" required></div>
-        <div class="form-row"><label>{{ t('invoices.method') }}</label>
-          <select class="select" name="method">{% for m in methods %}<option value="{{ m }}">{{ t('payment_methods.' ~ m) }}</option>{% endfor %}</select></div>
-        <div class="form-row"><label>{{ t('invoices.refund_reason') }}</label><input class="input" name="notes"></div>
-      </div>
-      <button class="btn btn-outline btn-sm gc-press" type="submit" style="color:var(--danger);border-color:var(--danger);"><i class="bi bi-arrow-return-left"></i> {{ t('invoices.refund') }}</button>
-    </form>
+    <p class="hint" style="margin-top:10px;">{{ t('invoices.refund_hint') }}</p>
+    {{ refund.refund_form(invoice, refund_ctx, methods) }}
+    {{ refund.refund_assets() }}
   </details>
   {% endif %}
 </div>

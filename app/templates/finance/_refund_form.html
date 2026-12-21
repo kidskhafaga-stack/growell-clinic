@@ -1,0 +1,162 @@
+{#- RECEPTION_MONEY_PLAN.md ر-١ — one refund form, on the invoice and on the
+    collect screen. Tick the lines and the figure is worked out; pick a reason
+    the manager can read; and before the click the form says the most that can
+    go back, whether a manager has to agree, how much of the doctor's share
+    goes with it and whether the drawer holds it — by the same rules the route
+    applies (`_refund_ctx`). Field names stay amount / method / notes, so the
+    route reads an old form the same as before. -#}
+{% macro refund_form(inv, ctx, methods, next=None) %}
+{#- The words the preview changes between, handed over in the one attribute
+    that is single-quoted: tojson escapes ' and leaves ", so a translation in
+    a double-quoted Alpine attribute would end the attribute early. -#}
+{% set words = {"waits": t('refunds.say_waits'), "now": t('refunds.say_now'),
+                "share": t('refunds.say_share'), "drawer": t('refunds.say_drawer'),
+                "send": t('refunds.send_request'), "go": t('refunds.do_refund'),
+                "ph": t('refunds.note_ph'), "need": t('refunds.note_needed')} %}
+<form method="post" action="{{ url_for('finance.invoice_refund', invoice_id=inv.id) }}"
+      class="rf" data-refund-form="{{ inv.id }}" x-data='refundForm({{ ctx|tojson }}, {{ words|tojson }})'>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="form_key" value="{{ form_key() }}">
+  {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+  <div class="rf-head">
+    <span dir="ltr" class="rf-no">{{ inv.invoice_number }}</span>
+    <span class="hint" style="margin:0;">{{ inv.invoice_date.strftime('%Y-%m-%d') }} ·
+      {{ t('checkout.paid') }} <b class="num">{{ '%.2f'|format(ctx.paid) }}</b> {{ currency_symbol() }}</span>
+  </div>
+
+  {% if ctx.lines %}
+  <table class="table rf-lines" data-refund-lines>
+    <colgroup><col style="width:40px"><col><col style="width:120px"></colgroup>
+    <thead><tr><th></th><th>{{ t('refunds.line') }}</th><th class="num">{{ t('invoices.amount') }}</th></tr></thead>
+    <tbody>
+      {% for ln in ctx.lines %}
+      <tr><td><input type="checkbox" name="line_id" value="{{ ln.id }}" x-model="picked" @change="fromLines()"
+                     aria-label="{{ ln.desc }}"></td>
+        <td class="rf-desc">{{ ln.desc }}</td>
+        <td class="num">{{ '%.2f'|format(ln.net) }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <div class="rf-grid">
+    <div class="form-row">
+      <label>{{ t('invoices.amount') }} *</label>
+      {# Capped at what was collected. The route clamps it too: a max attribute
+         is a courtesy, not a control. #}
+      <input class="input num" type="number" step="0.01" min="0.01" max="{{ '%.2f'|format(ctx.paid) }}"
+             name="amount" required x-model.number="amount" @input="picked = []">
+    </div>
+    <div class="form-row">
+      <label>{{ t('invoices.method') }}</label>
+      <select class="select" name="method" x-model="method">
+        {% for m in methods %}<option value="{{ m }}">{{ t('payment_methods.' ~ m) }}</option>{% endfor %}
+      </select>
+    </div>
+    {# «All of it» as a button: typing the total by hand is how a refund of
+       480 goes out as 48, and the whole bill is the case that closes it. #}
+    <button type="button" class="btn btn-outline btn-sm gc-press rf-all" @click="all()">{{ t('refunds.all_of_it') }}</button>
+  </div>
+
+  <div class="rf-reasons" role="radiogroup" aria-label="{{ t('refunds.reason') }}">
+    {% for code in ('cancelled', 'wrong_price', 'paid_twice', 'changed', 'other') %}
+    <label class="rf-chip" :class="code === '{{ code }}' && 'on'">
+      <input type="radio" name="reason_code" value="{{ code }}" x-model="code"> {{ t('refunds.r_' ~ code) }}</label>
+    {% endfor %}
+  </div>
+  {% if ctx.change_url %}
+  <p class="hint rf-change" x-show="code === 'changed'" x-cloak>
+    <i class="bi bi-arrow-left-right"></i> {{ t('refunds.change_better') }}
+    <a href="{{ ctx.change_url }}">{{ t('refunds.open_change') }}</a></p>
+  {% endif %}
+  <input class="input" name="notes" maxlength="160" x-model="note"
+         :required="code === 'other'"
+         :placeholder="code === 'other' ? w.need : w.ph">
+
+  <ul class="rf-say" data-refund-say>
+    <li><i class="bi bi-wallet2"></i> {{ t('refunds.say_max', v=('%.2f'|format(ctx.paid))) }}</li>
+    <li x-show="amount > 0" :class="waits() ? 'warn' : ''">
+      <i class="bi" :class="waits() ? 'bi-shield-lock' : 'bi-lightning'"></i>
+      <span x-text="waits() ? w.waits : w.now"></span></li>
+    <li x-show="share() > 0" x-cloak><i class="bi bi-person-badge"></i>
+      <span x-text="w.share.replace('{v}', share().toFixed(2))"></span></li>
+    <li x-show="full()" x-cloak class="warn"><i class="bi bi-exclamation-triangle"></i> {{ t('refunds.will_close') }}</li>
+    <li x-show="short()" x-cloak class="bad" data-drawer-short><i class="bi bi-safe"></i>
+      <span x-text="w.drawer.replace('{v}', (ctx.drawer || 0).toFixed(2))"></span></li>
+  </ul>
+
+  <button class="btn btn-outline gc-press rf-go" type="submit" :disabled="!(amount > 0) || short()">
+    <i class="bi bi-arrow-return-left"></i>
+    <span x-text="waits() ? w.send : w.go">{{ t('refunds.do_refund') }}</span></button>
+</form>
+{% endmacro %}
+
+{% macro refund_assets() %}
+<style>
+  .rf { display: grid; gap: 10px; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
+  .rf-head { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+  .rf-no { font-family: monospace; font-size: .9rem; font-weight: 700; }
+  .rf-lines { table-layout: fixed; margin: 0; }
+  .rf-lines td, .rf-lines th { vertical-align: middle; padding-block: 6px; }
+  .rf-lines .num { text-align: end; }
+  .rf-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rf-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) 130px; gap: 10px; align-items: end; }
+  .rf-grid .form-row { margin: 0; }
+  .rf-all { height: 38px; justify-content: center; }
+  .rf-reasons { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+  .rf-chip { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px;
+             padding: 4px 8px; border: 1px solid var(--line); border-radius: 999px; cursor: pointer;
+             font-size: .88rem; text-align: center; }
+  .rf-chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .rf-chip.on { border-color: var(--primary, #0f5f96); background: color-mix(in srgb, var(--primary, #0f5f96) 10%, transparent); font-weight: 700; }
+  .rf-chip:focus-within { outline: 2px solid var(--primary, #0f5f96); outline-offset: 1px; }
+  .rf-change { margin: 0; }
+  .rf-say { list-style: none; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2, #f6f8fa);
+            display: grid; gap: 4px; font-size: .9rem; }
+  .rf-say li { display: flex; gap: 8px; align-items: baseline; }
+  .rf-say .warn { color: var(--amber-800, #8a5a00); }
+  .rf-say .bad { color: var(--danger); font-weight: 700; }
+  .rf-go { justify-self: start; min-width: 200px; justify-content: center; color: var(--danger); border-color: var(--danger); }
+  @media (max-width: 640px) { .rf-grid { grid-template-columns: 1fr 1fr; } .rf-all { grid-column: 1 / -1; } .rf-go { justify-self: stretch; } }
+</style>
+<script>
+  function refundForm(ctx, words) {
+    return {
+      ctx: ctx, w: words || {}, picked: [], amount: '', method: ctx.method || 'cash', code: '', note: '',
+      fromLines() {
+        const ids = this.picked.map(Number);
+        const sum = (this.ctx.lines || []).filter(l => ids.includes(l.id)).reduce((s, l) => s + l.net, 0);
+        this.amount = ids.length ? Number(Math.min(sum, this.ctx.paid).toFixed(2)) : '';
+      },
+      all() { this.picked = []; this.amount = Number(this.ctx.paid.toFixed(2)); },
+      full() { return Number(this.amount) > 0 && this.ctx.paid - Number(this.amount) <= 0.009; },
+      // The route's rule (`refunds.needs_approval`): a full refund always
+      // waits, a partial one from the clinic's figure up.
+      waits() {
+        const a = Number(this.amount) || 0;
+        return this.ctx.waits && a > 0 && (this.full() || a >= this.ctx.under);
+      },
+      // As `refunds.doctor_share_of` takes it: ticked lines carry their own
+      // share; a typed figure with nothing ticked goes in proportion.
+      share() {
+        const ids = this.picked.map(Number);
+        const lines = (this.ctx.lines || []).filter(l => ids.includes(l.id));
+        if (lines.length && this.ctx.by_lines) {
+          const net = lines.reduce((s, l) => s + l.net, 0);
+          const own = lines.reduce((s, l) => s + (l.share || 0), 0);
+          if (net <= 0 || own <= 0) return 0;
+          return Math.min(own * Math.min(Number(this.amount) || 0, net) / net, this.ctx.share);
+        }
+        const a = Math.min(Number(this.amount) || 0, this.ctx.total);
+        return this.ctx.total > 0 && this.ctx.share > 0 ? this.ctx.share * a / this.ctx.total : 0;
+      },
+      // A request does not take money yet; only a refund that goes out now
+      // is held against the drawer.
+      short() {
+        return !this.waits() && this.method === 'cash' && this.ctx.drawer !== null
+          && (Number(this.amount) || 0) > this.ctx.drawer + 0.009;
+      },
+    };
+  }
+</script>
+{% endmacro %}
