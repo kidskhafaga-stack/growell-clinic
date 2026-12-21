@@ -30,7 +30,18 @@
 </div>
 
 <div class="card gc-scale-in" style="margin-bottom:14px;">
-  <form method="get" style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;">
+  {# ش-٢ — every filter's box on one line, whatever control it is, and the
+     three buttons one width on their own row. #}
+  <style>
+    .flt-form { display:grid; grid-template-columns:2fr repeat(4, minmax(0, 1fr)); gap:10px 12px; align-items:end; }
+    .flt-form .form-row { margin:0 !important; max-width:none !important; min-width:0 !important; }
+    .flt-form .input, .flt-form .select { height:42px; box-sizing:border-box; }
+    .flt-acts { grid-column:1 / -1; display:grid; grid-template-columns:repeat(3, minmax(0, 220px)); gap:8px; }
+    .flt-acts .btn { justify-content:center; height:40px; white-space:nowrap; }
+    @media (max-width: 900px) { .flt-form { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .flt-form, .flt-acts { grid-template-columns:1fr; } }
+  </style>
+  <form method="get" class="flt-form" data-invoice-filters>
     <input type="hidden" name="status" value="{{ status }}">
     <div class="form-row" style="margin:0;flex:1;min-width:180px;">
       <label>{{ t('common.search') }}</label>
@@ -54,18 +65,20 @@
         <option value="{{ k }}" {{ 'selected' if f_kind == k else '' }}>{{ t('invoices.kind_' ~ k) }}</option>
         {% endfor %}
       </select></div>
+    <div class="flt-acts">
     <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-search"></i> {{ t('common.search') }}</button>
     <a class="btn btn-outline gc-press" href="{{ url_for('finance.invoices') }}">{{ t('common.reset') }}</a>
     {# Exported from exactly what is on screen, so what the accountant hands
        over is what they just checked. #}
     <a class="btn btn-outline gc-press" href="{{ url_for('finance.invoices_export', **request.args) }}">
       <i class="bi bi-file-earmark-spreadsheet"></i> {{ t('invoices.export_tax') }}</a>
+    </div>
   </form>
   {% if invoices %}
   <div class="hint" style="margin:10px 0 0;display:flex;gap:16px;flex-wrap:wrap;">
-    <span>{{ t('cashier.billed_today') }}: <strong dir="ltr">{{ '%.2f'|format(sums.billed) }}</strong></span>
-    <span>{{ t('invoices.paid') }}: <strong dir="ltr">{{ '%.2f'|format(sums.collected) }}</strong></span>
-    <span>{{ t('invoices.balance') }}: <strong dir="ltr">{{ '%.2f'|format(sums.outstanding) }}</strong></span>
+    <span>{{ t('cashier.billed_today') }}: <strong>{{ sums.billed|money }}</strong></span>
+    <span>{{ t('invoices.paid') }}: <strong>{{ sums.collected|money }}</strong></span>
+    <span>{{ t('invoices.balance') }}: <strong>{{ sums.outstanding|money }}</strong></span>
   </div>
   {% endif %}
 </div>
@@ -75,8 +88,8 @@
   <table class="table">
     <thead><tr>
       <th>{{ t('invoices.number') }}</th><th>{{ t('invoices.patient') }}</th><th>{{ t('invoices.doctor') }}</th>
-      <th>{{ t('invoices.date') }}</th><th>{{ t('invoices.total') }}</th><th>{{ t('invoices.paid') }}</th>
-      <th>{{ t('invoices.balance') }}</th><th>{{ t('invoices.status') }}</th>
+      <th>{{ t('invoices.date') }}</th><th class="num">{{ t('invoices.total') }}</th><th class="num">{{ t('invoices.paid') }}</th>
+      <th class="num">{{ t('invoices.balance') }}</th><th>{{ t('invoices.status') }}</th>
     </tr></thead>
     <tbody>
       {% for inv in invoices %}
@@ -85,9 +98,9 @@
         <td>{{ inv.patient.display_name(current_lang) }}</td>
         <td>{{ inv.doctor.display_name(current_lang) if inv.doctor else '—' }}</td>
         <td dir="ltr">{{ inv.invoice_date }}</td>
-        <td>{{ inv.total|money }}</td>
-        <td style="color:var(--green-700);">{{ inv.paid|money }}</td>
-        <td style="color:{{ 'var(--danger)' if inv.balance > 0 else 'var(--muted)' }};">{{ inv.balance|money }}</td>
+        <td class="num">{{ inv.total|money }}</td>
+        <td class="num" style="color:var(--green-700);">{{ inv.paid|money }}</td>
+        <td class="num" style="color:{{ 'var(--danger)' if inv.balance > 0 else 'var(--muted)' }};">{{ inv.balance|money }}</td>
         <td><span class="status-badge {{ 'st-completed' if inv.status=='paid' else ('st-waiting' if inv.status=='partial' else 'st-no_show') }}">{{ t(inv.status_label) }}</span></td>
       </tr>
       {% endfor %}
