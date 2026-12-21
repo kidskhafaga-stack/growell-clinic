@@ -138,7 +138,7 @@
 
   <table data-receipt-payments>
     {% for pay in invoice.payments if pay.kind == 'payment' %}
-    <tr data-receipt-pay><td>{{ t('payment_methods.' ~ pay.method) }}{% if pay.receiver %} · {{ pay.receiver.full_name }}{% endif %}</td>
+    <tr data-receipt-pay><td>{{ t('payment_methods.' ~ pay.method) }}{% if pay.receiver %} · {{ pay.receiver.display_name(current_lang) }}{% endif %}</td>
       <td class="r">{{ pay.amount|money }}</td></tr>
     {% if pay.reference %}
     {# ح-٣ — the reference the family can show their bank, one per payment. #}
