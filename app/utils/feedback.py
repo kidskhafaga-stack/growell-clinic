@@ -51,18 +51,21 @@ def survey_delivery():
     * ``outside``: the survey page on Vercel (``outside/survey``).
     * ``website``: the same page on the clinic's own site (``outside/site``,
       WEBSITE_PLAN.md م-٩) — for a clinic that runs «إدارة موقعك».
+    * ``parents``: the same page on the parents' page (``outside/parents``,
+      PARENTS_ONLINE_PLAN.md أ-٦), with a «⭐ قيّم الزيارة» button on the
+      child's own page.
     * ``inline``: no page at all — the questions are numbered inside the
       WhatsApp message and the patient simply replies; answers arrive in the
       WhatsApp inbox.
     """
     from app.models import Setting
     mode = (Setting.get("survey_mode", "link") or "link").strip()
-    if mode not in ("link", "external", "inline", "outside", "website"):
+    if mode not in ("link", "external", "inline", "outside", "website", "parents"):
         mode = "link"
     # The page outside the clinic, only once clinic.env says where it is
     # (and, for the site, once «إدارة موقعك» is switched on). Until then the
     # clinic's own page, as before.
-    if mode in ("outside", "website"):
+    if mode in ("outside", "website", "parents"):
         from app.utils import survey_outside
         if not survey_outside.configured(mode):
             mode = "link"
@@ -212,7 +215,7 @@ def deliver(fb, patient, doctor=None, user_id=None, lang="ar"):
 
     tpl = wa.template_for("feedback")
     mode, ext_url = survey_delivery()
-    if mode in ("outside", "website"):
+    if mode in ("outside", "website", "parents"):
         from app.utils import survey_outside
         link = survey_outside.link(fb.token, mode)
         fb.outside_state = "pending"
@@ -222,6 +225,10 @@ def deliver(fb, patient, doctor=None, user_id=None, lang="ar"):
             survey_outside.push([fb], lang, mode)
         except Exception:  # noqa: BLE001 — the survey is still sent
             pass
+        if mode == "parents" and patient is not None:
+            # أ-٦: the child's page gets its «⭐ قيّم الزيارة» button now.
+            from app.utils import parents_pages
+            parents_pages.refresh_for_rating(patient)
     elif mode == "external" and ext_url:
         link = ext_url
     elif mode == "inline":

@@ -122,4 +122,5 @@ flask --app run parents-try
 - `test/worker.test.mjs`: الـ Worker قصاد KV وهمي. برنامج الاختبارات بيشغّله بصفحة متشفّرة من بايثون (`tests/test_the_parents_page_outside.py`).
 - `test/serve.mjs`: يشغّل الـ Worker على الجهاز من غير Cloudflare، للتجربة.
 - لو غيّرت `worker.js` غيّر `VERSION` فيه وفي `WORKER_VERSION` في `app/utils/parents_outside.py`، علشان البرنامج يقول للعيادة إن فيه تحديث.
+- صفحة التقييم (`RATE_PAGE` بين علامتين `<rate-page>`) ماتتعدّلش بإيدك: بتتعمل من `outside/survey` بالأمر `node outside/site/build-rate.mjs` (أ-٦).
 - `reference/`: المرجع من برنامج وحدة التطعيمات. **مرجع بس، مش بيشتغل**، والتشفير اللي فيه اتغيّر (`PARENTS_ONLINE_PLAN.md` §٥).
