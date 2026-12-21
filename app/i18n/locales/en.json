@@ -4593,7 +4593,12 @@
     "month_say": "{n} time(s) — {total}",
     "month_none": "None",
     "share_title": "Doctor's share drops by",
-    "paid_now": "Paid on the invoice"
+    "paid_now": "Paid on the invoice",
+    "twice_title": "Paid twice today? ({n})",
+    "twice_hint": "The same child paid for the same service at the same price on two bills today. If it was a mistake, open the refund on the second bill (the line and reason come ticked; you confirm). If it was on purpose, press «Not a duplicate».",
+    "twice_first": "First paid on",
+    "twice_open": "Open the refund",
+    "twice_ok": "Not a duplicate"
   },
   "storedocs": {
     "title": "Warehouse documents",

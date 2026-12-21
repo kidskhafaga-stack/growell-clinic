@@ -93,6 +93,15 @@ def refund_requests():
                            refund_made=_refund_just_made())
 
 
+def _paid_twice_today(on_date):
+    from app.utils import refunds
+
+    try:
+        return refunds.paid_twice_on(on_date)
+    except Exception:  # noqa: BLE001 — a suggestion never breaks the till
+        return []
+
+
 def _to_hand_over():
     """Approved refunds the desk still has to hand over — every one of them,
     not only the viewer's: the cashier who asked may have gone home."""
@@ -123,6 +132,33 @@ def _request_details(req):
         "share": share,
         "paid": round(invoice.paid or 0, 2),
     }
+
+
+def _paid_twice(invoice):
+    from app.utils import refunds
+
+    try:
+        return refunds.paid_twice_for(invoice)
+    except Exception:  # noqa: BLE001 — a suggestion never breaks the bill
+        return []
+
+
+@finance_bp.route("/invoices/<int:invoice_id>/not-twice", methods=["POST"])
+@cashier_access
+def invoice_not_twice(invoice_id):
+    """«مش مكرر» (ر-٤): the same service twice today was on purpose, and the
+    suggestion goes quiet on this bill."""
+    invoice = db.get_or_404(Invoice, invoice_id)
+    if not invoice.twice_ok:
+        invoice.twice_ok = True
+        ActivityLog.record("invoice.not_twice", user_id=current_user.id,
+                           entity="invoice", detail=invoice.invoice_number,
+                           ip_address=client_ip())
+        db.session.commit()
+    # Back to the page the card was on — named, never a URL from the form.
+    if request.form.get("back") == "cashier":
+        return redirect(url_for("finance.cashier"))
+    return redirect(url_for("finance.invoice_view", invoice_id=invoice.id))
 
 
 @finance_bp.route("/refund-requests/<int:req_id>/handed", methods=["POST"])
@@ -2300,6 +2336,7 @@ def cashier():
         open_shift=open_shift, recent_shifts=recent_shifts,
         uncollected=uncollected, unbilled=unbilled,
         to_hand=_to_hand_over(),
+        paid_twice=_paid_twice_today(on_date),
         shift_label_presets=_shift_label_presets(),
         settlements=pending_settlements(),
         suggested_float=treasury.suggested_float(),
@@ -4173,7 +4210,22 @@ def _refund_ctx(invoice):
         "drawer": round(shift.expected_cash, 2) if shift is not None else None,
         "change_url": (url_for("finance.service_change_wizard", invoice_id=invoice.id)
                        if _may_change() else None),
+        # ر-٤ — opened from «اتدفعت مرتين؟»: that line ticked and that reason
+        # chosen. The desk still reads it and presses the button.
+        "preset": _twice_preset(invoice),
     }
+
+
+def _twice_preset(invoice):
+    raw = request.args.get("twice", "")
+    if not raw.isdigit():
+        return None
+    from app.utils import refunds
+
+    for hit in refunds.paid_twice_for(invoice):
+        if hit["line_id"] == int(raw):
+            return {"line": hit["line_id"], "code": "paid_twice"}
+    return None
 
 
 def _drawer_short(method, amount):
@@ -4704,6 +4756,7 @@ def invoice_view(invoice_id):
         reference_methods=REFERENCE_METHODS,
         refund_ctx=_refund_ctx(invoice) if (invoice.paid or 0) > 0 else None,
         refund_made=_refund_just_made(invoice=invoice),
+        paid_twice=_paid_twice(invoice),
         last_method=(_family_last_method(invoice.patient)
                      if invoice.patient is not None and invoice.balance > 0 else "cash"),
         tills=_till_choices(),
