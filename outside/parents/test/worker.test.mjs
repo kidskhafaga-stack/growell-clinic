@@ -157,4 +157,45 @@ if (fx) {
   })
 }
 
+// ------------------------------------------------- the visit's survey (أ-٦)
+await test('the rate page is the survey page, put in by build-rate.mjs', async () => {
+  const { inParents } = await import('../../site/build-rate.mjs')
+  const src = readFileSync(new URL('../worker.js', import.meta.url), 'utf8')
+  assert.equal(src, inParents(src), 'worker.js has an old rate page: run node outside/site/build-rate.mjs')
+  assert.ok(!/^import /m.test(src), 'worker.js stays one file the IT can paste')
+  const r = await call('GET', '/rate/?t=abcdefgh12')
+  assert.equal(r.status, 200)
+  const page = await r.text()
+  assert.ok(page.includes("fetch('/api/survey"))
+  assert.ok((r.headers.get('Content-Security-Policy') || '').includes("connect-src 'self'"))
+})
+await test('a survey goes up, is answered once, pulled and deleted', async () => {
+  const S = 'svTok' + 'x'.repeat(20)
+  const cfg = { steps: [{ key: 'doctor', kind: 'stars', builtin: true, label: 'الطبيب' }], labels: {} }
+  assert.equal((await call('POST', '/api/survey/sync', { action: 'push', surveys: [{ token: S, config: cfg, days: 30 }] })).status, 401)
+  const up = await (await call('POST', '/api/survey/sync', { action: 'push', brand: { name: 'عيادة' },
+    surveys: [{ token: S, config: cfg, days: 30 }, { token: 'bad token', config: cfg }] }, true)).json()
+  assert.deepEqual(up, { ok: true, pushed: [S] })
+  const got = await (await call('GET', '/api/survey?t=' + S)).json()
+  assert.equal(got.ok, true); assert.equal(got.done, false); assert.equal(got.brand.name, 'عيادة')
+  assert.equal(got.survey.steps[0].key, 'doctor')
+  assert.equal((await call('GET', '/api/survey?t=' + 'n'.repeat(20))).status, 404)
+  const a = await call('POST', '/api/survey', { t: S, answers: { doctor_rating: 5, comment: 'كويس', evil: 'x', concern: ['doctor:wait'] } })
+  assert.deepEqual(await a.json(), { ok: true })
+  const again = await call('POST', '/api/survey', { t: S, answers: { doctor_rating: 1 } })
+  assert.deepEqual(await again.json(), { ok: true, already: true })
+  assert.equal((await (await call('GET', '/api/survey?t=' + S)).json()).done, true)
+  assert.equal((await call('POST', '/api/survey/sync', { action: 'pull' })).status, 401)
+  const pulled = await (await call('POST', '/api/survey/sync', { action: 'pull' }, true)).json()
+  assert.equal(pulled.answers.length, 1)
+  assert.deepEqual(pulled.answers[0].payload, { doctor_rating: ['5'], comment: ['كويس'], concern: ['doctor:wait'] })
+  const done = await (await call('POST', '/api/survey/sync', { action: 'done', tokens: [S] }, true)).json()
+  assert.equal(done.deleted, 1)
+  assert.equal(await env.CERTS.get('sv:' + S), null); assert.equal(await env.CERTS.get('rt:' + S), null)
+})
+await test('the child page draws a rate button only for a well-formed code', async () => {
+  assert.ok(VIEWER.includes("a.href = '/rate/?t=' + encodeURIComponent(r.t)"))
+  assert.ok(VIEWER.includes('/^[A-Za-z0-9_-]{8,64}$/.test(String(r.t'))
+})
+
 console.log(`${passed} passed`)

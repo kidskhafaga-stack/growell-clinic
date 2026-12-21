@@ -31,6 +31,13 @@ page, the keys it already has (``SITE_URL``, ``SITE_SYNC_KEY``) — no Vercel an
 no Supabase. The clinic chooses which in the survey screen; the answers are
 collected from both wherever a key is set, so a survey sent before a change
 of mind is not lost.
+
+**Or on the parents' page (PARENTS_ONLINE_PLAN.md أ-٦).** A clinic that runs
+«الأهل أونلاين» has its Worker (``outside/parents``) serve the very same page
+at ``<PARENTS_PAGE_URL>/rate/``, with the keys it already has, and the child's
+page carries a «⭐ قيّم الزيارة» button for each survey still open — so the
+family needs no link of its own. The answers come back the same way and are
+judged by the same ``survey_flow.save``.
 """
 import base64
 import json
@@ -54,19 +61,20 @@ DAYS = 30
 MAX_LOGO = 300 * 1024
 
 
-#: The two places the page can be: Vercel (``outside/survey``) or the
-#: clinic's own site (``outside/site``) — named as the survey screen names
-#: its delivery modes.
-VERCEL, WEBSITE = "outside", "website"
-WHERES = (VERCEL, WEBSITE)
+#: The places the page can be: Vercel (``outside/survey``), the clinic's
+#: own site (``outside/site``) or the parents' page (``outside/parents``) —
+#: named as the survey screen names its delivery modes.
+VERCEL, WEBSITE, PARENTS = "outside", "website", "parents"
+WHERES = (VERCEL, WEBSITE, PARENTS)
 
 
 def current():
-    """The place new surveys go: the clinic's site when the survey screen
-    says so, otherwise the page on Vercel."""
+    """The place new surveys go: the clinic's site or the parents' page when
+    the survey screen says so, otherwise the page on Vercel."""
     from app.models import Setting
 
-    return WEBSITE if (Setting.get("survey_mode") or "") == WEBSITE else VERCEL
+    mode = (Setting.get("survey_mode") or "").strip()
+    return mode if mode in (WEBSITE, PARENTS) else VERCEL
 
 
 def _site_ready():
@@ -76,11 +84,20 @@ def _site_ready():
     return module_enabled("website") and site_outside.configured()
 
 
+def _parents_ready():
+    from app.utils import parents_outside
+
+    return parents_outside.configured()
+
+
 def base_url(where=None):
     where = where or current()
     if where == WEBSITE:
         from app.utils import site_outside
         return site_outside.base_url() if _site_ready() else None
+    if where == PARENTS:
+        from app.utils import parents_outside
+        return parents_outside.base_url() if _parents_ready() else None
     url = (os.environ.get(ENV_URL) or "").strip().rstrip("/")
     return url if url.startswith("https://") else None
 
@@ -90,6 +107,9 @@ def key(where=None):
     if where == WEBSITE:
         from app.utils import site_outside
         return site_outside.key() if _site_ready() else None
+    if where == PARENTS:
+        from app.utils import parents_outside
+        return parents_outside.key() if _parents_ready() else None
     value = (os.environ.get(ENV_KEY) or "").strip()
     return value if len(value) >= MIN_KEY else None
 
@@ -98,15 +118,28 @@ def configured(where=None):
     return bool(base_url(where) and key(where))
 
 
+#: Set once the survey screen has ever been saved on the parents' page —
+#: from then on its answers are collected even after a change of mind.
+PARENTS_USED = "survey_parents_used"
+
+
 def ready_places():
-    """Every place a key is set for — where answers may be waiting."""
-    return [w for w in WHERES if configured(w)]
+    """Every place a key is set for — where answers may be waiting. The
+    parents' page only once the clinic has sent surveys there: its keys are
+    set for the child's page alone in most clinics, and a Worker older than
+    pp-4 has no survey to give."""
+    from app.models import Setting
+
+    places = [w for w in WHERES if configured(w)]
+    if PARENTS in places and current() != PARENTS and not Setting.get(PARENTS_USED):
+        places.remove(PARENTS)
+    return places
 
 
 def link(token, where=None):
     where = where or current()
-    if where == WEBSITE:
-        return f"{base_url(WEBSITE)}/rate/?t={token}"
+    if where in (WEBSITE, PARENTS):
+        return f"{base_url(where)}/rate/?t={token}"
     return f"{base_url(where)}/?t={token}"
 
 
@@ -116,9 +149,9 @@ def _call(action, payload=None, where=None):
     reply, or raises. TLS is verified as it is everywhere else."""
     where = where or current()
     body = json.dumps({"action": action, **(payload or {})}).encode("utf-8")
-    if where == WEBSITE:
-        url, headers = (f"{base_url(WEBSITE)}/api/survey/sync",
-                        {"Authorization": f"Bearer {key(WEBSITE)}"})
+    if where in (WEBSITE, PARENTS):
+        url, headers = (f"{base_url(where)}/api/survey/sync",
+                        {"Authorization": f"Bearer {key(where)}"})
     else:
         url, headers = f"{base_url(where)}/api/sync", {"x-clinic-key": key(where)}
     req = urllib.request.Request(
