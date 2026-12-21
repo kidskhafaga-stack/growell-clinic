@@ -5,6 +5,21 @@
 
 {% block content %}
 {% include "finance/_refund_made.html" %}
+<style>
+  .rq-table { table-layout:fixed; width:100%; min-width:760px; }
+  .rq-table > tbody > tr.rq-main > td { height:52px; vertical-align:middle; border-bottom:0; }
+  .rq-more > td { padding-top:0 !important; }
+  .rq-facts { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:8px; margin:0; }
+  .rq-facts > div { background:var(--surface-2, #f6f8f7); border-radius:8px; padding:8px 10px; min-height:58px; }
+  .rq-facts dt { font-size:.74rem; color:var(--muted); font-weight:600; margin:0 0 2px; }
+  .rq-facts dd { margin:0; font-weight:700; }
+  .rq-facts .rq-warn dd { color:var(--danger); }
+  .rq-acts { display:grid; grid-template-columns:repeat(2, 128px); gap:8px; justify-content:end; }
+  .rq-acts form, .rq-acts .btn { width:100%; justify-content:center; }
+  .rq-acts .btn { height:36px; white-space:nowrap; }
+  .rq-table .rq-amt { white-space:nowrap; }
+  @media (max-width: 720px) { .rq-facts { grid-template-columns:repeat(2, minmax(0,1fr)); } }
+</style>
 <div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
   <div>
     <h1 class="page-title">{{ t('refunds.title') }}</h1>
@@ -51,12 +66,15 @@
 </div>
 {% endif %}
 
+{% include "finance/_refund_to_hand.html" %}
+
 <!-- Pending -->
 <div class="card gc-scale-in" style="padding:0;overflow:hidden;margin-bottom:16px;">
   <h2 class="section-title" style="padding:16px 18px 0;"><i class="bi bi-hourglass-split"></i> {{ t('refunds.pending') }} ({{ pending|length }})</h2>
   {% if pending %}
   <div style="overflow-x:auto;">
-    <table class="table" style="min-width:640px;">
+    <table class="table rq-table">
+      <colgroup><col style="width:120px"><col><col style="width:130px"><col><col style="width:170px"><col style="width:280px"></colgroup>
       <thead><tr>
         <th>{{ t('invoices.invoice_number') }}</th><th>{{ t('refunds.patient') }}</th>
         <th style="text-align:end;">{{ t('refunds.amount') }}</th>
@@ -65,27 +83,51 @@
       </tr></thead>
       <tbody>
         {% for r in pending %}
-        <tr>
+        {% set d = details.get(r.id, {}) %}
+        <tr class="rq-main">
           <td dir="ltr"><a href="{{ url_for('finance.invoice_view', invoice_id=r.invoice_id) }}">{{ r.invoice.invoice_number if r.invoice }}</a></td>
           <td>{{ r.invoice.patient.display_name(current_lang) if r.invoice and r.invoice.patient }}</td>
-          <td style="text-align:end;font-weight:800;color:var(--danger);">{{ '%.2f'|format(r.amount) }}</td>
+          <td class="rq-amt" style="text-align:end;font-weight:800;color:var(--danger);">{{ r.amount | money }}</td>
           <td style="color:var(--muted);">{{ r.reason or '—' }}</td>
-          <td>{{ r.requester.display_name(current_lang) if r.requester }}
-            <div class="num" style="color:var(--muted);">{{ r.created_at.strftime('%Y-%m-%d %H:%M') }}</div></td>
-          <td style="text-align:end;white-space:nowrap;">
+          <td>{{ r.requester.display_name(current_lang) if r.requester else '—' }}
+            <div class="num" style="color:var(--muted);">{{ r.created_at | clinic_stamp }}</div></td>
+          <td>
             {% if current_user.is_admin %}
-            <form method="post" action="{{ url_for('finance.refund_request_decide', req_id=r.id) }}" style="display:inline;"
+            <div class="rq-acts">
+            <form method="post" action="{{ url_for('finance.refund_request_decide', req_id=r.id) }}"
                   onsubmit="return confirm('{{ t('refunds.approve_confirm') }}');">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="decision" value="approve">
               <button class="btn btn-primary btn-sm gc-press" type="submit"><i class="bi bi-check-lg"></i> {{ t('refunds.approve') }}</button>
             </form>
-            <form method="post" action="{{ url_for('finance.refund_request_decide', req_id=r.id) }}" style="display:inline;">
+            <form method="post" action="{{ url_for('finance.refund_request_decide', req_id=r.id) }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="decision" value="reject">
               <button class="btn btn-outline btn-sm gc-press" type="submit"><i class="bi bi-x-lg"></i> {{ t('refunds.reject') }}</button>
             </form>
+            </div>
             {% else %}<span class="hint">{{ t('refunds.awaiting_admin') }}</span>{% endif %}
+          </td>
+        </tr>
+        {# ر-٣ — what the manager needs to decide, under the request itself:
+           four boxes, always the same four, so the eye finds them. #}
+        <tr class="rq-more" data-request-facts="{{ r.id }}">
+          <td colspan="6">
+            <dl class="rq-facts">
+              <div><dt>{{ t('refunds.paid_by') }}</dt>
+                <dd>{{ t('payment_methods.' ~ d.paid_by) if d.paid_by else '—' }}
+                  {% if d.back_by and d.back_by != d.paid_by %}<span class="hint" style="margin:0;font-weight:600;"> · {{ t('refunds.back_by') }}: {{ t('payment_methods.' ~ d.back_by) }}</span>{% endif %}</dd></div>
+              <div data-request-lines><dt>{{ t('refunds.lines_title') }}</dt>
+                <dd>{{ d.lines|join('، ') if d.lines else t('refunds.lines_none') }}</dd></div>
+              <div data-request-month class="{{ 'rq-warn' if d.month and d.month.count >= 2 else '' }}"><dt>{{ t('refunds.month_title') }}</dt>
+                <dd>{% if d.month and d.month.count %}{{ t('refunds.month_say', n=d.month.count, total=d.month.total|money) }}{% else %}{{ t('refunds.month_none') }}{% endif %}</dd></div>
+              {% if d.share is not none %}
+              <div data-request-share><dt>{{ t('refunds.share_title') }}</dt>
+                <dd>{{ d.share | money }}</dd></div>
+              {% else %}
+              <div><dt>{{ t('refunds.paid_now') }}</dt><dd>{{ d.paid | money if d.paid is defined else '—' }}</dd></div>
+              {% endif %}
+            </dl>
           </td>
         </tr>
         {% endfor %}

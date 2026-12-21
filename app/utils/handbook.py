@@ -3856,6 +3856,22 @@ SECTIONS = [
              "parents with the amount, invoice and method. The receipt stays "
              "reachable from the refund row in the invoice's payments table "
              "(«Refund receipt»)."),
+            ("<b>موافقة المدير على الاسترداد</b>: في «طلبات الاسترداد» تحت كل طلب ٤ "
+             "خانات ثابتة: اتدفعت بإيه (ويرجع بإيه لو مختلف)، البنود اللي هترجع، "
+             "العيلة استردت كام مرة وكام فلوس الشهر ده (الإخوات بيتحسبوا)، ونصيب الدكتور "
+             "هيقل كام (للمدير والحسابات بس). وبعد «موافقة» اللي طلب الاسترداد بيجيله "
+             "تنبيه في الجرس «سلّم الفلوس للأهل»، وفي شاشة الكاشير كارت «اتوافق — سلّم "
+             "الفلوس» فيه الإيصال وزرار «سلّمت الفلوس». التنبيه ما يروحش غير لما حد "
+             "يضغط الزرار.",
+             "<b>Manager's refund approval</b>: under each request on «Refund "
+             "requests» there are four fixed boxes: how the family paid (and "
+             "how it goes back, if different), the lines going back, how many "
+             "refunds the family had this month and how much (brothers and "
+             "sisters count), and how much the doctor's share drops (manager "
+             "and finance only). After «Approve», whoever asked gets a bell "
+             "alert «hand the money to the family», and the cashier screen shows "
+             "«Approved — hand the money over» with the receipt and a «Handed "
+             "over» button. The alert stays until somebody presses it."),
             ("<b>الدفع الزائد ممنوع</b> — النظام مش بيقبل رصيد سالب على "
              "الفاتورة.",
              "<b>Overpayment is refused</b> — the system will not leave an "

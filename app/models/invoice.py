@@ -734,10 +734,28 @@ class RefundRequest(db.Model):
     # manager decides, so the doctor's share that goes with the money is
     # those lines' share and not the whole bill's.
     line_ids = db.Column(db.String(200))
+    # ر-٣ — the refund the approval posted, and when the desk said the money
+    # was in the family's hand. Approved-and-not-handed is what rings the
+    # requester's bell: the manager pressed «وافق» in an office, and the
+    # family is still standing at the counter.
+    payment_id = db.Column(db.Integer, db.ForeignKey("payments.id"), nullable=True)
+    handed_at = db.Column(db.DateTime)
+    handed_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
 
     invoice = db.relationship("Invoice")
     requester = db.relationship("User", foreign_keys=[requested_by])
     decider = db.relationship("User", foreign_keys=[decided_by])
+    hander = db.relationship("User", foreign_keys=[handed_by])
+
+    @classmethod
+    def to_hand_over(cls, user_id=None):
+        """Approved refunds whose money has not been handed over yet — all of
+        them, or only the ones this person asked for."""
+        q = cls.query.filter(cls.status == "approved", cls.handed_at.is_(None),
+                             cls.payment_id.isnot(None))
+        if user_id is not None:
+            q = q.filter(cls.requested_by == user_id)
+        return q.order_by(cls.decided_at).all()
 
     @property
     def lines(self):
