@@ -3844,6 +3844,18 @@ SECTIONS = [
              "doctor's share drops (the returned lines' own share, or in "
              "proportion if the clinic chose that in the settings). A cash "
              "refund cannot take more than the drawer holds."),
+            ("<b>إيصال الاسترداد</b>: أول ما الفلوس ترجع (على طول أو بعد موافقة "
+             "المدير) بيظهر كارت فيه ٣ زراير: إيصال حراري، إيصال عادي A5 فيه مكان "
+             "لتوقيع ولي الأمر إنه استلم المبلغ وتوقيع الموظف، وواتساب للأهل برسالة "
+             "فيها المبلغ والفاتورة والطريقة. والإيصال موجود بعد كده من سطر الاسترداد "
+             "في جدول المدفوعات في الفاتورة («إيصال الاسترداد»).",
+             "<b>Refund receipt</b>: as soon as money goes back (straight away or "
+             "after a manager approves) a card shows three buttons: a thermal "
+             "receipt, a plain A5 receipt with lines for the parent to sign that "
+             "they took the money and for the staff member, and WhatsApp to the "
+             "parents with the amount, invoice and method. The receipt stays "
+             "reachable from the refund row in the invoice's payments table "
+             "(«Refund receipt»)."),
             ("<b>الدفع الزائد ممنوع</b> — النظام مش بيقبل رصيد سالب على "
              "الفاتورة.",
              "<b>Overpayment is refused</b> — the system will not leave an "

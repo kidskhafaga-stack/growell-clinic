@@ -7,6 +7,7 @@
 {% block page_heading %}{{ t('invoices.invoice') }}{% endblock %}
 
 {% block content %}
+{% include "finance/_refund_made.html" %}
 <div class="no-print gc-animate" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
   <a class="btn btn-outline gc-press" href="{{ url_for('finance.invoices') }}">
     <i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('common.back') }}</a>
@@ -347,7 +348,9 @@
           <td style="color:{{ 'var(--danger)' if pay.kind == 'refund' else 'inherit' }};">
             {% if pay.kind == 'refund' %}<i class="bi bi-arrow-return-left"></i> −{% endif %}{{ pay.amount }}
             {% if pay.change_due > 0 %}<span class="badge badge--role" title="{{ t('checkout.change_due') }}">{{ t('checkout.tendered') }} {{ pay.tendered }} · {{ t('checkout.change_due') }} {{ pay.change_due }}</span>{% endif %}</td>
-          <td>{{ t('payment_methods.' ~ pay.method) }}{% if pay.reference %}<div class="hint" style="margin:0;" dir="ltr" data-pay-ref>#{{ pay.reference }}</div>{% endif %}</td><td>{{ pay.receiver.display_name(current_lang) if pay.receiver else '—' }}</td></tr>
+          <td>{{ t('payment_methods.' ~ pay.method) }}{% if pay.kind == 'refund' %}
+            <div class="hint" style="margin:0;" data-refund-paper="{{ pay.id }}">
+              <a href="{{ url_for('finance.refund_receipt', payment_id=pay.id) }}" target="_blank" rel="noopener"><i class="bi bi-receipt"></i> {{ t('refunds.receipt_short') }}</a></div>{% endif %}{% if pay.reference %}<div class="hint" style="margin:0;" dir="ltr" data-pay-ref>#{{ pay.reference }}</div>{% endif %}</td><td>{{ pay.receiver.display_name(current_lang) if pay.receiver else '—' }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
