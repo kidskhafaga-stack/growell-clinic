@@ -11,7 +11,7 @@
      writes in Settings. What changed is how it reads: a proportional
      Arabic face instead of Courier, figures with their currency at the edge
      of the paper digit under digit, the time and who collected, each
-     payment with its method, a black bar for the total, and a stamp that
+     payment with its method, a black bar for the total, and a bold unframed line that
      says paid or still owed. #}
   <style>
     @page { size: 80mm auto; margin: 3mm; }
@@ -46,8 +46,9 @@
     /* The bar reaches 6px past the column on both sides, so the word and
        the figure inside it sit on the same edges as the rows above. */
     .total-bar .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .stamp { display: inline-block; border: 2px solid #000; border-radius: 5px;
-      padding: 2px 12px; font-weight: 700; font-size: 13px; margin: 6px 0 2px; letter-spacing: .3px; }
+    /* No frame round the stamp: the owner, 21 Dec 2026, «شيله». */
+    .stamp { display: inline-block; font-weight: 700; font-size: 13px;
+      margin: 6px 0 2px; letter-spacing: .3px; }
     .foot { margin-top: 6px; font-size: 10.5px; white-space: pre-line; }
     @media screen { body { box-shadow: 0 0 0 1px #ccc; padding: 6mm; margin: 22px auto; } }
     @media print { .noprint { display: none !important; } }
