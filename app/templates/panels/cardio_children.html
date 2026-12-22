@@ -56,6 +56,14 @@
         {% if r.due %}<span dir="ltr" style="white-space:nowrap;">{{ r.due.isoformat() }}</span>
           {% if r.late is not none %}<div><b style="color:var(--danger, #b42318);" data-cardio-kid-late>{{ t('cardio_fu.late_by', n=r.late) }}</b></div>{% endif %}
           <div class="hint">{{ t('cardio_kids.by_' ~ r.next.by) }}</div>
+          {% if remind_on and r.remind %}{% set rm = r.remind %}
+          <div data-cardio-kid-remind="{{ 'booked' if rm.booked else ('sent' if not rm.ready else 'ready') }}" style="margin-top:4px;">
+            {% if rm.booked %}<span class="hint"><i class="bi bi-calendar-check"></i> {{ t('cardio_remind.booked') }} <span dir="ltr">{{ rm.booked.appt_date.isoformat() }}</span></span>
+            {% elif not rm.ready %}<span class="hint"><i class="bi bi-whatsapp"></i> {{ t('cardio_remind.sent_on') }} <span dir="ltr">{{ rm.sent.strftime('%Y-%m-%d') }}</span></span>
+            {% elif messages_on %}<a class="btn btn-outline btn-sm" href="{{ url_for('messages.send_cardio_followup', patient_id=r.patient.id) }}"><i class="bi bi-whatsapp"></i> {{ t('cardio_remind.send') }}</a>
+            {% endif %}
+          </div>
+          {% endif %}
         {% elif r.next and r.next.action %}<span data-cardio-kid-action="{{ r.next.action }}"><b>{{ t('cardio_q4b.says_' ~ r.next.action) }}</b></span>
         {% elif r.missing %}<span class="hint" data-cardio-kid-missing>{{ t('cardio_kids.missing') }}: <b>{% for m in r.missing %}{{ t('cardio_rules.fact_' ~ m) }}{% if not loop.last %}، {% endif %}{% endfor %}</b></span>
         {% else %}<span class="hint">{{ t('cardio_kids.no_date') }}</span>{% endif %}
