@@ -81,3 +81,29 @@ def test_settings_take_and_drop_the_black_and_white_logo(billed):  # noqa: F811
     assert rv.status_code == 302
     with billed["app"].app_context():
         assert not Setting.get("thermal_logo")
+
+
+def test_the_details_have_no_frame_and_share_the_slips_edges():
+    """The owner, 21 Dec 2026: «المربع ملوش لازم الي حولين الكلام». The
+    details sit on the same two edges as every other row, and the total bar
+    reaches past them by exactly its own padding, so its word and figure line
+    up with the rows above."""
+    import os
+    import re
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src = open(os.path.join(here, "app/templates/finance/receipt_thermal.html"), encoding="utf-8").read()
+    for rule in re.findall(r"\.info[^{]*\{([^}]*)\}", src):
+        assert "border" not in rule and "padding: 4px" not in rule
+    bar = re.search(r"\.total-bar \{([^}]*)\}", src).group(1)
+    assert "padding: 4px 6px" in bar and "margin: 6px -6px 4px" in bar
+
+
+def test_the_paid_stamp_has_no_frame():
+    """The owner, 21 Dec 2026, asked whether «مدفوع بالكامل» keeps its frame:
+    «شيله». The words stay bold and centred, with no border round them."""
+    import os
+    import re
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    src = open(os.path.join(here, "app/templates/finance/receipt_thermal.html"), encoding="utf-8").read()
+    rule = re.search(r"\.stamp \{([^}]*)\}", src).group(1)
+    assert "border" not in rule and "font-weight: 700" in rule

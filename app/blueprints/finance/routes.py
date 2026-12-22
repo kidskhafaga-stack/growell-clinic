@@ -4922,13 +4922,10 @@ def invoice_receipt(invoice_id):
     # screen auto-prints and then returns to the appointments board — so it
     # behaves like a print-and-close popup.
     back_url = url_for("appointments.index") if request.args.get("auto") else None
-    # ط-٢: the invoice number as a barcode under the receipt, so scanning the
-    # slip at the desk opens the bill (see ``invoices``).
-    from app.utils.barcode39 import svg as _barcode
-
+    # ط-٢: the invoice number is printed as a barcode under the receipt
+    # (``_receipt_bits.barcode``), so scanning the slip opens the bill.
     return render_template(
         "finance/receipt_thermal.html", invoice=invoice, back_url=back_url,
-        barcode_svg=_barcode(invoice.invoice_number, height=40),
         thermal_footer=(Setting.get("thermal_footer_text") or "").strip(),
     )
 

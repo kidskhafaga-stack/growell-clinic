@@ -171,6 +171,8 @@ def create_app(config_name="default"):
     i18n.init_app(app)
     from app.utils import money as _money
     _money.init_app(app)
+    from app.utils import barcode39 as _barcode39
+    _barcode39.init_app(app)
     from app.utils import once as _once
     _once.init_app(app)
     from app.utils import clock as _clock
