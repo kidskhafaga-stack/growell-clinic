@@ -352,7 +352,46 @@ def cardio_followup():
                            hows=sched.HOWS, anchors=sched.ANCHORS,
                            symptoms=sched.SYMPTOMS, sets=sets, active=active,
                            newest=newest, rules_mode=sched.rules_mode(),
-                           legacy=sched.rows(), can_approve=sched.can_approve(current_user))
+                           legacy=sched.rows(), can_approve=sched.can_approve(current_user),
+                           remind=sched.reminders_state())
+
+
+@panels_bp.route("/cardio-followup/reminders", methods=["POST"])
+@login_required
+def cardio_reminders():
+    """Switch the heart follow-up reminder on or off, or change its days
+    (CARDIOLOGY_FOLLOWUP_PLAN.md ق-٧). On: a doctor who works the heart
+    panel, after ticking that the results were reviewed. Off: that doctor or
+    the administrator."""
+    from flask import abort, flash, redirect, request, url_for
+    from flask_login import current_user
+
+    from app.i18n import t
+    from app.models import ActivityLog
+    from app.utils import cardio_followup as sched
+
+    _heart_rules_door()
+    was = sched.reminders_on()
+    if request.form.get("on"):
+        if not request.form.get("checked"):
+            flash(t("cardio_remind.tick_checked"), "danger")
+            return redirect(url_for("panels.cardio_followup"))
+        on = True
+    elif request.form.get("off"):
+        on = False
+    else:
+        on = was
+    try:
+        sched.set_reminders(on, current_user, request.form.get("days"))
+    except PermissionError:
+        abort(403)
+    ActivityLog.record("cardio_reminders_" + ("on" if on else "off"),
+                       user_id=current_user.id, entity="setting",
+                       detail=f"days={sched.remind_days()}" + ("" if on == was else " (changed)"))
+    db.session.commit()
+    flash(t("cardio_remind.saved_on" if on else "cardio_remind.saved_off", n=sched.remind_days()),
+          "success" if on else "warning")
+    return redirect(url_for("panels.cardio_followup"))
 
 
 @panels_bp.route("/cardio-followup/children")
@@ -375,9 +414,15 @@ def cardio_children():
     state = request.args.get("state") if request.args.get("state") in states else None
     only = request.args.get("only") if request.args.get("only") in ("late", "missing") else None
     rows = sched.children(defect, state, only)
+    # ق-٧: once the reminder is on, what it says about each child.
+    remind_on = sched.reminders_on()
+    if remind_on:
+        for r in rows:
+            r["remind"] = sched.remind_state(r["patient"].id, r["due"])
     return render_template("panels/cardio_children.html", rows=rows, defects=sched.DEFECTS,
                            states=states, defect=defect, state=state, only=only,
-                           growth_on=module_enabled("growth"))
+                           growth_on=module_enabled("growth"), remind_on=remind_on,
+                           messages_on=module_enabled("messages"))
 
 
 @panels_bp.route("/cardio-followup/<int:set_id>/<action>", methods=["POST"])
