@@ -1251,7 +1251,8 @@
               </div>
               {% if cn.due %}
               <p class="hint" style="margin:0;">
-                {% if cn.days_left < 0 %}<b style="color:var(--danger, #b42318);" data-cardio-next-late>{{ t('cardio_fu.late_by', n=-cn.days_left) }}</b>
+                {% if cn.in_window %}<b data-cardio-next-window>{{ t('cardio_q4b.in_window', d=cn.range_ltr[1]) }}</b>
+                {% elif cn.days_left < 0 %}<b style="color:var(--danger, #b42318);" data-cardio-next-late>{{ t('cardio_fu.late_by', n=-cn.days_left) }}</b>
                 {% elif cn.days_left == 0 %}{{ t('cardio_fu.today') }}
                 {% else %}{{ t('cardio_fu.in_days', n=cn.days_left) }}{% endif %}
                 · {{ t('cardio_fu.last') }} <span dir="ltr">{{ cn.last.isoformat() }}</span></p>
@@ -1260,18 +1261,24 @@
                 {% elif cn.by == 'decision' %}{% set d = cn.decision %}
                   <span data-cardio-decision="{{ d.status }}">{% if d.status == 'accepted' %}{{ t('cardio_dec.accepted_by', who=d.doctor.display_name(current_lang) if d.doctor else '—') }}{% else %}{{ t('cardio_dec.changed_by', who=d.doctor.display_name(current_lang) if d.doctor else '—', was=d.suggested_due.isoformat() if d.suggested_due else t('cardio_dec.nothing_suggested')) }} — {{ t('cardio_dec.reason') }}: <b>{{ d.reason }}</b>{% endif %}
                   {% if d.rule_version %}· {{ t('cardio_rules.from_version', v=d.rule_version, source=d.rule_source) }}{% if d.row %} · {{ t('cardio_dec.row', n=d.row) }}{% endif %}{% endif %}</span>
-                {% else %}{{ t('cardio_fu.by_row', n=cn.row, m='%g'|format(cn.months)) }}{% endif %}
+                {% elif cn.rule and cn.rule.unit %}{{ t('cardio_dec.row', n=cn.row) }}{% else %}{{ t('cardio_fu.by_row', n=cn.row, m='%g'|format(cn.months)) }}{% endif %}
                 {% if cn.by == 'rules' %}<span data-cardio-next-version>· {{ t('cardio_rules.from_version', v=cn.version, source=cn.source) }}</span>{% endif %}
-                {% if cn.anchor == 'repair' and cn.facts and cn.facts.repaired_on %}<span data-cardio-next-from-repair>· {{ t('cardio_rules.from_repair') }} <span dir="ltr">{{ cn.facts.repaired_on.isoformat() }}</span></span>{% endif %}</p>
+                {% if cn.anchor == 'birth' and cn.facts and cn.facts.born %}<span data-cardio-next-from-birth>· {{ t('cardio_rules.from_birth') }}</span>{% endif %}{% if cn.anchor == 'repair' and cn.facts and cn.facts.repaired_on %}<span data-cardio-next-from-repair>· {{ t('cardio_rules.from_repair') }} <span dir="ltr">{{ cn.facts.repaired_on.isoformat() }}</span></span>{% endif %}</p>
+              {% if cn.by == 'rules' and cn.rule %}{% include "visits/_cardio_rule_detail.html" %}{% endif %}
               {% if cn.by in ('rules', 'table') %}
               {# ق-٥: the doctor answers the suggestion. A button naming a form
                  at the foot of the page, never a form here: this card sits
                  inside #visitForm, and a form inside it ends the consultation
                  form at its `</form>` (tests/test_a_form_inside_a_form.py). #}
               <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0;" data-cardio-accept>
-                <button class="btn btn-primary btn-sm" type="submit" form="cardioAcceptForm"><i class="bi bi-check2"></i> {{ t('cardio_dec.accept', due=cn.due.isoformat()) }}</button>
+                <button class="btn btn-primary btn-sm" type="submit" form="cardioAcceptForm"><i class="bi bi-check2"></i> {{ t('cardio_dec.accept', due=cn.due_ltr or cn.due.isoformat()) }}</button>
               </div>
               {% endif %}
+              {% elif cn.action %}
+              {# ق-٤ب: the pathway ends in something other than a date. #}
+              <p style="margin:0;" data-cardio-next-action="{{ cn.action }}"><b>{{ t('cardio_q4b.says_' ~ cn.action) }}</b></p>
+              <p class="hint" style="margin:2px 0 0;">{{ t('cardio_q4b.says_how') }} · {{ t('cardio_rules.from_version', v=cn.version, source=cn.source) }} · {{ t('cardio_dec.row', n=cn.row) }}</p>
+              {% if cn.rule %}{% include "visits/_cardio_rule_detail.html" %}{% endif %}
               {% elif cn.missing %}
               <p class="hint" style="margin:0;" data-cardio-next-missing>{{ t('cardio_rules.missing', n=cn.row, v=cn.version) }}
                 <b>{% for m in cn.missing %}{{ t('cardio_rules.fact_' ~ m) }}{% if not loop.last %}، {% endif %}{% endfor %}</b></p>
@@ -1290,8 +1297,9 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:6px;" data-cardio-change-boxes>
                   <div class="form-row" style="margin:0;"><label for="cd_due">{{ t('cardio_dec.date') }}</label>
                     <input class="input" type="date" id="cd_due" name="due" form="cardioChangeForm" required min="{{ cn.last.isoformat() if cn.last else '' }}"></div>
-                  <div class="form-row" style="margin:0;grid-column:span 2;min-width:0;"><label for="cd_reason"><b>{{ t('cardio_dec.reason_required') }}</b></label>
-                    <input class="input" id="cd_reason" name="reason" form="cardioChangeForm" required minlength="3" maxlength="500" placeholder="{{ t('cardio_dec.reason_ph') }}"></div>
+                  <div class="form-row" style="margin:0;grid-column:span 2;min-width:0;"><label for="cd_reason"><b>{{ t('cardio_q4b.reason_outside') if cn.due_to else t('cardio_dec.reason_required') }}</b></label>
+                    <input class="input" id="cd_reason" name="reason" form="cardioChangeForm" {{ '' if cn.due_to else 'required minlength=3' }} maxlength="500" placeholder="{{ t('cardio_dec.reason_ph') }}"></div>
+                  {% if cn.due_to %}<p class="hint" style="margin:0;grid-column:1 / -1;" data-cardio-inside-range>{{ t('cardio_q4b.inside_range', a=cn.range_ltr[0], b=cn.range_ltr[1]) }}</p>{% endif %}
                   <div style="align-self:end;"><button class="btn btn-sm" type="submit" form="cardioChangeForm" data-cardio-change-save><i class="bi bi-pencil"></i> {{ t('cardio_dec.save') }}</button></div>
                 </div>
               </details>

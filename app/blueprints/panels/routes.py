@@ -15,7 +15,7 @@ are on it, and is anybody filling it in.
 """
 import json
 
-from flask import render_template
+from flask import g, render_template
 from flask_login import login_required
 
 from app.blueprints.panels import panels_bp
@@ -323,7 +323,22 @@ def cardio_followup():
                         "since_above": request.form.get(f"since_above_{i}"),
                         "since_upto": request.form.get(f"since_upto_{i}"),
                         "anchor": request.form.get(f"anchor_{i}") or "review",
-                        "months": request.form.get(f"months_{i}")})
+                        "months": request.form.get(f"months_{i}"),
+                        # ق-٤ب: the range in its unit, age, findings, tests,
+                        # what the pathway does instead of a date, and where
+                        # in the source the row comes from.
+                        "every": request.form.get(f"every_{i}"),
+                        "every_to": request.form.get(f"every_to_{i}"),
+                        "unit": request.form.get(f"unit_{i}") or "month",
+                        "action": request.form.get(f"action_{i}") or "follow",
+                        "age_above": request.form.get(f"age_above_{i}"),
+                        "age_upto": request.form.get(f"age_upto_{i}"),
+                        "conds": {c: request.form.getlist(f"cond_{c}_{i}")
+                                  for c in sched.COND_FIELDS},
+                        "tests": {x: request.form.get(f"test_{x}_{i}")
+                                  for x in sched.TESTS},
+                        "note": request.form.get(f"note_{i}"),
+                        "ref": request.form.get(f"ref_{i}")})
         # ق-٤ (19 Dec 2026): a save is a new draft version with its source;
         # it suggests nothing until a heart doctor approves it.
         try:
@@ -350,6 +365,10 @@ def cardio_followup():
                            blank=max(0, min(3, 40 - len(rows))), defects=sched.DEFECTS,
                            subtypes=sched.subtypes(), states=sched.STATES,
                            hows=sched.HOWS, anchors=sched.ANCHORS,
+                           units=tuple(sched.UNITS), actions=sched.ACTIONS,
+                           tests=sched.TESTS, test_levels=sched.TEST_LEVELS,
+                           conds={c: (sched.cond_label(c, getattr(g, "lang", "ar")), o)
+                                  for c, o in sched.cond_options().items()},
                            symptoms=sched.SYMPTOMS, sets=sets, active=active,
                            newest=newest, rules_mode=sched.rules_mode(),
                            legacy=sched.rows(), can_approve=sched.can_approve(current_user),

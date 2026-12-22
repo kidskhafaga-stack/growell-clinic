@@ -1,0 +1,106 @@
+{#- Pieces every printed slip shares — RECEIPT_PLAN.md ط-١…ط-٤.
+    The sales receipt, the refund receipt and the service-change voucher all
+    come off the same roll, so they carry the same logo rule, the same
+    barcode, the same program mark and the same printing animation, written
+    once here. Imported ``with context`` so the macros see ``clinic``,
+    ``program`` and ``t``. -#}
+
+{% macro css() -%}
+    .logo { display: block; margin: 0 auto 2px; max-width: 56mm; max-height: 22mm; object-fit: contain; }
+    /* A colour logo on a thermal head comes out as grey dots; with no
+       black-and-white one uploaded, the colour one is printed as black and
+       white at high contrast instead. */
+    .logo.bw { filter: grayscale(1) contrast(1.8); }
+    .barcode { margin: 6px auto 0; text-align: center; }
+    .barcode svg { width: 60mm; height: 11mm; display: block; margin: 0 auto; }
+    .barcode .code { font-size: 10.5px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+    .prog-logo { display: block; margin: 6px auto 0; max-width: 30mm; max-height: 10mm; object-fit: contain; }
+    .prog-text { display: none; font-size: 10px; margin-top: 4px; }
+    /* ط-٣ (RECEIPT_PLAN.md) — on screen the receipt comes out of the
+       printer line by line, then the print dialog opens. Only on screen,
+       only for someone whose device has not asked for less motion, and
+       never on the paper: the printout is the whole receipt at once. */
+    @media screen {
+      body.feeding { box-shadow: none; padding-top: 0; }
+      /* --sheet-pad is the page's own screen padding: 6mm on the roll,
+         more on an A5 sheet, so the paper lines up with it either way. */
+      .printer { height: 16px; margin: 0 calc(-1 * var(--sheet-pad, 6mm) - 2mm) 0; border-radius: 8px 8px 4px 4px;
+        background: linear-gradient(#3b3f46, #1f2227); position: relative; z-index: 2; }
+      .printer::after { content: ""; position: absolute; inset-inline: 7mm; bottom: 3px; height: 3px;
+        border-radius: 2px; background: #000; }
+      .paper { position: relative; }
+      body.feeding .paper { box-shadow: 0 0 0 1px #ccc, 0 6px 14px rgba(0,0,0,.12);
+        padding: 4mm var(--sheet-pad, 6mm) var(--sheet-pad, 6mm);
+        margin: 0 calc(-1 * var(--sheet-pad, 6mm)); background: #fff; }
+      body.feeding .paper.go { animation: feed var(--feed-ms, 1500ms) steps(var(--feed-steps, 30), end) both; }
+      body.feeding .paper.go::after { content: ""; position: absolute; inset-inline: 0; height: 2px;
+        background: rgba(0,0,0,.25); animation: head var(--feed-ms, 1500ms) steps(var(--feed-steps, 30), end) both; }
+      @keyframes feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+      @keyframes head { from { top: 0; opacity: 1; } 99% { opacity: 1; } to { top: 100%; opacity: 0; } }
+    }
+    @media print {
+      .printer { display: none !important; }
+      .paper { clip-path: none !important; animation: none !important; box-shadow: none !important;
+        padding: 0 !important; margin: 0 !important; }
+      .paper::after { display: none !important; }
+    }
+{%- endmacro %}
+
+{% macro logo() -%}
+    {% if clinic.show_logo_print %}
+      {% if clinic.thermal_logo_url %}
+      <img class="logo" src="{{ clinic.thermal_logo_url }}" alt="" data-thermal-logo>
+      {% elif clinic.logo_url %}
+      <img class="logo bw" src="{{ clinic.logo_url }}" alt="" data-clinic-logo>
+      {% endif %}
+    {% endif %}
+{%- endmacro %}
+
+{% macro barcode(number) -%}
+  {# ط-٢ — the invoice number; scanned into the invoice search it opens the bill. #}
+  <div class="barcode" data-receipt-barcode>{{ number|code39 }}
+    <div class="code" dir="ltr">{{ number }}</div></div>
+{%- endmacro %}
+
+{% macro program_mark() -%}
+    {# The program's mark, once. The picture already carries the name and
+       the slogan; the text is there only for when the picture is missing. #}
+    <img class="prog-logo" src="{{ url_for('static', filename='img/brand/pediapro-logo-black.png') }}" alt=""
+         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+    <div class="prog-text">{{ program.name }} · {{ program.slogan }}</div>
+{%- endmacro %}
+
+{% macro printer() -%}
+  <div class="printer noprint" aria-hidden="true" data-printer hidden></div>
+{%- endmacro %}
+
+{% macro feed_script() -%}
+  <script>
+    // ط-٣: feed the receipt out line by line, then print. The number of
+    // steps follows the receipt's height (one step a line, about 18px), so
+    // a long bill takes a little longer than a short one — capped, because
+    // the desk is waiting. With less motion asked for, it prints as before.
+    (function () {
+      function print() { window.print(); }
+      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var paper = document.querySelector('[data-paper]');
+      if (still || !paper || !('animation' in document.body.style)) {
+        window.addEventListener('load', function () { setTimeout(print, 200); });
+        return;
+      }
+      window.addEventListener('load', function () {
+        document.body.classList.add('feeding');
+        document.querySelector('[data-printer]').hidden = false;
+        var steps = Math.max(10, Math.round(paper.offsetHeight / 18));
+        var ms = Math.min(2400, Math.max(900, steps * 45));
+        paper.style.setProperty('--feed-steps', steps);
+        paper.style.setProperty('--feed-ms', ms + 'ms');
+        var done = false;
+        function finish() { if (done) return; done = true; setTimeout(print, 150); }
+        paper.addEventListener('animationend', function (e) { if (e.target === paper) finish(); });
+        setTimeout(finish, ms + 600);   // never wait on an event that did not come
+        paper.classList.add('go');
+      });
+    })();
+  </script>
+{%- endmacro %}

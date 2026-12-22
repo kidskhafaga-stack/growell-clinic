@@ -3939,10 +3939,22 @@ def _cardio_next(patient_id):
                 "facts": facts, "history": cardio_followup.history(patient_id)}
     from flask_login import current_user
 
+    today = local_today()
+    due, due_to = got.get("due"), got.get("due_to")
+    # ق-٤ب: inside a range the visit is not late yet; it is late once the
+    # range ends, and counted from its end.
+    in_window = bool(due and due_to and due <= today <= due_to)
+    end = due_to if (due and due_to and today > due) else due
     return dict(got, has_table=bool(cardio_followup.active_rows()) or got["by"] != "doctor",
                 can_rules=cardio_followup.can_approve(current_user),
-                history=cardio_followup.history(patient_id),
-                days_left=(got["due"] - local_today()).days if got.get("due") else None)
+                history=cardio_followup.history(patient_id), in_window=in_window,
+                # The range's two days kept left-to-right inside Arabic text
+                # (the way certificates isolate them), so they read as the
+                # date at the top of the card does.
+                range_ltr=((f"\u2066{due.isoformat()}\u2069", f"\u2066{due_to.isoformat()}\u2069")
+                           if due and due_to else None),
+                due_ltr=f"\u2066{due.isoformat()}\u2069" if due else None,
+                days_left=(end - today).days if end else None)
 
 
 @visits_bp.route("/<int:visit_id>/cardio-followup", methods=["POST"])
