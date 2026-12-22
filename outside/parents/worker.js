@@ -28,7 +28,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-4'
+export const VERSION = 'pp-5'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -468,6 +468,9 @@ function viewerMain() {
       ask_h: '📝 اطلب من العيادة', ask_sent: 'اتبعت ✅ — العيادة هتبلغك لما يجهز.', ask_dup: 'الطلب ده متبعت قبل كده ومستني.',
       ask_many: 'فيه طلبات كتير مستنية. كلّم العيادة.', ask_fail: 'ماتبعتش. جرّب تاني.', ask_again: 'افتح الصفحة تاني وجرّب.',
       st_new: 'مستني', st_done: 'جاهز ✅', st_pick: 'استلمه من العيادة',
+      ch_note: ref => 'كل خط معناه نسبة الأطفال اللي في نفس السن وتحته: ٣٪ و١٥٪ و٥٠٪ (النص) و٨٥٪ و٩٧٪، حسب مرجع ' + ref + '. النقط هي قياسات طفلك في العيادة. لو عندك سؤال عن المنحنى اسأل الدكتور.',
+      ch_corr: 'السن على المنحنى مصحّح، لأن الطفل اتولد قبل ميعاده.', ch_birth: 'النقطة الفاضية هي وزن الولادة.',
+      ch_m: 'السن بالشهور', ch_y: 'السن بالسنين', ch_reads: 'القراءات', ch_date: 'التاريخ', ch_val: 'القياس',
       rate_h: '⭐ قيّم الزيارة', rate_btn: 'قيّم زيارة', rate_note: 'رأيك بيوصل للعيادة من غير اسمك على الصفحة دي.',
       hours: '🗓️ مواعيد العيادة', call: 'اتصل', wa: 'واتساب العيادة', map: 'افتح الخريطة', loc: 'ar-EG-u-nu-latn',
       months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -490,6 +493,9 @@ function viewerMain() {
       ask_h: '📝 Ask the clinic', ask_sent: 'Sent ✅ — the clinic will let you know when it is ready.', ask_dup: 'This was already asked for and is waiting.',
       ask_many: 'Too many requests are waiting. Please call the clinic.', ask_fail: "It wasn't sent. Try again.", ask_again: 'Open the page again and retry.',
       st_new: 'Waiting', st_done: 'Ready ✅', st_pick: 'Collect it from the clinic',
+      ch_note: ref => 'Each line is the share of children of the same age at or below it: 3%, 15%, 50% (the middle), 85% and 97%, by the ' + ref + ' reference. The dots are your child\'s measurements at the clinic. Ask the doctor about anything on the chart.',
+      ch_corr: 'The age on the chart is corrected, because the child was born early.', ch_birth: 'The hollow dot is the birth weight.',
+      ch_m: 'Age in months', ch_y: 'Age in years', ch_reads: 'Readings', ch_date: 'Date', ch_val: 'Measurement',
       rate_h: '⭐ Rate the visit', rate_btn: 'Rate the visit of', rate_note: 'Your opinion reaches the clinic; this page does not send your name.',
       hours: '🗓️ Clinic hours', call: 'Call', wa: "Clinic's WhatsApp", map: 'Open map', loc: 'en-GB',
       months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -583,6 +589,7 @@ function viewerMain() {
       if (kids.length > 1) { const s = el('summary', '', k.name || ''); box.appendChild(s); if (i === 0) box.open = true }
       ;(Array.isArray(k.cards) ? k.cards : []).length && box.appendChild(cards(k.cards))
       ;(Array.isArray(k.sections) ? k.sections : []).forEach(sec => box.appendChild(section(sec)))
+      ;(Array.isArray(k.charts) ? k.charts : []).slice(0, 4).forEach(c => box.appendChild(chart(c)))
       // A report as the clinic's own page (أ-٣ب: assessments, lab results):
       // in a sandboxed frame — its own opaque origin, no reach into this page.
       if (typeof k.doc === 'string' && k.doc) {
@@ -663,8 +670,89 @@ function viewerMain() {
   }
   function cards(list) {
     const g = el('div', 'cards')
-    list.slice(0, 12).forEach(c => { const d = el('div', 'stat'); d.appendChild(el('small', '', pick(c, 'label'))); d.appendChild(el('b', '', pick(c, 'value'))); g.appendChild(d) })
+    // Each part of a value («11 كجم · 2026-11-20») stays whole, and a date
+    // reads left to right, so it does not break in the middle on a phone.
+    list.slice(0, 12).forEach(c => {
+      const d = el('div', 'stat'); d.appendChild(el('small', '', pick(c, 'label')))
+      const b = el('b')
+      String(pick(c, 'value')).split(' · ').forEach((part, i) => {
+        if (i) b.appendChild(document.createTextNode(' · '))
+        const sp = el('span', 'part', part); if (/^[0-9:\- ]+$/.test(part)) sp.dir = 'ltr'; b.appendChild(sp)
+      })
+      d.appendChild(b); g.appendChild(d)
+    })
     return g
+  }
+  // أ-١٠ منحنى النمو: الأرقام جاية من البرنامج (utils/growth_series)، والصفحة
+  // بترسمها بنفسها SVG عنصر عنصر — مفيش HTML جاي من برّه بيتحط في الصفحة.
+  const SVGNS = 'http://www.w3.org/2000/svg'
+  const sv = (tag, a, txt) => { const e = document.createElementNS(SVGNS, tag); Object.keys(a || {}).forEach(k => e.setAttribute(k, String(a[k]))); if (txt != null) e.textContent = txt; return e }
+  const num = v => typeof v === 'number' && isFinite(v)
+  const nice = x => { const p = Math.pow(10, Math.floor(Math.log10(x))); const f = x / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p }
+  const r2 = v => +(+v).toFixed(2)
+  function chart(c) {
+    const xs = (Array.isArray(c.x) ? c.x : []).filter(num).slice(0, 400)
+    const lines = (Array.isArray(c.lines) ? c.lines : []).filter(l => Array.isArray(l) && Array.isArray(l[1]) && l[1].length === xs.length && l[1].every(num)).slice(0, 7)
+    if (xs.length < 2 || !lines.length) return el('span')
+    const inside = (Array.isArray(c.pts) ? c.pts : []).filter(p => Array.isArray(p) && num(p[0]) && num(p[1]) && p[0] >= 0).slice(0, 400).sort((a, b) => a[0] - b[0])
+    // The axis holds the lines and every point: a birth weight sits at 0,
+    // a little before some references start.
+    const x0 = Math.min(xs[0], ...inside.map(p => p[0])), x1 = Math.max(xs[xs.length - 1], ...inside.map(p => p[0]))
+    let y0 = Infinity, y1 = -Infinity
+    lines.forEach(l => l[1].forEach(v => { y0 = Math.min(y0, v); y1 = Math.max(y1, v) }))
+    inside.forEach(p => { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]) })
+    const padY = (y1 - y0) * 0.04 || 1; y0 -= padY; y1 += padY
+    // On a phone the drawing is narrower, so its numbers come out readable
+    // rather than shrunk to fit.
+    const narrow = (window.innerWidth || 640) < 560
+    const W = narrow ? 400 : 640, H = narrow ? 300 : 340, L0 = 38, R0 = 36, T0 = 14, B0 = 36
+    const X = m => L0 + (m - x0) / (x1 - x0) * (W - L0 - R0)
+    const Y = v => T0 + (y1 - v) / (y1 - y0) * (H - T0 - B0)
+    const unit = pick(c, 'unit')
+    const g = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': pick(c, 'title'), direction: 'ltr' })
+    const ys = nice((y1 - y0) / 6)
+    for (let i = Math.ceil(y0 / ys); i * ys <= y1; i++) {
+      const v = r2(i * ys)
+      g.appendChild(sv('line', { x1: L0, x2: W - R0, y1: Y(v), y2: Y(v), class: 'gl' }))
+      g.appendChild(sv('text', { x: L0 - 6, y: Y(v) + 4, 'text-anchor': 'end', class: 'ax' }, String(v)))
+    }
+    const years = x1 > 36
+    const span = x1 - x0
+    const xstep = years ? (span > 120 ? 24 : 12) : (span > 18 ? 3 : span > (narrow ? 6 : 10) ? 2 : 1)
+    for (let i = Math.ceil(x0 / xstep); i * xstep <= x1 + 1e-9; i++) {
+      const m = i * xstep
+      g.appendChild(sv('line', { x1: X(m), x2: X(m), y1: T0, y2: H - B0, class: 'gl' }))
+      g.appendChild(sv('text', { x: X(m), y: H - B0 + 16, 'text-anchor': 'middle', class: 'ax' }, String(years ? r2(m / 12) : r2(m))))
+    }
+    g.appendChild(sv('text', { x: W - R0, y: H - 4, 'text-anchor': 'end', class: 'ax' }, t(years ? 'ch_y' : 'ch_m')))
+    g.appendChild(sv('text', { x: L0, y: 10, 'text-anchor': 'start', class: 'ax' }, unit))
+    lines.forEach(l => {
+      const name = String(l[0] || '').slice(0, 4)
+      const cls = name === 'P50' ? 'p50' : (name === 'P3' || name === 'P97') ? 'pe' : 'pm'
+      g.appendChild(sv('polyline', { points: xs.map((m, i) => X(m).toFixed(1) + ',' + Y(l[1][i]).toFixed(1)).join(' '), class: 'pl ' + cls }))
+      g.appendChild(sv('text', { x: W - R0 + 4, y: Y(l[1][l[1].length - 1]) + 4, class: 'ax ' + cls }, name))
+    })
+    if (inside.length > 1) g.appendChild(sv('polyline', { points: inside.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' '), class: 'kidl' }))
+    inside.forEach(p => {
+      const d = sv('circle', { cx: X(p[0]).toFixed(1), cy: Y(p[1]).toFixed(1), r: 4.5, class: p[3] === 'birth' ? 'dot birth' : 'dot' })
+      d.appendChild(sv('title', {}, String(p[2] || '') + ' · ' + r2(p[1]) + ' ' + unit))
+      g.appendChild(d)
+    })
+    const s = el('section', 'sec chart')
+    s.appendChild(el('h2', '', pick(c, 'title')))
+    const plot = el('div', 'plot'); plot.appendChild(g); s.appendChild(plot)
+    let note = T[L].ch_note(String(c.ref || '').slice(0, 12))
+    if (c.corrected) note += ' ' + t('ch_corr')
+    if (inside.some(p => p[3] === 'birth')) note += ' ' + t('ch_birth')
+    s.appendChild(el('p', 'note', note))
+    if (inside.length) {
+      const d = el('details', 'reads'); d.appendChild(el('summary', '', t('ch_reads') + ' (' + inside.length + ')'))
+      const tb = el('table'); const body = el('tbody')
+      const hd = el('tr'); hd.appendChild(el('th', '', t('ch_date'))); hd.appendChild(el('th', '', t('ch_val'))); body.appendChild(hd)
+      inside.slice().reverse().forEach(p => { const tr = el('tr'); tr.appendChild(el('td', '', '\u2066' + String(p[2] || '') + '\u2069')); tr.appendChild(el('td', '', r2(p[1]) + ' ' + unit)); body.appendChild(tr) })
+      tb.appendChild(body); d.appendChild(tb); s.appendChild(d)
+    }
+    return s
   }
   function section(sec) {
     const s = el('section', 'sec')
@@ -777,11 +865,17 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .kid{display:block;margin-bottom:12px}details.kid>summary{background:#fff;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(15,47,69,.06)}
 .doc{display:block;width:100%;height:80vh;border:1px solid #d8dde2;border-radius:12px;background:#fff;margin:8px 0}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
-.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.stat small{display:block;color:var(--muted);font-size:12px}.stat b{font-size:18px}
+.stat .part{display:inline-block;white-space:nowrap}.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.stat small{display:block;color:var(--muted);font-size:12px}.stat b{font-size:18px}
 .sec{background:#fff;border-radius:14px;box-shadow:0 2px 10px rgba(15,47,69,.06);padding:12px 14px;margin:10px 0;overflow-x:auto}
 .sec h2{font-size:16px;margin:0 0 8px}
 .sec table{width:100%;border-collapse:collapse;font-size:14px}.sec td{border-top:1px solid var(--line);padding:7px 6px;vertical-align:top}
 .sec .note{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+.chart .plot{width:100%}.chart svg{display:block;width:100%;height:auto;max-height:420px}
+.chart .gl{stroke:#e8edf1;stroke-width:1}.chart .ax{fill:#6c7a89;font-size:11px;font-family:inherit}
+.chart .pl{fill:none;stroke-width:1.3}.chart .pm{stroke:#9fb3c8}.chart .pe{stroke:#e0896f;stroke-dasharray:5 4}.chart .p50{stroke:#3d7a5a;stroke-width:2}
+.chart text.pm{fill:#7b8fa4;stroke:none}.chart text.pe{fill:#c8664a;stroke:none}.chart text.p50{fill:#3d7a5a;stroke:none;font-weight:700}
+.chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}
+.chart .reads{margin-top:8px;font-size:13.5px}.chart .reads summary{cursor:pointer;color:var(--muted)}.chart th{text-align:start;color:var(--muted);font-weight:600;padding:6px}
 .askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
 .rate a.btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}.btn.ghost:disabled{opacity:.45}
 #ad{max-width:460px;margin:14px auto;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px}
@@ -792,7 +886,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 #acts a small{color:var(--muted);font-size:11px}#acts .wa{grid-column:1/-1;background:#16a34a;color:#fff;border:0;text-align:center;font-weight:700}
 #addr{font-size:12.5px;color:#475569;margin:10px 0 0}#addr a{color:var(--brand);font-weight:700}
 footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px}
-@media print{.hero,#lang,.bar .btn,.lnk,#ad,.safe,footer,.asks,.rate{display:none}#view{margin:0}body{background:#fff}}
+@media print{.hero,#lang,.bar .btn,.lnk,#ad,.safe,footer,.asks,.rate{display:none}#view{margin:0}body{background:#fff}.chart{break-inside:avoid;box-shadow:none;border:1px solid #d8dde2}.chart .reads{display:none}}
 </style></head><body>
 <header class="hero">
   <button id="lang" type="button">English</button>

@@ -4914,7 +4914,7 @@ SECTIONS = [
              "«⭐ قيّم الزيارة» لكل زيارة لسه ماتقيّمتش — فالأهل مش محتاجين لينك "
              "لوحده. الردود بتتسحب للبرنامج وبتتحكم بنفس قواعد الاستبيان (والتقييم "
              "الوحش بيفتح شكوى)، والزرار بيختفي بعد ما الزيارة تتقيّم. ومحتاج صفحة "
-             "الأهل تترفع بنسخة pp-4 (ملفات الـ IT من شاشة «الأهل أونلاين»).",
+             "الأهل تترفع بنسخة pp-4 أو أحدث (ملفات الـ IT من شاشة «الأهل أونلاين»).",
              "<b>The survey on the parents' page:</b> for a clinic running "
              "«Parents online»: in the survey screen (Messages → Survey) choose "
              "«A ⭐ Rate the visit button on the parents' page». The survey goes "
@@ -4924,7 +4924,7 @@ SECTIONS = [
              "family needs no link of its own. Answers come into the program and "
              "are judged by the survey's own rules (a poor score opens a "
              "complaint), and the button goes once the visit is rated. The "
-             "parents' page must be uploaded at version pp-4 (the IT files from "
+             "parents' page must be uploaded at version pp-4 or later (the IT files from "
              "the «Parents online» screen)."),
             ("<b>شكل صفحة التقييم:</b> في شاشة الاستبيان (الرسائل ← الاستبيان) "
              "كارت «شكل صفحة التقييم»: ٤ قوالب (ناعم، رسمي، بسيط، مرح للأطفال)، "
@@ -5114,13 +5114,21 @@ SECTIONS = [
             ("<b>صفحة الأهل للطفل</b> (تطعيمات الطفل ← «صفحة الأهل أونلاين»): «اعمل صفحة الأهل» بيرفع صفحة متشفّرة فيها "
              "التطعيمات اللي اتاخدت (بالاسم التجاري المتسجّل) والباقي من اللي بدأ في العيادة والجرعة الجاية وآخر وزن والميعاد الجاي، "
              "وبتتفتح بتاريخ الميلاد وآخر ٤ أرقام من أي رقم متسجّل للعيلة. بيظهر الكود واللينك ورسالة واتساب من غير السر، و«اقفل الصفحة» بيشيلها. "
-             "لو الطفل عنده صفحة، كود شهادة التطعيم بيفتحها بعد ما تتحدّث. مفيش حاجة بتطلع لوحدها من غير ما حد يدوس.",
+             "لو الطفل عنده صفحة، كود شهادة التطعيم بيفتحها بعد ما تتحدّث. مفيش حاجة بتطلع لوحدها من غير ما حد يدوس. "
+             "<b>منحنيات النمو (٢٢ ديسمبر):</b> لو العيادة شغالة بموديول النمو، الصفحة فيها منحنى الوزن والطول ومحيط الرأس "
+             "(محيط الرأس بس لو له قراءات)، بنفس المرجع والعمر المصحّح ونفس النقط اللي في شاشة النمو، ووزن الولادة نقطة فاضية "
+             "عند الصفر. الأهل يقدروا يطبعوها أو يحفظوها PDF من الصفحة. علشان تظهر، الـ IT يحدّث الـ Worker لنسخة pp-5 "
+             "(الإعداد بيقول «قديم» لحد ما يتحدّث).",
              "<b>A child's parents' page</b> (The child's vaccines → «Parents' page online»): «Make the parents' page» uploads an "
              "encrypted page with the vaccines given (by the brand recorded), what is left of courses begun here, the next dose, "
              "the last weight and the next appointment; it opens with the date of birth and the last 4 digits of any number "
              "registered for the family. The code, the link and a WhatsApp message without the secret are shown, and «Close the "
              "page» takes it down. When the child has a page, the vaccination certificate's code opens it, refreshed first. "
-             "Nothing leaves on its own."),
+             "Nothing leaves on its own. <b>Growth charts (22 Dec):</b> when the clinic runs the growth module, the page carries "
+             "the weight, height and head circumference charts (head circumference only when there are readings of it), with "
+             "the same reference, corrected age and points as the growth screen, and the birth weight as a hollow dot at zero. "
+             "The family can print them or save them as PDF from the page. For them to show, the IT updates the Worker to "
+             "version pp-5 (the setup says «outdated» until it is)."),
             ("<b>صفحة الروشتة للأهل</b> (الروشتة ← «صفحة الروشتة للأهل»، لما صفحة الأهل تكون متظبطة): بترفع الروشتة زي ما "
              "الدكتور كتبها — الأدوية اللي بتتطبع بجرعتها ومدتها وتعليماتها — في صفحة متشفّرة لوحدها، وبعدها كود بيطلع على الروشتة "
              "المطبوعة يفتحها بتاريخ الميلاد وآخر ٤ أرقام. و«ابعت للأهل» على الواتساب بيبعت لينك الصفحة دي بدل لينك العيادة. "
