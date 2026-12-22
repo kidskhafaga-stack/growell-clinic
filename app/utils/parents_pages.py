@@ -8,7 +8,8 @@ three digits, nothing more.
 
 On it, in this stage: the vaccines the child had (as recorded — the brand
 given, never a guess), what is left of the courses begun here, the next
-dose, the latest weight with its date, and the next appointment. The
+dose, the latest weight with its date, the next appointment, and (أ-١٠) the
+growth charts, drawn from the same numbers as the growth screen. The
 child's own numbers only — whether to show any clinic-wide figures to
 parents is still the owner's open question (plan §9).
 
@@ -78,6 +79,70 @@ def _vaccines(patient):
     return out
 
 
+#: The charts on the family's page (أ-١٠), in this order. BMI is left to the
+#: clinic: it means little to a parent without the doctor beside it.
+CHART_INDICATORS = (
+    ("wfa", "⚖️ منحنى الوزن", "⚖️ Weight chart", "كجم", "kg"),
+    ("hfa", "📏 منحنى الطول", "📏 Height chart", "سم", "cm"),
+    ("hcfa", "🧠 منحنى محيط الرأس", "🧠 Head circumference chart", "سم", "cm"),
+)
+#: At most this many points of each reference line go on the page.
+CHART_MAX_STEPS = 121
+
+
+def _curve_window(curves, points):
+    """The part of the reference worth drawing: from a little before the
+    child's first reading to a little after the last, at least a year wide."""
+    months = curves["months"]
+    ages = [p["age_months"] for p in points]
+    lo = max(min(ages) - 3, months[0])
+    hi = min(max(max(ages) + 6, lo + 12), months[-1])
+    idx = [i for i, m in enumerate(months) if lo <= m <= hi]
+    if len(idx) > CHART_MAX_STEPS:
+        step = -(-len(idx) // CHART_MAX_STEPS)
+        idx = idx[::step] + ([idx[-1]] if (len(idx) - 1) % step else [])
+    return idx
+
+
+def _charts(patient):
+    """The child's growth charts for the page: the same curves and points as
+    the growth screen (``utils/growth_series``), cut to the child's ages.
+
+    Nothing when the clinic does not run ``growth``, and a chart only for a
+    measurement the child has readings of."""
+    from app.utils.facility import module_enabled
+    from app.utils import growth_series
+    from app.utils.growth import PERCENTILE_LINES, reference_for
+
+    if not module_enabled("growth"):
+        return []
+    rows = growth_series.records(patient)
+    if not rows and not patient.birth_weight_kg:
+        return []
+    ref = reference_for(patient)
+    out = []
+    for ind, title, title_en, unit, unit_en in CHART_INDICATORS:
+        s = growth_series.series(patient, ref, ind, rows)
+        points, curves = s["points"], s["curves"]
+        if not curves or not curves.get("months") or not any(
+                p.get("source") != "birth" for p in points):
+            continue
+        idx = _curve_window(curves, points)
+        if len(idx) < 2:
+            continue
+        out.append({
+            "ind": ind, "title": title, "title_en": title_en,
+            "unit": unit, "unit_en": unit_en, "ref": ref,
+            "x": [curves["months"][i] for i in idx],
+            "lines": [[name, [curves[name][i] for i in idx]] for name, _ in PERCENTILE_LINES],
+            # [age in months, value, date, where it came from]
+            "pts": [[p["age_months"], p["value"], p.get("date") or "", p.get("source") or ""]
+                    for p in points],
+            "corrected": bool(s["corrected"]),
+        })
+    return out
+
+
 def payload(patient):
     """The page as the family's phone will draw it."""
     from app.models import Appointment
@@ -121,6 +186,11 @@ def payload(patient):
         c.setdefault("value_en", c["value"])
     out = {"name": patient.full_name, "updated": local_today().isoformat(),
            "cards": cards, "sections": sections}
+    # أ-١٠ the growth charts: only when there is one to draw — a page with
+    # none stays exactly as it was.
+    charts = _charts(patient)
+    if charts:
+        out["charts"] = charts
     # أ-٥ «اطلب من العيادة»: only when the clinic offers something — a page
     # with nothing on offer stays exactly as it was.
     from app.utils import parents_requests as pr
