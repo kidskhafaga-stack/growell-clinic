@@ -1179,7 +1179,9 @@ SECTIONS = [
              "جوه المدى الطبيب يختاره من غير سبب، وبرّه المدى السبب إجباري؛ والمتابعة ما بتتحسبش متأخرة غير لما "
              "المدى يخلص. ولو السطر سأل عن نتيجة مش مكتوبة، البرنامج بيقف ويقول إنها ناقصة. <b>«ابدأ مسودة من "
              "ACC 2026»</b> في جدول متابعة القلب بيحفظ السطور المنقولة من الأشكال ٢–١١ (وجنب كل سطر الشكل والصفحة) "
-             "كمسودة إصدار جديد، وما بتقترحش حاجة لحد ما دكتور القلب يراجعها على الدليل ويعتمد.",
+             "كمسودة إصدار جديد، وما بتقترحش حاجة لحد ما دكتور القلب يراجعها على الدليل ويعتمد. ولو الكارت قال إن "
+             "نتيجة ناقصة (زي «تمدد البطين الأيمن»)، <b>إجاباتها بتظهر جوه الكارت نفسه</b>: دوسة واحدة بتسجّلها "
+             "في لوح القلب وبتحفظ الزيارة كلها، والاقتراح بيظهر على طول.",
              "<b>Heart follow-up for septal defects and the duct (decision of 10 Dec):</b> on the heart panel choose "
              "<b>«Defect type»</b> (ASD / VSD / PDA / AVSD) and write its size and the symptoms. The clinic writes the "
              "<b>heart follow-up table</b> (Settings → specialty panels → alerts → «Heart follow-up table»): each row "
@@ -1218,7 +1220,9 @@ SECTIONS = [
              "written stops the engine and says it is missing. <b>«Start a draft from ACC 2026»</b> on the heart "
              "follow-up table saves the rows transcribed from Figures 2–11 (each with its figure and page) as a "
              "draft of a new version; it suggests nothing until the cardiologist checks it against the guideline "
-             "and approves."),
+             "and approves. When the card says a finding is missing (such as «RV dilation»), <b>its answers are in "
+             "the card itself</b>: one tap records it on the heart panel and saves the whole visit, and the "
+             "suggestion appears."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
              "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "

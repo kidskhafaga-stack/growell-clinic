@@ -190,6 +190,58 @@ def cond_label(code, lang="ar"):
     return f.get("label_" + lang) or f.get("label_ar") or code
 
 
+def record_answer(visit, value, user_id=None):
+    """The doctor's tap on an answer the card asked for (22 Dec 2026).
+
+    ``value`` is ``"<code>:<answer>"`` from the button, and is taken only for
+    a finding a rule may ask about (``COND_FIELDS``) and an answer the panel
+    offers. It is saved on *this* visit, as if ticked in the panel, by the
+    same Save that keeps everything else the doctor wrote — the card asks,
+    the doctor answers, nothing is lost and nothing is guessed.
+
+    A finding the panel shows only after another answer (the PDA's
+    description after «PDA») would be dropped by the next Save if that
+    answer were not on today's visit, so the newest one on the file is
+    copied onto it too — the answer the card itself was built from. Returns
+    ``(code, answer)`` when something was written, else ``None``.
+    """
+    from app.extensions import db
+    from app.models import Measurement
+    from app.utils import panels
+
+    code, _, answer = (value or "").partition(":")
+    code, answer = code.strip(), answer.strip()
+    if code not in COND_FIELDS or answer not in cond_options().get(code, []):
+        return None
+    by_code = {f["code"]: f for f in panels.panel(PANEL)["fields"]}
+    today = {r.code: r for r in Measurement.query.filter_by(visit_id=visit.id).all()}
+    cond = by_code[code].get("show_if") or {}
+    if cond.get("code"):
+        parent = cond["code"]
+        have = today.get(parent)
+        if have is None or not have.value_text:
+            newest = (Measurement.query
+                      .filter(Measurement.patient_id == visit.patient_id,
+                              Measurement.code == parent,
+                              Measurement.value_text.isnot(None))
+                      .order_by(Measurement.recorded_at.desc(), Measurement.id.desc())
+                      .first())
+            if newest is None or newest.value_text not in (cond.get("in") or []):
+                return None
+            db.session.add(Measurement(patient_id=visit.patient_id, visit_id=visit.id,
+                                       code=parent, panel=PANEL, value_text=newest.value_text,
+                                       recorded_by=user_id))
+        elif have.value_text not in (cond.get("in") or []):
+            return None
+    row = today.get(code)
+    if row is None:
+        row = Measurement(patient_id=visit.patient_id, visit_id=visit.id,
+                          code=code, panel=PANEL, recorded_by=user_id)
+        db.session.add(row)
+    row.panel, row.value_num, row.value_text = PANEL, None, answer
+    return code, answer
+
+
 def _study_codes():
     from app.utils import panels
 
