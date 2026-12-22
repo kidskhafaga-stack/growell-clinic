@@ -168,7 +168,7 @@
   </div>
   {% if worklist_counts and worklist_counts.total %}
   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;">
-    {% for k in ['birthday', 'vaccine', 'recall'] %}
+    {% for k in ['birthday', 'vaccine', 'recall', 'cardio'] %}
     {% if worklist_counts.get(k) %}
     <a href="{{ url_for('messages.today_worklist', kind=k) }}" class="badge badge--muted">
       {{ t('messages_mod.kind_' ~ k) }}: {{ worklist_counts[k] }}</a>

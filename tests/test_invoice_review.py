@@ -81,9 +81,14 @@ def _numbers(body):
 
 # ================================================================ finding it
 def test_an_invoice_can_be_found_by_its_number(bills, boss):
+    """The whole number is the receipt's barcode scanned in (RECEIPT_PLAN.md
+    ط-٢), so it opens that bill; part of a number still gives the list."""
+    rv = boss.get("/finance/invoices", query_string={"q": "INV-B"})
+    assert rv.status_code == 302
+    assert rv.headers["Location"].endswith(f"/finance/invoices/{bills['INV-B']}")
     body = boss.get("/finance/invoices",
-                    query_string={"q": "INV-B"}).get_data(as_text=True)
-    assert _numbers(body) == {"INV-B"}
+                    query_string={"q": "INV-"}).get_data(as_text=True)
+    assert _numbers(body) == {"INV-A", "INV-B", "INV-C"}
 
 
 def test_an_invoice_can_be_found_by_the_patients_name(bills, boss):

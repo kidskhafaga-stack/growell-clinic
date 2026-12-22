@@ -511,6 +511,14 @@ def dispatch_due(cfg=None, limit=500):
                 log.status, log.error = "skipped", "not_needed"
                 skipped += 1
                 continue
+        # The heart reminder (ق-٧): the same, and dropped too once the
+        # reminder has been switched off.
+        if log.template_type == "cardio_followup_due":
+            from app.utils import cardio_followup
+            if not cardio_followup.still_wanted(log):
+                log.status, log.error = "skipped", "not_needed"
+                skipped += 1
+                continue
         if log.provider in ("cloud_api", "wapilot", "sms") and (
                 not _in_window(cfg, now) or _cap_reached(cfg, now)):
             log.scheduled_at = _next_slot(cfg, now)

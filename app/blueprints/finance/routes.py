@@ -1459,6 +1459,19 @@ def invoices():
     """
     from sqlalchemy.orm import selectinload
 
+    # ط-٢ (RECEIPT_PLAN.md): the barcode under the receipt is the invoice
+    # number. A USB scanner types it into this box and presses Enter, so a
+    # search that is exactly one invoice's number opens that invoice — the
+    # family hands over the slip and the bill is on the screen. Anything
+    # else (part of a number, a name, a phone) is the list, as it was.
+    needle = (request.args.get("q") or "").strip()
+    if needle and not request.args.get("page"):
+        exact = (Invoice.query
+                 .filter(db.func.upper(Invoice.invoice_number) == needle.upper())
+                 .limit(2).all())
+        if len(exact) == 1:
+            return redirect(url_for("finance.invoice_view", invoice_id=exact[0].id))
+
     pagination = paginate(
         _filtered_invoices()
         .options(selectinload(Invoice.items), selectinload(Invoice.payments),
@@ -4909,8 +4922,13 @@ def invoice_receipt(invoice_id):
     # screen auto-prints and then returns to the appointments board — so it
     # behaves like a print-and-close popup.
     back_url = url_for("appointments.index") if request.args.get("auto") else None
+    # ط-٢: the invoice number as a barcode under the receipt, so scanning the
+    # slip at the desk opens the bill (see ``invoices``).
+    from app.utils.barcode39 import svg as _barcode
+
     return render_template(
         "finance/receipt_thermal.html", invoice=invoice, back_url=back_url,
+        barcode_svg=_barcode(invoice.invoice_number, height=40),
         thermal_footer=(Setting.get("thermal_footer_text") or "").strip(),
     )
 
