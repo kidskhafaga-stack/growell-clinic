@@ -72,6 +72,14 @@ and what keeps each part current:
 | Browser libraries (Alpine, Chart.js, html2canvas, Bootstrap Icons) | copied into `app/static/vendor`, listed in its `package.json` | `npm audit` weekly; `python tools/update_vendor.py --check` says which are behind, and without `--check` fetches the listed versions from the npm registry, checked against its SHA-512 |
 | The actions the tests run on | `.github/workflows/*.yml` | Dependabot, monthly |
 
+**One advisory is let through on purpose, and only one.** `GHSA-rr9w-vmjp-9cg9`
+(CVE-2026-137940, Pillow 13.0.0, published 22 Dec 2026): `ImageMath`'s integer
+divide and modulo by −1 can crash on a crafted TIFF. There is no fixed Pillow
+yet, and neither the program nor any library it installs calls `ImageMath`
+(searched 22 Dec 2026), so the program cannot reach it. Both `pip-audit` runs
+pass `--ignore-vuln` for that id alone; every other advisory still fails the
+change. When a fixed Pillow is released, take the flag out.
+
 **Every clinic computer can still install it.** `tools/check_wheels.py`
 resolves `requirements.txt` for Windows 32- and 64-bit on each Python a
 clinic may run, from ready-made wheels only, on every change to it and weekly.
