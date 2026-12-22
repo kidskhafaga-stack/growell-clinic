@@ -146,9 +146,12 @@ def parents_readings():
         if not may_decide:
             abort(403)
         row = db.get_or_404(ParentReading, request.form.get("reading_id", type=int))
-        back = request.form.get("back") or url_for("growth.parents_readings")
-        if not back.startswith("/") or back.startswith("//"):
-            back = url_for("growth.parents_readings")
+        # Back to the same list: its forms post to its own address, so the
+        # filter is in the query string. Built here, never taken from the
+        # form, so no address from outside can be redirected to.
+        back = url_for("growth.parents_readings",
+                       show="all" if request.args.get("show") == "all" else None,
+                       patient_id=request.args.get("patient_id", type=int))
         try:
             if action == "accept":
                 prd.accept(row, current_user)

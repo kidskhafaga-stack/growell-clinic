@@ -208,6 +208,17 @@ def test_only_a_doctor_or_a_nurse_decides(clinic, local_worker):  # noqa: F811
     assert desk.post("/growth/parents-readings", data={"action": "accept", "reading_id": rid}).status_code == 403
     with clinic["app"].app_context():
         assert ParentReading.query.one().status == "new"
+    # The nurse's answer goes back to the same list and its filter — never
+    # to an address in the form (CodeQL on #687: «/\\evil.com» passed the old
+    # check, and browsers read the backslash as a slash).
+    nurse = clinic["sign_in"]("doc")
+    pid = clinic["ids"]["child"]
+    res = nurse.post(f"/growth/parents-readings?show=all&patient_id={pid}",
+                     data={"action": "reject", "reading_id": rid, "reason": "x",
+                           "back": "/\\evil.example/"})
+    where = res.headers["Location"]
+    assert "evil" not in where and "/growth/parents-readings" in where
+    assert "show=all" in where and f"patient_id={pid}" in where
 
 
 # ------------------------------------------------------- limits and flags
