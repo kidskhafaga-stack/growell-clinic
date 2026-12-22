@@ -1170,7 +1170,14 @@ SECTIONS = [
              "تاريخ الإصلاح ومش مكتوب، البرنامج بيقف ويقول «ناقص: تاريخ التدخل». <b>«قايمة أطفال الفتحات»</b> "
              "(من جدول متابعة القلب أو من الكارت): كل طفل مكتوب له فتحة، بالنوع والحالة والحجم وآخر مراجعة والميعاد "
              "الجاي (أو الناقص)، والمتأخر الأول — ومعاه آخر وزن والـ Z بتاعه جنب اللي قبله ولينك لمنحنى النمو. "
-             "بتتفلتر بالفتحة والحالة والمتأخرين، وبتتطبع.",
+             "بتتفلتر بالفتحة والحالة والمتأخرين، وبتتطبع. <b>مسارات ACC 2026 (٢٢ ديسمبر):</b> سطر القواعد "
+             "ممكن يقول سن الطفل من/لحد (بالشهور)، والفترة كمدى بالأسابيع أو الشهور أو السنين («كل ٣–٦ شهور»)، "
+             "ونتايج بيكتبها الطبيب في اللوح (الشنت مؤثر، تمدد البطين الأيمن، تمدد الجانب الأيسر، شك في ضغط رئوي، "
+             "وصف الـ PDA، العيب المتبقي، ارتجاع الصمام الأذيني البطيني الأيسر)، والفحوص (إيكو، رسم قلب، أشعة صدر: "
+             "مطلوب أو لو محتاج)، وملاحظة، ومكان السطر في المصدر. والسطر ممكن ما يحطش ميعاد ويقول بداله «خروج من "
+             "متابعة القلب» أو «يُنظر في التدخل» أو «تقييم إضافي». الكارت بيقترح أول المدى وبيعرض المدى كله؛ أي يوم "
+             "جوه المدى الطبيب يختاره من غير سبب، وبرّه المدى السبب إجباري؛ والمتابعة ما بتتحسبش متأخرة غير لما "
+             "المدى يخلص. ولو السطر سأل عن نتيجة مش مكتوبة، البرنامج بيقف ويقول إنها ناقصة.",
              "<b>Heart follow-up for septal defects and the duct (decision of 10 Dec):</b> on the heart panel choose "
              "<b>«Defect type»</b> (ASD / VSD / PDA / AVSD) and write its size and the symptoms. The clinic writes the "
              "<b>heart follow-up table</b> (Settings → specialty panels → alerts → «Heart follow-up table»): each row "
@@ -1197,7 +1204,16 @@ SECTIONS = [
              "<b>«Children with septal defects»</b> (from the heart follow-up table or the card): every child with a "
              "defect, by type and state, size, last review and next date (or what is missing), the late ones first — "
              "with the last weight and its Z beside the one before, and a link to the growth chart. Filtered by "
-             "defect, state and late; printable."),
+             "defect, state and late; printable. <b>ACC 2026 pathways (22 Dec):</b> a rule row may give the child's "
+             "age from/up to (months), the interval as a range in weeks, months or years («every 3–6 months»), "
+             "findings the doctor writes on the panel (significant shunt, RV dilation, left heart dilation, concern "
+             "for pulmonary vascular disease, the PDA's description, the residual lesion, left AV valve "
+             "regurgitation), the tests (echo, ECG, chest X-ray: needed or if needed), a note and where in the "
+             "source the row comes from. A row may give no date and say instead «discharge from heart follow-up», "
+             "«consider intervention» or «further evaluation». The card suggests the start of the range and shows "
+             "all of it; any day inside the range is the doctor's choice without a reason, outside it a reason is "
+             "required; and the follow-up is late only once the range ends. A row asking for a finding that is not "
+             "written stops the engine and says it is missing."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
              "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "

@@ -1,0 +1,13 @@
+{# ق-٤ب (22 Dec 2026): what the approved rule's row says beside the date —
+   the range in its unit, the tests, a note and where in the source it is. #}
+{% set rl = cn.rule %}
+<div class="hint" style="margin:4px 0 0;display:flex;flex-wrap:wrap;gap:2px 12px;" data-cardio-rule-detail>
+  {% if rl.unit and rl.every %}
+  <span data-cardio-next-range><i class="bi bi-arrow-left-right"></i> {% if rl.every_to %}{{ t('cardio_q4b.range', a='%g'|format(rl.every), b='%g'|format(rl.every_to), unit=t('cardio_q4b.unit_' ~ rl.unit ~ '_n')) }}{% else %}{{ t('cardio_q4b.every_one', a='%g'|format(rl.every), unit=t('cardio_q4b.unit_' ~ rl.unit ~ '_n')) }}{% endif %}{% if cn.due_to %} — {{ t('cardio_q4b.window', a=cn.range_ltr[0], b=cn.range_ltr[1]) }}{% endif %}</span>
+  {% endif %}
+  {% if rl.tests %}
+  <span data-cardio-next-tests><i class="bi bi-clipboard2-pulse"></i> {% for k, lv in rl.tests.items() %}{{ t('cardio_q4b.test_' ~ k) }}{% if lv == 'maybe' %} ({{ t('cardio_q4b.test_maybe') }}){% endif %}{% if not loop.last %}، {% endif %}{% endfor %}</span>
+  {% endif %}
+  {% if rl.note %}<span data-cardio-next-note><i class="bi bi-sticky"></i> {{ rl.note }}</span>{% endif %}
+  {% if rl.ref %}<span data-cardio-next-ref><i class="bi bi-book"></i> <bdi dir="ltr">{{ rl.ref }}</bdi></span>{% endif %}
+</div>
