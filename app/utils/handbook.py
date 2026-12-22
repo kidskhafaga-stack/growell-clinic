@@ -1179,7 +1179,15 @@ SECTIONS = [
              "جوه المدى الطبيب يختاره من غير سبب، وبرّه المدى السبب إجباري؛ والمتابعة ما بتتحسبش متأخرة غير لما "
              "المدى يخلص. ولو السطر سأل عن نتيجة مش مكتوبة، البرنامج بيقف ويقول إنها ناقصة. <b>«ابدأ مسودة من "
              "ACC 2026»</b> في جدول متابعة القلب بيحفظ السطور المنقولة من الأشكال ٢–١١ (وجنب كل سطر الشكل والصفحة) "
-             "كمسودة إصدار جديد، وما بتقترحش حاجة لحد ما دكتور القلب يراجعها على الدليل ويعتمد.",
+             "كمسودة إصدار جديد، وما بتقترحش حاجة لحد ما دكتور القلب يراجعها على الدليل ويعتمد. "
+             "<b>التذكير بمتابعة القلب (٢٢ ديسمبر):</b> في جدول متابعة "
+             "القلب كارت «التذكير بمتابعة القلب»، <b>مقفول</b> لحد ما طبيب شغال على لوح القلب يراجع المواعيد ويفتحه "
+             "(المدير لوحده ما يقدرش يفتحه، بس يقدر يقفله)، وبيتكتب مين فتحه وإمتى. لما يتفتح: الطفل اللي ميعاده قرّب "
+             "(قبله بالأيام اللي العيادة كتبتها، ١٤ لو ما اتكتبش) أو فات، ومالوش حجز جاي، بيظهر في «شغل النهارده» في "
+             "الرسايل تحت «متابعة القلب»، والاستقبال يبعت «تذكير بمتابعة القلب» بضغطة (النص من قوالب الرسايل). نفس "
+             "الأسرة ما بتتفكّرش تاني قبل ١٤ يوم، والرسالة اللي في الطابور بتتلغي لو الأسرة حجزت أو التذكير اتقفل. وفي "
+             "«قايمة أطفال الفتحات» بيظهر تحت الميعاد: محجوز يوم كذا، أو اتبعت تذكير، أو زرار «ابعت تذكير». تنبيه «متابعة "
+             "القلب فات ميعادها» في الزيارة مالوش دعوة بالمفتاح ده وشغّال زي ما هو.",
              "<b>Heart follow-up for septal defects and the duct (decision of 10 Dec):</b> on the heart panel choose "
              "<b>«Defect type»</b> (ASD / VSD / PDA / AVSD) and write its size and the symptoms. The clinic writes the "
              "<b>heart follow-up table</b> (Settings → specialty panels → alerts → «Heart follow-up table»): each row "
@@ -1218,7 +1226,17 @@ SECTIONS = [
              "written stops the engine and says it is missing. <b>«Start a draft from ACC 2026»</b> on the heart "
              "follow-up table saves the rows transcribed from Figures 2–11 (each with its figure and page) as a "
              "draft of a new version; it suggests nothing until the cardiologist checks it against the guideline "
-             "and approves."),
+             "and approves. "
+             "<b>The heart follow-up reminder (22 Dec):</b> on the heart "
+             "follow-up table, the «Heart follow-up reminder» card is <b>off</b> until a doctor who works the heart "
+             "panel reviews the dates and switches it on (the administrator alone cannot switch it on, only off); who "
+             "switched it on and when is kept. Once on: a child whose date is near (the clinic's days before it, 14 if "
+             "none is written) or past, with no upcoming booking, appears on the messages' «Today's work» under «Heart "
+             "follow-up», and reception sends «Heart follow-up reminder» with one press (its wording from the message "
+             "templates). The same family is not reminded again within 14 days, and a queued message is dropped once "
+             "the family books or the reminder is switched off. «Children with septal defects» shows under the date: "
+             "booked on such a day, reminder sent, or a «Send reminder» button. The visit alert «Heart follow-up "
+             "overdue» is not tied to this switch and works as before."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
              "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "
@@ -3935,6 +3953,14 @@ SECTIONS = [
              "time and the file number, figures in currency at the edge, each "
              "payment with its method and who took it, the total in a black bar, "
              "and a «paid in full» or «owes …» stamp."),
+            ("<b>باركود الإيصال</b>: تحت كل إيصال حراري رقم الفاتورة باركود. امسحه "
+             "بأي سكانر USB في خانة البحث في قايمة الفواتير، والفاتورة تتفتح على طول. "
+             "لو كتبت جزء من الرقم أو اسم أو تليفون، بتطلع القايمة زي الأول.",
+             "<b>The receipt barcode</b>: every thermal receipt carries the "
+             "invoice number as a barcode underneath. Scan it with any USB "
+             "scanner into the search box on the invoice list and the invoice "
+             "opens at once. Part of a number, a name or a phone still gives the "
+             "list, as before."),
             ("<b>نفس القواعد في قايمة الفواتير والفاتورة وشاشة التحصيل</b>: فلاتر "
              "قايمة الفواتير خانات بنفس الارتفاع وزرايرها بنفس العرض، والمجاميع تحتها "
              "بالعملة؛ في الفاتورة السعر والكمية والخصم والصافي رقم تحت رقم، والمرتجع "

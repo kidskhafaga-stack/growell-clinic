@@ -79,6 +79,11 @@ SYSTEM_TEMPLATE_TYPES = [
     # booked, and «how is he doing?» a few days later. Each pressed or ticked
     # by a person on the visit screen — see app/utils/aftercare.py.
     "visit_instructions", "followup_due", "visit_checkin",
+    # The heart follow-up coming up or gone by, with nothing booked
+    # (CARDIOLOGY_FOLLOWUP_PLAN.md ق-٧). Off until a doctor who works the
+    # heart panel switches the reminder on; pressed by a person from the
+    # day's list — see app/utils/cardio_followup.py.
+    "cardio_followup_due",
     # The child who did not come. A missed follow-up is the appointment most
     # worth one message and the one nothing here ever sent: ``no_show`` was a
     # terminal state that fed the reports and stopped.
@@ -140,6 +145,7 @@ TEMPLATE_VARIABLES = {
     # empty when no date was set.
     "visit_instructions": ["patient", "first_name", "doctor", "instructions", "followup", "clinic"],
     "followup_due": ["patient", "first_name", "doctor", "date", "clinic"],
+    "cardio_followup_due": ["patient", "first_name", "date", "clinic"],
     "visit_checkin": ["patient", "first_name", "doctor", "clinic"],
     "appointment_confirm": ["patient", "first_name", "clinic", "date", "time", "doctor", "queue"],
     "appointment_reminder": ["patient", "first_name", "clinic", "date", "time", "doctor"],
@@ -190,6 +196,11 @@ TEMPLATE_DEFAULTS = {
     ),
     "followup_due": (
         "تذكير من {clinic}: {doctor} طلب متابعة {patient} يوم {date}.\n"
+        "لو لسه ما حجزتوش، ردّوا على الرسالة وهنحجزلكم."
+    ),
+    # A wrapper only: the date is the one the heart card shows, nothing more.
+    "cardio_followup_due": (
+        "تذكير من {clinic}: ميعاد متابعة القلب لـ{patient} يوم {date}.\n"
         "لو لسه ما حجزتوش، ردّوا على الرسالة وهنحجزلكم."
     ),
     "visit_checkin": (

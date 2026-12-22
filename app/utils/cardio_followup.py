@@ -103,6 +103,24 @@ button on the table saves them as a *draft* version; like any draft it
 suggests nothing until a heart doctor checks the rows against the figures and
 approves. The program still decides no interval of its own: the rows are the
 guideline's, and the approval is the clinic's.
+
+**The reminder** (ق-٧, 22 Dec 2026). The request asked for alerts and
+reminders built from what exists, and for them not to run on real patients
+before the cardiologist has reviewed the results. So the reminder is **off
+until a doctor who works the heart panel switches it on** (``can_approve`` —
+the administrator alone cannot), and the switch keeps who turned it on and
+when. Once on:
+
+* the day's work list (``utils/worklist``) gets the children whose heart
+  follow-up is due within the clinic's days (``cardio_fu_remind_days``) or
+  already late, with **no appointment booked** from today on;
+* the message is its own type, ``cardio_followup_due``, worded by the clinic
+  in the templates like every other, and pressed by a person;
+* nobody is reminded twice inside ``REMIND_GUARD_DAYS``, and a reminder
+  waiting in the queue is dropped if the family books before it leaves.
+
+The live alert «متابعة القلب فات ميعادها» on the visit screen is not touched
+by the switch: it was already there (PR #630) and stays as it was.
 """
 import json
 import math
@@ -841,3 +859,178 @@ def children(defect=None, state=None, only=None):
 
     out.sort(key=lambda r: (_order(r), r["patient"].id))
     return out
+
+
+# ---------------------------------------------------- the reminder (ق-٧)
+REMIND_ON, REMIND_DAYS = "cardio_fu_remind_on", "cardio_fu_remind_days"
+REMIND_BY, REMIND_AT = "cardio_fu_remind_by", "cardio_fu_remind_at"
+REMIND_TYPE = "cardio_followup_due"
+REMIND_DEFAULT_DAYS, REMIND_MIN_DAYS, REMIND_MAX_DAYS = 14, 0, 90
+#: A family reminded is not reminded again inside this many days.
+REMIND_GUARD_DAYS = 14
+#: An appointment that still counts as «booked».
+_BOOKED = ("scheduled", "waiting", "in_progress")
+
+
+def reminders_on():
+    from app.models import Setting
+
+    return str(Setting.get(REMIND_ON) or "") == "1"
+
+
+def remind_days():
+    from app.models import Setting
+
+    try:
+        n = int(Setting.get(REMIND_DAYS) or REMIND_DEFAULT_DAYS)
+    except (TypeError, ValueError):
+        return REMIND_DEFAULT_DAYS
+    return max(REMIND_MIN_DAYS, min(REMIND_MAX_DAYS, n))
+
+
+def reminders_state():
+    """``{"on", "days", "by", "at"}`` — ``by`` is the user who switched it on."""
+    from app.extensions import db
+    from app.models import Setting, User
+
+    by = None
+    try:
+        uid = int(Setting.get(REMIND_BY) or 0)
+    except (TypeError, ValueError):
+        uid = 0
+    if uid:
+        by = db.session.get(User, uid)
+    return {"on": reminders_on(), "days": remind_days(), "by": by,
+            "at": Setting.get(REMIND_AT) or None}
+
+
+def set_reminders(on, user, days=None):
+    """Switch the reminder on or off. On: a doctor who works the heart panel
+    only (the request: not on real patients before the cardiologist's
+    review). Off: that doctor or the administrator."""
+    from datetime import datetime
+
+    from app.models import Setting
+
+    if on and not can_approve(user):
+        raise PermissionError("cardio_reminders_on")
+    if not on and not (getattr(user, "is_admin", False) or can_approve(user)):
+        raise PermissionError("cardio_reminders_off")
+    if days is not None:
+        try:
+            n = int(days)
+        except (TypeError, ValueError):
+            n = REMIND_DEFAULT_DAYS
+        Setting.set(REMIND_DAYS, str(max(REMIND_MIN_DAYS, min(REMIND_MAX_DAYS, n))))
+    Setting.set(REMIND_ON, "1" if on else "0")
+    if on:
+        Setting.set(REMIND_BY, str(user.id))
+        Setting.set(REMIND_AT, datetime.utcnow().replace(microsecond=0).isoformat())
+
+
+def booked(patient_id, today=None):
+    """The nearest appointment on the books from today on, or ``None``."""
+    from app.models import Appointment
+    from app.utils.clock import local_today
+
+    today = today or local_today()
+    return (Appointment.query
+            .filter(Appointment.patient_id == patient_id,
+                    Appointment.appt_date >= today,
+                    Appointment.status.in_(_BOOKED))
+            .order_by(Appointment.appt_date, Appointment.appt_time).first())
+
+
+def last_reminded(patient_id):
+    """When this family was last sent the heart reminder (any status but a
+    failed or skipped one), or ``None``."""
+    from app.models import MessageLog
+
+    row = (MessageLog.query
+           .filter(MessageLog.patient_id == patient_id,
+                   MessageLog.template_type == REMIND_TYPE,
+                   ~MessageLog.status.in_(("failed", "skipped")))
+           .order_by(MessageLog.created_at.desc()).first())
+    return row.created_at if row is not None else None
+
+
+def remind_state(patient_id, due, today=None):
+    """For one child with a date: ``None`` while it is not yet time, else
+    ``{"booked": appt|None, "sent": datetime|None, "ready": bool}`` —
+    ``ready`` when a reminder may be sent now."""
+    from datetime import timedelta as _td
+
+    from app.utils.clock import local_today
+
+    today = today or local_today()
+    if due is None or (due - today).days > remind_days():
+        return None
+    appt = booked(patient_id, today)
+    sent = last_reminded(patient_id)
+    fresh = sent is not None and sent.date() >= today - _td(days=REMIND_GUARD_DAYS)
+    return {"booked": appt, "sent": sent, "ready": appt is None and not fresh}
+
+
+def to_remind(today=None):
+    """The children to remind today, for the work list: switch on, the date
+    within the clinic's days or gone by, nothing booked, not reminded inside
+    the guard. ``[{"patient", "due", "days"}]``."""
+    from app.utils.clock import local_today
+    from app.utils.facility import module_enabled
+
+    if not reminders_on() or not module_enabled("panels"):
+        return []
+    today = today or local_today()
+    out = []
+    for r in children():
+        st = remind_state(r["patient"].id, r["due"], today)
+        if st and st["ready"]:
+            out.append({"patient": r["patient"], "due": r["due"],
+                        "days": (r["due"] - today).days})
+    return out
+
+
+def render_reminder(patient, due, lang="ar"):
+    from app.models import Setting
+    from app.utils import whatsapp as wa
+
+    return wa.render(wa.template_body(REMIND_TYPE, getattr(patient, "gender", None)), {
+        "patient": patient.display_name(lang),
+        "clinic": Setting.get("clinic_name_ar") or Setting.get("clinic_name") or "",
+        "date": due.isoformat() if due else "",
+    })
+
+
+def remind(patient, user_id=None, lang="ar"):
+    """Send one family the heart reminder, after asking every question again
+    here (the switch, the date, a booking, the guard, the opt-out). Returns
+    the log row, or the reason it was not sent: ``off``, ``not_due``,
+    ``booked``, ``sent``, ``unreachable`` or ``template_off``."""
+    from app.utils import whatsapp as wa
+    from app.utils.worklist import reachable
+
+    if not reminders_on():
+        return "off"
+    nxt = next_for(patient.id) or {}
+    st = remind_state(patient.id, nxt.get("due"))
+    if st is None:
+        return "not_due"
+    if st["booked"] is not None:
+        return "booked"
+    if not st["ready"]:
+        return "sent"
+    if not reachable(patient):
+        return "unreachable"
+    if wa.type_is_off(REMIND_TYPE):
+        return "template_off"
+    return wa.send(render_reminder(patient, nxt["due"], lang), patient.contact_phone,
+                   patient_id=patient.id, user_id=user_id, template_type=REMIND_TYPE,
+                   image_url=wa.template_image(REMIND_TYPE))
+
+
+def still_wanted(log):
+    """Read again when a queued reminder is due to leave: dropped once the
+    switch is off or the family has booked."""
+    if log.template_type != REMIND_TYPE or not log.patient_id:
+        return True
+    return reminders_on() and booked(log.patient_id) is None

@@ -1987,7 +1987,7 @@
     "refund_hint": "Return money to the patient (e.g. an exam re-billed as a consultation). It reconciles the cashier drawer.",
     "refund_reason": "Reason",
     "remove": "Remove",
-    "search_ph": "Invoice number, or child's or parent's name, file number, phone, or date of birth",
+    "search_ph": "Invoice number or receipt barcode, or child's or parent's name, file number, phone, or date of birth",
     "select_patient": "Select patient",
     "select_service": "Select service",
     "service": "Service",
@@ -2304,7 +2304,8 @@
     "today_open": "Open today's list",
     "desk_tomorrow_is": "Tomorrow",
     "desk_turning": "Turning {n}",
-    "desk_no_phone": "No number"
+    "desk_no_phone": "No number",
+    "kind_cardio": "Heart follow-up"
   },
   "coverage": {
     "title": "Insurance / Membership",
@@ -3492,7 +3493,8 @@
     "occ_assessment_report": "Assessment report to the family",
     "occ_assessment_report_file": "Assessment report to the family (file)",
     "occ_questionnaire_link": "Questionnaire for the parent or teacher",
-    "occ_suggestion_decided": "Suggestion decision to whoever made it"
+    "occ_suggestion_decided": "Suggestion decision to whoever made it",
+    "occ_cardio_followup_due": "Heart follow-up reminder"
   },
   "feedback": {
     "title": "Rate your visit",
@@ -19799,5 +19801,31 @@
     "start": "Start a draft from ACC 2026",
     "confirm": "Save ACC 2026's rows as a draft of a new version? It suggests nothing until the cardiologist approves it.",
     "started": "Draft version {v} from ACC 2026 saved ({n} rows) — the cardiologist checks it against the guideline and approves."
+  },
+  "cardio_remind": {
+    "title": "Heart follow-up reminder",
+    "on": "On: families are reminded {n} days before the date, and when it has passed with nothing booked",
+    "on_by": "Switched on by {who} on {day}",
+    "off": "Off",
+    "off_why": "It does not run on real patients until the cardiologist has reviewed the results and switches it on. The visit alert «heart follow-up overdue» works as before and is not tied to this switch.",
+    "how": "Once on: a child whose heart follow-up is near or past, with no upcoming booking, appears on the messages' «Today's work», and reception sends the reminder with one press. The wording is edited in the message templates («Heart follow-up reminder»). The same family is not reminded again within 14 days, and a message still in the queue is dropped if the family books.",
+    "days": "Days before the date",
+    "save_days": "Save days",
+    "turn_on": "Switch the reminder on",
+    "turn_off": "Switch the reminder off",
+    "checked": "I have reviewed the follow-up dates the program gives the children, and agree that families are reminded of them",
+    "tick_checked": "Tick that you reviewed the dates before switching the reminder on.",
+    "waits": "Switched on by a doctor who works the heart panel, after reviewing.",
+    "saved_on": "The heart follow-up reminder is on ({n} days before).",
+    "saved_off": "The heart follow-up reminder is off.",
+    "booked": "Booked",
+    "sent_on": "Reminder sent",
+    "send": "Send reminder",
+    "not_sent_off": "The heart follow-up reminder is off.",
+    "not_sent_not_due": "The heart follow-up is not near yet, or there is no date.",
+    "not_sent_booked": "The family has an upcoming booking; no reminder needed.",
+    "not_sent_sent": "The family was reminded recently.",
+    "not_sent_unreachable": "No number to write to, or the family asked not to be messaged.",
+    "not_sent_template_off": "The «Heart follow-up reminder» template is switched off."
   }
 }
