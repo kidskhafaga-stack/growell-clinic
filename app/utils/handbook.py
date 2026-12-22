@@ -5122,7 +5122,8 @@ SECTIONS = [
              "<b>قياسات من البيت (٢٢ ديسمبر):</b> لو اتفتحت من إعدادات صفحة الأهل ← «قياسات من البيت» (الوزن بس افتراضياً، "
              "ويتزوّد الطول ومحيط الرأس)، الأهل يكتبوا القياس ويومه من الصفحة، ويوصل شاشة «قراءات من الأهل» (النمو، وزرار في "
              "قايمة المرضى بعدد المستني، وسطر في منحنى الطفل). مابيدخلش الملف ولا المنحنى غير لما ممرضة أو دكتور يدوس «اعتمد»، "
-             "وساعتها بيبقى قياس متعلّم «في البيت» ومربع على المنحنى. «ارفض» بيحفظ السبب. جنب كل قياس آخر قياس في العيادة، "
+             "وساعتها بيبقى قياس متعلّم «في البيت» ومربع على المنحنى. لحد ما يتأكد، صفحة الأهل بس بتوريه على المنحنى معيّن برتقالي «مؤقت» "
+             "بعيد عن خط الطفل (منحنى البرنامج مابيوريهوش). «ارفض» بيحفظ السبب وبيشيله من صفحتهم. جنب كل قياس آخر قياس في العيادة، "
              "والعلامة الحمرا بس لرقم برّه حدود منظمة الصحة العالمية للمستحيل لسنه. محتاج Worker نسخة pp-6.",
              "<b>A child's parents' page</b> (The child's vaccines → «Parents' page online»): «Make the parents' page» uploads an "
              "encrypted page with the vaccines given (by the brand recorded), what is left of courses begun here, the next dose, "
@@ -5138,7 +5139,9 @@ SECTIONS = [
              "(weight only by default; height and head circumference can be added), the family types a measurement and its day "
              "on the page, and it reaches «Readings from families» (growth, a button on the patients list with how many are "
              "waiting, and a line on the child's chart). It is not in the file or the chart until a nurse or a doctor presses "
-             "«Confirm»; it is then a measurement marked «At home» and a square on the chart. «Turn down» keeps the reason. The "
+             "«Confirm»; it is then a measurement marked «At home» and a square on the chart. Until then, only the family's page "
+             "draws it on the chart, as an orange «for now» diamond apart from the child's line (the program's chart does "
+             "not). «Turn down» keeps the reason and takes it off their page. The "
              "last clinic measurement sits beside each one, and the red mark is only for a number beyond the World Health "
              "Organization's limits of the impossible for the age. Needs Worker version pp-6."),
             ("<b>صفحة الروشتة للأهل</b> (الروشتة ← «صفحة الروشتة للأهل»، لما صفحة الأهل تكون متظبطة): بترفع الروشتة زي ما "

@@ -13,6 +13,8 @@ Held here:
 * the reading is not the child's file until a doctor or a nurse confirms it;
   then it is a growth record marked ``home`` and a square on the page's chart;
 * turned down keeps the reason, and the page tells the family either way;
+* while it waits, the family's own page draws it as a temporary orange mark,
+  apart from the clinic's points — the clinic's chart shows nothing yet;
 * the red mark is WHO's limit of the impossible, never the program's own;
 * the doors are there, and a clinic without the growth module sees none.
 """
@@ -130,9 +132,14 @@ def test_sent_from_the_page_pulled_confirmed_and_drawn(clinic, local_worker):  #
     screen = client.get("/growth/parents-readings").get_data(as_text=True)
     assert f'data-reading="{rid}"' in screen and "data-accept" in screen and "data-flag" not in screen
     assert "data-parents-readings-door" in client.get("/patients/").get_data(as_text=True)
-    # The page says it is waiting.
-    assert _open(po, "p", page_id, key, secret)["reads"]["mine"] == [
-        {"d": day, "v": [["w", 11.2], ["h", 84.5]], "state": "new"}]
+    # The page says it is waiting, and draws it on the family's chart for
+    # now, apart from the clinic's points (the owner: «مؤشر مؤقت … بلون مختلف»).
+    waiting = _open(po, "p", page_id, key, secret)
+    assert waiting["reads"]["mine"] == [{"d": day, "v": [["w", 11.2], ["h", 84.5]], "state": "new"}]
+    charts = {c["ind"]: c for c in waiting["charts"]}
+    assert [p[1:] for p in charts["wfa"]["tmp"]] == [[11.2, day]]
+    assert [p[1:] for p in charts["hfa"]["tmp"]] == [[84.5, day]]
+    assert all(p[3] != "home" for p in charts["wfa"]["pts"])
 
     client.post("/growth/parents-readings", data={"action": "accept", "reading_id": rid})
     with clinic["app"].app_context():
@@ -149,7 +156,7 @@ def test_sent_from_the_page_pulled_confirmed_and_drawn(clinic, local_worker):  #
     again = _open(po, "p", page_id, key, secret)
     assert again["reads"]["mine"][0]["state"] == "accepted"
     weight = next(c for c in again["charts"] if c["ind"] == "wfa")
-    assert weight["pts"][-1][3] == "home"
+    assert weight["pts"][-1][3] == "home" and "tmp" not in weight
     # The growth screen's point says so too; the table marks the row.
     data = client.get(f"/growth/{clinic['ids']['child']}/data?ref=WHO&indicator=wfa").get_json()
     assert data["points"][-1]["source"] == "home"
@@ -176,7 +183,9 @@ def test_turned_down_keeps_the_reason_and_the_page_says_so(clinic, local_worker)
         r = ParentReading.query.one()
         assert (r.status, r.reject_reason) == ("rejected", "ميزان البيت بالهدوم")
         assert GrowthRecord.query.count() == 0
-    assert _open(po, "p", page_id, key, secret)["reads"]["mine"][0]["state"] == "rejected"
+    after = _open(po, "p", page_id, key, secret)
+    assert after["reads"]["mine"][0]["state"] == "rejected"
+    assert all("tmp" not in c for c in after.get("charts", []))
 
 
 def test_only_a_doctor_or_a_nurse_decides(clinic, local_worker):  # noqa: F811

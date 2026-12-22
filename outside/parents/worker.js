@@ -556,14 +556,15 @@ function viewerMain() {
       updated: d => 'آخر تحديث \u2066' + d + '\u2069', until: d => 'متاحة لحد ' + d, print: '⬇️ حفظ PDF / طباعة',
       home: 'افتح اللينك اللي وصلك من العيادة، أو امسح الكود (QR) المطبوع على الورقة.',
       ask_h: '📝 اطلب من العيادة', ask_sent: 'اتبعت ✅ — العيادة هتبلغك لما يجهز.', ask_dup: 'الطلب ده متبعت قبل كده ومستني.',
-      hm_h: '📏 سجّل قياس من البيت', hm_note: 'القياس بيوصل للعيادة، ومابيدخلش ملف الطفل ولا المنحنى غير لما حد في العيادة يأكده.',
-      hm_day: 'يوم القياس', hm_send: 'ابعت القياس', hm_sent: 'اتبعت ✅ — مستني العيادة تأكده.', hm_empty: 'اكتب رقم واحد على الأقل.',
+      hm_h: '📏 سجّل قياس من البيت', hm_note: 'القياس بيوصل للعيادة. لحد ما حد فيها يأكده بيظهر على المنحنى هنا بلون برتقالي كقياس مؤقت، ومابيدخلش ملف الطفل.',
+      hm_day: 'يوم القياس', hm_send: 'ابعت القياس', hm_sent: 'اتبعت ✅ — هيظهر على المنحنى كقياس مؤقت لما يوصل العيادة، لحد ما تأكده.', hm_empty: 'اكتب رقم واحد على الأقل.',
       hm_bad: 'الرقم ده مش مظبوط. راجعه تاني.', hm_many: 'اتبعت قياسات كتير. كلّم العيادة أو جرّب بكرة.',
       hm_wait: 'مستني تأكيد العيادة', hm_ok: 'العيادة أكدته ✅', hm_no: 'العيادة ماأكدتهوش',
       ask_many: 'فيه طلبات كتير مستنية. كلّم العيادة.', ask_fail: 'ماتبعتش. جرّب تاني.', ask_again: 'افتح الصفحة تاني وجرّب.',
       st_new: 'مستني', st_done: 'جاهز ✅', st_pick: 'استلمه من العيادة',
       ch_note: ref => 'كل خط معناه نسبة الأطفال اللي في نفس السن وتحته: ٣٪ و١٥٪ و٥٠٪ (النص) و٨٥٪ و٩٧٪، حسب مرجع ' + ref + '. النقط هي قياسات طفلك في العيادة. لو عندك سؤال عن المنحنى اسأل الدكتور.',
       ch_corr: 'السن على المنحنى مصحّح، لأن الطفل اتولد قبل ميعاده.', ch_birth: 'النقطة الفاضية هي وزن الولادة.', ch_home: 'المربع قياس اتاخد في البيت والعيادة أكدته.',
+      ch_tmp: 'المعيّن البرتقالي قياسك من البيت: مؤقت، لحد ما العيادة تأكده.', ch_tmp_t: 'مؤقت — مستني تأكيد العيادة',
       ch_m: 'السن بالشهور', ch_y: 'السن بالسنين', ch_reads: 'القراءات', ch_date: 'التاريخ', ch_val: 'القياس',
       rate_h: '⭐ قيّم الزيارة', rate_btn: 'قيّم زيارة', rate_note: 'رأيك بيوصل للعيادة من غير اسمك على الصفحة دي.',
       hours: '🗓️ مواعيد العيادة', call: 'اتصل', wa: 'واتساب العيادة', map: 'افتح الخريطة', loc: 'ar-EG-u-nu-latn',
@@ -585,14 +586,15 @@ function viewerMain() {
       updated: d => 'Last updated ' + d, until: d => 'Available until ' + d, print: '⬇️ Save PDF / Print',
       home: 'Open the link the clinic sent you, or scan the QR code printed on the paper.',
       ask_h: '📝 Ask the clinic', ask_sent: 'Sent ✅ — the clinic will let you know when it is ready.', ask_dup: 'This was already asked for and is waiting.',
-      hm_h: '📏 Add a measurement taken at home', hm_note: "It goes to the clinic, and it is not added to the child's file or chart until someone at the clinic confirms it.",
-      hm_day: 'Day measured', hm_send: 'Send', hm_sent: 'Sent ✅ — waiting for the clinic to confirm it.', hm_empty: 'Fill in at least one number.',
+      hm_h: '📏 Add a measurement taken at home', hm_note: "It goes to the clinic. Until someone there confirms it, it shows on the chart here in orange as a measurement for now, and it is not in the child's file.",
+      hm_day: 'Day measured', hm_send: 'Send', hm_sent: 'Sent ✅ — it will show on the chart for now once it reaches the clinic, until they confirm it.', hm_empty: 'Fill in at least one number.',
       hm_bad: 'That number does not look right. Please check it.', hm_many: 'Many measurements were sent. Call the clinic or try tomorrow.',
       hm_wait: 'Waiting for the clinic', hm_ok: 'Confirmed by the clinic ✅', hm_no: 'Not confirmed by the clinic',
       ask_many: 'Too many requests are waiting. Please call the clinic.', ask_fail: "It wasn't sent. Try again.", ask_again: 'Open the page again and retry.',
       st_new: 'Waiting', st_done: 'Ready ✅', st_pick: 'Collect it from the clinic',
       ch_note: ref => 'Each line is the share of children of the same age at or below it: 3%, 15%, 50% (the middle), 85% and 97%, by the ' + ref + ' reference. The dots are your child\'s measurements at the clinic. Ask the doctor about anything on the chart.',
       ch_corr: 'The age on the chart is corrected, because the child was born early.', ch_birth: 'The hollow dot is the birth weight.', ch_home: 'A square is a measurement taken at home and confirmed by the clinic.',
+      ch_tmp: 'The orange diamond is your measurement from home: for now, until the clinic confirms it.', ch_tmp_t: 'for now — waiting for the clinic',
       ch_m: 'Age in months', ch_y: 'Age in years', ch_reads: 'Readings', ch_date: 'Date', ch_val: 'Measurement',
       rate_h: '⭐ Rate the visit', rate_btn: 'Rate the visit of', rate_note: 'Your opinion reaches the clinic; this page does not send your name.',
       hours: '🗓️ Clinic hours', call: 'Call', wa: "Clinic's WhatsApp", map: 'Open map', loc: 'en-GB',
@@ -858,12 +860,16 @@ function viewerMain() {
     const lines = (Array.isArray(c.lines) ? c.lines : []).filter(l => Array.isArray(l) && Array.isArray(l[1]) && l[1].length === xs.length && l[1].every(num)).slice(0, 7)
     if (xs.length < 2 || !lines.length) return el('span')
     const inside = (Array.isArray(c.pts) ? c.pts : []).filter(p => Array.isArray(p) && num(p[0]) && num(p[1]) && p[0] >= 0).slice(0, 400).sort((a, b) => a[0] - b[0])
+    // The family's own readings the clinic has not confirmed yet (أ-١١):
+    // another colour, apart from the child's line, and said to be for now.
+    const tmp = (Array.isArray(c.tmp) ? c.tmp : []).filter(p => Array.isArray(p) && num(p[0]) && num(p[1]) && p[0] >= 0).slice(0, 12)
+    const all = inside.concat(tmp)
     // The axis holds the lines and every point: a birth weight sits at 0,
     // a little before some references start.
-    const x0 = Math.min(xs[0], ...inside.map(p => p[0])), x1 = Math.max(xs[xs.length - 1], ...inside.map(p => p[0]))
+    const x0 = Math.min(xs[0], ...all.map(p => p[0])), x1 = Math.max(xs[xs.length - 1], ...all.map(p => p[0]))
     let y0 = Infinity, y1 = -Infinity
     lines.forEach(l => l[1].forEach(v => { y0 = Math.min(y0, v); y1 = Math.max(y1, v) }))
-    inside.forEach(p => { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]) })
+    all.forEach(p => { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]) })
     const padY = (y1 - y0) * 0.04 || 1; y0 -= padY; y1 += padY
     // On a phone the drawing is narrower, so its numbers come out readable
     // rather than shrunk to fit.
@@ -906,6 +912,12 @@ function viewerMain() {
       d.appendChild(sv('title', {}, String(p[2] || '') + ' · ' + r2(p[1]) + ' ' + unit))
       g.appendChild(d)
     })
+    tmp.forEach(p => {
+      const cx = X(p[0]), cy = Y(p[1]), r = 6
+      const d = sv('polygon', { points: [[cx, cy - r], [cx + r, cy], [cx, cy + r], [cx - r, cy]].map(q => q[0].toFixed(1) + ',' + q[1].toFixed(1)).join(' '), class: 'dot tmp' })
+      d.appendChild(sv('title', {}, String(p[2] || '') + ' · ' + r2(p[1]) + ' ' + unit + ' · ' + t('ch_tmp_t')))
+      g.appendChild(d)
+    })
     const s = el('section', 'sec chart')
     s.appendChild(el('h2', '', pick(c, 'title')))
     const plot = el('div', 'plot'); plot.appendChild(g); s.appendChild(plot)
@@ -914,10 +926,15 @@ function viewerMain() {
     if (inside.some(p => p[3] === 'birth')) note += ' ' + t('ch_birth')
     if (inside.some(p => p[3] === 'home')) note += ' ' + t('ch_home')
     s.appendChild(el('p', 'note', note))
-    if (inside.length) {
-      const d = el('details', 'reads'); d.appendChild(el('summary', '', t('ch_reads') + ' (' + inside.length + ')'))
+    if (tmp.length) {
+      const k = el('p', 'note tmpkey'); k.appendChild(el('span', 'sw', '◆')); k.appendChild(document.createTextNode(' ' + t('ch_tmp')))
+      s.appendChild(k)
+    }
+    if (all.length) {
+      const d = el('details', 'reads'); d.appendChild(el('summary', '', t('ch_reads') + ' (' + all.length + ')'))
       const tb = el('table'); const body = el('tbody')
       const hd = el('tr'); hd.appendChild(el('th', '', t('ch_date'))); hd.appendChild(el('th', '', t('ch_val'))); body.appendChild(hd)
+      tmp.slice().reverse().forEach(p => { const tr = el('tr', 'tmp'); tr.appendChild(el('td', '', '\u2066' + String(p[2] || '') + '\u2069')); tr.appendChild(el('td', '', r2(p[1]) + ' ' + unit + ' · ' + t('ch_tmp_t'))); body.appendChild(tr) })
       inside.slice().reverse().forEach(p => { const tr = el('tr'); tr.appendChild(el('td', '', '\u2066' + String(p[2] || '') + '\u2069')); tr.appendChild(el('td', '', r2(p[1]) + ' ' + unit)); body.appendChild(tr) })
       tb.appendChild(body); d.appendChild(tb); s.appendChild(d)
     }
@@ -1043,7 +1060,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .chart .gl{stroke:#e8edf1;stroke-width:1}.chart .ax{fill:#6c7a89;font-size:11px;font-family:inherit}
 .chart .pl{fill:none;stroke-width:1.3}.chart .pm{stroke:#9fb3c8}.chart .pe{stroke:#e0896f;stroke-dasharray:5 4}.chart .p50{stroke:#3d7a5a;stroke-width:2}
 .chart text.pm{fill:#7b8fa4;stroke:none}.chart text.pe{fill:#c8664a;stroke:none}.chart text.p50{fill:#3d7a5a;stroke:none;font-weight:700}
-.chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}
+.chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}.chart .dot.tmp{fill:#f59e0b;stroke:#fff;stroke-width:1.5}.chart .tmpkey .sw{color:#f59e0b}.chart tr.tmp td{color:#b45309}
 .chart .reads{margin-top:8px;font-size:13.5px}.chart .reads summary{cursor:pointer;color:var(--muted)}.chart th{text-align:start;color:var(--muted);font-weight:600;padding:6px}
 .hmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.hmf{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted,#64748b)}.hmf input{font:inherit;font-size:16px;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}.hmact{margin-top:12px}.hm td.nw{white-space:nowrap;text-align:start}.hm td .part{display:block;white-space:nowrap}@media (max-width:559px){.hmrow{grid-template-columns:1fr 1fr}.hmf.day{grid-column:1/-1}}.hmact .btn.small{width:100%;padding:11px 12px}.hm table{margin-top:10px}.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
 .rate a.btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}.btn.ghost:disabled{opacity:.45}

@@ -117,17 +117,22 @@ def _charts(patient):
     if not module_enabled("growth"):
         return []
     rows = growth_series.records(patient)
-    if not rows and not patient.birth_weight_kg:
+    waiting = _waiting_readings(patient)
+    if not rows and not patient.birth_weight_kg and not waiting:
         return []
     ref = reference_for(patient)
     out = []
     for ind, title, title_en, unit, unit_en in CHART_INDICATORS:
         s = growth_series.series(patient, ref, ind, rows)
         points, curves = s["points"], s["curves"]
-        if not curves or not curves.get("months") or not any(
-                p.get("source") != "birth" for p in points):
+        if not curves or not curves.get("months"):
             continue
-        idx = _curve_window(curves, points)
+        tmp = _waiting_points(patient, ind, waiting, curves["months"])
+        # A chart for a measurement the child has readings of — the clinic's,
+        # or the family's own still waiting.
+        if not tmp and not any(p.get("source") != "birth" for p in points):
+            continue
+        idx = _curve_window(curves, points + [{"age_months": t[0]} for t in tmp])
         if len(idx) < 2:
             continue
         out.append({
@@ -140,6 +145,45 @@ def _charts(patient):
                     for p in points],
             "corrected": bool(s["corrected"]),
         })
+        # أ-١١, at the owner's ask: what the family sent and the clinic has
+        # not confirmed yet, drawn on *their* page only, in another colour and
+        # apart from the child's line — a service to them while they wait.
+        # The clinic's own chart shows nothing until someone confirms it.
+        if tmp:
+            out[-1]["tmp"] = tmp
+    return out
+
+
+def _waiting_readings(patient):
+    """The family's readings still waiting for the clinic (أ-١١) — only
+    while the page asks for readings."""
+    from app.models import ParentReading
+    from app.utils import parents_readings as prd
+
+    if not prd.offered():
+        return []
+    return (ParentReading.query.filter_by(patient_id=patient.id, status="new")
+            .order_by(ParentReading.measured_on).limit(12).all())
+
+
+def _waiting_points(patient, ind, waiting, months):
+    """``[[age in months, value, date]]`` for one chart, at the age the
+    chart scores the child at, and only inside the reference's ages."""
+    from app.utils import parents_readings as prd
+    from app.utils.growth import age_for
+
+    kind = next((k for k, i in prd.INDICATOR.items() if i == ind), None)
+    if kind is None:
+        return []
+    out = []
+    for r in waiting:
+        v = getattr(r, prd.FIELD[kind])
+        if v is None:
+            continue
+        m = age_for(patient, r.measured_on)["months"]
+        if m is None or m < months[0] - 0.5 or m > months[-1] + 0.5:
+            continue
+        out.append([round(m, 4), v, r.measured_on.isoformat()])
     return out
 
 
