@@ -1266,12 +1266,13 @@
                 {% if cn.anchor == 'birth' and cn.facts and cn.facts.born %}<span data-cardio-next-from-birth>· {{ t('cardio_rules.from_birth') }}</span>{% endif %}{% if cn.anchor == 'repair' and cn.facts and cn.facts.repaired_on %}<span data-cardio-next-from-repair>· {{ t('cardio_rules.from_repair') }} <span dir="ltr">{{ cn.facts.repaired_on.isoformat() }}</span></span>{% endif %}</p>
               {% if cn.by == 'rules' and cn.rule %}{% include "visits/_cardio_rule_detail.html" %}{% endif %}
               {% if cn.by in ('rules', 'table') %}
-              {# ق-٥: the doctor answers the suggestion. #}
-              <form method="post" action="{{ url_for('visits.cardio_decide', visit_id=visit.id) }}" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0;" data-cardio-accept>
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="action" value="accept">
-                <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-check2"></i> {{ t('cardio_dec.accept', due=cn.due_ltr or cn.due.isoformat()) }}</button>
-              </form>
+              {# ق-٥: the doctor answers the suggestion. A button naming a form
+                 at the foot of the page, never a form here: this card sits
+                 inside #visitForm, and a form inside it ends the consultation
+                 form at its `</form>` (tests/test_a_form_inside_a_form.py). #}
+              <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0 0;" data-cardio-accept>
+                <button class="btn btn-primary btn-sm" type="submit" form="cardioAcceptForm"><i class="bi bi-check2"></i> {{ t('cardio_dec.accept', due=cn.due_ltr or cn.due.isoformat()) }}</button>
+              </div>
               {% endif %}
               {% elif cn.action %}
               {# ق-٤ب: the pathway ends in something other than a date. #}
@@ -1291,16 +1292,16 @@
               {% if cn.by != 'doctor' and cn.facts and cn.facts.kind %}
               <details style="margin:8px 0 0;" data-cardio-change {{ 'open' if cn.missing else '' }}>
                 <summary class="hint" style="cursor:pointer;">{% if cn.by == 'decision' %}{{ t('cardio_dec.answer_again') }}{% elif cn.due %}{{ t('cardio_dec.change') }}{% else %}{{ t('cardio_dec.set') }}{% endif %}</summary>
-                <form method="post" action="{{ url_for('visits.cardio_decide', visit_id=visit.id) }}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:6px;">
-                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                  <input type="hidden" name="action" value="change">
+                {# The boxes and the button name #cardioChangeForm at the foot
+                   of the page, for the same reason as the accept button. #}
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:6px;" data-cardio-change-boxes>
                   <div class="form-row" style="margin:0;"><label for="cd_due">{{ t('cardio_dec.date') }}</label>
-                    <input class="input" type="date" id="cd_due" name="due" required min="{{ cn.last.isoformat() if cn.last else '' }}"></div>
+                    <input class="input" type="date" id="cd_due" name="due" form="cardioChangeForm" required min="{{ cn.last.isoformat() if cn.last else '' }}"></div>
                   <div class="form-row" style="margin:0;grid-column:span 2;min-width:0;"><label for="cd_reason"><b>{{ t('cardio_q4b.reason_outside') if cn.due_to else t('cardio_dec.reason_required') }}</b></label>
-                    <input class="input" id="cd_reason" name="reason" {{ '' if cn.due_to else 'required minlength=3' }} maxlength="500" placeholder="{{ t('cardio_dec.reason_ph') }}"></div>
+                    <input class="input" id="cd_reason" name="reason" form="cardioChangeForm" {{ '' if cn.due_to else 'required minlength=3' }} maxlength="500" placeholder="{{ t('cardio_dec.reason_ph') }}"></div>
                   {% if cn.due_to %}<p class="hint" style="margin:0;grid-column:1 / -1;" data-cardio-inside-range>{{ t('cardio_q4b.inside_range', a=cn.range_ltr[0], b=cn.range_ltr[1]) }}</p>{% endif %}
-                  <div style="align-self:end;"><button class="btn btn-sm" type="submit" data-cardio-change-save><i class="bi bi-pencil"></i> {{ t('cardio_dec.save') }}</button></div>
-                </form>
+                  <div style="align-self:end;"><button class="btn btn-sm" type="submit" form="cardioChangeForm" data-cardio-change-save><i class="bi bi-pencil"></i> {{ t('cardio_dec.save') }}</button></div>
+                </div>
               </details>
               {% endif %}
               {% if cn.history %}
@@ -4129,6 +4130,20 @@
       action="{{ url_for('visits.add_investigation', visit_id=visit.id) }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 </form>
+{# The heart card's answer to the suggested review (ق-٥), here for the same
+   reason: the card is drawn inside #visitForm. #}
+{% if cardio_next %}
+<form method="post" id="cardioAcceptForm" hidden
+      action="{{ url_for('visits.cardio_decide', visit_id=visit.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="accept">
+</form>
+<form method="post" id="cardioChangeForm" hidden
+      action="{{ url_for('visits.cardio_decide', visit_id=visit.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="change">
+</form>
+{% endif %}
 {# The old single readings moved to a side (8 Dec) — outside every other
    form for the same reason as the two above. #}
 {% for so in side_old or [] %}{% for m in so.rows %}{% for side in ('r', 'l') %}
