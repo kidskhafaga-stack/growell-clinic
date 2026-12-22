@@ -74,6 +74,29 @@ A row that asks for the repair's date when the file has none stops the
 engine like any missing fact («ناقص: تاريخ التدخل»). The program ships no
 row here either — the intervals are the clinic's, from its source.
 
+**What ACC 2026's pathways ask** (ق-٤ب, 22 Dec 2026). The guideline's
+figures give ranges by age and by findings, not one number per defect, so a
+rule set's row may now also say:
+
+* the child's age at the last review, above / up to, in months;
+* the interval as a range in weeks, months or years («every 3–6 months») —
+  the date suggested is the range's start, the range is shown beside it, a
+  date the doctor picks inside it needs no reason (ACC point 6: the clinician
+  chooses within the range), and the visit is late only once the range ends;
+* findings the doctor writes on the panel — the shunt significant, the right
+  or the left heart dilated, a concern for pulmonary vascular disease, the PDA
+  silent or audible, the residual defect, the left AV valve's regurgitation
+  (``COND_FIELDS``); a row asking one the file does not hold stops the engine;
+* what the pathway does instead of a date: discharge from heart follow-up,
+  consider an intervention, or evaluate further (catheterisation) — shown, and
+  the doctor answers it like any suggestion;
+* counting from the date of birth («follow up at 1 y of age», «at 3–5 y of
+  age») as well as from the last review or the repair;
+* the tests for the visit (echo, ECG, chest X-ray — needed or «if needed»),
+  a short note and where in the source the row comes from.
+
+None of it is read under the old table, which works as it did.
+
 **The reminder** (ق-٧, 22 Dec 2026). The request asked for alerts and
 reminders built from what exists, and for them not to run on real patients
 before the cardiologist has reviewed the results. So the reminder is **off
@@ -118,9 +141,19 @@ HOW_OF = {"اتصلح جراحة": "surgery", "اتقفل بالقسطرة": "ca
 #: The panel's «تاريخ التدخل اللي اتعمل» (PR #588).
 DONE_FIELD = "intervention_done_on"
 #: Where a row's months count from.
-ANCHORS = ("review", "repair")
+ANCHORS = ("review", "repair", "birth")
 #: «مركبة» / «مستبعدة»: not for the isolated-defect table.
 EXCLUDED_SCOPES = ("مركبة (جزء من عيب أكبر)", "مستبعدة من متابعة الفتحة المعزولة")
+
+# ق-٤ب: the findings ACC 2026's figures branch on, as panel fields the doctor
+# writes. A row asks for some of their answers; the program guesses none.
+COND_FIELDS = ("hemo_significant", "rv_dilation", "lv_dilation", "pvd_concern",
+               "pda_character", "residual_grade", "av_regurg")
+# One unit in months, the same 30.4375-day month the rest of this file uses.
+UNITS = {"week": 7 / 30.4375, "month": 1.0, "year": 12.0}
+TESTS = ("TTE", "ECG", "CXR")
+TEST_LEVELS = ("yes", "maybe")
+ACTIONS = ("follow", "discharge", "refer", "evaluate")
 
 
 def subtypes():
@@ -131,6 +164,21 @@ def subtypes():
     return {d: list(by_code.get(code, {}).get("options") or [])
             for d, code in SUBTYPE_FIELDS.items()}
 MAX_MONTHS = 240
+
+
+def cond_options():
+    """``{code: [answer, …]}`` for ``COND_FIELDS``, as the panel lists them."""
+    from app.utils import panels
+
+    by_code = {f["code"]: f for f in panels.panel(PANEL)["fields"]}
+    return {c: list(by_code.get(c, {}).get("options") or []) for c in COND_FIELDS}
+
+
+def cond_label(code, lang="ar"):
+    from app.utils import panels
+
+    f = next((f for f in panels.panel(PANEL)["fields"] if f["code"] == code), {})
+    return f.get("label_" + lang) or f.get("label_ar") or code
 
 
 def _study_codes():
@@ -166,16 +214,47 @@ def rows():
             and _num(r.get("months")) <= MAX_MONTHS]
 
 
-def clean(row):
-    """One row as kept, or ``None`` when it has no months (or more than
-    ``MAX_MONTHS`` — a typo there would put the date past any calendar)."""
+def _interval(row):
+    """``(months, months_to, extra)`` from a row: the range in its unit
+    (ق-٤ب), else the old «months». ``months`` is ``None`` when there is none
+    or it is past ``MAX_MONTHS`` — a typo there would put the date past any
+    calendar."""
+    unit = row.get("unit") if row.get("unit") in UNITS else None
+    every = _num(row.get("every"))
+    if unit and every:
+        months = every * UNITS[unit]
+        if months > MAX_MONTHS:
+            return None, None, {}
+        extra = {"unit": unit, "every": every}
+        upto = _num(row.get("every_to"))
+        months_to = None
+        if upto and upto > every and upto * UNITS[unit] <= MAX_MONTHS:
+            extra["every_to"] = upto
+            months_to = upto * UNITS[unit]
+        return round(months, 4), (round(months_to, 4) if months_to else None), extra
     months = _num(row.get("months"))
     if not months or months > MAX_MONTHS:
+        return None, None, {}
+    return months, None, {}
+
+
+def clean(row):
+    """One row as kept, or ``None`` when it has no interval — unless it is a
+    row whose pathway ends in something other than a date (ق-٤ب)."""
+    action = row.get("action") if row.get("action") in ACTIONS else "follow"
+    months, months_to, extra = _interval(row)
+    if action == "follow" and not months:
         return None
     known = {s for opts in subtypes().values() for s in opts}
     out = {"defects": [d for d in (row.get("defects") or []) if d in DEFECTS],
-           "symptoms": row.get("symptoms") if row.get("symptoms") in SYMPTOMS else "any",
-           "months": months}
+           "symptoms": row.get("symptoms") if row.get("symptoms") in SYMPTOMS else "any"}
+    if action == "follow":
+        out["months"] = months
+        if months_to:
+            out["months_to"] = months_to
+        out.update(extra)
+    else:
+        out["action"] = action
     picked = [s for s in (row.get("subtypes") or []) if s in known]
     if picked:
         out["subtypes"] = picked
@@ -189,8 +268,31 @@ def clean(row):
     # the repair. Kept only when set, so an older row reads as it was.
     if row.get("how") in HOWS and row.get("how") != "any":
         out["how"] = row["how"]
-    if row.get("anchor") == "repair":
-        out["anchor"] = "repair"
+    if row.get("anchor") in ("repair", "birth"):
+        out["anchor"] = row["anchor"]
+    # ق-٤ب: age, findings, tests, a note and the place in the source.
+    for k in ("age_above", "age_upto"):
+        v = _num(row.get(k))
+        if v is not None and v <= MAX_MONTHS:
+            out[k] = v
+    opts = cond_options()
+    conds = {}
+    for code, allowed in (row.get("conds") or {}).items():
+        if code in opts and isinstance(allowed, (list, tuple)):
+            keep = [a for a in opts[code] if a in allowed]
+            # Every answer ticked asks nothing, but still needs it written.
+            if keep:
+                conds[code] = keep
+    if conds:
+        out["conds"] = conds
+    tests = {k: v for k, v in (row.get("tests") or {}).items()
+             if k in TESTS and v in TEST_LEVELS}
+    if tests:
+        out["tests"] = {k: tests[k] for k in TESTS if k in tests}
+    for k, n in (("note", 300), ("ref", 120)):
+        v = (row.get(k) or "").strip()[:n] if isinstance(row.get(k), str) else ""
+        if v:
+            out[k] = v
     return out
 
 
@@ -241,7 +343,8 @@ def facts(patient_id):
     if not found:
         return {"kind": None, "size": None, "symptoms": None, "last": None,
                 "own": None, "subtype": None, "scope": None, "excluded": False,
-                "state": None, "how": None, "repaired_on": None, "since": None}
+                "state": None, "how": None, "repaired_on": None, "since": None,
+                "age": None, "born": None, "conds": {}}
     last = _day(found[0])
     kind = next((r.value_text for r in found
                  if r.code == KIND_FIELD and r.value_text), None)
@@ -281,11 +384,24 @@ def facts(patient_id):
         if repaired_on is not None:
             from app.utils.clock import local_today
             since = round(max(0, (local_today() - repaired_on).days) / 30.4375, 1)
+    # ق-٤ب: the child's age at that review, and the findings as written last.
+    from app.extensions import db
+    from app.models import Patient
+
+    child = db.session.get(Patient, patient_id)
+    dob = getattr(child, "date_of_birth", None)
+    age = round((last - dob).days / 30.4375, 1) if dob and last >= dob else None
+    conds = {}
+    for code in COND_FIELDS:
+        v = next((r.value_text for r in found if r.code == code and r.value_text), None)
+        if v is not None:
+            conds[code] = v
     return {"kind": kind, "size": size, "symptoms": symptoms, "last": last,
             "own": own, "subtype": subtype, "scope": scope,
             "excluded": scope in EXCLUDED_SCOPES,
             "state": state, "how": HOW_OF.get(state_text),
-            "repaired_on": repaired_on, "since": since}
+            "repaired_on": repaired_on, "since": since,
+            "age": age, "born": dob, "conds": conds}
 
 
 def _asks_repair(row):
@@ -316,6 +432,14 @@ def matches(row, got):
         return False
     if not _in(got.get("since"), row.get("since_above"), row.get("since_upto")):
         return False
+    if not _in(got.get("age"), row.get("age_above"), row.get("age_upto")):
+        return False
+    if row.get("anchor") == "birth" and got.get("born") is None:
+        return False
+    have = got.get("conds") or {}
+    for code, allowed in (row.get("conds") or {}).items():
+        if have.get(code) not in allowed:
+            return False
     return _in(got.get("size"), row.get("size_above"), row.get("size_upto"))
 
 
@@ -347,6 +471,14 @@ def missing(row, got):
     if got.get("since") is not None \
             and not _in(got["since"], row.get("since_above"), row.get("since_upto")):
         return []
+    asks_age = row.get("age_above") is not None or row.get("age_upto") is not None
+    if asks_age and got.get("age") is not None \
+            and not _in(got["age"], row.get("age_above"), row.get("age_upto")):
+        return []
+    have = got.get("conds") or {}
+    for code, allowed in (row.get("conds") or {}).items():
+        if code in have and have[code] not in allowed:
+            return []
     out = []
     if asks_size and got.get("size") is None:
         out.append("size")
@@ -361,6 +493,9 @@ def missing(row, got):
         # another child, unless the row itself asks for a repaired state.
         if got["state"] in ("repaired", "residual"):
             out.append("repair_date")
+    if (asks_age or row.get("anchor") == "birth") and got.get("age") is None:
+        out.append("age")
+    out += ["cond_" + code for code in (row.get("conds") or {}) if code not in have]
     return out
 
 
@@ -493,11 +628,19 @@ def suggest(patient_id, got=None):
                 # nothing and say what the file lacks.
                 return dict(base, due=None, months=None, row=i, missing=need)
             if matches(row, got):
+                if row.get("action") in ACTIONS[1:]:
+                    # ق-٤ب: the pathway ends in something other than a date.
+                    return dict(base, due=None, months=None, row=i, missing=[],
+                                action=row["action"], rule=row)
                 # ق-٦: the visits fixed to the operation count from it.
-                start = got["repaired_on"] if row.get("anchor") == "repair" else got["last"]
+                # ق-٤ب: «at 1 y of age», «at 3–5 y of age» count from birth.
+                start = {"repair": got["repaired_on"],
+                         "birth": got.get("born")}.get(row.get("anchor"), got["last"])
+                due_to = (_add_months(start, row["months_to"])
+                          if row.get("months_to") else None)
                 return dict(base, due=_add_months(start, row["months"]),
-                            months=row["months"], row=i, missing=[],
-                            anchor=row.get("anchor") or "review")
+                            due_to=due_to, months=row["months"], row=i, missing=[],
+                            anchor=row.get("anchor") or "review", rule=row)
         return None
     for i, row in enumerate(rows(), start=1):
         if matches(row, got):
@@ -563,7 +706,11 @@ def decide(patient_id, user, action, due=None, reason=None, visit_id=None):
             raise NotDecided("date")
         if final < got["last"]:
             raise NotDecided("before_review")
-        if len(reason) < REASON_MIN:
+        # ق-٤ب: a day inside the row's range is the doctor's choice the
+        # source itself leaves to them — no reason asked for it.
+        inside = bool(sug and sug.get("due") and sug.get("due_to")
+                      and sug["due"] <= final <= sug["due_to"])
+        if len(reason) < REASON_MIN and not inside:
             raise NotDecided("reason")
         status = "changed"
         # The suggested date itself, typed: that is an «موافق».
@@ -598,9 +745,11 @@ def late(patient_id):
     if got is None or got.get("due") is None:
         return None
     today = local_today()
-    if got["due"] >= today:
+    # ق-٤ب: a range is late once it ends, not the day it opens.
+    due = got.get("due_to") or got["due"]
+    if due >= today:
         return None
-    return {"date": got["due"], "days": (today - got["due"]).days,
+    return {"date": due, "days": (today - due).days,
             "by": got["by"], "row": got["row"], "months": got["months"],
             "last": got["last"]}
 
@@ -661,7 +810,9 @@ def children(defect=None, state=None, only=None):
             continue
         nxt = next_for(pid) or {}
         due = nxt.get("due")
-        late = (today - due).days if due is not None and due < today else None
+        # ق-٤ب: a range is late once it ends, as the card and the alert say.
+        end = nxt.get("due_to") or due
+        late = (today - end).days if end is not None and end < today else None
         missing_ = nxt.get("missing") or []
         if only == "late" and late is None:
             continue
