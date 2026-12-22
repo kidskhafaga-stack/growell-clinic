@@ -295,7 +295,7 @@ def test_the_worker_knows_readings_and_says_so_in_its_version():
     from app.utils import parents_outside as po
     src = open(os.path.join(os.path.dirname(__file__), "..", "outside", "parents", "worker.js"),
                encoding="utf-8").read()
-    assert re.search(r"export const VERSION = '([^']+)'", src).group(1) == po.WORKER_VERSION == "pp-6"
+    assert re.search(r"export const VERSION = '([^']+)'", src).group(1) == po.WORKER_VERSION and po.WORKER_VERSION >= "pp-6"
     assert "function reads(k)" in src and "/api/reads" in src
     body = src.split("function reads(k)")[1].split("\n  }\n")[0]
     assert "innerHTML" not in body

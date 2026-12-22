@@ -147,6 +147,19 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
   </form>
 </div>
 
+<div class="card gc-scale-in" style="margin-bottom:14px;" id="uploads" data-parents-uploads-settings>
+  <h3 style="margin:0 0 4px;"><i class="bi bi-paperclip"></i> {{ t('parents_up.settings_title') }}</h3>
+  <p class="hint" style="margin:0 0 10px;">{{ t('parents_up.settings_hint') }}
+    <a href="{{ url_for('visits.results') }}">{{ t('parents_up.open_list') }}</a></p>
+  <form method="post" style="display:grid;gap:12px;max-width:880px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:0;">
+      <input type="checkbox" name="ups_on" value="1" {{ 'checked' if ups_on }}> {{ t('parents_up.on') }}</label>
+    <p class="hint" style="margin:0;">{{ t('parents_up.settings_note') }}</p>
+    <div><button class="btn btn-primary gc-press" name="action" value="uploads"><i class="bi bi-check2"></i> {{ t('parents_online.save') }}</button></div>
+  </form>
+</div>
+
 <div class="card gc-scale-in" data-parents-preview>
   <h3 style="margin:0 0 10px;"><i class="bi bi-eye"></i> {{ t('parents_online.preview') }}</h3>
   <p class="hint" style="margin:0 0 8px;">{{ t('parents_online.preview_hint') }}</p>

@@ -663,6 +663,9 @@ class PatientAttachment(db.Model):
     # program's guess — a guess a doctor should be able to see as a guess.
     linked_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     linked_at = db.Column(db.DateTime)
+    #: The Worker's key for a file sent from the family's page (أ-٨,
+    #: ``utils/parents_uploads``) — so a file taken twice is filed once.
+    remote_key = db.Column(db.String(80), unique=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
 
     patient = db.relationship("Patient", backref="attachments")
@@ -679,7 +682,7 @@ class PatientAttachment(db.Model):
     def arrived_from_family(self):
         """Sent by the family on a messaging channel, not added at the desk."""
         return self.source in ("whatsapp", "messenger", "instagram",
-                               "telegram", "tiktok")
+                               "telegram", "tiktok", "parents_page")
 
     @property
     def link_is_a_guess(self):

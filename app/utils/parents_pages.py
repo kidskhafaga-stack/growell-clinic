@@ -247,6 +247,15 @@ def payload(patient):
     if prd.offered():
         out["reads"] = prd.for_page(patient)
         out.setdefault("k", pr.kid_token(patient.id))
+    # أ-٨ «📎 مطلوب للطفل»: what the doctor asked for outside, with a button
+    # to send the report — only when the clinic turned it on and the child
+    # has such an order.
+    from app.utils import parents_uploads as pu
+    if pu.offered():
+        ups = pu.for_page(patient)
+        if ups:
+            out["ups"] = ups
+            out.setdefault("k", pr.kid_token(patient.id))
     # أ-٦ «⭐ قيّم الزيارة»: only when the clinic sends its survey through
     # this page — a page of a clinic that surveys some other way is as it was.
     rate = open_surveys(patient)
@@ -374,6 +383,12 @@ def _send(page, body, dob_list, phones, user=None, force=False, days=None, log_i
         kinds = prd.offered()
         if kinds:
             rec["reads"] = kinds
+        # And the orders a file may be sent for (أ-٨) — tokens of the open
+        # ones only, so the Worker refuses a file for anything else.
+        tokens = [o["o"] for part in ([body] + list(body.get("kids") or []))
+                  for o in ((part.get("ups") or {}).get("orders") or []) if o.get("open")]
+        if tokens:
+            rec["ups"] = tokens[:40]
     status, data = po._call("PUT", f"/api/{page.kind}/{page.page_id}", rec)
     if status == 401:
         raise po.OutsideError("key_mismatch")

@@ -24,6 +24,10 @@
 //     POST /api/(p|f)/<id>/read      { check, k, d, w, h, hc } قياس من البيت (أ-١١): نفس الـ check،
 //                                    ٤ في اليوم و١٢ مستنيين بالكتير، ٣٠ يوم. العيادة هي اللي بتأكده.
 //   والبرنامج بيسحب القياسات:  GET /api/reads  ·  DELETE /api/reads { keys }
+//     POST /api/(p|f)/<id>/up        { check, k, o, n, of, mt, iv, ct } نتيجة طلب الدكتور (أ-٨):
+//                                    ملف متشفّر على الموبايل بمفتاح جوّه الصفحة المتشفّرة —
+//                                    الـ Worker مايقدرش يقراه. للطلبات المفتوحة بس، ٧ أيام.
+//   والبرنامج بيسحب الملفات:  GET /api/ups (من غير المحتوى) · GET /api/ups/one?key= · DELETE /api/ups { keys }
 //   تقييم الزيارة (أ-٦) — نفس صفحة التقييم ونفس الحركات اللي على Vercel وعلى موقع العيادة:
 //     GET  /rate/?t=<code>           صفحة التقييم (RATE_PAGE تحت، معمولة من outside/survey)
 //     GET  /api/survey?t=<code>      اسم العيادة ولوجوها والأسئلة
@@ -31,7 +35,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-6'
+export const VERSION = 'pp-7'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -63,6 +67,13 @@ const READ_RANGE = { w: [0.3, 200], h: [25, 220], hc: [18, 70] }
 const MAX_READS = 12
 const READS_A_DAY = 4
 const READ_DAYS = 60
+// نتايج الطلبات (أ-٨): صورة أو PDF، متشفّرة. الحجم بعد التشفير، وكام ملف.
+const UP_TYPES = ['image/jpeg', 'image/png', 'application/pdf']
+const MAX_UP_B64 = Math.ceil((3 * 1024 * 1024 + 16) / 3) * 4
+const MAX_UPS = 24
+const UPS_A_DAY = 24
+const MAX_UP_PAGES = 8
+const UP_TTL = 86400 * 7
 // تقييم الزيارة (أ-٦): نفس الحدود ونفس الخانات بتاعة outside/site/worker.js.
 const SURVEY_TOKEN = /^[A-Za-z0-9_-]{8,64}$/
 const SURVEY_FIELD = /^(doctor_rating|service_rating|finance_rating|nps|comment|publish_ok|publish_name|concern|a_q[0-9]{1,4})$/
@@ -125,7 +136,8 @@ export function cleanRecord(b, now) {
     .map(h => ({ r: h.r, d: String(h.d) }))
   const asks = [...new Set((Array.isArray(b.asks) ? b.asks : []).filter(x => REQ_TYPES.includes(x)))]
   const reads = [...new Set((Array.isArray(b.reads) ? b.reads : []).filter(x => READ_TYPES.includes(x)))]
-  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks, reads }
+  const ups = [...new Set((Array.isArray(b.ups) ? b.ups : []).filter(x => typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)))].slice(0, 40)
+  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks, reads, ups }
 }
 
 // قياس من البيت زي ما الصفحة بعتته: الأنواع اللي العيادة طالباها بس، ورقم جوّه المدى،
@@ -146,6 +158,20 @@ export function cleanReading(b, asked, now) {
     any = true
   }
   return any ? out : null
+}
+
+// ملف نتيجة زي ما الصفحة بعتته (أ-٨): لطلب مفتوح من اللي الصفحة شايلاهم، بنوع معروف،
+// وحجم في الحدود. المحتوى متشفّر ومابيتقريش هنا. أي حاجة تانية ← null.
+export function cleanUpload(b, open) {
+  if (!b || typeof b !== 'object') return null
+  const o = typeof b.o === 'string' && /^[0-9a-f]{16}$/.test(b.o) ? b.o : ''
+  if (!o || !(open || []).includes(o)) return null
+  if (!UP_TYPES.includes(b.mt)) return null
+  if (typeof b.iv !== 'string' || b64len(b.iv) !== 12) return null
+  if (typeof b.ct !== 'string' || !b.ct || b.ct.length > MAX_UP_B64 || !B64.test(b.ct)) return null
+  const n = Number(b.n), of = Number(b.of)
+  if (!Number.isInteger(n) || !Number.isInteger(of) || n < 1 || of < n || of > MAX_UP_PAGES) return null
+  return { o, mt: b.mt, iv: b.iv, ct: b.ct, n, of }
 }
 
 // الإجابات زي ما الصفحة بعتتها، بالخانات اللي الصفحة بتعرفها بس — والبرنامج
@@ -311,6 +337,38 @@ export default {
         return json({ ok: true, deleted: keys.length })
       }
     }
+    if (p === '/api/ups') {
+      if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
+      if (req.method === 'GET') {
+        // القايمة بس، من غير المحتوى — كل ملف بيتسحب لوحده من /api/ups/one.
+        const out = []
+        let cursor
+        for (let i = 0; i < 10; i++) {
+          const l = await env.CERTS.list({ prefix: 'up:', cursor })
+          for (const k of l.keys) {
+            const [, kind, id] = k.name.split(':')
+            out.push({ key: k.name, kind, id, ...(k.metadata || {}) })
+          }
+          if (l.list_complete) break
+          cursor = l.cursor
+        }
+        return json({ ok: true, ups: out })
+      }
+      if (req.method === 'DELETE') {
+        const b = await req.json().catch(() => ({}))
+        const keys = (Array.isArray(b && b.keys) ? b.keys : []).filter(k => typeof k === 'string' && k.startsWith('up:')).slice(0, 500)
+        for (const k of keys) await env.CERTS.delete(k)
+        return json({ ok: true, deleted: keys.length })
+      }
+    }
+    if (p === '/api/ups/one' && req.method === 'GET') {
+      if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
+      const key = url.searchParams.get('key') || ''
+      if (!key.startsWith('up:')) return json({ error: 'bad key' }, 400)
+      const v = await env.CERTS.get(key)
+      if (!v) return json({ error: 'gone' }, 404)
+      return json({ ok: true, ...JSON.parse(v) })
+    }
     if (p === '/api/brand') {
       if (req.method === 'PUT') {
         if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
@@ -458,6 +516,45 @@ export default {
       await env.CERTS.put(key, JSON.stringify({ ...r, k: kid, at: now }), { expirationTtl: REQ_TTL })
       return json({ ok: true })
     }
+    if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/up$/)) && req.method === 'POST') {
+      const K = m[1], id = m[2]
+      if (!ID_RE.test(id)) return json({ error: 'bad id' }, 400)
+      const fk = 'f:' + K + ':' + id
+      const dk = 'd:' + K + ':' + id + ':' + new Date().toISOString().slice(0, 10)
+      const fails = parseInt(await env.CERTS.get(fk) || '0', 10)
+      const dayFails = parseInt(await env.CERTS.get(dk) || '0', 10)
+      if (dayFails >= DAY_TRIES) return json({ error: 'locked', minutes: 0, day: 1 }, 429)
+      if (fails >= MAX_TRIES) return json({ error: 'locked', minutes: Math.ceil(LOCK_SECONDS / 60) }, 429)
+      const raw = await env.CERTS.get(K + ':' + id)
+      if (!raw) return json({ error: 'gone' }, 404)
+      const rec = JSON.parse(raw)
+      const text = await req.text()
+      if (text.length > MAX_UP_B64 + 4096) return json({ error: 'too big' }, 413)
+      let b = {}
+      try { b = JSON.parse(text) } catch (e) { b = {} }
+      const check = b && typeof b.check === 'string' ? b.check : ''
+      if (!(/^[0-9a-f]{64}$/.test(check) && rec.wraps.some(w => w.check === check))) {
+        await env.CERTS.put(fk, String(fails + 1), { expirationTtl: LOCK_SECONDS })
+        await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
+        return json({ error: 'wrong' }, 401)
+      }
+      if (!(rec.ups || []).length) return json({ error: 'not offered' }, 400)
+      const kid = typeof b.k === 'string' && /^[0-9a-f]{16}$/.test(b.k) ? b.k : ''
+      if (K === 'f' && !kid) return json({ error: 'bad kid' }, 400)
+      const u = cleanUpload(b, rec.ups)
+      if (!u) return json({ error: 'bad file' }, 400)
+      const l = await env.CERTS.list({ prefix: 'up:' + K + ':' + id + ':' })
+      if (l.keys.length >= MAX_UPS) return json({ error: 'too_many' }, 429)
+      const dayKey = 'ud:' + K + ':' + id + ':' + new Date(now * 1000).toISOString().slice(0, 10)
+      const sentToday = parseInt(await env.CERTS.get(dayKey) || '0', 10)
+      if (sentToday >= UPS_A_DAY) return json({ error: 'too_many_today' }, 429)
+      await env.CERTS.put(dayKey, String(sentToday + 1), { expirationTtl: 86400 * 2 })
+      const key = 'up:' + K + ':' + id + ':' + u.o + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+      // المحتوى في القيمة، والباقي في الـ metadata علشان القايمة تتسحب من غير ما الملفات تتقري.
+      await env.CERTS.put(key, JSON.stringify({ mt: u.mt, iv: u.iv, ct: u.ct }), {
+        expirationTtl: UP_TTL, metadata: { k: kid, o: u.o, n: u.n, of: u.of, mt: u.mt, at: now } })
+      return json({ ok: true })
+    }
     if ((m = p.match(/^\/([a-z]+)\/([^/]+)$/)) && KINDS.includes(m[1]) && req.method === 'GET') {
       if (!ID_RE.test(m[2])) return html(PAGE_MSG('اللينك مش صحيح · This link is not valid'), 404)
       return html(VIEWER)
@@ -564,7 +661,10 @@ function viewerMain() {
       st_new: 'مستني', st_done: 'جاهز ✅', st_pick: 'استلمه من العيادة',
       ch_note: ref => 'كل خط معناه نسبة الأطفال اللي في نفس السن وتحته: ٣٪ و١٥٪ و٥٠٪ (النص) و٨٥٪ و٩٧٪، حسب مرجع ' + ref + '. النقط هي قياسات طفلك في العيادة. لو عندك سؤال عن المنحنى اسأل الدكتور.',
       ch_corr: 'السن على المنحنى مصحّح، لأن الطفل اتولد قبل ميعاده.', ch_birth: 'النقطة الفاضية هي وزن الولادة.', ch_home: 'المربع قياس اتاخد في البيت والعيادة أكدته.',
-      ch_tmp: 'المعيّن البرتقالي قياسك من البيت: مؤقت، لحد ما العيادة تأكده.', ch_tmp_t: 'مؤقت — مستني تأكيد العيادة',
+      ch_tmp: 'المعيّن البرتقالي قياسك من البيت: مؤقت، لحد ما العيادة تأكده.',
+      up_h: '📎 مطلوب للطفل', up_note: 'التحاليل والأشعة اللي الدكتور طلبها تتعمل برّه. صوّر النتيجة أو التقرير (أو ارفع PDF) وابعتها من هنا، وهتوصل للدكتور على الطلب نفسه.',
+      up_btn: 'ارفع النتيجة', up_open: 'لسه', up_sent: 'مستنية الدكتور ⏳', up_seen: 'الدكتور شافها ✅',
+      up_going: 'بيترفع {n} من {of}…', up_done: 'اترفعت ✅ — الدكتور هيشوفها.', up_bad: 'الملف ده مش صورة ولا PDF، أو أكبر من ٣ ميجا.', up_many: 'اترفع كتير النهارده. جرّب بكرة أو ابعتها للعيادة.', ch_tmp_t: 'مؤقت — مستني تأكيد العيادة',
       ch_m: 'السن بالشهور', ch_y: 'السن بالسنين', ch_reads: 'القراءات', ch_date: 'التاريخ', ch_val: 'القياس',
       rate_h: '⭐ قيّم الزيارة', rate_btn: 'قيّم زيارة', rate_note: 'رأيك بيوصل للعيادة من غير اسمك على الصفحة دي.',
       hours: '🗓️ مواعيد العيادة', call: 'اتصل', wa: 'واتساب العيادة', map: 'افتح الخريطة', loc: 'ar-EG-u-nu-latn',
@@ -594,7 +694,10 @@ function viewerMain() {
       st_new: 'Waiting', st_done: 'Ready ✅', st_pick: 'Collect it from the clinic',
       ch_note: ref => 'Each line is the share of children of the same age at or below it: 3%, 15%, 50% (the middle), 85% and 97%, by the ' + ref + ' reference. The dots are your child\'s measurements at the clinic. Ask the doctor about anything on the chart.',
       ch_corr: 'The age on the chart is corrected, because the child was born early.', ch_birth: 'The hollow dot is the birth weight.', ch_home: 'A square is a measurement taken at home and confirmed by the clinic.',
-      ch_tmp: 'The orange diamond is your measurement from home: for now, until the clinic confirms it.', ch_tmp_t: 'for now — waiting for the clinic',
+      ch_tmp: 'The orange diamond is your measurement from home: for now, until the clinic confirms it.',
+      up_h: '📎 Asked for your child', up_note: 'Tests and scans the doctor asked for, done elsewhere. Take a photo of the result or report (or upload a PDF) and send it here; it reaches the doctor on the order itself.',
+      up_btn: 'Upload the result', up_open: 'Not yet', up_sent: 'With the doctor ⏳', up_seen: 'The doctor has seen it ✅',
+      up_going: 'Uploading {n} of {of}…', up_done: 'Uploaded ✅ — the doctor will see it.', up_bad: 'This file is not a photo or a PDF, or it is larger than 3 MB.', up_many: 'Too many uploads today. Try tomorrow or send it to the clinic.', ch_tmp_t: 'for now — waiting for the clinic',
       ch_m: 'Age in months', ch_y: 'Age in years', ch_reads: 'Readings', ch_date: 'Date', ch_val: 'Measurement',
       rate_h: '⭐ Rate the visit', rate_btn: 'Rate the visit of', rate_note: 'Your opinion reaches the clinic; this page does not send your name.',
       hours: '🗓️ Clinic hours', call: 'Call', wa: "Clinic's WhatsApp", map: 'Open map', loc: 'en-GB',
@@ -691,6 +794,7 @@ function viewerMain() {
       ;(Array.isArray(k.sections) ? k.sections : []).forEach(sec => box.appendChild(section(sec)))
       ;(Array.isArray(k.charts) ? k.charts : []).slice(0, 4).forEach(c => box.appendChild(chart(c)))
       if (k.reads && Array.isArray(k.reads.kinds) && k.reads.kinds.length && (KIND === 'p' || KIND === 'f')) box.appendChild(reads(k))
+      if (k.ups && Array.isArray(k.ups.orders) && k.ups.orders.length && (KIND === 'p' || KIND === 'f')) box.appendChild(ups(k))
       // A report as the clinic's own page (أ-٣ب: assessments, lab results):
       // in a sandboxed frame — its own opaque origin, no reach into this page.
       if (typeof k.doc === 'string' && k.doc) {
@@ -811,6 +915,87 @@ function viewerMain() {
       })
       tb.appendChild(body); s.appendChild(tb)
     }
+    return s
+  }
+  // «📎 مطلوب للطفل» (أ-٨): التحاليل والأشعة اللي الدكتور طلبها تتعمل برّه، وجنب كل
+  // واحد مفتوح «ارفع النتيجة». الصورة بتتصغّر والملف بيتشفّر هنا على الموبايل بمفتاح
+  // جوّه الصفحة المتشفّرة، فالـ Worker بيشيله من غير ما يقدر يقراه.
+  function ups(k) {
+    const s = el('section', 'sec up')
+    s.appendChild(el('h2', '', t('up_h')))
+    s.appendChild(el('p', 'note', t('up_note')))
+    const MAX = 3 * 1024 * 1024
+    let keyP = null
+    const sealKey = () => keyP || (keyP = crypto.subtle.importKey('raw', Uint8Array.from(atob(String(k.ups.key || '')), c => c.charCodeAt(0)), 'AES-GCM', false, ['encrypt']))
+    const b64 = buf => { const u = new Uint8Array(buf); let out = ''; for (let i = 0; i < u.length; i += 0x8000) out += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(out) }
+    // A photo on a phone is often 4000 px and several MB: drawn again at
+    // 1800 px at most, as JPEG, it is a few hundred KB and still readable.
+    const shrink = async file => {
+      const img = await createImageBitmap(file)
+      const r = Math.min(1, 1800 / Math.max(img.width, img.height))
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * r); c.height = Math.round(img.height * r)
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      for (const q of [0.82, 0.65, 0.5]) {
+        const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', q))
+        if (blob && blob.size <= MAX) return { mt: 'image/jpeg', buf: await blob.arrayBuffer() }
+      }
+      return null
+    }
+    const prepare = async file => {
+      if (file.type === 'application/pdf') return file.size <= MAX ? { mt: 'application/pdf', buf: await file.arrayBuffer() } : null
+      if (/^image\//.test(file.type)) return shrink(file)
+      return null
+    }
+    const list = el('div', 'uplist')
+    k.ups.orders.filter(o => o && /^[0-9a-f]{16}$/.test(String(o.o || ''))).slice(0, 12).forEach(o => {
+      const row = el('div', 'uprow')
+      const what = el('div', 'upwhat')
+      what.appendChild(el('b', '', (o.kind === 'imaging' ? '🩻 ' : '🧪 ') + pick(o, 'name')))
+      const bits = []
+      const by = pick(o, 'by'); if (by) bits.push(by)
+      if (o.on) bits.push('\u2066' + String(o.on) + '\u2069')
+      if (o.place) bits.push(String(o.place))
+      // Each piece stays whole (a date never breaks in two); the line wraps between them.
+      if (bits.length) { const sm = el('small', 'note'); bits.forEach((b, i) => { if (i) sm.appendChild(document.createTextNode(' · ')); sm.appendChild(el('span', 'nw', b)) }); what.appendChild(sm) }
+      row.appendChild(what)
+      const st = el('b', 'upst ' + (o.state === 'seen' ? 'ok' : o.state === 'sent' ? 'wait' : ''), t(o.state === 'seen' ? 'up_seen' : o.state === 'sent' ? 'up_sent' : 'up_open'))
+      row.appendChild(st)
+      const msg = el('p', 'note askmsg')
+      if (o.open && o.state !== 'seen') {
+        const lab = el('label', 'btn small upbtn', '📎 ' + t('up_btn'))
+        const inp = el('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf'; inp.multiple = true
+        lab.appendChild(inp)
+        inp.onchange = async () => {
+          const files = Array.from(inp.files || []).slice(0, 8)
+          inp.value = ''
+          if (!files.length) return
+          lab.classList.add('busy')
+          try {
+            const key = await sealKey()
+            for (let i = 0; i < files.length; i++) {
+              msg.textContent = t('up_going').replace('{n}', i + 1).replace('{of}', files.length)
+              const f = await prepare(files[i]).catch(() => null)
+              if (!f) { msg.textContent = t('up_bad'); return }
+              const iv = crypto.getRandomValues(new Uint8Array(12))
+              const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('pp-up:' + o.o) }, key, f.buf)
+              const r = await fetch('/api/' + KIND + '/' + ID + '/up', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ check: CHECK, k: k.k || '', o: o.o, n: i + 1, of: files.length, mt: f.mt, iv: b64(iv), ct: b64(ct) }) })
+              const j = await r.json().catch(() => ({}))
+              if (!r.ok) {
+                msg.textContent = t(r.status === 429 ? 'up_many' : r.status === 413 || (r.status === 400 && j.error === 'bad file') ? 'up_bad' : r.status === 401 || r.status === 404 ? 'ask_again' : 'ask_fail')
+                return
+              }
+            }
+            st.textContent = t('up_sent'); st.className = 'upst wait'
+            msg.textContent = t('up_done')
+          } catch (e) { msg.textContent = t('ask_fail') } finally { lab.classList.remove('busy') }
+        }
+        row.appendChild(lab)
+      }
+      row.appendChild(msg)
+      list.appendChild(row)
+    })
+    s.appendChild(list)
     return s
   }
   // «⭐ قيّم الزيارة» (أ-٦): زرار لكل زيارة استبيانها لسه مفتوح، بيفتح صفحة التقييم
@@ -1060,7 +1245,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .chart .gl{stroke:#e8edf1;stroke-width:1}.chart .ax{fill:#6c7a89;font-size:11px;font-family:inherit}
 .chart .pl{fill:none;stroke-width:1.3}.chart .pm{stroke:#9fb3c8}.chart .pe{stroke:#e0896f;stroke-dasharray:5 4}.chart .p50{stroke:#3d7a5a;stroke-width:2}
 .chart text.pm{fill:#7b8fa4;stroke:none}.chart text.pe{fill:#c8664a;stroke:none}.chart text.p50{fill:#3d7a5a;stroke:none;font-weight:700}
-.chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}.chart .dot.tmp{fill:#f59e0b;stroke:#fff;stroke-width:1.5}.chart .tmpkey .sw{color:#f59e0b}.chart tr.tmp td{color:#b45309}
+.chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}.chart .dot.tmp{fill:#f59e0b;stroke:#fff;stroke-width:1.5}.uplist{display:grid;gap:10px}.uprow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.upwhat{display:grid;gap:2px;min-width:0}.upwhat small{display:block}.upst{font-size:.85rem;white-space:nowrap;color:var(--muted);align-self:start;margin-top:3px}.upwhat .nw{white-space:nowrap}.upst.wait{color:#b45309}.upst.ok{color:var(--brand)}.upbtn{grid-column:1/-1;justify-self:start;position:relative;overflow:hidden;cursor:pointer}.upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}.upbtn.busy{opacity:.6;pointer-events:none}.uprow .askmsg{grid-column:1/-1;margin:0}.uprow .askmsg:empty{display:none}.chart .tmpkey .sw{color:#f59e0b}.chart tr.tmp td{color:#b45309}
 .chart .reads{margin-top:8px;font-size:13.5px}.chart .reads summary{cursor:pointer;color:var(--muted)}.chart th{text-align:start;color:var(--muted);font-weight:600;padding:6px}
 .hmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.hmf{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted,#64748b)}.hmf input{font:inherit;font-size:16px;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}.hmact{margin-top:12px}.hm td.nw{white-space:nowrap;text-align:start}.hm td .part{display:block;white-space:nowrap}@media (max-width:559px){.hmrow{grid-template-columns:1fr 1fr}.hmf.day{grid-column:1/-1}}.hmact .btn.small{width:100%;padding:11px 12px}.hm table{margin-top:10px}.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
 .rate a.btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}.btn.ghost:disabled{opacity:.45}

@@ -4,12 +4,14 @@
 import http from 'node:http'
 import worker from '../worker.js'
 
-const store = new Map()
+// Like Cloudflare's KV: a value, and the small metadata a listing returns
+// with each key (the families' files are listed without being read, أ-٨).
+const store = new Map(), meta = new Map()
 const CERTS = {
   async get(k) { const v = store.get(k); return v === undefined ? null : v },
-  async put(k, v) { store.set(k, String(v)) },
-  async delete(k) { store.delete(k) },
-  async list({ prefix = '' } = {}) { return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true } },
+  async put(k, v, o = {}) { store.set(k, String(v)); if (o.metadata) meta.set(k, o.metadata); else meta.delete(k) },
+  async delete(k) { store.delete(k); meta.delete(k) },
+  async list({ prefix = '' } = {}) { return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => (meta.has(name) ? { name, metadata: meta.get(name) } : { name })), list_complete: true } },
 }
 const env = { CERTS, UPLOAD_TOKEN: process.env.PP_TOKEN || '' }
 const port = Number(process.env.PP_PORT || 8787)

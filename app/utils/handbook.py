@@ -5150,7 +5150,13 @@ SECTIONS = [
              "قايمة المرضى بعدد المستني، وسطر في منحنى الطفل). مابيدخلش الملف ولا المنحنى غير لما ممرضة أو دكتور يدوس «اعتمد»، "
              "وساعتها بيبقى قياس متعلّم «في البيت» ومربع على المنحنى. لحد ما يتأكد، صفحة الأهل بس بتوريه على المنحنى معيّن برتقالي «مؤقت» "
              "بعيد عن خط الطفل (منحنى البرنامج مابيوريهوش). «ارفض» بيحفظ السبب وبيشيله من صفحتهم. جنب كل قياس آخر قياس في العيادة، "
-             "والعلامة الحمرا بس لرقم برّه حدود منظمة الصحة العالمية للمستحيل لسنه. محتاج Worker نسخة pp-6.",
+             "والعلامة الحمرا بس لرقم برّه حدود منظمة الصحة العالمية للمستحيل لسنه. محتاج Worker نسخة pp-6. "
+             "<b>نتايج الطلبات من صفحة الأهل (٢٢ ديسمبر):</b> لو اتفتحت من إعدادات صفحة الأهل ← «نتايج الطلبات من صفحة الأهل»، "
+             "التحاليل والأشعة اللي الدكتور طلبها «تتعمل برّه» بتظهر للأهل في «📎 مطلوب للطفل» (الاسم، والدكتور، واليوم، والمكان)، "
+             "وجنب كل واحدة «ارفع النتيجة»: صورة أو PDF، لحد ٨ ملفات. الصورة بتتصغّر والملف بيتشفّر على الموبايل، "
+             "والبرنامج بياخده ويحطه على الطلب نفسه، فيظهر في «النتايج اللي وصلت» عند الدكتور اللي طلبه ومكتوب جنبه «صفحة الأهل». "
+             "الملف مابيكتبش نتيجة: الدكتور بيقراه (والمساعد يقدر يقرا الأرقام أو التقرير كاقتراح) ويكتب ويحفظ. "
+             "والصفحة بتقول للأهل «اترفعت» ثم «مستنية الدكتور» ثم «الدكتور شافها». محتاج Worker نسخة pp-7.",
              "<b>A child's parents' page</b> (The child's vaccines → «Parents' page online»): «Make the parents' page» uploads an "
              "encrypted page with the vaccines given (by the brand recorded), what is left of courses begun here, the next dose, "
              "the last weight and the next appointment; it opens with the date of birth and the last 4 digits of any number "
@@ -5169,7 +5175,14 @@ SECTIONS = [
              "draws it on the chart, as an orange «for now» diamond apart from the child's line (the program's chart does "
              "not). «Turn down» keeps the reason and takes it off their page. The "
              "last clinic measurement sits beside each one, and the red mark is only for a number beyond the World Health "
-             "Organization's limits of the impossible for the age. Needs Worker version pp-6."),
+             "Organization's limits of the impossible for the age. Needs Worker version pp-6. "
+             "<b>Order results from the parents' page (22 Dec):</b> when turned on in the parents' page settings → «Order results "
+             "from the parents' page», tests and scans the doctor asked for «done outside» show on the family's page under "
+             "«📎 Asked for your child» (name, doctor, day, place), each with «Upload the result»: a photo or a PDF, up to 8 files. "
+             "The phone shrinks the photo and seals the file; the program takes it and files it on the order itself, so it shows "
+             "in «Results that came back» for the doctor who asked, marked «the parents' page». A file writes no result: the doctor "
+             "reads it (the assistant can read the values or the report as a proposal), writes and saves. The page tells the "
+             "family «Uploaded», then «With the doctor», then «The doctor has seen it». Needs Worker version pp-7."),
             ("<b>صفحة الروشتة للأهل</b> (الروشتة ← «صفحة الروشتة للأهل»، لما صفحة الأهل تكون متظبطة): بترفع الروشتة زي ما "
              "الدكتور كتبها — الأدوية اللي بتتطبع بجرعتها ومدتها وتعليماتها — في صفحة متشفّرة لوحدها، وبعدها كود بيطلع على الروشتة "
              "المطبوعة يفتحها بتاريخ الميلاد وآخر ٤ أرقام. و«ابعت للأهل» على الواتساب بيبعت لينك الصفحة دي بدل لينك العيادة. "

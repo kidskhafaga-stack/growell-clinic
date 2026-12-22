@@ -2250,6 +2250,16 @@ def parents_online():
             db.session.commit()
             flash(t("parents_online.saved"), "success")
             return redirect(url_for("settings.parents_online") + "#readings")
+        if action == "uploads":
+            from app.utils import parents_uploads as pu
+            before, after = pu.on(), request.form.get("ups_on") == "1"
+            pu.save(after)
+            if after != before:
+                ActivityLog.record("parents_online.uploads", user_id=current_user.id,
+                                   entity="setting", detail=f"on={after}", ip_address=client_ip())
+            db.session.commit()
+            flash(t("parents_online.saved"), "success")
+            return redirect(url_for("settings.parents_online") + "#uploads")
         if action in ("try", "brand"):
             if not po.configured():
                 flash(t("parents_online.not_configured"), "warning")
@@ -2280,13 +2290,14 @@ def parents_online():
     from app.models import Service
     from app.utils import parents_readings as prd
     from app.utils import parents_requests as pr
+    from app.utils import parents_uploads as pu
     services = Service.query.filter(Service.is_active.is_(True)).order_by(Service.name).all()
     return render_template("settings/parents_online.html", st=po.status(), tried=tried,
                            keep=po.keep_days(), form=form, po=po, brand=po.brand(),
                            req_kinds=pr.KINDS, req_cfg={k: pr.config(k) for k in pr.KINDS},
                            req_module={k: pr._module_on(k) for k in pr.KINDS}, services=services,
                            read_kinds=prd.KINDS, read_cfg=prd.config(), read_module=prd.module_on(),
-                           read_labels=prd.labels(getattr(g, "lang", "ar")))
+                           read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on())
 
 
 @settings_bp.route("/parents-online/files.zip")
