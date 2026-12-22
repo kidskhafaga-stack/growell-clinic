@@ -1779,7 +1779,10 @@
     "two_factor_off": "Nobody (optional for all)",
     "two_factor_deferrals": "«Later» allowed before it is required",
     "temp_password_first_login": "A password an administrator sets is changed at first sign-in",
-    "two_factor_hint": "The code comes from Google Authenticator or Microsoft Authenticator on the phone and changes every 30 seconds. For someone who lost their phone, the owner clears their code from the users list."
+    "two_factor_hint": "The code comes from Google Authenticator or Microsoft Authenticator on the phone and changes every 30 seconds. For someone who lost their phone, the owner clears their code from the users list.",
+    "thermal_logo": "Black-and-white logo for the thermal printer",
+    "thermal_logo_hint": "Optional. If uploaded, it is printed on the thermal receipt instead. If not, the program prints the clinic's usual logo turned black and white at high contrast — what this box shows.",
+    "upload_thermal_logo": "Upload the black-and-white logo"
   },
   "errors": {
     "403_title": "Forbidden",
@@ -19735,5 +19738,10 @@
     "k_vrep_sub": "The whole schedule",
     "k_med_sub": "Written by the doctor",
     "bill_short": "Bill"
+  },
+  "receipt": {
+    "file_no": "File no.",
+    "paid_full": "Paid in full",
+    "owes": "Owes"
   }
 }

@@ -706,6 +706,19 @@ def index():
             else:
                 flash(t("settings.bad_logo"), "warning")
 
+        # ط-١ — the black-and-white logo for the thermal receipt.
+        tfile = request.files.get("thermal_logo")
+        if tfile and tfile.filename:
+            ext = tfile.filename.rsplit(".", 1)[-1].lower() if "." in tfile.filename else ""
+            if ext in ALLOWED_LOGO:
+                name = f"{uuid.uuid4().hex}.{ext}"
+                os.makedirs(_logo_dir(), exist_ok=True)
+                tfile.save(os.path.join(_logo_dir(), secure_filename(name)))
+                _remove_logo_file(Setting.get("thermal_logo"))
+                Setting.set("thermal_logo", name)
+            else:
+                flash(t("settings.bad_logo"), "warning")
+
         ActivityLog.record("settings.update", user_id=current_user.id,
                            entity="settings", ip_address=client_ip())
         db.session.commit()
@@ -1906,6 +1919,16 @@ def reset_data():
 def delete_logo():
     _remove_logo_file(Setting.get("clinic_logo"))
     Setting.set("clinic_logo", "")
+    db.session.commit()
+    flash(t("settings.logo_removed"), "info")
+    return redirect(url_for("settings.index"))
+
+
+@settings_bp.route("/thermal-logo/delete", methods=["POST"])
+@admin_required
+def delete_thermal_logo():
+    _remove_logo_file(Setting.get("thermal_logo"))
+    Setting.set("thermal_logo", "")
     db.session.commit()
     flash(t("settings.logo_removed"), "info")
     return redirect(url_for("settings.index"))

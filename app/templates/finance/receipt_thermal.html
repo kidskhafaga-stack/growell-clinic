@@ -3,30 +3,67 @@
 <head>
   <meta charset="utf-8">
   <title>{{ t('invoices.receipt') }} {{ invoice.invoice_number }}</title>
+  {# ط-١ (RECEIPT_PLAN.md) — the same receipt, laid out for an 80mm roll.
+
+     What stays as it was, on purpose: the clinic's logo on top, the
+     program's black logo fixed at the bottom, the footer text the clinic
+     writes in Settings. What changed is how it reads: a proportional
+     Arabic face instead of Courier, figures with their currency at the edge
+     of the paper digit under digit, the time and who collected, each
+     payment with its method, a black bar for the total, and a stamp that
+     says paid or still owed. #}
   <style>
     @page { size: 80mm auto; margin: 3mm; }
     * { box-sizing: border-box; }
-    body { width: 72mm; margin: 0 auto; color: #000;
-      font-family: "Tahoma", "Courier New", monospace; font-size: 12px; line-height: 1.45; }
+    html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { width: 72mm; margin: 0 auto; color: #000; background: #fff;
+      font-family: "Tahoma", "Segoe UI", "Arial", sans-serif; font-size: 12px; line-height: 1.5; }
     .center { text-align: center; }
-    .logo { max-width: 58mm; max-height: 22mm; object-fit: contain; }
-    .prog-logo { max-width: 30mm; max-height: 9mm; object-fit: contain; margin-top: 4px; }
-    .clinic-name { font-weight: 700; font-size: 14px; margin-top: 3px; }
-    .muted { color: #222; font-size: 10px; }
-    hr { border: none; border-top: 1px dashed #000; margin: 6px 0; }
-    table { width: 100%; border-collapse: collapse; }
-    td { padding: 1px 0; vertical-align: top; }
-    .r { text-align: end; } .b { font-weight: 700; }
+    .logo { display: block; margin: 0 auto 2px; max-width: 56mm; max-height: 22mm; object-fit: contain; }
+    /* A colour logo on a thermal head comes out as grey dots; with no
+       black-and-white one uploaded, the colour one is printed as black and
+       white at high contrast instead. */
+    .logo.bw { filter: grayscale(1) contrast(1.8); }
+    .clinic-name { font-weight: 700; font-size: 15px; margin-top: 2px; }
+    .muted { font-size: 10.5px; }
     .tax-badge { display: inline-block; border: 1.5px solid #000; border-radius: 4px;
       padding: 1px 8px; font-weight: 700; margin-top: 4px; font-size: 11px; }
-    .foot { margin-top: 8px; font-size: 10.5px; white-space: pre-line; }
+    .cut { border: none; border-top: 1px dashed #000; margin: 7px 0; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    td { padding: 1.5px 0; vertical-align: top; }
+    /* Figures stand at the outer edge — the left on Arabic paper — and line
+       up digit under digit. The cell keeps the page's direction; only the
+       figure inside it is written left to right. */
+    td.r { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    td.k { width: 26mm; }
+    .b { font-weight: 700; }
+    .info { border: 1px solid #000; border-radius: 4px; padding: 4px 6px; }
+    .info td.k { font-size: 11px; }
+    .items thead td { font-weight: 700; border-bottom: 1px solid #000; padding-bottom: 2px; }
+    .items td.r { width: 25mm; }
+    .items .sub { font-size: 10.5px; }
+    .total-bar { display: flex; justify-content: space-between; align-items: center;
+      background: #000; color: #fff; font-weight: 700; font-size: 15px;
+      padding: 4px 6px; border-radius: 3px; margin: 6px 0 4px; }
+    .total-bar .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .stamp { display: inline-block; border: 2px solid #000; border-radius: 5px;
+      padding: 2px 12px; font-weight: 700; font-size: 13px; margin: 6px 0 2px; letter-spacing: .3px; }
+    .foot { margin-top: 6px; font-size: 10.5px; white-space: pre-line; }
+    .prog-logo { display: block; margin: 6px auto 0; max-width: 30mm; max-height: 10mm; object-fit: contain; }
+    .prog-text { display: none; font-size: 10px; margin-top: 4px; }
     @media screen { body { box-shadow: 0 0 0 1px #ccc; padding: 6mm; margin: 22px auto; } }
     @media print { .noprint { display: none !important; } }
   </style>
 </head>
 <body onload="setTimeout(function(){ window.print(); }, 200);">
-  <div class="center">
-    {% if clinic.logo_url %}<img class="logo" src="{{ clinic.logo_url }}" alt="">{% endif %}
+  <div class="center" data-receipt-head>
+    {% if clinic.show_logo_print %}
+      {% if clinic.thermal_logo_url %}
+      <img class="logo" src="{{ clinic.thermal_logo_url }}" alt="" data-thermal-logo>
+      {% elif clinic.logo_url %}
+      <img class="logo bw" src="{{ clinic.logo_url }}" alt="" data-clinic-logo>
+      {% endif %}
+    {% endif %}
     <div class="clinic-name">{{ clinic.name_ar if current_lang=='ar' and clinic.name_ar else clinic.name }}</div>
     {% if clinic.phone %}<div class="muted" dir="ltr">{{ clinic.phone }}</div>{% endif %}
     {% set addr = clinic.address if current_lang=='ar' else (clinic.address_en or clinic.address) %}
@@ -34,55 +71,74 @@
     {% if invoice.is_tax %}<div class="tax-badge">{{ t('einvoice.tax_invoice') }}</div>{% endif %}
   </div>
 
-  <hr>
-  <table>
-    <tr><td>{{ t('invoices.number') }}</td><td class="r b" dir="ltr">{{ invoice.invoice_number }}</td></tr>
-    <tr><td>{{ t('invoices.date') }}</td><td class="r" dir="ltr">{{ invoice.invoice_date }}</td></tr>
-    <tr><td>{{ t('invoices.patient') }}</td><td class="r">{{ invoice.patient.display_name(current_lang) }}</td></tr>
-    {% if invoice.doctor %}<tr><td>{{ t('invoices.doctor') }}</td><td class="r">{{ invoice.doctor.doctor_print_name(current_lang) }}</td></tr>{% endif %}
+  <hr class="cut">
+  <table class="info" data-receipt-info>
+    <tr><td class="k">{{ t('invoices.number') }}</td><td class="r b"><span dir="ltr">{{ invoice.invoice_number }}</span></td></tr>
+    <tr><td class="k">{{ t('invoices.date') }}</td>
+      <td class="r"><span dir="ltr">{{ invoice.invoice_date }}{% if invoice.created_at %} · {{ invoice.created_at|clinic_time }}{% endif %}</span></td></tr>
+    <tr><td class="k">{{ t('invoices.patient') }}</td><td class="r">{{ invoice.patient.display_name(current_lang) }}</td></tr>
+    {% if invoice.patient.patient_number %}
+    <tr><td class="k">{{ t('receipt.file_no') }}</td><td class="r"><span dir="ltr">{{ invoice.patient.patient_number }}</span></td></tr>
+    {% endif %}
+    {% if invoice.doctor %}<tr><td class="k">{{ t('invoices.doctor') }}</td><td class="r">{{ invoice.doctor.doctor_print_name(current_lang) }}</td></tr>{% endif %}
   </table>
 
-  <hr>
-  <table>
-    <thead><tr><td class="b">{{ t('invoices.item') }}</td><td class="r b">{{ t('invoices.amount') }}</td></tr></thead>
+  <table class="items" style="margin-top:7px;" data-receipt-items>
+    <thead><tr><td>{{ t('invoices.item') }}</td><td class="r">{{ t('invoices.amount') }}</td></tr></thead>
     <tbody>
       {% for it in invoice.items %}
-      <tr><td>{{ it.description }}{% if it.quantity and it.quantity > 1 %} ×{{ it.quantity }}{% endif %}</td>
-        <td class="r" dir="ltr">{{ '%.2f'|format(it.net) }}</td></tr>
+      <tr><td>{{ it.description }}
+          {% if (it.quantity and it.quantity > 1) or it.discount_amount %}
+          <div class="sub"><span dir="ltr">{{ it.quantity|int if it.quantity == it.quantity|int else it.quantity }} × {{ it.unit_price|money }}</span>{% if it.discount_amount %} · {{ t('invoices.discount') }} <span dir="ltr">−{{ it.discount_amount|money }}</span>{% endif %}</div>
+          {% endif %}</td>
+        <td class="r">{{ it.net|money }}</td></tr>
       {% endfor %}
     </tbody>
   </table>
 
-  <hr>
-  <table>
+  <hr class="cut">
+  <table data-receipt-totals>
     {% if invoice.discount_total %}
-    <tr><td>{{ t('invoices.subtotal') }}</td><td class="r" dir="ltr">{{ '%.2f'|format(invoice.subtotal) }}</td></tr>
+    <tr><td>{{ t('invoices.subtotal') }}</td><td class="r">{{ invoice.subtotal|money }}</td></tr>
     <tr><td>{{ t('invoices.discount') }}{% if invoice.discount_name %} ({{ invoice.discount_name }}){% endif %}</td>
-      <td class="r" dir="ltr">-{{ '%.2f'|format(invoice.discount_total) }}</td></tr>
+      <td class="r"><span dir="ltr">−{{ invoice.discount_total|money }}</span></td></tr>
     {% endif %}
-    <tr class="b" style="font-size:13px;"><td>{{ t('invoices.total') }}</td><td class="r" dir="ltr">{{ '%.2f'|format(invoice.total) }}</td></tr>
-    {% if invoice.change_given > 0 %}
-    <tr><td>{{ t('checkout.tendered') }}</td><td class="r" dir="ltr">{{ '%.2f'|format(invoice.tendered) }}</td></tr>
-    {% endif %}
-    <tr><td>{{ t('invoices.paid') }}</td><td class="r" dir="ltr">{{ '%.2f'|format(invoice.paid) }}</td></tr>
+  </table>
+  <div class="total-bar" data-receipt-total><span>{{ t('invoices.total') }}</span><span class="n">{{ invoice.total|money }}</span></div>
+
+  <table data-receipt-payments>
+    {% for pay in invoice.payments if pay.kind == 'payment' %}
+    <tr data-receipt-pay><td>{{ t('payment_methods.' ~ pay.method) }}{% if pay.receiver %} · {{ pay.receiver.display_name(current_lang) }}{% endif %}</td>
+      <td class="r">{{ pay.amount|money }}</td></tr>
+    {% if pay.reference %}
     {# ح-٣ — the reference the family can show their bank, one per payment. #}
-    {% for pay in invoice.payments if pay.reference and pay.kind == 'payment' %}
-    <tr data-pay-ref><td>{{ t('payment_methods.' ~ pay.method) }} · {{ t('checkout.reference') }}</td>
-      <td class="r" dir="ltr">{{ pay.reference }}</td></tr>
+    <tr data-pay-ref><td class="muted">{{ t('checkout.reference') }}</td><td class="r muted"><span dir="ltr">{{ pay.reference }}</span></td></tr>
+    {% endif %}
     {% endfor %}
     {% if invoice.change_given > 0 %}
-    <tr class="b"><td>{{ t('checkout.change_due') }}</td>
-      <td class="r" dir="ltr">{{ '%.2f'|format(invoice.change_given) }}</td></tr>
+    <tr><td>{{ t('checkout.tendered') }}</td><td class="r">{{ invoice.tendered|money }}</td></tr>
+    <tr class="b"><td>{{ t('checkout.change_due') }}</td><td class="r">{{ invoice.change_given|money }}</td></tr>
     {% endif %}
-    {% if invoice.balance > 0 %}<tr class="b"><td>{{ t('invoices.balance') }}</td><td class="r" dir="ltr">{{ '%.2f'|format(invoice.balance) }}</td></tr>{% endif %}
+    <tr class="b"><td>{{ t('invoices.paid') }}</td><td class="r">{{ invoice.paid|money }}</td></tr>
+    {% if invoice.balance > 0 %}<tr class="b"><td>{{ t('invoices.balance') }}</td><td class="r">{{ invoice.balance|money }}</td></tr>{% endif %}
   </table>
-  <hr>
 
-  <div class="center">
+  <div class="center" data-receipt-stamp>
+    {% if invoice.balance <= 0 and invoice.paid > 0 %}
+    <span class="stamp">{{ t('receipt.paid_full') }}</span>
+    {% elif invoice.balance > 0 %}
+    <span class="stamp">{{ t('receipt.owes') }} {{ invoice.balance|money }}</span>
+    {% endif %}
+  </div>
+
+  <hr class="cut">
+  <div class="center" data-receipt-foot>
     {% if thermal_footer %}<div class="foot">{{ thermal_footer }}</div>{% endif %}
+    {# The program's mark, once. The picture already carries the name and
+       the slogan; the text is there only for when the picture is missing. #}
     <img class="prog-logo" src="{{ url_for('static', filename='img/brand/pediapro-logo-black.png') }}" alt=""
-         onerror="this.style.display='none'">
-    <div class="muted">{{ program.name }} · {{ program.slogan }}</div>
+         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+    <div class="prog-text">{{ program.name }} · {{ program.slogan }}</div>
   </div>
 
   <div class="noprint center" style="margin-top:14px;">
