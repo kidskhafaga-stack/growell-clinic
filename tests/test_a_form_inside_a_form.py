@@ -319,3 +319,44 @@ def test_the_other_screens_do_not_nest_forms_either(clinic):
             continue
         nested = forms_inside_forms(page.get_data(as_text=True))
         assert not nested, f"{path} draws a form inside a form at {nested}"
+
+
+# ------------------------------------------- the heart card, 22 Dec 2026 ---
+# The same mistake again, three weeks later: the heart card's «موافق» and
+# «غيّر الميعاد» were little forms inside the consultation form, so for any
+# child with a septal defect on file the form ended at the heart card — the
+# complaint, the exam, the scores and the plan below it were in no form, and
+# Save posted the visit without them. The guard above did not see it because
+# its clinic had no heart child. These do.
+from tests.test_an_alert_that_cries_wolf import specialty  # noqa: E402,F401
+from tests.test_the_heart_follow_up_table import _put, _table, heart  # noqa: E402,F401
+
+
+def _heart_page(c):
+    _put(c, "defect_kind", text="VSD", days_ago=100)
+    _table(c, [{"defects": ["VSD"], "months": 3}])
+    page = c["sign_in"]("doc").get(f"/visits/{c['ids']['visit']}/record").get_data(as_text=True)
+    assert "data-cardio-accept" in page and "data-cardio-change-save" in page
+    return page
+
+
+def test_the_heart_card_draws_no_form_inside_the_consultation_form(heart):
+    nested = forms_inside_forms(_heart_page(heart))
+    assert not nested, nested
+
+
+def test_the_heart_card_buttons_name_their_forms_and_still_answer(heart):
+    import re
+
+    from app.models import CardioFollowupDecision
+
+    page = _heart_page(heart)
+    assert 'form="cardioAcceptForm"' in page and 'id="cardioAcceptForm"' in page
+    assert re.search(r'name="due" form="cardioChangeForm"', page)
+    assert re.search(r'name="reason" form="cardioChangeForm"', page)
+    accept = re.search(r'<form method="post" id="cardioAcceptForm".*?</form>', page, re.S).group(0)
+    action = re.search(r'action="([^"]+)"', accept).group(1)
+    value = re.search(r'name="action" value="([^"]+)"', accept).group(1)
+    heart["sign_in"]("doc").post(action, data={"action": value})
+    with heart["app"].app_context():
+        assert [d.status for d in CardioFollowupDecision.query.all()] == ["accepted"]
