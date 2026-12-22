@@ -60,6 +60,18 @@
   {% endif %}
 </div>
 
+{# ق-٤ج (22 Dec 2026): ACC 2026's figures as a draft the heart doctor checks. #}
+<div class="card gc-scale-in" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between;" data-cardio-acc-draft>
+  <div style="flex:1 1 420px;min-width:0;">
+    <h2 style="font-size:1.05rem;margin:0 0 4px;"><i class="bi bi-journal-medical"></i> {{ t('cardio_q4c.title') }}</h2>
+    <p class="hint" style="margin:0;">{{ t('cardio_q4c.how') }}</p>
+  </div>
+  <form method="post" action="{{ url_for('panels.cardio_acc_draft') }}" onsubmit="return confirm({{ t('cardio_q4c.confirm')|tojson|forceescape }});">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-sm gc-press" type="submit" data-cardio-acc-draft-start><i class="bi bi-file-earmark-plus"></i> {{ t('cardio_q4c.start') }}</button>
+  </form>
+</div>
+
 <form method="post" class="card gc-scale-in" data-cardio-followup="{{ rows|length }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <h2 style="font-size:1.05rem;margin:0 0 6px;">{{ t('cardio_rules.editor', v=(newest.version + 1) if newest else 1) }}</h2>
@@ -69,7 +81,7 @@
   {% if not rows %}<p class="hint" style="margin:0 0 10px;" data-cardio-followup-empty>{{ t('cardio_fu.empty') }}</p>{% endif %}
   {% for r in all %}{% set i = loop.index0 %}
   <fieldset style="border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px;" data-cardio-fu-row="{{ i }}">
-    <legend class="hint" style="padding:0 6px;">{{ t('cardio_fu.row', n=loop.index) }}{% if not r %} — {{ t('cardio_fu.new') }}{% endif %}</legend>
+    <legend class="hint" style="padding:0 6px;">{{ t('cardio_fu.row', n=loop.index) }}{% if not r %} — {{ t('cardio_fu.new') }}{% elif r.defects or r.ref %} — <bdi dir="ltr">{{ (r.defects or [])|join(' · ') }}{% if r.subtypes %} ({{ r.subtypes|join(', ') }}){% endif %}{% if r.ref %} · {{ r.ref }}{% endif %}</bdi>{% endif %}</legend>
     <div style="display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:8px;">
       <span class="hint" style="width:100%;margin:0;">{{ t('cardio_fu.defects') }}</span>
       {% for d in defects %}
@@ -152,7 +164,7 @@
       </div>
       <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:8px;">
         <div class="form-row" style="margin:0;"><label for="note_{{ i }}">{{ t('cardio_q4b.note') }}</label>
-          <input class="input" id="note_{{ i }}" name="note_{{ i }}" maxlength="300" value="{{ r.note or '' }}" placeholder="{{ t('cardio_q4b.note_ph') }}"></div>
+          <textarea class="input" id="note_{{ i }}" name="note_{{ i }}" maxlength="300" rows="2" style="resize:vertical;" placeholder="{{ t('cardio_q4b.note_ph') }}">{{ r.note or '' }}</textarea></div>
         <div class="form-row" style="margin:0;"><label for="ref_{{ i }}">{{ t('cardio_q4b.ref') }}</label>
           <input class="input" id="ref_{{ i }}" name="ref_{{ i }}" maxlength="120" dir="ltr" value="{{ r.ref or '' }}" placeholder="Fig 6, p. 3195"></div>
       </div>

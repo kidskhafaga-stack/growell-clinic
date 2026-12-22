@@ -96,6 +96,13 @@ rule set's row may now also say:
   a short note and where in the source the row comes from.
 
 None of it is read under the old table, which works as it did.
+
+**A draft from ACC 2026's figures** (ق-٤ج). ``data/cardio_acc2026_draft.json``
+holds rows transcribed from Figures 2–11, each with its figure and page. A
+button on the table saves them as a *draft* version; like any draft it
+suggests nothing until a heart doctor checks the rows against the figures and
+approves. The program still decides no interval of its own: the rows are the
+guideline's, and the approval is the clinic's.
 """
 import json
 import math
@@ -146,6 +153,26 @@ def subtypes():
     return {d: list(by_code.get(code, {}).get("options") or [])
             for d, code in SUBTYPE_FIELDS.items()}
 MAX_MONTHS = 240
+# How many rows the screen reads back. ACC's ten figures alone are 57 rows.
+MAX_ROWS = 120
+ACC_DRAFT = "cardio_acc2026_draft.json"
+
+
+def acc_draft():
+    """The rows transcribed from ACC 2026's figures, with their source."""
+    import os
+
+    from flask import current_app
+
+    path = os.path.join(current_app.root_path, "data", ACC_DRAFT)
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def start_acc_draft(user):
+    """Save ACC 2026's rows as a new draft version — nothing more."""
+    got = acc_draft()
+    return save_draft(got["rows"], user, got["source"], got.get("source_ref"), got.get("notes"))
 
 
 def cond_options():

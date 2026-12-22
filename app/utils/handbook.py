@@ -1177,7 +1177,9 @@ SECTIONS = [
              "مطلوب أو لو محتاج)، وملاحظة، ومكان السطر في المصدر. والسطر ممكن ما يحطش ميعاد ويقول بداله «خروج من "
              "متابعة القلب» أو «يُنظر في التدخل» أو «تقييم إضافي». الكارت بيقترح أول المدى وبيعرض المدى كله؛ أي يوم "
              "جوه المدى الطبيب يختاره من غير سبب، وبرّه المدى السبب إجباري؛ والمتابعة ما بتتحسبش متأخرة غير لما "
-             "المدى يخلص. ولو السطر سأل عن نتيجة مش مكتوبة، البرنامج بيقف ويقول إنها ناقصة.",
+             "المدى يخلص. ولو السطر سأل عن نتيجة مش مكتوبة، البرنامج بيقف ويقول إنها ناقصة. <b>«ابدأ مسودة من "
+             "ACC 2026»</b> في جدول متابعة القلب بيحفظ السطور المنقولة من الأشكال ٢–١١ (وجنب كل سطر الشكل والصفحة) "
+             "كمسودة إصدار جديد، وما بتقترحش حاجة لحد ما دكتور القلب يراجعها على الدليل ويعتمد.",
              "<b>Heart follow-up for septal defects and the duct (decision of 10 Dec):</b> on the heart panel choose "
              "<b>«Defect type»</b> (ASD / VSD / PDA / AVSD) and write its size and the symptoms. The clinic writes the "
              "<b>heart follow-up table</b> (Settings → specialty panels → alerts → «Heart follow-up table»): each row "
@@ -1213,7 +1215,10 @@ SECTIONS = [
              "«consider intervention» or «further evaluation». The card suggests the start of the range and shows "
              "all of it; any day inside the range is the doctor's choice without a reason, outside it a reason is "
              "required; and the follow-up is late only once the range ends. A row asking for a finding that is not "
-             "written stops the engine and says it is missing."),
+             "written stops the engine and says it is missing. <b>«Start a draft from ACC 2026»</b> on the heart "
+             "follow-up table saves the rows transcribed from Figures 2–11 (each with its figure and page) as a "
+             "draft of a new version; it suggests nothing until the cardiologist checks it against the guideline "
+             "and approves."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
              "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "

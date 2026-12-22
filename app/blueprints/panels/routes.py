@@ -308,7 +308,7 @@ def cardio_followup():
     if request.method == "POST":
         n = request.form.get("n", type=int) or 0
         new = []
-        for i in range(min(n, 40)):
+        for i in range(min(n, sched.MAX_ROWS)):
             if request.form.get(f"drop_{i}"):
                 continue
             new.append({"defects": [x for x in request.form.getlist(f"defects_{i}")
@@ -360,9 +360,9 @@ def cardio_followup():
     # What the editor starts from: the newest version (a draft waiting is
     # the work in hand), else the old table the clinic wrote before ق-٤.
     rows = newest.rows if newest is not None else sched.rows()
-    # The handler reads 40 rows at most; no blank row past that.
+    # The handler reads MAX_ROWS rows at most; no blank row past that.
     return render_template("panels/cardio_followup.html", rows=rows,
-                           blank=max(0, min(3, 40 - len(rows))), defects=sched.DEFECTS,
+                           blank=max(0, min(3, sched.MAX_ROWS - len(rows))), defects=sched.DEFECTS,
                            subtypes=sched.subtypes(), states=sched.STATES,
                            hows=sched.HOWS, anchors=sched.ANCHORS,
                            units=tuple(sched.UNITS), actions=sched.ACTIONS,
@@ -372,6 +372,28 @@ def cardio_followup():
                            symptoms=sched.SYMPTOMS, sets=sets, active=active,
                            newest=newest, rules_mode=sched.rules_mode(),
                            legacy=sched.rows(), can_approve=sched.can_approve(current_user))
+
+
+@panels_bp.route("/cardio-followup/acc-draft", methods=["POST"])
+@login_required
+def cardio_acc_draft():
+    """ق-٤ج: ACC 2026's figures as a new *draft* version. It suggests nothing
+    until a heart doctor checks it against the figures and approves it."""
+    from flask import flash, redirect, url_for
+    from flask_login import current_user
+
+    from app.i18n import t
+    from app.models.activity_log import ActivityLog
+    from app.utils import cardio_followup as sched
+
+    _heart_rules_door()
+    rs = sched.start_acc_draft(current_user)
+    ActivityLog.record("cardio_rules_draft", user_id=current_user.id,
+                       entity="cardio_rule_set", entity_id=rs.id,
+                       detail=f"v{rs.version} «{rs.source}» — ACC 2026 draft, {len(rs.rows)} rows"[:500])
+    db.session.commit()
+    flash(t("cardio_q4c.started", v=rs.version, n=len(rs.rows)), "success")
+    return redirect(url_for("panels.cardio_followup"))
 
 
 @panels_bp.route("/cardio-followup/children")
@@ -477,7 +499,7 @@ def dev_progress():
         flash(t("dev_progress.saved", n=len(kept)), "success")
         return redirect(url_for("panels.dev_progress"))
     rows = table.rows()
-    # The handler reads 40 rows at most; no blank row past that.
+    # The handler reads MAX_ROWS rows at most; no blank row past that.
     return render_template("panels/dev_progress.html", rows=rows,
                            blank=max(0, min(3, 40 - len(rows))), scales=table.scales())
 
