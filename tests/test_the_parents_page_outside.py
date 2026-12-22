@@ -114,7 +114,7 @@ def test_sealed_here_opens_with_the_pages_own_script(tmp_path):
                          capture_output=True, text=True, timeout=120,
                          env={**os.environ, "PP_FIXTURE": str(fixture)})
     assert out.returncode == 0, out.stdout + out.stderr
-    assert "13 passed" in out.stdout, out.stdout
+    assert "16 passed" in out.stdout, out.stdout   # + the visit's survey (أ-٦)
 
 
 @pytest.fixture

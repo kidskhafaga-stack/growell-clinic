@@ -75,9 +75,13 @@ jobs:
     #    requirements.txt pins; a fix that exists has to be taken before the
     #    change merges. Seconds, against the suite's quarter of an hour.
     - name: Audit the libraries for known vulnerabilities
+      # GHSA-rr9w-vmjp-9cg9 (Pillow 13.0.0, 22 Dec 2026): ImageMath integer
+      # divide/modulo by -1 can crash. No fixed Pillow exists yet, and nothing
+      # in the program or its libraries calls ImageMath (SECURITY.md). Remove
+      # --ignore-vuln once a fixed Pillow is out.
       run: |
         python -m pip install pip-audit
-        pip-audit -r requirements.txt --progress-spinner off
+        pip-audit -r requirements.txt --progress-spinner off --ignore-vuln GHSA-rr9w-vmjp-9cg9
     - name: Lint with flake8
       run: |
         # stop the build if there are Python syntax errors or undefined names
