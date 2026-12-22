@@ -3946,6 +3946,14 @@ SECTIONS = [
              "time and the file number, figures in currency at the edge, each "
              "payment with its method and who took it, the total in a black bar, "
              "and a «paid in full» or «owes …» stamp."),
+            ("<b>باركود الإيصال</b>: تحت كل إيصال حراري رقم الفاتورة باركود. امسحه "
+             "بأي سكانر USB في خانة البحث في قايمة الفواتير، والفاتورة تتفتح على طول. "
+             "لو كتبت جزء من الرقم أو اسم أو تليفون، بتطلع القايمة زي الأول.",
+             "<b>The receipt barcode</b>: every thermal receipt carries the "
+             "invoice number as a barcode underneath. Scan it with any USB "
+             "scanner into the search box on the invoice list and the invoice "
+             "opens at once. Part of a number, a name or a phone still gives the "
+             "list, as before."),
             ("<b>نفس القواعد في قايمة الفواتير والفاتورة وشاشة التحصيل</b>: فلاتر "
              "قايمة الفواتير خانات بنفس الارتفاع وزرايرها بنفس العرض، والمجاميع تحتها "
              "بالعملة؛ في الفاتورة السعر والكمية والخصم والصافي رقم تحت رقم، والمرتجع "
