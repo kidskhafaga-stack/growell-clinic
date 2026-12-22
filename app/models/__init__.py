@@ -466,6 +466,7 @@ from app.models.interop import FhirReceiver, FhirShare
 from app.models.surgery_history import PatientSurgery
 from app.models.parent_page import ParentPage
 from app.models.parent_request import ParentRequest
+from app.models.parent_reading import ParentReading
 from app.models.two_factor import BackupCode, UserSecurity
 
 __all__ = [
@@ -1055,7 +1056,7 @@ __all__ = [
     "FhirShare",
     "PatientSurgery",
     "ParentPage",
-    "ParentRequest",
+    "ParentRequest", "ParentReading",
     "BackupCode",
     "UserSecurity",
 ]

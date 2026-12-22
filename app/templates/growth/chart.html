@@ -37,6 +37,14 @@
   </div>
   </div>
 
+  {% if home_waiting %}
+  {# أ-١١ — a reading the family sent from home, waiting for a nurse or a doctor. #}
+  <div class="notice no-print" style="margin-bottom:14px;border-inline-start:4px solid var(--warning);display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;" data-home-waiting>
+    <span><i class="bi bi-rulers"></i> {{ t('parents_read.waiting_here', n=home_waiting) }}</span>
+    <a class="btn btn-sm btn-outline gc-press" href="{{ url_for('growth.parents_readings', patient_id=patient.id) }}">{{ t('parents_read.review') }}</a>
+  </div>
+  {% endif %}
+
   <!-- Controls -->
   <div class="card gc-animate no-print" style="display:flex;gap:18px;flex-wrap:wrap;align-items:end;animation-delay:0.05s;">
     <div class="form-row" style="margin:0;min-width:240px;">
@@ -157,7 +165,7 @@
       <tbody>
         {% for r in records %}
         <tr>
-          <td dir="ltr">{{ r.record_date }}</td>
+          <td><span dir="ltr">{{ r.record_date }}</span>{% if r.source == 'home' %} <span class="badge badge--muted" data-home-row title="{{ t('parents_read.home_hint') }}"><i class="bi bi-house"></i> {{ t('parents_read.home') }}</span>{% endif %}</td>
           <td>{{ r.weight_kg if r.weight_kg is not none else '—' }}</td>
           <td>{{ r.height_cm if r.height_cm is not none else '—' }}</td>
           <td>{{ r.head_circ_cm if r.head_circ_cm is not none else '—' }}</td>
@@ -304,7 +312,8 @@
           // The birth weight is filled and triangular: it is usually the
           // mother's memory rather than something this clinic measured, and a
           // point that looks like the others would claim it was.
-          pointStyle: d.points.map(p => p.source === 'birth' ? 'triangle' : 'circle'),
+          // A home measurement the clinic confirmed (أ-١١) is a square.
+          pointStyle: d.points.map(p => p.source === 'birth' ? 'triangle' : p.source === 'home' ? 'rect' : 'circle'),
           pointRadius: d.points.map(p => p.source === 'birth' ? 6 : 5),
           pointBackgroundColor: d.points.map(p => p.source === 'birth' ? theme.line : '#fff'),
           pointBorderColor: theme.line, pointBorderWidth: 2.5,

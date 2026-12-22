@@ -97,6 +97,11 @@ def series(patient, ref, indicator, rows=None):
             pt["date"] = rec.record_date.isoformat()
             pt["status"] = status_for_z(pt["z"])
             pt["corrected"] = age["corrected"]
+            # A measurement the family took at home and the clinic confirmed
+            # (أ-١١) says so, like the birth weight — a point carries where
+            # it came from. Every other point is as it always was.
+            if getattr(rec, "source", None) == "home":
+                pt["source"] = "home"
             corrected_any = corrected_any or age["corrected"]
             points.append(pt)
 

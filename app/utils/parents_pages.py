@@ -197,6 +197,12 @@ def payload(patient):
     offered = pr.asks()
     if offered:
         out.update({"asks": offered, "k": pr.kid_token(patient.id), "reqs": pr.for_page(patient)})
+    # أ-١١ «📏 قياس من البيت»: only when the clinic asks for readings — a
+    # page of a clinic that does not stays exactly as it was.
+    from app.utils import parents_readings as prd
+    if prd.offered():
+        out["reads"] = prd.for_page(patient)
+        out.setdefault("k", pr.kid_token(patient.id))
     # أ-٦ «⭐ قيّم الزيارة»: only when the clinic sends its survey through
     # this page — a page of a clinic that surveys some other way is as it was.
     rate = open_surveys(patient)
@@ -318,6 +324,12 @@ def _send(page, body, dob_list, phones, user=None, force=False, days=None, log_i
     # Worker can refuse one the clinic does not offer.
     if page.kind in ("p", "f") and body.get("asks"):
         rec["asks"] = [a["t"] for a in body["asks"]]
+    # And the readings it asks for (أ-١١), so the Worker takes only those.
+    if page.kind in ("p", "f"):
+        from app.utils import parents_readings as prd
+        kinds = prd.offered()
+        if kinds:
+            rec["reads"] = kinds
     status, data = po._call("PUT", f"/api/{page.kind}/{page.page_id}", rec)
     if status == 401:
         raise po.OutsideError("key_mismatch")

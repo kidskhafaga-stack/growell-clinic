@@ -153,9 +153,18 @@ def index():
         requests_door = bool(_pr.offered()) or _pr.waiting_count() > 0
     except Exception:  # noqa: BLE001 — a door never breaks the list
         requests_door = False
+    # «قراءات من الأهل» (أ-١١) — the same rule: a door once the page asks
+    # for readings or one is waiting, with how many are waiting.
+    from app.utils import parents_readings as _prd
+    try:
+        readings_waiting = _prd.waiting_count() if _prd.module_on() else 0
+        readings_door = bool(_prd.offered()) or readings_waiting > 0
+    except Exception:  # noqa: BLE001 — a door never breaks the list
+        readings_door, readings_waiting = False, 0
     return render_template(
         "patients/list.html", patients=pagination.items, pagination=pagination,
         q=q, stats=stats, flag=flag, requests_door=requests_door,
+        readings_door=readings_door, readings_waiting=readings_waiting,
     )
 
 

@@ -126,6 +126,27 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
   </form>
 </div>
 
+{# أ-١١ «قراءات من الأهل» — off until somebody turns it on; weight only by default. #}
+<div class="card gc-scale-in" style="margin-bottom:14px;" id="readings" data-parents-readings-settings>
+  <h3 style="margin:0 0 4px;"><i class="bi bi-rulers"></i> {{ t('parents_read.settings_title') }}</h3>
+  <p class="hint" style="margin:0 0 10px;">{{ t('parents_read.settings_hint') }}
+    {% if read_module %}<a href="{{ url_for('growth.parents_readings') }}">{{ t('parents_read.open_list') }}</a>{% endif %}</p>
+  <form method="post" style="display:grid;gap:12px;max-width:880px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:0;">
+      <input type="checkbox" name="read_on" value="1" {{ 'checked' if read_cfg.on }} {{ '' if read_module else 'disabled' }}> {{ t('parents_read.on') }}
+      {% if not read_module %}<span class="badge badge--muted">{{ t('parents_read.module_off') }}</span>{% endif %}</label>
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(3,minmax(170px,1fr));align-items:center;border-top:1px solid var(--border,#e2e8f0);padding:10px 2px 0;">
+      {% for k in read_kinds %}
+      <label style="display:flex;gap:8px;align-items:center;margin:0;" data-read-kind="{{ k }}">
+        <input type="checkbox" name="read_kind" value="{{ k }}" {{ 'checked' if k in read_cfg.kinds }} {{ '' if read_module else 'disabled' }}> {{ read_labels[k] }}</label>
+      {% endfor %}
+    </div>
+    <p class="hint" style="margin:0;">{{ t('parents_read.settings_note') }}</p>
+    <div><button class="btn btn-primary gc-press" name="action" value="readings" {{ '' if read_module else 'disabled' }}><i class="bi bi-check2"></i> {{ t('parents_online.save') }}</button></div>
+  </form>
+</div>
+
 <div class="card gc-scale-in" data-parents-preview>
   <h3 style="margin:0 0 10px;"><i class="bi bi-eye"></i> {{ t('parents_online.preview') }}</h3>
   <p class="hint" style="margin:0 0 8px;">{{ t('parents_online.preview_hint') }}</p>

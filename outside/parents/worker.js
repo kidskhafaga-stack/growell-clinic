@@ -21,6 +21,9 @@
 //     POST /api/<kind>/<id>/open     { check } ← المحتوى المتشفّر. ٥ غلطات = ربع ساعة، و٢٠ في اليوم
 //     POST /api/(p|f)/<id>/req       { check, t, k } طلب من العيادة (أ-٥): نفس الـ check، ٦ مستنيين بالكتير، ٣٠ يوم
 //   والبرنامج بيسحب الطلبات:  GET /api/reqs  ·  DELETE /api/reqs { keys }
+//     POST /api/(p|f)/<id>/read      { check, k, d, w, h, hc } قياس من البيت (أ-١١): نفس الـ check،
+//                                    ٤ في اليوم و١٢ مستنيين بالكتير، ٣٠ يوم. العيادة هي اللي بتأكده.
+//   والبرنامج بيسحب القياسات:  GET /api/reads  ·  DELETE /api/reads { keys }
 //   تقييم الزيارة (أ-٦) — نفس صفحة التقييم ونفس الحركات اللي على Vercel وعلى موقع العيادة:
 //     GET  /rate/?t=<code>           صفحة التقييم (RATE_PAGE تحت، معمولة من outside/survey)
 //     GET  /api/survey?t=<code>      اسم العيادة ولوجوها والأسئلة
@@ -28,7 +31,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-5'
+export const VERSION = 'pp-6'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -53,6 +56,13 @@ const B64 = /^[A-Za-z0-9+/]+={0,2}$/
 const REQ_TYPES = ['cert', 'vrep', 'med']
 const MAX_REQS = 6
 const REQ_TTL = 86400 * 30
+// قياسات الأهل (أ-١١): الأنواع، والمدى اللي الصفحة بتقبله (غلطة كتابة، مش حكم طبي —
+// نفس app/utils/parents_readings.RANGE)، وكام واحد.
+const READ_TYPES = ['w', 'h', 'hc']
+const READ_RANGE = { w: [0.3, 200], h: [25, 220], hc: [18, 70] }
+const MAX_READS = 12
+const READS_A_DAY = 4
+const READ_DAYS = 60
 // تقييم الزيارة (أ-٦): نفس الحدود ونفس الخانات بتاعة outside/site/worker.js.
 const SURVEY_TOKEN = /^[A-Za-z0-9_-]{8,64}$/
 const SURVEY_FIELD = /^(doctor_rating|service_rating|finance_rating|nps|comment|publish_ok|publish_name|concern|a_q[0-9]{1,4})$/
@@ -114,7 +124,28 @@ export function cleanRecord(b, now) {
     .filter(h => h && RELS.includes(h.r) && /^[0-9]{3}$/.test(String(h.d || '')))
     .map(h => ({ r: h.r, d: String(h.d) }))
   const asks = [...new Set((Array.isArray(b.asks) ? b.asks : []).filter(x => REQ_TYPES.includes(x)))]
-  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks }
+  const reads = [...new Set((Array.isArray(b.reads) ? b.reads : []).filter(x => READ_TYPES.includes(x)))]
+  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks, reads }
+}
+
+// قياس من البيت زي ما الصفحة بعتته: الأنواع اللي العيادة طالباها بس، ورقم جوّه المدى،
+// ويوم مش في المستقبل ومش أقدم من READ_DAYS. أي حاجة تانية ← null.
+export function cleanReading(b, asked, now) {
+  if (!b || typeof b !== 'object') return null
+  const d = typeof b.d === 'string' && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(b.d) ? b.d : ''
+  const t = d ? Date.parse(d + 'T00:00:00Z') / 1000 : NaN
+  if (!Number.isFinite(t) || t > now + 86400 * 2 || t < now - 86400 * (READ_DAYS + 1)) return null
+  const out = { d }
+  let any = false
+  for (const k of READ_TYPES) {
+    if (b[k] === undefined || b[k] === null || b[k] === '') continue
+    if (!(asked || []).includes(k)) return null
+    const v = Number(b[k])
+    if (!Number.isFinite(v) || v < READ_RANGE[k][0] || v > READ_RANGE[k][1]) return null
+    out[k] = Math.round(v * 100) / 100
+    any = true
+  }
+  return any ? out : null
 }
 
 // الإجابات زي ما الصفحة بعتتها، بالخانات اللي الصفحة بتعرفها بس — والبرنامج
@@ -256,6 +287,30 @@ export default {
         return json({ ok: true, deleted: keys.length })
       }
     }
+    if (p === '/api/reads') {
+      if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
+      if (req.method === 'GET') {
+        const out = []
+        let cursor
+        for (let i = 0; i < 10; i++) {
+          const l = await env.CERTS.list({ prefix: 'hm:', cursor })
+          for (const k of l.keys) {
+            const v = await env.CERTS.get(k.name)
+            const [, kind, id] = k.name.split(':')
+            if (v) out.push({ key: k.name, kind, id, ...JSON.parse(v) })
+          }
+          if (l.list_complete) break
+          cursor = l.cursor
+        }
+        return json({ ok: true, reads: out })
+      }
+      if (req.method === 'DELETE') {
+        const b = await req.json().catch(() => ({}))
+        const keys = (Array.isArray(b && b.keys) ? b.keys : []).filter(k => typeof k === 'string' && k.startsWith('hm:')).slice(0, 500)
+        for (const k of keys) await env.CERTS.delete(k)
+        return json({ ok: true, deleted: keys.length })
+      }
+    }
     if (p === '/api/brand') {
       if (req.method === 'PUT') {
         if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
@@ -368,6 +423,41 @@ export default {
       await env.CERTS.put(key, JSON.stringify({ t, k: kid, at: now }), { expirationTtl: REQ_TTL })
       return json({ ok: true })
     }
+    if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/read$/)) && req.method === 'POST') {
+      const K = m[1], id = m[2]
+      if (!ID_RE.test(id)) return json({ error: 'bad id' }, 400)
+      const fk = 'f:' + K + ':' + id
+      const dk = 'd:' + K + ':' + id + ':' + new Date().toISOString().slice(0, 10)
+      const fails = parseInt(await env.CERTS.get(fk) || '0', 10)
+      const dayFails = parseInt(await env.CERTS.get(dk) || '0', 10)
+      if (dayFails >= DAY_TRIES) return json({ error: 'locked', minutes: 0, day: 1 }, 429)
+      if (fails >= MAX_TRIES) return json({ error: 'locked', minutes: Math.ceil(LOCK_SECONDS / 60) }, 429)
+      const raw = await env.CERTS.get(K + ':' + id)
+      if (!raw) return json({ error: 'gone' }, 404)
+      const rec = JSON.parse(raw)
+      const b = await req.json().catch(() => ({}))
+      const check = b && typeof b.check === 'string' ? b.check : ''
+      if (!(/^[0-9a-f]{64}$/.test(check) && rec.wraps.some(w => w.check === check))) {
+        await env.CERTS.put(fk, String(fails + 1), { expirationTtl: LOCK_SECONDS })
+        await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
+        return json({ error: 'wrong' }, 401)
+      }
+      if (!(rec.reads || []).length) return json({ error: 'not offered' }, 400)
+      const kid = typeof b.k === 'string' && /^[0-9a-f]{16}$/.test(b.k) ? b.k : ''
+      if (K === 'f' && !kid) return json({ error: 'bad kid' }, 400)
+      const r = cleanReading(b, rec.reads, now)
+      if (!r) return json({ error: 'bad reading' }, 400)
+      const l = await env.CERTS.list({ prefix: 'hm:' + K + ':' + id + ':' })
+      if (l.keys.length >= MAX_READS) return json({ error: 'too_many' }, 429)
+      const today = new Date(now * 1000).toISOString().slice(0, 10)
+      const dayKey = 'hd:' + K + ':' + id + ':' + today
+      const sentToday = parseInt(await env.CERTS.get(dayKey) || '0', 10)
+      if (sentToday >= READS_A_DAY) return json({ error: 'too_many_today' }, 429)
+      await env.CERTS.put(dayKey, String(sentToday + 1), { expirationTtl: 86400 * 2 })
+      const key = 'hm:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+      await env.CERTS.put(key, JSON.stringify({ ...r, k: kid, at: now }), { expirationTtl: REQ_TTL })
+      return json({ ok: true })
+    }
     if ((m = p.match(/^\/([a-z]+)\/([^/]+)$/)) && KINDS.includes(m[1]) && req.method === 'GET') {
       if (!ID_RE.test(m[2])) return html(PAGE_MSG('اللينك مش صحيح · This link is not valid'), 404)
       return html(VIEWER)
@@ -466,10 +556,14 @@ function viewerMain() {
       updated: d => 'آخر تحديث \u2066' + d + '\u2069', until: d => 'متاحة لحد ' + d, print: '⬇️ حفظ PDF / طباعة',
       home: 'افتح اللينك اللي وصلك من العيادة، أو امسح الكود (QR) المطبوع على الورقة.',
       ask_h: '📝 اطلب من العيادة', ask_sent: 'اتبعت ✅ — العيادة هتبلغك لما يجهز.', ask_dup: 'الطلب ده متبعت قبل كده ومستني.',
+      hm_h: '📏 سجّل قياس من البيت', hm_note: 'القياس بيوصل للعيادة، ومابيدخلش ملف الطفل ولا المنحنى غير لما حد في العيادة يأكده.',
+      hm_day: 'يوم القياس', hm_send: 'ابعت القياس', hm_sent: 'اتبعت ✅ — مستني العيادة تأكده.', hm_empty: 'اكتب رقم واحد على الأقل.',
+      hm_bad: 'الرقم ده مش مظبوط. راجعه تاني.', hm_many: 'اتبعت قياسات كتير. كلّم العيادة أو جرّب بكرة.',
+      hm_wait: 'مستني تأكيد العيادة', hm_ok: 'العيادة أكدته ✅', hm_no: 'العيادة ماأكدتهوش',
       ask_many: 'فيه طلبات كتير مستنية. كلّم العيادة.', ask_fail: 'ماتبعتش. جرّب تاني.', ask_again: 'افتح الصفحة تاني وجرّب.',
       st_new: 'مستني', st_done: 'جاهز ✅', st_pick: 'استلمه من العيادة',
       ch_note: ref => 'كل خط معناه نسبة الأطفال اللي في نفس السن وتحته: ٣٪ و١٥٪ و٥٠٪ (النص) و٨٥٪ و٩٧٪، حسب مرجع ' + ref + '. النقط هي قياسات طفلك في العيادة. لو عندك سؤال عن المنحنى اسأل الدكتور.',
-      ch_corr: 'السن على المنحنى مصحّح، لأن الطفل اتولد قبل ميعاده.', ch_birth: 'النقطة الفاضية هي وزن الولادة.',
+      ch_corr: 'السن على المنحنى مصحّح، لأن الطفل اتولد قبل ميعاده.', ch_birth: 'النقطة الفاضية هي وزن الولادة.', ch_home: 'المربع قياس اتاخد في البيت والعيادة أكدته.',
       ch_m: 'السن بالشهور', ch_y: 'السن بالسنين', ch_reads: 'القراءات', ch_date: 'التاريخ', ch_val: 'القياس',
       rate_h: '⭐ قيّم الزيارة', rate_btn: 'قيّم زيارة', rate_note: 'رأيك بيوصل للعيادة من غير اسمك على الصفحة دي.',
       hours: '🗓️ مواعيد العيادة', call: 'اتصل', wa: 'واتساب العيادة', map: 'افتح الخريطة', loc: 'ar-EG-u-nu-latn',
@@ -491,10 +585,14 @@ function viewerMain() {
       updated: d => 'Last updated ' + d, until: d => 'Available until ' + d, print: '⬇️ Save PDF / Print',
       home: 'Open the link the clinic sent you, or scan the QR code printed on the paper.',
       ask_h: '📝 Ask the clinic', ask_sent: 'Sent ✅ — the clinic will let you know when it is ready.', ask_dup: 'This was already asked for and is waiting.',
+      hm_h: '📏 Add a measurement taken at home', hm_note: "It goes to the clinic, and it is not added to the child's file or chart until someone at the clinic confirms it.",
+      hm_day: 'Day measured', hm_send: 'Send', hm_sent: 'Sent ✅ — waiting for the clinic to confirm it.', hm_empty: 'Fill in at least one number.',
+      hm_bad: 'That number does not look right. Please check it.', hm_many: 'Many measurements were sent. Call the clinic or try tomorrow.',
+      hm_wait: 'Waiting for the clinic', hm_ok: 'Confirmed by the clinic ✅', hm_no: 'Not confirmed by the clinic',
       ask_many: 'Too many requests are waiting. Please call the clinic.', ask_fail: "It wasn't sent. Try again.", ask_again: 'Open the page again and retry.',
       st_new: 'Waiting', st_done: 'Ready ✅', st_pick: 'Collect it from the clinic',
       ch_note: ref => 'Each line is the share of children of the same age at or below it: 3%, 15%, 50% (the middle), 85% and 97%, by the ' + ref + ' reference. The dots are your child\'s measurements at the clinic. Ask the doctor about anything on the chart.',
-      ch_corr: 'The age on the chart is corrected, because the child was born early.', ch_birth: 'The hollow dot is the birth weight.',
+      ch_corr: 'The age on the chart is corrected, because the child was born early.', ch_birth: 'The hollow dot is the birth weight.', ch_home: 'A square is a measurement taken at home and confirmed by the clinic.',
       ch_m: 'Age in months', ch_y: 'Age in years', ch_reads: 'Readings', ch_date: 'Date', ch_val: 'Measurement',
       rate_h: '⭐ Rate the visit', rate_btn: 'Rate the visit of', rate_note: 'Your opinion reaches the clinic; this page does not send your name.',
       hours: '🗓️ Clinic hours', call: 'Call', wa: "Clinic's WhatsApp", map: 'Open map', loc: 'en-GB',
@@ -590,6 +688,7 @@ function viewerMain() {
       ;(Array.isArray(k.cards) ? k.cards : []).length && box.appendChild(cards(k.cards))
       ;(Array.isArray(k.sections) ? k.sections : []).forEach(sec => box.appendChild(section(sec)))
       ;(Array.isArray(k.charts) ? k.charts : []).slice(0, 4).forEach(c => box.appendChild(chart(c)))
+      if (k.reads && Array.isArray(k.reads.kinds) && k.reads.kinds.length && (KIND === 'p' || KIND === 'f')) box.appendChild(reads(k))
       // A report as the clinic's own page (أ-٣ب: assessments, lab results):
       // in a sandboxed frame — its own opaque origin, no reach into this page.
       if (typeof k.doc === 'string' && k.doc) {
@@ -646,6 +745,70 @@ function viewerMain() {
     // The buttons in one even grid, the price notes together under them — so
     // nothing sits between two buttons.
     s.appendChild(row); s.appendChild(msg); if (notes.children.length) s.appendChild(notes)
+    return s
+  }
+  // «📏 قياس من البيت» (أ-١١): اليوم والأرقام اللي العيادة طالباها، وزرار «ابعت».
+  // القياس مابيدخلش ملف الطفل غير لما حد في العيادة يأكده، والصفحة بتقول ده.
+  function reads(k) {
+    const s = el('section', 'sec hm')
+    s.appendChild(el('h2', '', t('hm_h')))
+    s.appendChild(el('p', 'note', t('hm_note')))
+    const kinds = k.reads.kinds.filter(x => x && ['w', 'h', 'hc'].includes(x.t)).slice(0, 3)
+    const form = el('div', 'hmrow')
+    const today = new Date(); const iso = d => d.toISOString().slice(0, 10)
+    const day = el('input'); day.type = 'date'; day.max = iso(new Date(today.getTime() + 86400000)); day.min = iso(new Date(today.getTime() - 60 * 86400000)); day.value = iso(today); day.dir = 'ltr'
+    const dl = el('label', 'hmf day'); dl.appendChild(el('span', '', t('hm_day'))); dl.appendChild(day); form.appendChild(dl)
+    const boxes = {}
+    kinds.forEach(x => {
+      const lab = el('label', 'hmf'); lab.appendChild(el('span', '', pick(x, 'label') + ' (' + pick(x, 'unit') + ')'))
+      const i = el('input'); i.type = 'number'; i.inputMode = 'decimal'; i.step = x.t === 'w' ? '0.01' : '0.1'; i.min = String(x.min); i.max = String(x.max); i.dir = 'ltr'
+      boxes[x.t] = i; lab.appendChild(i); form.appendChild(lab)
+    })
+    s.appendChild(form)
+    const msg = el('p', 'note askmsg')
+    const b = el('button', 'btn small', t('hm_send'))
+    b.onclick = async () => {
+      msg.textContent = ''
+      const body = { check: CHECK, k: k.k || '', d: day.value }
+      let any = false, bad = false
+      kinds.forEach(x => {
+        const v = String(boxes[x.t].value || '').replace(',', '.').trim()
+        if (!v) return
+        const n = Number(v)
+        if (!Number.isFinite(n) || n < x.min || n > x.max) { bad = true; return }
+        body[x.t] = n; any = true
+      })
+      if (bad) { msg.textContent = t('hm_bad'); return }
+      if (!any) { msg.textContent = t('hm_empty'); return }
+      b.disabled = true
+      try {
+        const r = await fetch('/api/' + KIND + '/' + ID + '/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        const j = await r.json().catch(() => ({}))
+        if (r.ok) { msg.textContent = t('hm_sent'); kinds.forEach(x => { boxes[x.t].value = '' }); b.disabled = false; return }
+        msg.textContent = t(r.status === 429 && (j.error === 'too_many' || j.error === 'too_many_today') ? 'hm_many' : r.status === 400 && j.error === 'bad reading' ? 'hm_bad' : r.status === 401 || r.status === 404 ? 'ask_again' : 'ask_fail')
+        b.disabled = r.status === 429
+      } catch (e) { msg.textContent = t('ask_fail'); b.disabled = false }
+    }
+    const act = el('div', 'hmact'); act.appendChild(b); s.appendChild(act); s.appendChild(msg)
+    const mine = Array.isArray(k.reads.mine) ? k.reads.mine.slice(0, 10) : []
+    if (mine.length) {
+      const name = {}; kinds.forEach(x => { name[x.t] = x })
+      const tb = el('table'); const body = el('tbody')
+      mine.forEach(r => {
+        const tr = el('tr')
+        const dd = el('td', 'nw', String(r.d || '')); dd.dir = 'ltr'; tr.appendChild(dd)
+        // Each measurement stays whole on a phone, one under the other if it must.
+        const vt = el('td')
+        ;(Array.isArray(r.v) ? r.v : []).filter(p => Array.isArray(p) && num(p[1])).forEach(p => {
+          const x = name[p[0]]
+          vt.appendChild(el('span', 'part', x ? pick(x, 'label') + ' ' + r2(p[1]) + ' ' + pick(x, 'unit') : String(r2(p[1]))))
+        })
+        tr.appendChild(vt)
+        const st = el('td'); st.appendChild(el('b', '', t(r.state === 'accepted' ? 'hm_ok' : r.state === 'rejected' ? 'hm_no' : 'hm_wait')))
+        tr.appendChild(st); body.appendChild(tr)
+      })
+      tb.appendChild(body); s.appendChild(tb)
+    }
     return s
   }
   // «⭐ قيّم الزيارة» (أ-٦): زرار لكل زيارة استبيانها لسه مفتوح، بيفتح صفحة التقييم
@@ -734,7 +897,12 @@ function viewerMain() {
     })
     if (inside.length > 1) g.appendChild(sv('polyline', { points: inside.map(p => X(p[0]).toFixed(1) + ',' + Y(p[1]).toFixed(1)).join(' '), class: 'kidl' }))
     inside.forEach(p => {
-      const d = sv('circle', { cx: X(p[0]).toFixed(1), cy: Y(p[1]).toFixed(1), r: 4.5, class: p[3] === 'birth' ? 'dot birth' : 'dot' })
+      // A home measurement the clinic confirmed (أ-١١) is a square, so it is
+      // never mistaken for one the clinic took.
+      const cx = X(p[0]), cy = Y(p[1])
+      const d = p[3] === 'home'
+        ? sv('rect', { x: (cx - 4).toFixed(1), y: (cy - 4).toFixed(1), width: 8, height: 8, class: 'dot home' })
+        : sv('circle', { cx: cx.toFixed(1), cy: cy.toFixed(1), r: 4.5, class: p[3] === 'birth' ? 'dot birth' : 'dot' })
       d.appendChild(sv('title', {}, String(p[2] || '') + ' · ' + r2(p[1]) + ' ' + unit))
       g.appendChild(d)
     })
@@ -744,6 +912,7 @@ function viewerMain() {
     let note = T[L].ch_note(String(c.ref || '').slice(0, 12))
     if (c.corrected) note += ' ' + t('ch_corr')
     if (inside.some(p => p[3] === 'birth')) note += ' ' + t('ch_birth')
+    if (inside.some(p => p[3] === 'home')) note += ' ' + t('ch_home')
     s.appendChild(el('p', 'note', note))
     if (inside.length) {
       const d = el('details', 'reads'); d.appendChild(el('summary', '', t('ch_reads') + ' (' + inside.length + ')'))
@@ -876,7 +1045,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .chart text.pm{fill:#7b8fa4;stroke:none}.chart text.pe{fill:#c8664a;stroke:none}.chart text.p50{fill:#3d7a5a;stroke:none;font-weight:700}
 .chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}
 .chart .reads{margin-top:8px;font-size:13.5px}.chart .reads summary{cursor:pointer;color:var(--muted)}.chart th{text-align:start;color:var(--muted);font-weight:600;padding:6px}
-.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
+.hmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.hmf{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted,#64748b)}.hmf input{font:inherit;font-size:16px;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}.hmact{margin-top:12px}.hm td.nw{white-space:nowrap;text-align:start}.hm td .part{display:block;white-space:nowrap}@media (max-width:559px){.hmrow{grid-template-columns:1fr 1fr}.hmf.day{grid-column:1/-1}}.hmact .btn.small{width:100%;padding:11px 12px}.hm table{margin-top:10px}.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
 .rate a.btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}.btn.ghost:disabled{opacity:.45}
 #ad{max-width:460px;margin:14px auto;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px}
 #ad h2{margin:0 0 8px;font-size:16px}#hrs{list-style:none;margin:0;padding:0}#hrs li{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:14px}

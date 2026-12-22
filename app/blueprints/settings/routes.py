@@ -2238,6 +2238,18 @@ def parents_online():
             db.session.commit()
             flash(t("parents_online.saved"), "success")
             return redirect(url_for("settings.parents_online") + "#requests")
+        if action == "readings":
+            from app.utils import parents_readings as prd
+            before = prd.config()
+            after = prd.save_config(request.form.get("read_on") == "1",
+                                    request.form.getlist("read_kind"))
+            if after != before:
+                ActivityLog.record("parents_online.readings", user_id=current_user.id,
+                                   entity="setting", detail=f"on={after['on']} kinds={','.join(after['kinds'])}",
+                                   ip_address=client_ip())
+            db.session.commit()
+            flash(t("parents_online.saved"), "success")
+            return redirect(url_for("settings.parents_online") + "#readings")
         if action in ("try", "brand"):
             if not po.configured():
                 flash(t("parents_online.not_configured"), "warning")
@@ -2266,12 +2278,15 @@ def parents_online():
     form.update({po.LOGIN_KEY: po.login_mode(), po.FAMILY_KEY: po.family_mode(),
                  po.FAMILY_DAYS_KEY: po.family_days()})
     from app.models import Service
+    from app.utils import parents_readings as prd
     from app.utils import parents_requests as pr
     services = Service.query.filter(Service.is_active.is_(True)).order_by(Service.name).all()
     return render_template("settings/parents_online.html", st=po.status(), tried=tried,
                            keep=po.keep_days(), form=form, po=po, brand=po.brand(),
                            req_kinds=pr.KINDS, req_cfg={k: pr.config(k) for k in pr.KINDS},
-                           req_module={k: pr._module_on(k) for k in pr.KINDS}, services=services)
+                           req_module={k: pr._module_on(k) for k in pr.KINDS}, services=services,
+                           read_kinds=prd.KINDS, read_cfg=prd.config(), read_module=prd.module_on(),
+                           read_labels=prd.labels(getattr(g, "lang", "ar")))
 
 
 @settings_bp.route("/parents-online/files.zip")

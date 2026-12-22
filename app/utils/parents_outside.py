@@ -32,7 +32,7 @@ ENV_KEY = "PARENTS_SYNC_KEY"
 MIN_KEY = 24
 TIMEOUT = 20
 #: The Worker this program ships (``outside/parents/worker.js``: ``VERSION``).
-WORKER_VERSION = "pp-5"
+WORKER_VERSION = "pp-6"
 
 #: The made-up child of the test page: nobody's real data.
 TRY_DOB = "2020-01-01"

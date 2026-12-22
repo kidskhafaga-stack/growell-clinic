@@ -100,7 +100,79 @@ def view(patient_id):
         pma_today=fenton.pma_weeks(patient, local_today()),
         fenton_loaded=bool(fenton.loaded()),
         today=local_today().isoformat(),
+        # أ-١١ — the family's readings still waiting for someone to confirm.
+        home_waiting=_home_waiting(patient.id),
     )
+
+
+def _home_waiting(patient_id):
+    from app.utils import parents_readings as prd
+
+    try:
+        return prd.waiting_for(patient_id)
+    except Exception:  # noqa: BLE001 — a door never breaks the chart
+        return 0
+
+
+# ------------------------------------------- قراءات من الأهل — أ-١١ ----
+@growth_bp.route("/parents-readings", methods=["GET", "POST"])
+@module_required(MODULE)
+def parents_readings():
+    """What families measured at home and sent from their page outside
+    (PARENTS_ONLINE_PLAN أ-١١). Nothing here is the child's file until a
+    nurse or a doctor presses «اعتمد»; then it is a growth record marked
+    «قياس في البيت». WHO's implausible-value limits flag a number to look at
+    again, and the last clinic measurement sits beside it."""
+    from flask import abort, current_app
+
+    from app.models import ParentReading
+    from app.utils import parents_outside as po
+    from app.utils import parents_readings as prd
+
+    may_decide = current_user.can("patient_medical")
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        if action == "pull":
+            if not po.configured():
+                flash(t("parents_online.not_configured"), "warning")
+            else:
+                try:
+                    res = prd.pull()
+                    flash(t("parents_read.pulled", n=res["new"]), "success")
+                except po.OutsideError as exc:
+                    current_app.logger.info("parents readings: %s", exc)
+                    flash(t("parents_read.pull_failed"), "danger")
+            return redirect(url_for("growth.parents_readings"))
+        if not may_decide:
+            abort(403)
+        row = db.get_or_404(ParentReading, request.form.get("reading_id", type=int))
+        back = request.form.get("back") or url_for("growth.parents_readings")
+        if not back.startswith("/") or back.startswith("//"):
+            back = url_for("growth.parents_readings")
+        try:
+            if action == "accept":
+                prd.accept(row, current_user)
+                flash(t("parents_read.accepted"), "success")
+            elif action == "reject":
+                prd.reject(row, current_user, request.form.get("reason", ""))
+                flash(t("parents_read.rejected"), "success")
+        except prd.ReadingError as err:
+            flash(t(f"parents_read.err_{err}"), "warning")
+        return redirect(back)
+    show = request.args.get("show", "new")
+    q = ParentReading.query
+    if show != "all":
+        q = q.filter(ParentReading.status == "new")
+    patient_id = request.args.get("patient_id", type=int)
+    if patient_id:
+        q = q.filter(ParentReading.patient_id == patient_id)
+    rows = q.order_by(ParentReading.sent_at.desc()).limit(300).all()
+    return render_template(
+        "growth/parents_readings.html", rows=rows, show=show, prd=prd,
+        flags={r.id: prd.flags(r) for r in rows if r.status == "new"},
+        last={r.id: prd.last_clinic(r) for r in rows if r.status == "new"},
+        configured=po.configured(), offered=prd.offered(), may_decide=may_decide,
+        patient_id=patient_id)
 
 
 @growth_bp.route("/<int:patient_id>/data")

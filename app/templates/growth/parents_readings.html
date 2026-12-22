@@ -1,0 +1,124 @@
+{% extends "shell.html" %}
+{% set active_module = 'growth' %}
+{% block title %}{{ t('parents_read.title') }}{% endblock %}
+{% block page_heading %}{{ t('parents_read.title') }}{% endblock %}
+
+{% block content %}
+{# PARENTS_ONLINE_PLAN.md أ-١١ — what families measured at home. A reading is
+   the child's file only after a nurse or a doctor presses «اعتمد». #}
+<div class="gc-animate" style="margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-rulers"></i> {{ t('parents_read.title') }}</h1>
+    <p class="page-sub" style="margin:0;">{{ t('parents_read.sub') }}</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn btn-sm {{ 'btn-primary' if show != 'all' else 'btn-outline' }}" href="{{ url_for('growth.parents_readings', patient_id=patient_id) }}">{{ t('parents_read.show_new') }}</a>
+    <a class="btn btn-sm {{ 'btn-primary' if show == 'all' else 'btn-outline' }}" href="{{ url_for('growth.parents_readings', show='all', patient_id=patient_id) }}">{{ t('parents_read.show_all') }}</a>
+    {% if configured %}
+    <form method="post" style="margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline gc-press" name="action" value="pull" data-pull><i class="bi bi-arrow-repeat"></i> {{ t('parents_read.pull') }}</button></form>
+    {% endif %}
+    {% if current_user.is_admin %}<a class="btn btn-sm btn-outline" href="{{ url_for('settings.parents_online') }}#readings"><i class="bi bi-gear"></i> {{ t('parents_read.settings') }}</a>{% endif %}
+  </div>
+</div>
+
+{% if not offered %}
+<div class="notice" style="margin-bottom:14px;" data-none-offered>{{ t('parents_read.none_offered') }}</div>
+{% endif %}
+{% if not may_decide %}
+<div class="notice" style="margin-bottom:14px;" data-view-only>{{ t('parents_read.view_only') }}</div>
+{% endif %}
+
+<style>
+  /* أ-١١ — the same lines as «طلبات الأهل»: one height per row, the same
+     column under the same column, the main button the same width. */
+  .rd-table { table-layout: fixed; min-width: 900px; }
+  .rd-table th, .rd-table td { vertical-align: middle; padding-inline: 10px; }
+  .rd-table .one { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rd-table .sub { display: block; margin: 2px 0 0; color: var(--muted); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rd-table .who a { font-weight: 600; }
+  .rd-vals { display: flex; flex-direction: column; gap: 3px; }
+  .rd-vals { gap: 6px; }
+  .rd-val { display: grid; grid-template-columns: 70px auto; column-gap: 8px; align-items: baseline; justify-content: start; }
+  .rd-val b { white-space: nowrap; }
+  .rd-val .was { grid-column: 1 / -1; color: var(--muted); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rd-flag { color: var(--danger, #b43b35); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rd-acts { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
+  .rd-acts form { margin: 0; display: flex; gap: 8px; align-items: center; }
+  .rd-acts .rd-main { min-width: 120px; justify-content: center; }
+  .rd-acts .btn { white-space: nowrap; }
+  .rd-no { position: relative; }
+  .rd-no > summary { list-style: none; cursor: pointer; }
+  .rd-no > summary::-webkit-details-marker { display: none; }
+  .rd-no[open] > summary { background: var(--green-050); }
+  .rd-no .rd-pop { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 5;
+    background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 10px; width: 260px; }
+  .rd-no .rd-pop form { flex-direction: column; align-items: stretch; }
+</style>
+<div class="card gc-scale-in">
+  {% if rows %}
+  <div style="overflow-x:auto;">
+  <table class="table rd-table" data-parents-readings>
+    <colgroup><col style="width:15%"><col style="width:15%"><col style="width:32%">
+      <col style="width:15%"><col style="width:23%"></colgroup>
+    <thead><tr><th>{{ t('parents_read.child') }}</th><th>{{ t('parents_read.day') }}</th>
+      <th>{{ t('parents_read.values') }}</th><th>{{ t('parents_read.state') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set fl = flags.get(r.id, []) %}
+      {% set was = last.get(r.id, {}) %}
+      <tr data-reading="{{ r.id }}" data-status="{{ r.status }}">
+        <td class="who"><a class="one" href="{{ url_for('growth.view', patient_id=r.patient_id) }}">{{ r.patient.display_name(current_lang) }}</a>
+          <span class="sub"><i class="bi {{ 'bi-people' if r.page_kind == 'f' else 'bi-person' }}"></i> {{ t('parents_read.from_' ~ (r.page_kind or 'p')) }}</span></td>
+        <td><span class="one" dir="ltr" style="text-align:start;">{{ r.measured_on.isoformat() }}</span>
+          <span class="sub">{{ t('parents_read.sent') }} <bdi dir="ltr">{{ r.sent_at.strftime('%m-%d %H:%M') }}</bdi></span></td>
+        <td><div class="rd-vals">
+          {% for k in prd.KINDS %}{% set v = r[prd.FIELD[k]] %}{% if v is not none %}
+            <div class="rd-val" data-kind="{{ k }}"><span>{{ prd.labels(current_lang)[k] }}</span>
+              <b><bdi dir="ltr">{{ '%g'|format(v) }}</bdi> {{ prd.unit(k, current_lang) }}</b>
+              {% if was.get(k) %}<span class="was">{{ t('parents_read.last') }} <bdi dir="ltr">{{ '%g'|format(was[k][0]) }}</bdi> · <bdi dir="ltr">{{ was[k][1].isoformat() }}</bdi></span>{% endif %}
+            </div>
+            {% if k in fl %}<span class="rd-flag" data-flag="{{ k }}"><i class="bi bi-exclamation-triangle"></i> {{ t('parents_read.flag') }}</span>{% endif %}
+          {% endif %}{% endfor %}
+        </div></td>
+        <td>
+          {% if r.status == 'new' %}<span class="badge badge--warn">{{ t('parents_read.st_new') }}</span><span class="sub">&nbsp;</span>
+          {% elif r.status == 'accepted' %}<span class="badge badge--green">{{ t('parents_read.st_accepted') }}</span>
+            <span class="sub">{{ r.doer.display_name(current_lang) if r.doer else '' }} · <span dir="ltr">{{ r.done_at.strftime('%m-%d') }}</span></span>
+          {% else %}<span class="badge badge--muted">{{ t('parents_read.st_rejected') }}</span>
+            <span class="sub" dir="auto" title="{{ r.reject_reason or '' }}">{% if r.reject_reason %}{{ r.reject_reason }}{% else %}&nbsp;{% endif %}</span>{% endif %}
+        </td>
+        <td>
+          <div class="rd-acts">
+          {% if r.status == 'new' and may_decide %}
+            <form method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="reading_id" value="{{ r.id }}">
+              <button class="btn btn-sm btn-primary gc-press rd-main" name="action" value="accept" data-accept><i class="bi bi-check2"></i> {{ t('parents_read.accept') }}</button>
+            </form>
+            <details class="rd-no">
+              <summary class="btn btn-sm btn-outline" aria-label="{{ t('parents_read.reject') }}" title="{{ t('parents_read.reject') }}"><i class="bi bi-x-lg"></i></summary>
+              <div class="rd-pop">
+                <form method="post">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="reading_id" value="{{ r.id }}">
+                  <input name="reason" class="form-control" maxlength="160" placeholder="{{ t('parents_read.reason') }}">
+                  <button class="btn btn-sm btn-outline gc-press" name="action" value="reject" data-reject>{{ t('parents_read.reject') }}</button>
+                </form>
+              </div>
+            </details>
+          {% elif r.status == 'accepted' %}
+            <a class="btn btn-sm btn-outline gc-press rd-main" href="{{ url_for('growth.view', patient_id=r.patient_id) }}"><i class="bi bi-graph-up"></i> {{ t('parents_read.chart') }}</a>
+          {% endif %}
+          </div>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p class="hint" style="margin:12px 0 0;"><i class="bi bi-info-circle"></i> {{ t('parents_read.flag_hint') }}</p>
+  {% else %}
+  <p class="hint" style="margin:0;" data-empty>{{ t('parents_read.empty') }}</p>
+  {% endif %}
+</div>
+{% endblock %}
