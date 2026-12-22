@@ -3965,6 +3965,15 @@ SECTIONS = [
              "scanner into the search box on the invoice list and the invoice "
              "opens at once. Part of a number, a name or a phone still gives the "
              "list, as before."),
+            ("<b>حركة الطباعة</b>: لما الإيصال الحراري يتفتح، بيطلع من تحت الطابعة "
+             "سطر سطر على الشاشة، وبعدها شباك الطباعة بيتفتح لوحده. الورقة نفسها "
+             "بتتطبع كاملة مرة واحدة. ولو الجهاز متظبط على «حركة أقل» (من إعدادات "
+             "ويندوز أو الموبايل)، الإيصال بيظهر على طول من غير حركة.",
+             "<b>The printing animation</b>: when the thermal receipt opens it "
+             "comes out from under a printer line by line on screen, then the "
+             "print dialog opens by itself. The paper prints whole, at once. On "
+             "a device set to «reduce motion» (Windows or phone settings) the "
+             "receipt shows at once, without it."),
             ("<b>نفس القواعد في قايمة الفواتير والفاتورة وشاشة التحصيل</b>: فلاتر "
              "قايمة الفواتير خانات بنفس الارتفاع وزرايرها بنفس العرض، والمجاميع تحتها "
              "بالعملة؛ في الفاتورة السعر والكمية والخصم والصافي رقم تحت رقم، والمرتجع "
