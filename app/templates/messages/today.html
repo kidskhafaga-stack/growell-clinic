@@ -3,7 +3,7 @@
 {% block title %}{{ t('messages_mod.today_title') }}{% endblock %}
 {% block page_heading %}{{ t('messages_mod.today_title') }}{% endblock %}
 
-{# Three reasons, one list. The filter tabs are a view over the same rows, not
+{# The reasons, one list (the heart one only while its reminder is on — ق-٧). The filter tabs are a view over the same rows, not
    three queries: a count that disagrees with the list it heads is the reason
    nobody trusts a dashboard. #}
 
@@ -26,6 +26,7 @@
      href="{{ url_for('messages.today_worklist', kind=k) }}">
     {% if k == 'birthday' %}<i class="bi bi-gift"></i>
     {% elif k == 'vaccine' %}<i class="bi bi-shield-exclamation"></i>
+    {% elif k == 'cardio' %}<i class="bi bi-heart-pulse"></i>
     {% else %}<i class="bi bi-person-dash"></i>{% endif %}
     {{ t('messages_mod.kind_' ~ k) }}
     <span class="vseg-count">{{ counts[k] }}</span></a>
@@ -49,6 +50,7 @@
           <td>
             {% if r.kind == 'birthday' %}<span class="badge badge--role"><i class="bi bi-gift"></i> {{ t('messages_mod.kind_birthday') }}</span>
             {% elif r.kind == 'vaccine' %}<span class="badge badge--danger"><i class="bi bi-shield-exclamation"></i> {{ t('messages_mod.kind_vaccine') }}</span>
+            {% elif r.kind == 'cardio' %}<span class="badge badge--danger" data-worklist-cardio><i class="bi bi-heart-pulse"></i> {{ t('messages_mod.kind_cardio') }}</span>
             {% else %}<span class="badge badge--muted"><i class="bi bi-person-dash"></i> {{ t('messages_mod.kind_recall') }}</span>{% endif %}
             {% if r.detail %}<span style="color:var(--muted);">{{ r.detail.display_name(current_lang) }}</span>{% endif %}
           </td>

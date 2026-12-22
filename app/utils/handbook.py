@@ -1170,7 +1170,14 @@ SECTIONS = [
              "تاريخ الإصلاح ومش مكتوب، البرنامج بيقف ويقول «ناقص: تاريخ التدخل». <b>«قايمة أطفال الفتحات»</b> "
              "(من جدول متابعة القلب أو من الكارت): كل طفل مكتوب له فتحة، بالنوع والحالة والحجم وآخر مراجعة والميعاد "
              "الجاي (أو الناقص)، والمتأخر الأول — ومعاه آخر وزن والـ Z بتاعه جنب اللي قبله ولينك لمنحنى النمو. "
-             "بتتفلتر بالفتحة والحالة والمتأخرين، وبتتطبع.",
+             "بتتفلتر بالفتحة والحالة والمتأخرين، وبتتطبع. <b>التذكير بمتابعة القلب (٢٢ ديسمبر):</b> في جدول متابعة "
+             "القلب كارت «التذكير بمتابعة القلب»، <b>مقفول</b> لحد ما طبيب شغال على لوح القلب يراجع المواعيد ويفتحه "
+             "(المدير لوحده ما يقدرش يفتحه، بس يقدر يقفله)، وبيتكتب مين فتحه وإمتى. لما يتفتح: الطفل اللي ميعاده قرّب "
+             "(قبله بالأيام اللي العيادة كتبتها، ١٤ لو ما اتكتبش) أو فات، ومالوش حجز جاي، بيظهر في «شغل النهارده» في "
+             "الرسايل تحت «متابعة القلب»، والاستقبال يبعت «تذكير بمتابعة القلب» بضغطة (النص من قوالب الرسايل). نفس "
+             "الأسرة ما بتتفكّرش تاني قبل ١٤ يوم، والرسالة اللي في الطابور بتتلغي لو الأسرة حجزت أو التذكير اتقفل. وفي "
+             "«قايمة أطفال الفتحات» بيظهر تحت الميعاد: محجوز يوم كذا، أو اتبعت تذكير، أو زرار «ابعت تذكير». تنبيه «متابعة "
+             "القلب فات ميعادها» في الزيارة مالوش دعوة بالمفتاح ده وشغّال زي ما هو.",
              "<b>Heart follow-up for septal defects and the duct (decision of 10 Dec):</b> on the heart panel choose "
              "<b>«Defect type»</b> (ASD / VSD / PDA / AVSD) and write its size and the symptoms. The clinic writes the "
              "<b>heart follow-up table</b> (Settings → specialty panels → alerts → «Heart follow-up table»): each row "
@@ -1197,7 +1204,16 @@ SECTIONS = [
              "<b>«Children with septal defects»</b> (from the heart follow-up table or the card): every child with a "
              "defect, by type and state, size, last review and next date (or what is missing), the late ones first — "
              "with the last weight and its Z beside the one before, and a link to the growth chart. Filtered by "
-             "defect, state and late; printable."),
+             "defect, state and late; printable. <b>The heart follow-up reminder (22 Dec):</b> on the heart "
+             "follow-up table, the «Heart follow-up reminder» card is <b>off</b> until a doctor who works the heart "
+             "panel reviews the dates and switches it on (the administrator alone cannot switch it on, only off); who "
+             "switched it on and when is kept. Once on: a child whose date is near (the clinic's days before it, 14 if "
+             "none is written) or past, with no upcoming booking, appears on the messages' «Today's work» under «Heart "
+             "follow-up», and reception sends «Heart follow-up reminder» with one press (its wording from the message "
+             "templates). The same family is not reminded again within 14 days, and a queued message is dropped once "
+             "the family books or the reminder is switched off. «Children with septal defects» shows under the date: "
+             "booked on such a day, reminder sent, or a «Send reminder» button. The visit alert «Heart follow-up "
+             "overdue» is not tied to this switch and works as before."),
             ("<b>لوح الأورام (مراجعة ٩ ديسمبر):</b> <b>مساحة سطح الجسم</b> بتظهر في اللوح بمعادلة Mosteller من وزن "
              "وطول التمريض النهارده (من غير الاتنين مفيش رقم). وتنبيه <b>«حمى مع نقص العدلات»</b> بيشتغل لما العيادة تكتب "
              "في شاشة التنبيهات تلات أرقام: الحرارة من كام فأكتر، وعدد العدلات المطلق (ANC) أقل من كام (بوحدة المعمل)، والاتنين في آخر كام "

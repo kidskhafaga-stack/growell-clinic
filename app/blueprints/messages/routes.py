@@ -332,7 +332,7 @@ def today_worklist():
               for k in worklist.TEMPLATE_TYPES}
     counts["total"] = len(rows)
     return render_template("messages/today.html", rows=shown, counts=counts,
-                           kind=kind, kinds=list(worklist.TEMPLATE_TYPES))
+                           kind=kind, kinds=worklist.kinds())
 
 
 @messages_bp.route("/recall")
@@ -2099,6 +2099,25 @@ def send_birthday(patient_id):
                   image_url=wa.template_image("birthday"))
     db.session.commit()
     return render_template("messages/sent.html", log=log, appt=None)
+
+
+@messages_bp.route("/cardio-followup/<int:patient_id>")
+@module_required(MODULE)
+def send_cardio_followup(patient_id):
+    """The heart follow-up reminder to one family, from the day's list
+    (CARDIOLOGY_FOLLOWUP_PLAN.md ق-٧). Every question is asked again in
+    ``cardio_followup.remind`` — switched on, the date near or gone, nothing
+    booked, not reminded inside the guard — so pressing twice, or a stale
+    list, sends nothing twice."""
+    from app.utils import cardio_followup as sched
+
+    patient = db.get_or_404(Patient, patient_id)
+    got = sched.remind(patient, user_id=current_user.id, lang=getattr(g, "lang", "ar"))
+    if isinstance(got, str):
+        flash(t("cardio_remind.not_sent_" + got), "warning")
+        return redirect(url_for("messages.today_worklist", kind="cardio"))
+    db.session.commit()
+    return render_template("messages/sent.html", log=got, appt=None)
 
 
 @messages_bp.route("/occasions/template/new", methods=["POST"])

@@ -35,6 +35,9 @@ REPEAT_GUARD_DAYS = {
     "birthday": 300,      # once a year, with room for a late send
     "vaccine": 14,        # a dose still not given a fortnight later is worth repeating
     "recall": 180,        # chasing a lapsed family twice in a month is nagging
+    # The heart follow-up (CARDIOLOGY_FOLLOWUP_PLAN.md ق-٧): the same guard
+    # the reminder itself keeps (utils/cardio_followup.REMIND_GUARD_DAYS).
+    "cardio": 14,
 }
 
 # The `template_type` each reason is logged under, so "have we already said
@@ -43,6 +46,7 @@ TEMPLATE_TYPES = {
     "birthday": "birthday",
     "vaccine": "vaccine_due",
     "recall": "patient_recall",
+    "cardio": "cardio_followup_due",
 }
 
 # How far ahead a birthday counts as "this week's work".
@@ -212,6 +216,38 @@ def _recalls(today, skip):
     return rows
 
 
+def _cardio(today, skip):
+    """The heart follow-up coming up or gone by with nothing booked — only
+    once a doctor who works the heart panel has switched the reminder on
+    (utils/cardio_followup, ق-٧). Off, this is empty."""
+    from app.utils import cardio_followup as sched
+
+    rows = []
+    for row in sched.to_remind(today):
+        patient = row["patient"]
+        if patient.id in skip or not reachable(patient):
+            continue
+        rows.append({
+            "kind": "cardio",
+            "patient": patient,
+            "due": row["due"],
+            "days": row["days"],
+            "detail": None,
+            "endpoint": "messages.send_cardio_followup",
+            "kwargs": {"patient_id": patient.id},
+            "method": "get",
+        })
+    return rows
+
+
+def kinds():
+    """The reasons the list shows a tab for: the heart one only while its
+    reminder is on, so a clinic that never switched it on sees no new tab."""
+    from app.utils import cardio_followup as sched
+
+    return [k for k in TEMPLATE_TYPES if k != "cardio" or sched.reminders_on()]
+
+
 def today_list(today=None, limit=200):
     """The day's list, most overdue first.
 
@@ -223,7 +259,8 @@ def today_list(today=None, limit=200):
     rows = []
     for kind, build in (("birthday", _birthdays),
                         ("vaccine", _vaccines),
-                        ("recall", _recalls)):
+                        ("recall", _recalls),
+                        ("cardio", _cardio)):
         try:
             rows.extend(build(today, _sent_recently(kind, today)))
         except Exception:  # noqa: BLE001 - one broken source must not blank the list

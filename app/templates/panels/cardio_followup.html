@@ -13,6 +13,40 @@
   <a class="btn btn-ghost btn-sm" style="margin-top:8px;" href="{{ url_for('panels.cardio_children') }}" data-to-cardio-children><i class="bi bi-people"></i> {{ t('cardio_kids.link') }}</a>
 </div>
 
+{# ق-٧ (22 Dec 2026): the reminder to the family — off until a doctor who
+   works the heart panel switches it on. The alert on the visit screen is not
+   this switch's: it stays as it was. #}
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-cardio-remind="{{ 'on' if remind.on else 'off' }}">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;">
+    <div style="flex:1 1 320px;min-width:0;">
+      <h2 style="margin:0 0 4px;font-size:1.05rem;"><i class="bi bi-bell"></i> {{ t('cardio_remind.title') }}</h2>
+      {% if remind.on %}
+      <p style="margin:0;" data-cardio-remind-on><i class="bi bi-check-circle" style="color:var(--success, #15803d);"></i>
+        <b>{{ t('cardio_remind.on', n=remind.days) }}</b></p>
+      <p class="hint" style="margin:4px 0 0;">{{ t('cardio_remind.on_by', who=remind.by.display_name(current_lang) if remind.by else '—', day=(remind.at or '')[:10]) }}</p>
+      {% else %}
+      <p style="margin:0;" data-cardio-remind-off><i class="bi bi-pause-circle"></i> <b>{{ t('cardio_remind.off') }}</b></p>
+      <p class="hint" style="margin:4px 0 0;max-width:80ch;">{{ t('cardio_remind.off_why') }}</p>
+      {% endif %}
+      <p class="hint" style="margin:4px 0 0;max-width:80ch;">{{ t('cardio_remind.how') }}</p>
+    </div>
+    <form method="post" action="{{ url_for('panels.cardio_reminders') }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;" data-cardio-remind-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-row" style="margin:0;"><label for="remind_days">{{ t('cardio_remind.days') }}</label>
+        <input class="input" type="number" id="remind_days" name="days" min="0" max="90" value="{{ remind.days }}" style="width:8ch;" dir="ltr"></div>
+      {% if remind.on %}
+      <button class="btn btn-sm" type="submit" name="save" value="1">{{ t('cardio_remind.save_days') }}</button>
+      <button class="btn btn-sm" type="submit" name="off" value="1" data-cardio-remind-turn-off>{{ t('cardio_remind.turn_off') }}</button>
+      {% elif can_approve %}
+      <label class="hint" style="display:inline-flex;gap:6px;align-items:flex-start;max-width:42ch;"><input type="checkbox" name="checked" value="1" required> {{ t('cardio_remind.checked') }}</label>
+      <button class="btn btn-primary btn-sm" type="submit" name="on" value="1" data-cardio-remind-turn-on><i class="bi bi-bell"></i> {{ t('cardio_remind.turn_on') }}</button>
+      {% else %}
+      <span class="hint" data-cardio-remind-waits>{{ t('cardio_remind.waits') }}</span>
+      {% endif %}
+    </form>
+  </div>
+</div>
+
 {# ق-٤ (19 Dec 2026): which rules suggest dates today, and every version. #}
 <div class="card gc-scale-in" style="margin-bottom:14px;" data-cardio-rules-status="{{ 'rules' if rules_mode else 'legacy' }}">
   {% if active %}
