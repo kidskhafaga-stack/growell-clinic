@@ -127,7 +127,69 @@ def payload(patient):
     offered = pr.asks()
     if offered:
         out.update({"asks": offered, "k": pr.kid_token(patient.id), "reqs": pr.for_page(patient)})
+    # أ-٦ «⭐ قيّم الزيارة»: only when the clinic sends its survey through
+    # this page — a page of a clinic that surveys some other way is as it was.
+    rate = open_surveys(patient)
+    if rate:
+        out["rate"] = rate
     return out
+
+
+#: Rate buttons on one child's page, at most.
+MAX_RATE = 6
+
+
+def open_surveys(patient):
+    """The child's surveys still waiting for an answer, newest first, for
+    the «⭐ قيّم الزيارة» buttons (PARENTS_ONLINE_PLAN.md أ-٦). Only the
+    survey's random code, the day and the part of the clinic go on the page
+    — and the page itself is sealed."""
+    from app.i18n import _load_translations, _lookup
+    from app.models import Feedback
+    from app.utils import survey_outside
+    from app.utils.clock import local_date
+    from app.utils.feedback import survey_delivery
+
+    if survey_delivery()[0] != survey_outside.PARENTS:
+        return []
+    since = datetime.utcnow() - timedelta(days=survey_outside.DAYS)
+    rows = (Feedback.query.filter(Feedback.patient_id == patient.id,
+                                  Feedback.status == "sent",
+                                  Feedback.created_at >= since)
+            .order_by(Feedback.id.desc()).limit(MAX_RATE).all())
+    words = _load_translations()
+    out = []
+    for fb in rows:
+        unit = fb.cost_centre
+        out.append({"t": fb.token,
+                    "d": local_date(fb.created_at).isoformat() if fb.created_at else "",
+                    "u": (unit.display_name("ar") if unit is not None
+                          else _lookup(words, "ar", "board_cs.outpatient") or ""),
+                    "u_en": (unit.display_name("en") if unit is not None
+                             else _lookup(words, "en", "board_cs.outpatient") or "")})
+    return out
+
+
+def refresh_for_rating(patient):
+    """A survey was just sent: the child's page — and the family's, if it has
+    one — goes up again with its «⭐ قيّم الزيارة» button. Best-effort: a page
+    that is not live is left alone, and nothing here stops the survey."""
+    from flask import current_app
+
+    if not po.configured():
+        return
+    try:
+        page = page_for(patient)
+        if page is not None and page.live:
+            publish(patient)
+        family = patient.family
+        if family is not None:
+            fpage = family_page(family)
+            if fpage is not None and fpage.live:
+                publish_family(family)
+    except Exception:  # noqa: BLE001 — the survey went; the page catches up next time
+        db.session.rollback()
+        current_app.logger.exception("parents page after a survey was sent")
 
 
 def page_for(patient, kind="p", ref_id=None, ref_kind=None):
