@@ -44,14 +44,14 @@ def clinic():
 
 
 def _log(env, *, direction, body, phone, patient=None, minutes_ago=0,
-         status=None):
+         status=None, now=None):
     from app.models import MessageLog
 
     row = MessageLog(
         direction=direction, body=body, to_phone=phone,
         patient_id=(patient.id if patient else None),
         status=status or ("received" if direction == "in" else "sent"),
-        created_at=datetime.utcnow() - timedelta(minutes=minutes_ago))
+        created_at=(now or datetime.utcnow()) - timedelta(minutes=minutes_ago))
     env["db"].session.add(row)
     env["db"].session.flush()
     return row
@@ -129,10 +129,13 @@ def test_waiting_time_is_measured_to_the_first_reply(clinic):
     from app.utils.inbox import response_stats
 
     with clinic["app"].app_context():
+        # One clock for both ends: two reads of it apart drift on a slow
+        # machine (CI once measured 60.1).
+        now = datetime.utcnow()
         _log(clinic, direction="in", body="سؤال", phone="01000000001",
-             patient=clinic["child"], minutes_ago=120)
+             patient=clinic["child"], minutes_ago=120, now=now)
         _log(clinic, direction="out", body="رد", phone="01000000001",
-             patient=clinic["child"], minutes_ago=60)
+             patient=clinic["child"], minutes_ago=60, now=now)
         # A second question with no answer: counted as waiting, never averaged
         # — an unanswered question must not flatter the average by vanishing.
         _log(clinic, direction="in", body="وسؤال تاني", phone="01000000002",
