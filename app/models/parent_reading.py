@@ -1,0 +1,44 @@
+"""A measurement a family took at home and sent from its page outside
+(PARENTS_ONLINE_PLAN.md أ-١١, §3-ح-٢).
+
+It is not the child's file. It waits here until a nurse or a doctor looks at
+it and confirms it, and only then becomes a growth record marked «قياس في
+البيت» (``source="home"``). It can also be turned down, with the reason kept.
+
+What reaches the Worker is the numbers, the day and, on a family page, an
+opaque token for the child — never a name.
+"""
+from datetime import datetime
+
+from app.extensions import db
+
+READING_STATUSES = ("new", "accepted", "rejected")
+
+
+class ParentReading(db.Model):
+    __tablename__ = "parent_readings"
+
+    id = db.Column(db.Integer, primary_key=True)
+    patient_id = db.Column(db.Integer, db.ForeignKey("patients.id"), nullable=False, index=True)
+    family_id = db.Column(db.Integer, db.ForeignKey("families.id"), index=True)
+    status = db.Column(db.String(12), nullable=False, default="new", index=True)
+    measured_on = db.Column(db.Date, nullable=False)
+    weight_kg = db.Column(db.Float)
+    height_cm = db.Column(db.Float)
+    head_circ_cm = db.Column(db.Float)
+    # Where it came from: the page (``p`` or ``f``) and the Worker's key, so
+    # the same reading pulled twice is kept once.
+    page_kind = db.Column(db.String(4))
+    page_id = db.Column(db.String(40))
+    remote_key = db.Column(db.String(80), unique=True)
+    sent_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    pulled_at = db.Column(db.DateTime, default=datetime.utcnow)
+    done_at = db.Column(db.DateTime)
+    done_by = db.Column(db.Integer, db.ForeignKey("users.id"))
+    # The growth record it became, once confirmed.
+    growth_record_id = db.Column(db.Integer, db.ForeignKey("growth_records.id"))
+    reject_reason = db.Column(db.String(160))
+
+    patient = db.relationship("Patient")
+    doer = db.relationship("User", foreign_keys=[done_by])
+    growth_record = db.relationship("GrowthRecord")
