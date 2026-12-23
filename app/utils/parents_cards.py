@@ -1,0 +1,239 @@
+"""The specialty cards on the family's page (PARENTS_ONLINE_PLAN.md أ-١٢).
+
+The owner, 22 Dec 2026: «كل الأمراض المزمنة اللي هتبقى معانا ككروت في
+البرنامج هتبقى محتاجة برضه متابعة» — and «كروت الأهل دي هنفصلها برضه عن كروت
+الدكتور»: what the family reads lives in ``app/data/parents_cards.json``, not
+in ``specialty_panels.json``.
+
+The heart card is the first. On the page of a child the heart panel records a
+defect for, once a doctor who works the heart panel switched it on:
+
+* **the next heart review** — only a date a doctor gave: the doctor's own
+  «ميعاد متابعة القلب الجاي», or the doctor's answer to the suggestion (ق-٥).
+  The engine's suggestion alone is not shown: the program suggests, a person
+  confirms. With it, the tests the rule asks for (echo, ECG, chest X-ray);
+* **the warning signs** — the text the heart doctor approved. The program
+  ships a draft with a source beside every line, and nothing of it reaches a
+  family before a doctor who works the heart panel approves a version; who
+  approved it and when are kept, and the page says so.
+
+Fixed limits: no dose, no number the doctor did not write, nothing the
+engine worked out by itself.
+"""
+import json
+import os
+import re
+
+from app.extensions import db
+
+DATA = os.path.join(os.path.dirname(os.path.dirname(__file__)), "data", "parents_cards.json")
+SWITCH = "parents_card_on_{}"
+MAX_LINES = 20
+TESTS = {"TTE": ("إيكو على القلب", "Echocardiogram"), "ECG": ("رسم قلب", "ECG"),
+         "CXR": ("أشعة على الصدر", "Chest X-ray")}
+
+
+def _data():
+    with open(DATA, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def cards():
+    """``{key: card}`` — every card the file defines."""
+    return {k: v for k, v in _data().items() if not k.startswith("_") and isinstance(v, dict)}
+
+
+def card(key):
+    return cards().get(key)
+
+
+# ------------------------------------------------------------- who
+def can_approve(user, key):
+    """A doctor who works the card's panel (as for the heart rules, ق-٤).
+    The administrator alone does not."""
+    c = card(key)
+    if c is None or not getattr(user, "is_authenticated", False):
+        return False
+    mine = [p.strip() for p in (getattr(user, "specialty_panels", None) or "").split(",")]
+    return c.get("panel") in mine
+
+
+def on(key):
+    from app.models import Setting
+
+    return (Setting.get(SWITCH.format(key)) or "") == "1"
+
+
+def set_on(key, value, user):
+    """On: only that doctor. Off: that doctor or the administrator."""
+    from app.models import Setting
+
+    if value and not can_approve(user, key):
+        raise PermissionError("parents_card_on")
+    if not value and not (getattr(user, "is_admin", False) or can_approve(user, key)):
+        raise PermissionError("parents_card_off")
+    Setting.set(SWITCH.format(key), "1" if value else "")
+
+
+# ------------------------------------------------------------- the text
+def _https(urls):
+    keep = [u.strip() for u in re.split(r"[\s·]+", urls or "") if u.strip().startswith("https://")]
+    return " · ".join(keep)[:600]
+
+
+def clean_lines(raw):
+    """The lines as kept: Arabic required; English, source and https links
+    optional; at most ``MAX_LINES``."""
+    out = []
+    for ln in raw or []:
+        if not isinstance(ln, dict):
+            continue
+        ar = " ".join((ln.get("ar") or "").split())[:200]
+        if not ar:
+            continue
+        out.append({"ar": ar, "en": " ".join((ln.get("en") or "").split())[:200],
+                    "source": " ".join((ln.get("source") or "").split())[:120],
+                    "url": _https(ln.get("url"))})
+        if len(out) >= MAX_LINES:
+            break
+    return out
+
+
+def versions(key):
+    from app.models import ParentCardText
+
+    return (ParentCardText.query.filter_by(card=key)
+            .order_by(ParentCardText.version.desc()).all())
+
+
+def approved(key):
+    from app.models import ParentCardText
+
+    return (ParentCardText.query.filter_by(card=key, status="approved")
+            .order_by(ParentCardText.version.desc()).first())
+
+
+def draft(key):
+    from app.models import ParentCardText
+
+    return (ParentCardText.query.filter_by(card=key, status="draft")
+            .order_by(ParentCardText.version.desc()).first())
+
+
+def working_lines(key):
+    """What the editor starts from: the newest draft, else the approved
+    text, else the program's draft from the file."""
+    got = draft(key) or approved(key)
+    if got is not None:
+        return got.lines
+    return clean_lines((card(key) or {}).get("draft"))
+
+
+def save_draft(key, lines, user):
+    from app.models import ParentCardText
+
+    c = card(key)
+    if c is None:
+        raise ValueError("card")
+    kept = clean_lines(lines)
+    if not kept:
+        raise ValueError("empty")
+    top = (db.session.query(db.func.max(ParentCardText.version))
+           .filter(ParentCardText.card == key).scalar() or 0)
+    row = ParentCardText(card=key, version=top + 1, status="draft",
+                         lines_json=json.dumps(kept, ensure_ascii=False),
+                         title=c.get("warn_title"), title_en=c.get("warn_title_en"),
+                         written_by=user.id)
+    db.session.add(row)
+    db.session.flush()
+    return row
+
+
+def approve(text, user):
+    """Approve a draft; the version approved before it is retired."""
+    from datetime import datetime
+
+    if text.status != "draft":
+        raise ValueError("not_draft")
+    if not can_approve(user, text.card):
+        raise PermissionError("parents_card_approve")
+    before = approved(text.card)
+    now = datetime.utcnow()
+    if before is not None:
+        before.status, before.retired_by, before.retired_at = "retired", user.id, now
+    text.status, text.approved_by, text.approved_at = "approved", user.id, now
+    return before
+
+
+def retire(text, user):
+    from datetime import datetime
+
+    if text.status != "approved":
+        raise ValueError("not_approved")
+    if not (getattr(user, "is_admin", False) or can_approve(user, text.card)):
+        raise PermissionError("parents_card_retire")
+    text.status, text.retired_by, text.retired_at = "retired", user.id, datetime.utcnow()
+
+
+# ------------------------------------------------------------- the page
+def _heart_review(patient_id):
+    """``(due, due_to, tests)`` for a date a doctor gave, else ``None``."""
+    from app.models import CardioRuleSet
+    from app.utils import cardio_followup as sched
+
+    got = sched.next_for(patient_id)
+    if not got or got.get("due") is None or got.get("by") not in ("doctor", "decision"):
+        return None
+    tests = {}
+    dec = got.get("decision")
+    if dec is not None and dec.rule_set_id and dec.row:
+        rs = db.session.get(CardioRuleSet, dec.rule_set_id)
+        rows = rs.rows if rs is not None else []
+        if 0 < dec.row <= len(rows):
+            tests = rows[dec.row - 1].get("tests") or {}
+    return got["due"], None, tests
+
+
+def _heart(patient):
+    from app.utils import cardio_followup as sched
+    from app.utils.facility import module_enabled
+
+    c = card("cardiology")
+    if c is None or not on("cardiology") or not module_enabled("panels"):
+        return []
+    if sched.facts(patient.id).get("kind") not in sched.DEFECTS:
+        return []
+    out = []
+    review = _heart_review(patient.id)
+    rows, rows_en = [], []
+    if review is not None:
+        due, _, tests = review
+        rows.append(["ميعاد مراجعة القلب الجاية", due.isoformat()])
+        rows_en.append(["Next heart review", due.isoformat()])
+        if tests:
+            want = [k for k in TESTS if k in tests]
+            ar = "، ".join(TESTS[k][0] + (" (لو احتاج)" if tests[k] == "maybe" else "") for k in want)
+            en = ", ".join(TESTS[k][1] + (" (if needed)" if tests[k] == "maybe" else "") for k in want)
+            rows.append(["الفحوص المطلوبة", ar])
+            rows_en.append(["Tests to bring or do", en])
+    out.append({"title": c["title"], "title_en": c["title_en"], "rows": rows, "rows_en": rows_en,
+                "note": "" if rows else "العيادة هتبلّغكم بميعاد مراجعة القلب الجاية.",
+                "note_en": "" if rows else "The clinic will tell you the next heart review."})
+    text = approved("cardiology")
+    if text is not None and text.lines:
+        who = text.approver.display_name("ar") if text.approver else ""
+        who_en = text.approver.display_name("en") if text.approver else ""
+        day = text.approved_at.date().isoformat() if text.approved_at else ""
+        out.append({"title": text.title or c["warn_title"], "title_en": text.title_en or c["warn_title_en"],
+                    "rows": [[ln["ar"]] for ln in text.lines],
+                    "rows_en": [[ln.get("en") or ln["ar"]] for ln in text.lines],
+                    # The day in its own left-to-right run, or Arabic turns it round.
+                    "note": f"اعتمدها {who} · \u2066{day}\u2069" if day else f"اعتمدها {who}",
+                    "note_en": f"Approved by {who_en} · {day}".strip(" ·")})
+    return out
+
+
+def for_page(patient):
+    """The sections the family's page adds for this child — empty when none
+    applies, so a page stays exactly as it was."""
+    return _heart(patient)

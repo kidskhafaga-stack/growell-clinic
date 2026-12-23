@@ -226,6 +226,10 @@ def payload(patient):
             "rows_en": [[w2, f"{n} ({k})"] for _, n, k, w2 in en["left"]],
             "note": "المواعيد دي تقريبية، والعيادة هي اللي بتأكدها.",
             "note_en": "These dates are approximate; the clinic confirms them."})
+    # أ-١٢ the specialty cards (the heart first): only for a child a card
+    # applies to, once its doctor switched it on.
+    from app.utils import parents_cards
+    sections.extend(parents_cards.for_page(patient))
     for c in cards:
         c.setdefault("value_en", c["value"])
     out = {"name": patient.full_name, "updated": local_today().isoformat(),

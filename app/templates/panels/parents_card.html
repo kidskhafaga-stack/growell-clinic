@@ -1,0 +1,122 @@
+{% extends "shell.html" %}
+{% set active_module = 'panels' %}
+{% block title %}{{ t('parents_card.title') }}{% endblock %}
+{% block page_heading %}{{ t('parents_card.title') }}{% endblock %}
+
+{% block content %}
+{# أ-١٢ (PARENTS_ONLINE_PLAN.md): what a specialty card shows the family. The
+   warning signs reach no family before a doctor of the panel approves them. #}
+<div class="gc-animate" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-phone"></i> {{ t('parents_card.title') }} · {{ card.title }}</h1>
+    <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('parents_card.sub') }}</p>
+  </div>
+  <a class="btn btn-ghost btn-sm" href="{{ url_for('panels.cardio_followup') }}" data-to-cardio-followup><i class="bi bi-calendar2-heart"></i> {{ t('cardio_fu.table_title') }}</a>
+</div>
+
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-card-switch>
+  <h3 style="margin:0 0 6px;"><i class="bi bi-toggle-on"></i> {{ t('parents_card.switch_title') }}
+    {% if on %}<span class="badge badge--success">{{ t('parents_card.is_on') }}</span>{% else %}<span class="badge badge--muted">{{ t('parents_card.is_off') }}</span>{% endif %}</h3>
+  <p class="hint" style="margin:0 0 10px;max-width:90ch;">{{ t('parents_card.switch_hint') }}</p>
+  <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if not on %}
+      <button class="btn btn-primary btn-sm gc-press" name="action" value="on" {{ '' if may_approve else 'disabled' }} data-parents-card-on><i class="bi bi-eye"></i> {{ t('parents_card.turn_on') }}</button>
+      {% if not may_approve %}<span class="hint">{{ t('parents_card.only_doctor') }}</span>{% endif %}
+    {% else %}
+      <button class="btn btn-outline btn-sm gc-press" name="action" value="off" data-parents-card-off><i class="bi bi-eye-slash"></i> {{ t('parents_card.turn_off') }}</button>
+    {% endif %}
+  </form>
+</div>
+
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-card-approved>
+  <h3 style="margin:0 0 6px;"><i class="bi bi-patch-check"></i> {{ t('parents_card.approved_title') }}</h3>
+  {% if approved %}
+    <p class="hint" style="margin:0 0 8px;">{{ t('parents_card.approved_by', v=approved.version, who=(approved.approver.display_name(current_lang) if approved.approver else '—'), day=(approved.approved_at.date().isoformat() if approved.approved_at else '')) }}</p>
+    <div class="pc-preview">
+      <strong>{{ approved.title or card.warn_title }}</strong>
+      <ul>{% for ln in approved.lines %}<li>{{ ln.ar }}</li>{% endfor %}</ul>
+    </div>
+    <form method="post" style="margin:10px 0 0;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ approved.id }}">
+      <button class="btn btn-ghost btn-sm gc-press" name="action" value="retire" data-parents-card-retire><i class="bi bi-archive"></i> {{ t('parents_card.retire') }}</button>
+    </form>
+  {% else %}
+    <p class="hint" style="margin:0;" data-parents-card-none>{{ t('parents_card.none_yet') }}</p>
+  {% endif %}
+</div>
+
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-card-editor>
+  <h3 style="margin:0 0 6px;"><i class="bi bi-pencil-square"></i> {{ t('parents_card.editor_title') }}
+    {% if draft %}<span class="badge badge--warning">{{ t('parents_card.draft_v', v=draft.version) }}</span>{% endif %}</h3>
+  <p class="hint" style="margin:0 0 10px;max-width:90ch;">{% if shipped %}{{ card.draft_note }} {% endif %}{{ t('parents_card.editor_hint') }}</p>
+  <form method="post" style="margin:0;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% set rows = lines|list %}
+    {% set total = rows|length + 3 %}
+    <input type="hidden" name="n" value="{{ total }}">
+    <div class="pc-grid pc-head" aria-hidden="true">
+      <span>{{ t('parents_card.col_ar') }}</span><span>{{ t('parents_card.col_en') }}</span><span>{{ t('parents_card.col_source') }}</span><span>{{ t('parents_card.col_drop') }}</span>
+    </div>
+    {% for i in range(total) %}
+      {% set ln = rows[i] if i < rows|length else {} %}
+      <div class="pc-grid pc-row" data-parents-card-line="{{ i }}">
+        <input class="input" name="ar_{{ i }}" dir="rtl" maxlength="200" value="{{ ln.ar or '' }}" placeholder="{{ t('parents_card.col_ar') }}" aria-label="{{ t('parents_card.col_ar') }}">
+        <input class="input" name="en_{{ i }}" dir="ltr" maxlength="200" value="{{ ln.en or '' }}" placeholder="{{ t('parents_card.col_en') }}" aria-label="{{ t('parents_card.col_en') }}">
+        <div class="pc-src">
+          <input class="input" name="source_{{ i }}" dir="ltr" maxlength="120" value="{{ ln.source or '' }}" placeholder="{{ t('parents_card.col_source') }}" aria-label="{{ t('parents_card.col_source') }}">
+          <input class="input pc-url" name="url_{{ i }}" dir="ltr" maxlength="600" value="{{ ln.url or '' }}" placeholder="https://" aria-label="{{ t('parents_card.col_url') }}">
+          <div class="pc-links">{% for u in (ln.url or '').split(' · ') if u.startswith('https://') %}<a href="{{ u }}" target="_blank" rel="noopener noreferrer" class="pc-link" dir="ltr" title="{{ u }}"><i class="bi bi-box-arrow-up-left"></i> {{ (u.rstrip('/').split('/')[-1].replace('.html', '').replace('index', u.rstrip('/').split('/')[-2])) }}</a>{% endfor %}</div>
+        </div>
+        <label class="pc-drop"><input type="checkbox" name="drop_{{ i }}" value="1"><span class="sr-only">{{ t('parents_card.col_drop') }}</span></label>
+      </div>
+    {% endfor %}
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+      <button class="btn btn-primary btn-sm gc-press" name="action" value="draft" data-parents-card-save><i class="bi bi-save"></i> {{ t('parents_card.save_draft') }}</button>
+    </div>
+  </form>
+  {% if draft %}
+  <form method="post" class="pc-approve" data-parents-card-approve>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ draft.id }}">
+    <label style="display:flex;gap:8px;align-items:flex-start;margin:0;"><input type="checkbox" name="checked" value="1" {{ '' if may_approve else 'disabled' }}> <span>{{ t('parents_card.checked') }}</span></label>
+    <button class="btn btn-primary btn-sm gc-press" name="action" value="approve" {{ '' if may_approve else 'disabled' }}><i class="bi bi-patch-check"></i> {{ t('parents_card.approve', v=draft.version) }}</button>
+    {% if not may_approve %}<span class="hint">{{ t('parents_card.only_doctor') }}</span>{% endif %}
+  </form>
+  {% endif %}
+</div>
+
+{% if versions %}
+<div class="card gc-scale-in" data-parents-card-versions>
+  <h3 style="margin:0 0 8px;"><i class="bi bi-clock-history"></i> {{ t('parents_card.history') }}</h3>
+  <div class="table-wrap"><table class="table">
+    <thead><tr><th>{{ t('parents_card.h_version') }}</th><th>{{ t('parents_card.h_state') }}</th><th>{{ t('parents_card.h_lines') }}</th><th>{{ t('parents_card.h_written') }}</th><th>{{ t('parents_card.h_approved') }}</th></tr></thead>
+    <tbody>{% for v in versions %}<tr>
+      <td>v{{ v.version }}</td><td>{{ t('parents_card.st_' ~ v.status) }}</td><td>{{ v.lines|length }}</td>
+      <td>{{ v.writer.display_name(current_lang) if v.writer else '—' }} · {{ v.written_at.date().isoformat() }}</td>
+      <td>{% if v.approved_at %}{{ v.approver.display_name(current_lang) if v.approver else '—' }} · {{ v.approved_at.date().isoformat() }}{% else %}—{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endif %}
+
+<style>
+.pc-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr) 44px;gap:8px;align-items:start}
+.pc-head{font-size:.82rem;color:var(--muted,#64748b);font-weight:700;padding:0 2px 4px}
+.pc-head span:last-child{text-align:center}
+.pc-row{padding:8px 0;border-top:1px solid var(--border,#e2e8f0)}
+.pc-src{display:grid;gap:6px}
+.pc-url{font-size:.8rem}
+.pc-links{display:flex;flex-wrap:wrap;gap:4px 10px}
+.pc-link{font-size:.75rem;color:var(--muted,#64748b);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pc-drop{display:flex;justify-content:center;padding-top:10px;margin:0}
+.pc-preview{border:1px solid var(--border,#e2e8f0);border-radius:12px;padding:10px 14px;max-width:640px}
+.pc-preview ul{margin:6px 0 0;padding-inline-start:20px;line-height:1.9}
+.pc-approve{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--border,#e2e8f0)}
+@media (max-width:820px){
+  .pc-head{display:none}
+  .pc-grid{grid-template-columns:minmax(0,1fr) 44px}
+  .pc-row>input,.pc-src{grid-column:1}
+  .pc-drop{grid-column:2;grid-row:1}
+}
+</style>
+{% endblock %}

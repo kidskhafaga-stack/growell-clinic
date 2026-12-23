@@ -2168,6 +2168,20 @@ def doors():
 
 
 # ------------------------------------------------ «🌐 الأهل أونلاين» — أ-١
+def _heart_card_door():
+    """أ-١٢: the door to «what the family sees» on the heart card, for whoever
+    the heart rules' door lets in (the panels part on; the administrator or a
+    doctor who works the heart panel)."""
+    from app.utils import cardio_followup as sched
+    from app.utils.facility import module_enabled
+
+    if not module_enabled("panels"):
+        return None
+    from app.utils import parents_cards as pcards
+    return {"on": pcards.on("cardiology"), "approved": pcards.approved("cardiology") is not None,
+            "may": current_user.is_admin or sched.can_approve(current_user)}
+
+
 @settings_bp.route("/parents-online", methods=["GET", "POST"])
 @admin_required
 def parents_online():
@@ -2319,7 +2333,8 @@ def parents_online():
                            read_kinds=prd.KINDS, read_cfg=prd.config(), read_module=prd.module_on(),
                            read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on(),
                            app_form={k: Setting.get(k) or "" for k in (po.SHORT_KEY, po.SHORT_EN_KEY)},
-                           logo_size=po.logo_size(), app_numbers=app_numbers)
+                           logo_size=po.logo_size(), app_numbers=app_numbers,
+                           heart_card_door=_heart_card_door())
 
 
 @settings_bp.route("/parents-online/files.zip")
