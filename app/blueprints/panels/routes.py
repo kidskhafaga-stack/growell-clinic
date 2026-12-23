@@ -606,10 +606,11 @@ def parents_card(key):
     from app.models import ActivityLog, ParentCardText
     from app.utils import parents_cards as pc
 
+    # The door first, whatever the key: someone who may not be here is
+    # refused (403) before the program says whether such a card exists.
+    _heart_rules_door()
     c = pc.card(key) or abort(404)
-    if c.get("panel") == "cardiology":
-        _heart_rules_door()
-    else:
+    if c.get("panel") != "cardiology":
         abort(404)
     may_approve = pc.can_approve(current_user, key)
     if request.method == "POST":
