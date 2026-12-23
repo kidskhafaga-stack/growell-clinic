@@ -233,7 +233,8 @@ def parents_requests():
             flash(t(f"parents_req.err_{err}"), "warning")
         return redirect(url_for("patients.parents_requests"))
     show = request.args.get("show", "new")
-    q = ParentRequest.query
+    # «اطلب ميعاد» lives in «طلبات المواعيد», not here (أ-١٢).
+    q = ParentRequest.query.filter(ParentRequest.kind.in_(pr.PAPERS))
     if show != "all":
         q = q.filter(ParentRequest.status == "new")
     rows = q.order_by(ParentRequest.asked_at.desc()).limit(300).all()

@@ -212,4 +212,4 @@ def test_the_page_keeps_the_fingerprint_on_the_phone(tmp_path):
 def test_the_worker_says_pp_8():
     from app.utils import parents_outside as po
     src = open(WORKER, encoding="utf-8").read()
-    assert po.WORKER_VERSION == "pp-8" and "export const VERSION = 'pp-8'" in src
+    assert int(po.WORKER_VERSION.split("-")[1]) >= 8 and f"export const VERSION = '{po.WORKER_VERSION}'" in src

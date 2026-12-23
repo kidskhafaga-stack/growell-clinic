@@ -194,15 +194,27 @@ def _heart_review(patient_id):
     return got["due"], None, tests
 
 
-def _heart(patient):
+def _heart_applies(patient):
     from app.utils import cardio_followup as sched
     from app.utils.facility import module_enabled
 
+    return (card("cardiology") is not None and on("cardiology") and module_enabled("panels")
+            and sched.facts(patient.id).get("kind") in sched.DEFECTS)
+
+
+def heart_due(patient):
+    """The heart review day a doctor gave, when the heart section shows for
+    this child — what «اطلب ميعاد» asks for. ``None`` otherwise."""
+    if not _heart_applies(patient):
+        return None
+    got = _heart_review(patient.id)
+    return got[0] if got else None
+
+
+def _heart(patient):
+    if not _heart_applies(patient):
+        return []
     c = card("cardiology")
-    if c is None or not on("cardiology") or not module_enabled("panels"):
-        return []
-    if sched.facts(patient.id).get("kind") not in sched.DEFECTS:
-        return []
     out = []
     review = _heart_review(patient.id)
     rows, rows_en = [], []
@@ -216,9 +228,13 @@ def _heart(patient):
             en = ", ".join(TESTS[k][1] + (" (if needed)" if tests[k] == "maybe" else "") for k in want)
             rows.append(["الفحوص المطلوبة", ar])
             rows_en.append(["Tests to bring or do", en])
+    from app.utils import parents_requests as preq
+    book = rows and "appt" in preq.offered()
     out.append({"title": c["title"], "title_en": c["title_en"], "rows": rows, "rows_en": rows_en,
-                "note": "" if rows else "العيادة هتبلّغكم بميعاد مراجعة القلب الجاية.",
-                "note_en": "" if rows else "The clinic will tell you the next heart review."})
+                "note": ("تقدروا تطلبوا الميعاد ده من زرار «طلب ميعاد» تحت." if book else "") if rows
+                else "العيادة هتبلّغكم بميعاد مراجعة القلب الجاية.",
+                "note_en": ("You can ask for this day with «Ask for an appointment» below." if book else "") if rows
+                else "The clinic will tell you the next heart review."})
     text = approved("cardiology")
     if text is not None and text.lines:
         who = text.approver.display_name("ar") if text.approver else ""

@@ -39,7 +39,10 @@ REQUEST_SOURCES = ("desk", "whatsapp", "page", "messenger", "instagram",
                    "telegram", "tiktok", "email", "phone", "walk_in",
                    # The clinic's website (``WEBSITE_PLAN.md`` م-٥), pulled
                    # in by ``utils/site_outside.pull_bookings``.
-                   "website")
+                   "website",
+                   # The family's own page outside (PARENTS_ONLINE_PLAN.md
+                   # أ-١٢), pulled in by ``utils/parents_requests.pull``.
+                   "parents")
 
 #: What the desk did with the program's suggested time, when it booked —
 #: stage five's question, "how often does the desk change the suggestion?":

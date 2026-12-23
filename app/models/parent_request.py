@@ -41,7 +41,11 @@ class ParentRequest(db.Model):
     # A paid request's bill (never marked paid here).
     invoice_id = db.Column(db.Integer, db.ForeignKey("invoices.id"))
     cancel_reason = db.Column(db.String(160))
+    # أ-١٢ «اطلب ميعاد»: the request it put in «طلبات المواعيد» — the desk
+    # books it there, and the family's page reads where it stands.
+    booking_request_id = db.Column(db.Integer, db.ForeignKey("booking_requests.id"))
 
     patient = db.relationship("Patient")
+    booking_request = db.relationship("BookingRequest")
     invoice = db.relationship("Invoice")
     doer = db.relationship("User", foreign_keys=[done_by])
