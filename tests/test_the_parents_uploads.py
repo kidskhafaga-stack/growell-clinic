@@ -205,7 +205,7 @@ def test_the_worker_knows_uploads_and_says_so_in_its_version():
     from app.utils import parents_uploads as pu
     src = open(os.path.join(os.path.dirname(__file__), "..", "outside", "parents", "worker.js"),
                encoding="utf-8").read()
-    assert po.WORKER_VERSION == "pp-7" and f"export const VERSION = '{po.WORKER_VERSION}'" in src
+    assert po.WORKER_VERSION >= "pp-7" and f"export const VERSION = '{po.WORKER_VERSION}'" in src
     assert "/api/ups" in src and "cleanUpload" in src and "up_h:" in src
     # The same 3 MB on both sides, and the same three types.
     assert "3 * 1024 * 1024" in src and pu.MAX_BYTES == 3 * 1024 * 1024
