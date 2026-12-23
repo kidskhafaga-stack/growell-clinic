@@ -567,3 +567,81 @@ def eye_schedule():
         return redirect(url_for("panels.eye_schedule"))
     rows = sched.rows()
     return render_template("panels/eye_schedule.html", rows=rows, blank=3, types=types)
+
+
+@panels_bp.route("/parents-card/<key>", methods=["GET", "POST"])
+@login_required
+def parents_card(key):
+    """«اللي الأهل بيشوفوه» for one specialty card (PARENTS_ONLINE_PLAN.md
+    أ-١٢): the switch that shows the card on the family's page, and the
+    warning signs as versions — the program's draft with its sources, edited
+    and saved as a draft, approved by a doctor who works the panel. The heart
+    card goes through the same door as the heart rules."""
+    from flask import abort, flash, redirect, request, url_for
+    from flask_login import current_user
+
+    from app.i18n import t
+    from app.models import ActivityLog, ParentCardText
+    from app.utils import parents_cards as pc
+
+    c = pc.card(key) or abort(404)
+    if c.get("panel") == "cardiology":
+        _heart_rules_door()
+    else:
+        abort(404)
+    may_approve = pc.can_approve(current_user, key)
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        here = url_for("panels.parents_card", key=key)
+        if action in ("on", "off"):
+            try:
+                pc.set_on(key, action == "on", current_user)
+            except PermissionError:
+                abort(403)
+            ActivityLog.record(f"parents_card_{action}", user_id=current_user.id,
+                               entity="setting", detail=key)
+            db.session.commit()
+            flash(t("parents_card.saved_" + action), "success" if action == "on" else "warning")
+            return redirect(here)
+        if action == "draft":
+            n = min(request.form.get("n", type=int) or 0, pc.MAX_LINES + 5)
+            lines = [{"ar": request.form.get(f"ar_{i}"), "en": request.form.get(f"en_{i}"),
+                      "source": request.form.get(f"source_{i}"), "url": request.form.get(f"url_{i}")}
+                     for i in range(n) if not request.form.get(f"drop_{i}")]
+            try:
+                row = pc.save_draft(key, lines, current_user)
+            except ValueError:
+                flash(t("parents_card.empty"), "danger")
+                return redirect(here)
+            ActivityLog.record("parents_card_draft", user_id=current_user.id,
+                               entity="parent_card_text", entity_id=row.id,
+                               detail=f"{key} v{row.version} ({len(row.lines)})")
+            db.session.commit()
+            flash(t("parents_card.drafted", v=row.version), "success")
+            return redirect(here)
+        if action in ("approve", "retire"):
+            row = db.session.get(ParentCardText, request.form.get("id", type=int) or 0)
+            if row is None or row.card != key:
+                abort(404)
+            if action == "approve" and not request.form.get("checked"):
+                flash(t("parents_card.tick_checked"), "danger")
+                return redirect(here)
+            try:
+                before = pc.approve(row, current_user) if action == "approve" else pc.retire(row, current_user)
+            except PermissionError:
+                abort(403)
+            except ValueError:
+                abort(400)
+            ActivityLog.record(f"parents_card_{action}d", user_id=current_user.id,
+                               entity="parent_card_text", entity_id=row.id,
+                               detail=f"{key} v{row.version}"
+                                      + (f" (v{before.version} retired)" if action == "approve" and before else ""))
+            db.session.commit()
+            flash(t(f"parents_card.{action}d", v=row.version), "success")
+            return redirect(here)
+        abort(400)
+    return render_template("panels/parents_card.html", key=key, card=c, on=pc.on(key),
+                           may_approve=may_approve, lines=pc.working_lines(key),
+                           approved=pc.approved(key), draft=pc.draft(key),
+                           versions=pc.versions(key)[:10], max_lines=pc.MAX_LINES,
+                           shipped=not pc.versions(key))

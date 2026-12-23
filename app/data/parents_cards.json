@@ -1,0 +1,67 @@
+{
+  "_about": "What each specialty card shows the family on its page (PARENTS_ONLINE_PLAN.md أ-١٢). Kept apart from specialty_panels.json, which is the doctor's card: changing what the family reads never touches the doctor's boxes or alerts, and the other way round. A card's «draft» is a guide for the specialty doctor, each line with where it came from; it is never shown to a family until a doctor who works that panel approves a version of it.",
+  "cardiology": {
+    "panel": "cardiology",
+    "title": "❤️ متابعة القلب",
+    "title_en": "❤️ Heart follow-up",
+    "warn_title": "⚠️ كلّموا الدكتور على طول لو لاحظتوا",
+    "warn_title_en": "⚠️ Call the doctor straight away if you notice",
+    "draft_note": "مسودة من صفحات CDC عن الفتحات (VSD وASD وAVSD) وعلامات عيوب القلب. دكتور القلب يزوّد ويشيل ويعدّل، ومفيش سطر بيظهر للأهل قبل ما يعتمدها.",
+    "draft": [
+      {
+        "ar": "نهجان، أو نَفَس سريع أو تقيل",
+        "en": "Breathlessness, or fast or heavy breathing",
+        "source": "CDC — VSD; About CHDs",
+        "url": "https://www.cdc.gov/heart-defects/about/ventricular-septal-defect.html · https://www.cdc.gov/heart-defects/about/index.html"
+      },
+      {
+        "ar": "عرق كتير، خصوصاً وقت الرضاعة",
+        "en": "A lot of sweating, especially while feeding",
+        "source": "CDC — VSD",
+        "url": "https://www.cdc.gov/heart-defects/about/ventricular-septal-defect.html"
+      },
+      {
+        "ar": "بيتعب أو بيقف وهو بيرضع",
+        "en": "Getting tired or stopping while feeding",
+        "source": "CDC — VSD; ASD; About CHDs",
+        "url": "https://www.cdc.gov/heart-defects/about/ventricular-septal-defect.html · https://www.cdc.gov/heart-defects/about/atrial-septal-defect.html · https://www.cdc.gov/heart-defects/about/index.html"
+      },
+      {
+        "ar": "الوزن مابيزيدش كويس",
+        "en": "Not gaining weight well",
+        "source": "CDC — VSD; AVSD",
+        "url": "https://www.cdc.gov/heart-defects/about/ventricular-septal-defect.html · https://www.cdc.gov/heart-defects/about/atrioventricular-septal-defect.html"
+      },
+      {
+        "ar": "لون أزرق في الشفايف أو الضوافر، أو الجلد لونه رمادي",
+        "en": "Blue lips or nails, or grey skin",
+        "source": "CDC — About CHDs; AVSD",
+        "url": "https://www.cdc.gov/heart-defects/about/index.html · https://www.cdc.gov/heart-defects/about/atrioventricular-septal-defect.html"
+      },
+      {
+        "ar": "نعسان أكتر من العادي وصعب يصحى",
+        "en": "Sleepier than usual and hard to wake",
+        "source": "CDC — About CHDs",
+        "url": "https://www.cdc.gov/heart-defects/about/index.html"
+      },
+      {
+        "ar": "ورم في الرجلين أو البطن",
+        "en": "Swelling of the legs or the belly",
+        "source": "CDC — ASD; AVSD",
+        "url": "https://www.cdc.gov/heart-defects/about/atrial-septal-defect.html · https://www.cdc.gov/heart-defects/about/atrioventricular-septal-defect.html"
+      },
+      {
+        "ar": "ضربات قلب سريعة أو مش منتظمة",
+        "en": "A fast or irregular heartbeat",
+        "source": "CDC — ASD; AVSD",
+        "url": "https://www.cdc.gov/heart-defects/about/atrial-septal-defect.html · https://www.cdc.gov/heart-defects/about/atrioventricular-septal-defect.html"
+      },
+      {
+        "ar": "التهابات صدر بتتكرر",
+        "en": "Chest infections that keep coming back",
+        "source": "CDC — ASD",
+        "url": "https://www.cdc.gov/heart-defects/about/atrial-septal-defect.html"
+      }
+    ]
+  }
+}
