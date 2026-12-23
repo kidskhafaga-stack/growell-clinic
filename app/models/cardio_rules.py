@@ -94,6 +94,10 @@ class CardioFollowupDecision(db.Model):
     # What the doctor chose.
     status = db.Column(db.String(10), nullable=False)
     final_due = db.Column(db.Date, nullable=False)
+    # ق-٤ب/أ-١٢: «موافق» on a suggestion that is a range keeps the range —
+    # the visit is due from final_due to final_due_to, late once it ends.
+    # Empty for one day the doctor chose.
+    final_due_to = db.Column(db.Date)
     reason = db.Column(db.String(500))
     decided_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=False)
     decided_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)

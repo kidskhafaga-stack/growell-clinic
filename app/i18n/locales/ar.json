@@ -19622,7 +19622,8 @@
     "err_before_review": "الميعاد قبل آخر مراجعة قلب.",
     "err_reason": "اكتب سبب تغيير الميعاد — مش ممكن يتساب فاضي.",
     "saved_accepted": "اتحفظ: موافق على {due}.",
-    "saved_changed": "اتحفظ: الميعاد {due} بالسبب اللي كتبته."
+    "saved_changed": "اتحفظ: الميعاد {due} بالسبب اللي كتبته.",
+    "h_accepted_range": "وافق — من {due} لحد {due_to}"
   },
   "survey_look": {
     "title": "شكل صفحة التقييم",

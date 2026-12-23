@@ -26,6 +26,9 @@ chose to run it.
 
 # (table, column, column DDL type) introduced by later phases.
 ADDITIONS = [
+    # «موافق» على اقتراح مدى بيحفظ المدى (أ-١٢ «من… لحد…»). فاضي على كل
+    # رد قديم، وده معناه يوم واحد زي ما كان.
+    ("cardio_followup_decisions", "final_due_to", "DATE"),
     # مكان طرف القسطرة بعد الأشعة (CSS.03 دليل ٤). فاضي على كل قسطرة
     # موجودة، وده الصح: محدّش كتبه قبل كده.
     ("lines", "tip", "VARCHAR(80)"),

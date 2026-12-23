@@ -239,9 +239,17 @@ def _booking_for(patient):
     from app.utils import booking_requests, parents_cards
 
     wanted, words = None, "طلب ميعاد من صفحة الأهل."
-    due = parents_cards.heart_due(patient)
-    if due is not None:
-        wanted, words = due, f"طلب ميعاد من صفحة الأهل — مراجعة القلب ({due.isoformat()})."
+    win = parents_cards.heart_window(patient)
+    if win is not None:
+        due, due_to = win
+        if due_to and due_to > due:
+            # «من… لحد…»: the window's first day, or today once it is open.
+            from app.utils.clock import local_today
+            today = local_today()
+            wanted = today if due <= today <= due_to else due
+            words = f"طلب ميعاد من صفحة الأهل — مراجعة القلب (من {due.isoformat()} لحد {due_to.isoformat()})."
+        else:
+            wanted, words = due, f"طلب ميعاد من صفحة الأهل — مراجعة القلب ({due.isoformat()})."
     return booking_requests.take(None, patient_id=patient.id, wanted_date=wanted,
                                  message=words, source="parents")
 

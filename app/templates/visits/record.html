@@ -1253,11 +1253,11 @@
               </div>
               {% if cn.due %}
               <p class="hint" style="margin:0;">
-                {% if cn.in_window %}<b data-cardio-next-window>{{ t('cardio_q4b.in_window', d=cn.range_ltr[1]) }}</b>
+                {% if cn.in_window %}{# The date whole on a phone: a line may break around it, never inside it. #}{% set iw = t('cardio_q4b.in_window', d='\u0001').split('\u0001') %}<b data-cardio-next-window>{{ iw[0] }}<span dir="ltr" style="white-space:nowrap;">{{ cn.due_to.isoformat() }}</span>{{ iw[1] if iw|length > 1 else '' }}</b>
                 {% elif cn.days_left < 0 %}<b style="color:var(--danger, #b42318);" data-cardio-next-late>{{ t('cardio_fu.late_by', n=-cn.days_left) }}</b>
                 {% elif cn.days_left == 0 %}{{ t('cardio_fu.today') }}
                 {% else %}{{ t('cardio_fu.in_days', n=cn.days_left) }}{% endif %}
-                · {{ t('cardio_fu.last') }} <span dir="ltr">{{ cn.last.isoformat() }}</span></p>
+                · {{ t('cardio_fu.last') }} <span dir="ltr" style="white-space:nowrap;">{{ cn.last.isoformat() }}</span></p>
               <p class="hint" style="margin:2px 0 0;" data-cardio-next-basis>
                 {% if cn.by == 'doctor' %}{{ t('cardio_fu.by_doctor') }}
                 {% elif cn.by == 'decision' %}{% set d = cn.decision %}
@@ -1312,7 +1312,7 @@
                 <ul class="hint" style="margin:4px 0 0;padding-inline-start:18px;">
                   {% for d in cn.history %}
                   <li data-cardio-decision-row="{{ d.status }}"><span dir="ltr">{{ d.decided_at.strftime('%Y-%m-%d') }}</span> — {{ d.doctor.display_name(current_lang) if d.doctor else '—' }}:
-                    {% if d.status == 'accepted' %}{{ t('cardio_dec.h_accepted', due=d.final_due.isoformat()) }}{% else %}{{ t('cardio_dec.h_changed', was=d.suggested_due.isoformat() if d.suggested_due else t('cardio_dec.nothing_suggested'), due=d.final_due.isoformat()) }} — «{{ d.reason }}»{% endif %}
+                    {% if d.status == 'accepted' and d.final_due_to %}{{ t('cardio_dec.h_accepted_range', due=d.final_due.isoformat(), due_to=d.final_due_to.isoformat()) }}{% elif d.status == 'accepted' %}{{ t('cardio_dec.h_accepted', due=d.final_due.isoformat()) }}{% else %}{{ t('cardio_dec.h_changed', was=d.suggested_due.isoformat() if d.suggested_due else t('cardio_dec.nothing_suggested'), due=d.final_due.isoformat()) }} — «{{ d.reason }}»{% endif %}
                     {% if d.rule_version %}<span dir="ltr">(v{{ d.rule_version }}{% if d.row %} · {{ d.row }}{% endif %})</span>{% elif d.basis == 'table' %}({{ t('cardio_dec.old_table') }}){% endif %}
                     {% if d.missing %}· {{ t('cardio_dec.was_missing') }}: {% for m in d.missing %}{{ t('cardio_rules.fact_' ~ m) }}{% if not loop.last %}، {% endif %}{% endfor %}{% endif %}</li>
                   {% endfor %}

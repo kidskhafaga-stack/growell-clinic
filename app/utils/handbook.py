@@ -5204,7 +5204,10 @@ SECTIONS = [
              "<b>«من البيت» في شاشة الكشف (٢٣ ديسمبر):</b> لطفل الأهل بعتوله قراءات قلب، الكشف بيبدأ بكارت فيه اللي اتأكد من آخر "
              "زيارة (أو آخر ٩٠ يوم لو دي أول زيارة): كل علامة الأهل علّموها، كام مرة وآخر مرة، والتشبّع: آخر قراية وأقل قراية "
              "وعددهم، وكام واحدة منهم تحت التشبّع المستهدف اللي الدكتور كتبه. واللي لسه مستني تأكيد بيظهر عدد بس، وزرار "
-             "لصندوق القراءات. الأرقام زي ما الأهل بعتوها، والبرنامج مابيحكمش عليها.",
+             "لصندوق القراءات. الأرقام زي ما الأهل بعتوها، والبرنامج مابيحكمش عليها. "
+             "<b>«من… لحد…»:</b> لما القاعدة تقول مدى (زي «كل ٦–١٢ شهر») والدكتور يدوس «موافق»، الرد بيحفظ المدى كله: "
+             "الكشف بيقول «الفترة مفتوحة لحد …»، والطفل مابيتحسبش متأخر غير لما المدى يخلص، وصفحة الأهل بتكتب «أي يوم من … لحد …». "
+             "ولو الدكتور كتب يوم بنفسه، بيفضل يوم واحد.",
              "<b>A child's parents' page</b> (The child's vaccines → «Parents' page online»): «Make the parents' page» uploads an "
              "encrypted page with the vaccines given (by the brand recorded), what is left of courses begun here, the next dose, "
              "the last weight and the next appointment; it opens with the date of birth and the last 4 digits of any number "
@@ -5264,7 +5267,10 @@ SECTIONS = [
              "with a card of what was confirmed since the last visit (or the last 90 days for a first visit): each sign the "
              "family ticked, how many times and the last day, and the saturation: the latest, the lowest, how many, and how "
              "many were under the target saturation the doctor wrote. What still waits for confirmation is only a count, "
-             "with a button to the readings inbox. The numbers are as the family sent them; the program does not judge them."),
+             "with a button to the readings inbox. The numbers are as the family sent them; the program does not judge them. "
+             "<b>«From… to…»:</b> when the rule gives a range (such as «every 6–12 months») and the doctor taps «Accept», the "
+             "answer keeps the whole range: the visit says «open until …», the child is late only once the range ends, and "
+             "the parents' page says «any day from … to …». A day the doctor types stays one day."),
             ("<b>صفحة الروشتة للأهل</b> (الروشتة ← «صفحة الروشتة للأهل»، لما صفحة الأهل تكون متظبطة): بترفع الروشتة زي ما "
              "الدكتور كتبها — الأدوية اللي بتتطبع بجرعتها ومدتها وتعليماتها — في صفحة متشفّرة لوحدها، وبعدها كود بيطلع على الروشتة "
              "المطبوعة يفتحها بتاريخ الميلاد وآخر ٤ أرقام. و«ابعت للأهل» على الواتساب بيبعت لينك الصفحة دي بدل لينك العيادة. "
