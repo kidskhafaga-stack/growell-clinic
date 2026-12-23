@@ -1974,6 +1974,7 @@ def save_paper_all(visit_id):
 def result_investigation(inv_id):
     """Record the result text + the doctor's interpretation/comment."""
     from app.utils import labs
+    from app.utils.safe_redirect import same_site_path
 
     inv = db.get_or_404(VisitInvestigation, inv_id)
     from app.utils import lab_results
@@ -1989,8 +1990,8 @@ def result_investigation(inv_id):
         inv.result_comment = (request.form.get("result_comment") or "").strip() or None
         db.session.commit()
         flash(t("visits.inv_result_saved"), "success")
-        nxt = request.form.get("next") or ""
-        if nxt.startswith("/") and not nxt.startswith("//"):
+        nxt = same_site_path(request.form.get("next"))
+        if nxt:
             return redirect(nxt)
         return redirect(request.referrer
                         or (url_for("visits.record", visit_id=inv.visit_id) + "#inv"))
@@ -2014,8 +2015,8 @@ def result_investigation(inv_id):
     flash(t("visits.inv_result_saved"), "success")
     # The review of a paper the assistant read says where to go back to —
     # its own page was a POST and cannot be returned to.
-    nxt = request.form.get("next") or ""
-    if nxt.startswith("/") and not nxt.startswith("//"):
+    nxt = same_site_path(request.form.get("next"))
+    if nxt:
         return redirect(nxt)
     # Return to the page the result was entered from (e.g. the follow-up
     # consultation reviewing a previous visit's pending test).
