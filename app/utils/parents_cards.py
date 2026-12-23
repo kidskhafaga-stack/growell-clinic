@@ -143,6 +143,66 @@ def reads_any():
     return bool(reads_config("cardiology"))
 
 
+# ------------------------------------------------------------- the visit
+#: How far back the summary looks when the child has no earlier visit.
+SUMMARY_DAYS = 90
+
+
+def visit_summary(visit):
+    """«من البيت من آخر زيارة» for the doctor in the visit (أ-١٢): what the
+    family sent from the heart check since the child's last visit, so the
+    doctor reads it in one place instead of opening the panel's history.
+
+    Only facts: the signs as the family ticked them (how many times, the last
+    day), the saturation as sent (how many, the last, the lowest, and how
+    many were under the doctor's own target), and how many readings are
+    still waiting for someone to confirm them. No judgement, nothing new.
+    ``None`` when there is nothing to say."""
+    from datetime import timedelta
+
+    from app.models import ParentReading, Visit
+    from app.utils.facility import module_enabled
+
+    if not module_enabled("panels"):
+        return None
+    prev = (Visit.query.filter(Visit.patient_id == visit.patient_id, Visit.id != visit.id,
+                               Visit.visit_date < visit.visit_date)
+            .order_by(Visit.visit_date.desc(), Visit.id.desc()).first())
+    since = prev.visit_date if prev is not None else visit.visit_date - timedelta(days=SUMMARY_DAYS)
+    rows = (ParentReading.query
+            .filter(ParentReading.patient_id == visit.patient_id,
+                    ParentReading.status == "accepted",
+                    ParentReading.measured_on >= since,
+                    ParentReading.measured_on <= visit.visit_date,
+                    db.or_(ParentReading.spo2.isnot(None), ParentReading.symptoms.isnot(None)))
+            .order_by(ParentReading.measured_on.asc(), ParentReading.id.asc()).all())
+    waiting = (ParentReading.query
+               .filter(ParentReading.patient_id == visit.patient_id, ParentReading.status == "new",
+                       db.or_(ParentReading.spo2.isnot(None), ParentReading.symptoms.isnot(None)))
+               .count())
+    if not rows and not waiting:
+        return None
+    names = {x["code"]: x for x in symptoms()}
+    signs = {}
+    for r in rows:
+        for code in [c for c in (r.symptoms or "").split(",") if c]:
+            got = signs.setdefault(code, {"code": code, "ar": names.get(code, {}).get("ar", code),
+                                          "en": names.get(code, {}).get("en", code), "n": 0, "last": None})
+            got["n"] += 1
+            got["last"] = r.measured_on
+    order = [x["code"] for x in symptoms()]
+    signs = sorted(signs.values(), key=lambda g: order.index(g["code"]) if g["code"] in order else 99)
+    sat = [(r.measured_on, r.spo2) for r in rows if r.spo2 is not None]
+    target = spo2_target(visit.patient_id)
+    spo2 = None
+    if sat:
+        low = min(sat, key=lambda x: (x[1], x[0]))
+        spo2 = {"n": len(sat), "last": sat[-1], "low": low, "target": target,
+                "under": sum(1 for _, v in sat if target is not None and v < target)}
+    return {"since": since, "since_visit": prev is not None, "signs": signs, "spo2": spo2,
+            "days": len({r.measured_on for r in rows}), "waiting": waiting}
+
+
 # ------------------------------------------------------------- the text
 def _https(urls):
     keep = [u.strip() for u in re.split(r"[\s·]+", urls or "") if u.strip().startswith("https://")]

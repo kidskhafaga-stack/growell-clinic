@@ -1,0 +1,57 @@
+{# أ-١٢ «من البيت من آخر زيارة» — what the family sent from the heart check
+   (parents' page) since this child's last visit. Facts only: the program
+   does not judge a reading. See utils/parents_cards.visit_summary. #}
+{% set hs = home_summary %}
+<div class="card gc-scale-in no-print hs-card" data-home-summary style="margin-bottom:14px;">
+  <div class="hs-head">
+    <strong><i class="bi bi-house-heart"></i> {{ t('home_sum.title') }}</strong>
+    <span class="hint">{% if hs.since_visit %}{{ t('home_sum.since_visit') }}{% else %}{{ t('home_sum.since_days', n=90) }}{% endif %}
+      <bdi dir="ltr">{{ hs.since.isoformat() }}</bdi></span>
+  </div>
+  <div class="hs-grid">
+    {% if hs.spo2 %}{% set sp = hs.spo2 %}
+    <div class="hs-box" data-home-spo2>
+      <span class="hs-label">{{ t('home_sum.spo2') }}</span>
+      <div class="hs-row"><span>{{ t('home_sum.last') }}</span><b><bdi dir="ltr">{{ sp.last[1] }}%</bdi></b>
+        <span class="hint"><bdi dir="ltr">{{ sp.last[0].isoformat() }}</bdi></span></div>
+      <div class="hs-row"><span>{{ t('home_sum.lowest') }}</span><b><bdi dir="ltr">{{ sp.low[1] }}%</bdi></b>
+        <span class="hint"><bdi dir="ltr">{{ sp.low[0].isoformat() }}</bdi></span></div>
+      <div class="hs-row"><span>{{ t('home_sum.readings') }}</span><b><bdi dir="ltr">{{ sp.n }}</bdi></b><span></span></div>
+      {% if sp.target is not none %}<div class="hs-under" data-home-under="{{ sp.under }}">{{ t('home_sum.under', n=sp.under, target='%g'|format(sp.target)) }}</div>{% endif %}
+    </div>
+    {% endif %}
+    {% if hs.signs %}
+    <div class="hs-box" data-home-signs>
+      <span class="hs-label">{{ t('home_sum.signs') }}</span>
+      {% for g in hs.signs %}
+      <div class="hs-sign" data-home-sign="{{ g.code }}"><span>{{ g.ar if current_lang == 'ar' else g.en }}</span>
+        <span class="hs-meta"><b>{{ t('home_sum.times', n=g.n) }}</b> · {{ t('home_sum.last_on') }} <bdi dir="ltr">{{ g.last.isoformat() }}</bdi></span></div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="hs-foot">
+    {% if not hs.spo2 and not hs.signs %}<span class="hint">{{ t('home_sum.none_confirmed') }}</span>{% endif %}
+    {% if hs.waiting %}
+    <a class="btn btn-sm btn-outline gc-press" data-home-waiting="{{ hs.waiting }}"
+       href="{{ url_for('growth.parents_readings', patient_id=visit.patient_id) }}"><i class="bi bi-inbox"></i> {{ t('home_sum.waiting', n=hs.waiting) }}</a>
+    {% endif %}
+    <span class="hint">{{ t('home_sum.note') }}</span>
+  </div>
+</div>
+<style>
+  .hs-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .hs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+  .hs-box { border: 1px solid var(--border, #e2e8f0); border-radius: 10px; padding: 8px 12px; display: grid; gap: 4px; }
+  .hs-label { font-weight: 700; font-size: 0.86rem; color: var(--muted); }
+  .hs-row { display: grid; grid-template-columns: minmax(0, 1fr) 52px minmax(92px, auto); gap: 10px; align-items: baseline; }
+  .hs-row > span:first-child { min-width: 0; }
+  .hs-row .hint { text-align: end; white-space: nowrap; }
+  .hs-under { color: var(--muted); font-size: 0.85rem; }
+  .hs-sign { display: grid; gap: 1px; padding: 2px 0; }
+  .hs-sign + .hs-sign { border-top: 1px dashed var(--border, #e2e8f0); padding-top: 5px; }
+  .hs-meta { color: var(--muted); font-size: 0.85rem; }
+  .hs-meta b { color: var(--text, inherit); }
+  .hs-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+  .hs-foot .hint { margin: 0; }
+</style>
