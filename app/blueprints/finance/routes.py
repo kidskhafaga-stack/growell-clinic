@@ -1829,9 +1829,9 @@ def _sees_all_tills():
 def _safe_next(raw):
     """A «back to» address from a form, kept only when it is a page of this
     program — a path, never another site (``//host`` or ``https://…``)."""
-    raw = (raw or "").strip()
-    return raw if raw.startswith("/") and not raw.startswith("//") \
-        and "\\" not in raw else None
+    from app.utils.safe_redirect import same_site_path
+
+    return same_site_path(raw)
 
 
 def _my_till_or_403(account_id):
@@ -8115,8 +8115,8 @@ def document_terms(doc_id):
     doc.payment_terms = terms if terms in ("cash", "credit", "installments") else None
     db.session.commit()
     flash(t("payables.terms_saved"), "success")
-    target = request.form.get("next") or url_for("finance.payables")
-    return redirect(target)
+    return redirect(_safe_next(request.form.get("next"))
+                    or url_for("finance.payables"))
 
 
 @finance_bp.route("/payables/<int:supplier_id>/print")
