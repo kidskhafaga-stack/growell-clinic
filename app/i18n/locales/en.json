@@ -19928,5 +19928,26 @@
     "open_list": "Results that came back",
     "on": "Families upload order results from the child's page",
     "settings_note": "A photo or a PDF, 3 MB a file and 8 files an order. The phone shrinks the photo and seals the file; it waits outside at most 7 days until the program takes it. A file writes no result: the doctor reads it, writes and saves. Needs page version pp-7 or later."
+  },
+  "parents_app": {
+    "title": "The icon on the phone",
+    "hint": "Families can save their child's page on the phone like an app, and open it with a fingerprint or face instead of the birth date. The icon is the clinic's logo on a white square.",
+    "short": "Name under the icon (Arabic)",
+    "short_en": "Name under the icon (English)",
+    "short_hint": "Up to 20 letters. Empty shows the clinic's name. The phone picks by its language.",
+    "no_logo": "The clinic has no logo, so the icon will be the first letter of the name. Add a square logo (192 px at least).",
+    "logo_link": "Add the logo",
+    "small_logo": "The logo is small ({w}×{h}) and will look blurry on a phone. A square logo of {min} px at least is better.",
+    "stats_btn": "Show the numbers",
+    "stats_none": "The numbers aren't available now: the parents' page isn't answering. Try again.",
+    "n_install": "phones saved the page",
+    "n_app": "opens from the icon",
+    "n_bio": "fingerprints turned on",
+    "n_note": "Counts only, without any name or number. Each page counts once a day.",
+    "preview": "The icon on a phone",
+    "light": "Light",
+    "dark": "Dark",
+    "saved": "Saved. Press «Update the clinic's page» above so the name and icon reach it.",
+    "send_note": "The icon and name go with «Update the clinic's page». A phone that saved the page before may take a day to show the new icon."
   }
 }

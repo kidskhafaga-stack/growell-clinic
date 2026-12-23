@@ -136,7 +136,7 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
     <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:0;">
       <input type="checkbox" name="read_on" value="1" {{ 'checked' if read_cfg.on }} {{ '' if read_module else 'disabled' }}> {{ t('parents_read.on') }}
       {% if not read_module %}<span class="badge badge--muted">{{ t('parents_read.module_off') }}</span>{% endif %}</label>
-    <div style="display:grid;gap:12px;grid-template-columns:repeat(3,minmax(170px,1fr));align-items:center;border-top:1px solid var(--border,#e2e8f0);padding:10px 2px 0;">
+    <div style="display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:center;border-top:1px solid var(--border,#e2e8f0);padding:10px 2px 0;">
       {% for k in read_kinds %}
       <label style="display:flex;gap:8px;align-items:center;margin:0;" data-read-kind="{{ k }}">
         <input type="checkbox" name="read_kind" value="{{ k }}" {{ 'checked' if k in read_cfg.kinds }} {{ '' if read_module else 'disabled' }}> {{ read_labels[k] }}</label>
@@ -159,6 +159,73 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
     <div><button class="btn btn-primary gc-press" name="action" value="uploads"><i class="bi bi-check2"></i> {{ t('parents_online.save') }}</button></div>
   </form>
 </div>
+
+{# أ-١٥ «احفظ على الموبايل»: الأيقونة والاسم اللي تحتها، والأرقام من غير أي بيانات شخصية. #}
+{% set icon_png = brand.icon or '' %}
+<div class="card gc-scale-in" style="margin-bottom:14px;" id="app" data-parents-app-settings>
+  <h3 style="margin:0 0 4px;"><i class="bi bi-phone"></i> {{ t('parents_app.title') }}</h3>
+  <p class="hint" style="margin:0 0 12px;">{{ t('parents_app.hint') }}</p>
+  <div class="pp-app-grid">
+    <form method="post" class="pp-app-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="pp-app-field"><span>{{ t('parents_app.short') }}</span>
+        <input class="input" name="{{ po.SHORT_KEY }}" maxlength="{{ po.SHORT_MAX }}" dir="auto" value="{{ app_form[po.SHORT_KEY] }}" placeholder="{{ (brand.name or '')[:po.SHORT_MAX] }}"></label>
+      <label class="pp-app-field"><span>{{ t('parents_app.short_en') }}</span>
+        <input class="input" name="{{ po.SHORT_EN_KEY }}" maxlength="{{ po.SHORT_MAX }}" dir="ltr" value="{{ app_form[po.SHORT_EN_KEY] }}" placeholder="{{ (brand.name_en or '')[:po.SHORT_MAX] }}"></label>
+      <p class="hint" style="margin:0;">{{ t('parents_app.short_hint') }}</p>
+      {% if not logo_size %}
+      <p class="pp-app-warn" data-app-no-logo><i class="bi bi-exclamation-triangle"></i> {{ t('parents_app.no_logo') }}
+        <a href="{{ url_for('settings.index') }}">{{ t('parents_app.logo_link') }}</a></p>
+      {% elif logo_size[0] < po.ICON_MIN or logo_size[1] < po.ICON_MIN %}
+      <p class="pp-app-warn" data-app-small-logo><i class="bi bi-exclamation-triangle"></i> {{ t('parents_app.small_logo', w=logo_size[0], h=logo_size[1], min=po.ICON_MIN) }}</p>
+      {% endif %}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary gc-press" name="action" value="app"><i class="bi bi-check2"></i> {{ t('parents_online.save') }}</button>
+        <button class="btn btn-outline gc-press" name="action" value="app_stats" {{ '' if st.configured else 'disabled' }} data-app-stats><i class="bi bi-bar-chart"></i> {{ t('parents_app.stats_btn') }}</button>
+      </div>
+      {% if app_numbers %}
+      <div class="pp-app-stats" data-app-numbers>
+        <div><b>{{ app_numbers.install }}</b><span>{{ t('parents_app.n_install') }}</span></div>
+        <div><b>{{ app_numbers.app }}</b><span>{{ t('parents_app.n_app') }}</span></div>
+        <div><b>{{ app_numbers.bio }}</b><span>{{ t('parents_app.n_bio') }}</span></div>
+      </div>
+      <p class="hint" style="margin:0;">{{ t('parents_app.n_note') }}</p>
+      {% endif %}
+    </form>
+    <div class="pp-app-phones" aria-label="{{ t('parents_app.preview') }}">
+      {% for mode in ['light', 'dark'] %}
+      <div class="pp-phone pp-phone--{{ mode }}" data-app-preview="{{ mode }}">
+        <div class="pp-phone__icon">
+          {% if icon_png %}<img src="{{ icon_png }}" alt="">{% else %}<span>{{ (brand.name or 'P')[:1] }}</span>{% endif %}
+        </div>
+        <div class="pp-phone__name">{{ (app_form[po.SHORT_KEY] or brand.name or 'PediaPro')[:po.SHORT_MAX] }}</div>
+        <div class="pp-phone__mode">{{ t('parents_app.' ~ mode) }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  <p class="hint" style="margin:12px 0 0;">{{ t('parents_app.send_note') }}</p>
+</div>
+<style>
+.pp-app-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start}
+.pp-app-form{display:grid;gap:10px;max-width:520px;margin:0}
+.pp-app-field{display:grid;gap:4px;margin:0;font-weight:600}
+.pp-app-warn{margin:0;padding:8px 10px;border-radius:10px;background:var(--warning-soft,#fff7e6);color:var(--warning-ink,#8a5a00);font-size:.9rem}
+.pp-app-phones{display:flex;gap:12px}
+.pp-phone{width:132px;height:176px;border-radius:22px;padding:22px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;border:6px solid #1f2937;box-sizing:border-box}
+.pp-phone--light{background:linear-gradient(160deg,#e0f2fe,#f8fafc)}
+.pp-phone--dark{background:linear-gradient(160deg,#0f172a,#1e293b)}
+.pp-phone__icon{width:64px;height:64px;border-radius:15px;overflow:hidden;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);display:grid;place-items:center}
+.pp-phone__icon img{width:100%;height:100%;display:block}
+.pp-phone__icon span{font-weight:800;font-size:28px;color:#0f4c6b}
+.pp-phone__name{font-size:12px;line-height:1.3;text-align:center;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pp-phone--light .pp-phone__name{color:#0f172a}.pp-phone--dark .pp-phone__name{color:#f8fafc}
+.pp-phone__mode{margin-top:auto;font-size:11px;opacity:.65}.pp-phone--dark .pp-phone__mode{color:#cbd5e1}
+.pp-app-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pp-app-stats>div{border:1px solid var(--border,#e2e8f0);border-radius:12px;padding:8px 10px;display:grid;gap:2px;text-align:center}
+.pp-app-stats b{font-size:1.3rem}.pp-app-stats span{font-size:.8rem;color:var(--muted,#64748b)}
+@media (max-width:760px){.pp-app-grid{grid-template-columns:1fr}.pp-app-phones{justify-content:center}}
+</style>
 
 <div class="card gc-scale-in" data-parents-preview>
   <h3 style="margin:0 0 10px;"><i class="bi bi-eye"></i> {{ t('parents_online.preview') }}</h3>

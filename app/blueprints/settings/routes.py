@@ -2183,8 +2183,28 @@ def parents_online():
     from app.utils import parents_outside as po
 
     tried = None
+    app_numbers = None
     if request.method == "POST":
         action = request.form.get("action", "")
+        if action == "app":
+            # أ-١٥: الاسم اللي تحت الأيقونة على الموبايل.
+            changes = []
+            for k in (po.SHORT_KEY, po.SHORT_EN_KEY):
+                v = " ".join((request.form.get(k) or "").split())[:po.SHORT_MAX]
+                if (Setting.get(k) or "") != v:
+                    changes.append(f"{k}: {(Setting.get(k) or '')!r} → {v!r}")
+                    Setting.set(k, v)
+            if changes:
+                ActivityLog.record("parents_online.app", user_id=current_user.id,
+                                   entity="setting", detail="; ".join(changes)[:1000],
+                                   ip_address=client_ip())
+            db.session.commit()
+            flash(t("parents_app.saved"), "success")
+            return redirect(url_for("settings.parents_online") + "#app")
+        if action == "app_stats":
+            app_numbers = po.app_stats()
+            if app_numbers is None:
+                flash(t("parents_app.stats_none"), "warning")
         if action == "save":
             changes = []
             raw = (request.form.get("keep_days") or "").strip()
@@ -2297,7 +2317,9 @@ def parents_online():
                            req_kinds=pr.KINDS, req_cfg={k: pr.config(k) for k in pr.KINDS},
                            req_module={k: pr._module_on(k) for k in pr.KINDS}, services=services,
                            read_kinds=prd.KINDS, read_cfg=prd.config(), read_module=prd.module_on(),
-                           read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on())
+                           read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on(),
+                           app_form={k: Setting.get(k) or "" for k in (po.SHORT_KEY, po.SHORT_EN_KEY)},
+                           logo_size=po.logo_size(), app_numbers=app_numbers)
 
 
 @settings_bp.route("/parents-online/files.zip")

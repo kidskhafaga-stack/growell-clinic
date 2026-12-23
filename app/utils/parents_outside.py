@@ -32,7 +32,7 @@ ENV_KEY = "PARENTS_SYNC_KEY"
 MIN_KEY = 24
 TIMEOUT = 20
 #: The Worker this program ships (``outside/parents/worker.js``: ``VERSION``).
-WORKER_VERSION = "pp-7"
+WORKER_VERSION = "pp-8"
 
 #: The made-up child of the test page: nobody's real data.
 TRY_DOB = "2020-01-01"
@@ -138,6 +138,10 @@ MAP_KEY = "parents_map_url"
 WHATSAPP_KEY = "parents_whatsapp"
 KEEP_DEFAULT, KEEP_MIN, KEEP_MAX = 90, 7, 730
 MAX_LOGO = 300 * 1024
+# «احفظ على الموبايل» (أ-١٥): الاسم اللي تحت الأيقونة، والأيقونة نفسها.
+SHORT_KEY, SHORT_EN_KEY = "parents_short_name", "parents_short_name_en"
+SHORT_MAX = 20
+ICON_SIZE, ICON_MIN = 384, 192
 
 #: The files the IT person uploads — and only these: never the tests, never
 #: the reference from the vaccination unit's program.
@@ -197,7 +201,6 @@ def _lines(text):
 def brand():
     """The clinic as the parents' page shows it. Nothing here is a secret or
     anyone's data: it is what the clinic would print on its door."""
-    from app.data_home import upload_dir
     from app.models import Setting
 
     get = lambda k: (Setting.get(k) or "").strip()  # noqa: E731
@@ -215,15 +218,84 @@ def brand():
     map_url = get(MAP_KEY)
     if map_url.startswith("https://"):
         out["map"] = map_url
-    logo = Setting.get("clinic_logo") or ""
-    if logo:
-        path = os.path.join(upload_dir("clinic"), os.path.basename(logo))
+    out["short"] = get(SHORT_KEY)[:SHORT_MAX]
+    out["short_en"] = get(SHORT_EN_KEY)[:SHORT_MAX]
+    path = _logo_path()
+    if path:
         mime = mimetypes.guess_type(path)[0] or ""
-        if (mime in ("image/png", "image/jpeg", "image/webp", "image/gif")
-                and os.path.isfile(path) and os.path.getsize(path) <= MAX_LOGO):
-            with open(path, "rb") as fh:
-                out["logo"] = f"data:{mime};base64," + base64.b64encode(fh.read()).decode()
+        with open(path, "rb") as fh:
+            out["logo"] = f"data:{mime};base64," + base64.b64encode(fh.read()).decode()
+        icon = app_icon(path)
+        if icon:
+            out["icon"] = "data:image/png;base64," + base64.b64encode(icon).decode()
     return {k: v for k, v in out.items() if v}
+
+
+def _logo_path():
+    """The clinic's stored logo, if it is one the parents' page can show."""
+    from app.data_home import upload_dir
+    from app.models import Setting
+
+    logo = Setting.get("clinic_logo") or ""
+    if not logo:
+        return ""
+    path = os.path.join(upload_dir("clinic"), os.path.basename(logo))
+    mime = mimetypes.guess_type(path)[0] or ""
+    if (mime in ("image/png", "image/jpeg", "image/webp", "image/gif")
+            and os.path.isfile(path) and os.path.getsize(path) <= MAX_LOGO):
+        return path
+    return ""
+
+
+def logo_size():
+    """(width, height) of the logo, or None when there is none or it can't be read."""
+    path = _logo_path()
+    if not path:
+        return None
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            return im.size
+    except Exception:  # noqa: BLE001 — a logo the program can't read is «no logo» here
+        return None
+
+
+def app_icon(path=None):
+    """The phone icon: the logo, whole, on a white square of ICON_SIZE.
+
+    White, because an iPhone turns a see-through corner black; whole, with a
+    margin, because Android cuts round icons out of the middle.
+    """
+    path = path or _logo_path()
+    if not path:
+        return b""
+    try:
+        from PIL import Image
+        with Image.open(path) as im:
+            im = im.convert("RGBA")
+            box = int(ICON_SIZE * 0.76)
+            im.thumbnail((box, box), Image.LANCZOS)
+            tile = Image.new("RGB", (ICON_SIZE, ICON_SIZE), (255, 255, 255))
+            tile.paste(im, ((ICON_SIZE - im.width) // 2, (ICON_SIZE - im.height) // 2), im)
+            buf = io.BytesIO()
+            tile.save(buf, "PNG", optimize=True)
+            return buf.getvalue()
+    except Exception:  # noqa: BLE001
+        return b""
+
+
+def app_stats():
+    """How many phones saved the page, opened it from the icon, turned on the
+    fingerprint — counts only, nothing about anybody. None when not reachable."""
+    if not configured():
+        return None
+    try:
+        status, data = _call("GET", "/api/appstats")
+    except Exception:  # noqa: BLE001 — outside not answering is «no numbers», never an error page
+        return None
+    if status != 200 or not data.get("ok"):
+        return None
+    return {k: int(data.get(k) or 0) for k in ("install", "app", "bio")}
 
 
 def push_brand():

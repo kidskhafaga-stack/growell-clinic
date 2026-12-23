@@ -15,6 +15,8 @@
 //     DELETE /api/<kind>/<id>        يقفل صفحة
 //     PUT  /api/brand                صفحة العيادة (الاسم، اللوجو، المواعيد…) — مش سر
 //     GET  /api/stats                عدادات الفتح (من غير IP)
+//     GET  /api/appstats             كام موبايل حفظ الصفحة/فتح من الأيقونة/فعّل البصمة (أ-١٥)
+//     POST /api/appstat              من الصفحة: حدث واحد من دول، من غير أي بيانات
 //   من موبايل الأهل:
 //     GET  /api/brand
 //     GET  /api/<kind>/<id>/meta     طريقة الدخول + التلميح + الـ salt
@@ -35,7 +37,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-7'
+export const VERSION = 'pp-8'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -81,6 +83,8 @@ const MAX_SURVEY_BODY = 20000
 const MAX_SURVEYS = 200
 const MAX_SURVEY_DAYS = 60
 const MAX_SYNC_BODY = 4 * 1024 * 1024
+// «احفظ على الموبايل» (أ-١٥): عدّادات من غير أي بيانات شخصية.
+const STATS = ['install', 'app', 'bio']
 
 const SEC_HEADERS = {
   'Cache-Control': 'no-store',
@@ -90,7 +94,7 @@ const SEC_HEADERS = {
 }
 const PAGE_HEADERS = {
   ...SEC_HEADERS,
-  'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src 'self'; frame-src 'self' about:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: 'self'; connect-src 'self'; frame-src 'self' about:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'X-Frame-Options': 'DENY',
 }
 
@@ -412,10 +416,55 @@ export default {
     // ── من موبايل الأهل ──
     if (p === '/icon.png') {
       const b = JSON.parse(await env.CERTS.get('brand') || '{}')
-      const mm = String(b.logo || '').match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/)
+      // الأيقونة المربعة على أبيض لو العيادة حفظتها (أ-١٥)، وإلا اللوجو زي ما هو.
+      const mm = String(b.icon || b.logo || '').match(/^data:(image\/(?:png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/)
       if (!mm) return new Response('', { status: 404 })
       const bin = Uint8Array.from(atob(mm[2]), c => c.charCodeAt(0))
       return new Response(bin, { headers: { 'Content-Type': mm[1], 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff' } })
+    }
+    // ── احفظ على الموبايل (أ-١٥) ──
+    // Service worker بيعدّي كل طلب للشبكة زي ما هو: مابيخزّنش أي حاجة، بس
+    // أندرويد محتاجه علشان يعرض «تثبيت».
+    if (p === '/sw.js') {
+      return new Response("self.addEventListener('install', e => self.skipWaiting());\n" +
+        "self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));\n" +
+        "self.addEventListener('fetch', () => {});\n", { headers: {
+          'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-cache',
+          'Service-Worker-Allowed': '/', 'X-Content-Type-Options': 'nosniff' } })
+    }
+    if ((m = p.match(/^\/([a-z]+)\/([^/]+)\/app\.webmanifest$/)) && (m[1] === 'p' || m[1] === 'f')) {
+      if (!ID_RE.test(m[2])) return json({ error: 'bad id' }, 400)
+      const b = JSON.parse(await env.CERTS.get('brand') || '{}')
+      const en = url.searchParams.get('l') === 'en'
+      const name = String((en ? b.name_en : b.name) || b.name || b.name_en || 'PediaPro').slice(0, 60)
+      const short = String((en ? b.short_en : b.short) || b.short || name).slice(0, 20)
+      const base = '/' + m[1] + '/' + m[2]
+      // من غير المفتاح: هو في الجزء اللي بعد # ومابيوصلش هنا أبداً. الصفحة
+      // بتلاقيه في الموبايل نفسه لما تتفتح من الأيقونة.
+      return new Response(JSON.stringify({
+        id: base, name, short_name: short, start_url: base + '?app=1', scope: base,
+        display: 'standalone', lang: en ? 'en' : 'ar', dir: en ? 'ltr' : 'rtl',
+        background_color: '#ffffff', theme_color: /^#[0-9a-fA-F]{6}$/.test(b.color || '') ? b.color : '#0f4c6b',
+        icons: [{ src: '/icon.png', sizes: b.icon ? '384x384' : 'any', type: b.icon ? 'image/png' : 'image/*', purpose: 'any' }],
+      }), { headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' } })
+    }
+    if (p === '/api/appstat' && req.method === 'POST') {
+      const b = await req.json().catch(() => null)
+      if (!b || !STATS.includes(b.e) || !KINDS.includes(b.k) || !ID_RE.test(String(b.i || ''))) return json({ error: 'bad body' }, 400)
+      if (!await env.CERTS.get(b.k + ':' + b.i)) return json({ error: 'gone' }, 404)
+      // مرة في اليوم لكل صفحة ولكل حدث: علشان محدش يخلّص كتابات الـ KV بتاعة اليوم.
+      const dk = 'sd:' + b.e + ':' + b.k + ':' + b.i + ':' + new Date().toISOString().slice(0, 10)
+      if (await env.CERTS.get(dk)) return json({ ok: true, again: true })
+      await env.CERTS.put(dk, '1', { expirationTtl: 86400 * 2 })
+      const sk = 'st:' + b.e
+      await env.CERTS.put(sk, String(parseInt(await env.CERTS.get(sk) || '0', 10) + 1))
+      return json({ ok: true })
+    }
+    if (p === '/api/appstats' && req.method === 'GET') {
+      if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
+      const out = {}
+      for (const e of STATS) out[e] = parseInt(await env.CERTS.get('st:' + e) || '0', 10)
+      return json({ ok: true, ...out })
     }
     if ((m = p.match(/^\/api\/([a-z]+)\/([^/]+)\/meta$/)) && KINDS.includes(m[1])) {
       if (!ID_RE.test(m[2])) return json({ error: 'bad id' }, 400)
@@ -645,6 +694,11 @@ function viewerMain() {
       dob: 'تاريخ الميلاد', dd: 'اليوم', mm: 'الشهر', yy: 'السنة', p4: 'آخر ٤ أرقام من الموبايل', code: 'الكود',
       reg: 'الأرقام المسجّلة:', r_father: 'الأب', r_mother: 'الأم', r_guardian: 'ولي الأمر', r_self: 'رقم الطفل', r_other: 'رقم مسجّل',
       go: 'افتح', opening: 'بنفتح… ممكن ياخد ثانيتين', remember: 'افتكرني على الموبايل ده', forget: 'انسى الموبايل ده',
+      forget_bio: 'انسى الموبايل ده (والبصمة)', bio_open: '🔐 افتح بالبصمة', bio_fail: 'البصمة مافتحتش. اكتب البيانات زي العادي.',
+      bio_ask: 'تفتح الصفحة دي المرة الجاية بالبصمة أو الوش؟', bio_on: '🔐 فعّل البصمة', bio_later: 'مش دلوقتي',
+      bio_cant: 'الموبايل ده مايدعمش الفتح بالبصمة للصفحة. تقدر تعلّم «افتكرني» بدالها.',
+      app_save: '📲 احفظ على الموبايل', app_ios1: 'دوس زرار المشاركة (المربع اللي طالع منه سهم ⬆) في Safari.', app_ios2: 'اختار «إضافة إلى الشاشة الرئيسية».', app_ios3: 'دوس «إضافة»: الأيقونة هتظهر جنب تطبيقاتك.',
+      app_inapp: 'افتح الصفحة في Chrome الأول (⋮ ← افتح في المتصفح)، وبعدها احفظها.', app_inapp_ios: 'افتح الصفحة في Safari الأول (⋯ ← فتح في Safari)، وبعدها احفظها.',
       safe: 'الصفحة متشفّرة ومحدش يقدر يقراها غير بالبيانات دي، ومتاحة لفترة محدودة. بنعدّ مرات الفتح والبلد بشكل تقريبي من غير أي بيانات شخصية.',
       pick: 'اختار اليوم والشهر والسنة.', need4: 'اكتب آخر ٤ أرقام.', need6: 'الكود ٦ أرقام.',
       bad: 'البيانات مش مطابقة.', left: n => 'فاضل ' + n + ' محاولات.', many: n => 'محاولات كتير. جرّب تاني بعد ' + n + ' دقيقة.', day: 'محاولات كتير النهارده. جرّب بكرة أو كلّم العيادة.',
@@ -678,6 +732,11 @@ function viewerMain() {
       dob: 'Date of birth', dd: 'Day', mm: 'Month', yy: 'Year', p4: 'Last 4 digits of the mobile', code: 'Code',
       reg: 'Registered numbers:', r_father: 'Father', r_mother: 'Mother', r_guardian: 'Guardian', r_self: "Child's own", r_other: 'Registered number',
       go: 'Open', opening: 'Opening… this may take a couple of seconds', remember: 'Remember me on this phone', forget: 'Forget this phone',
+      forget_bio: 'Forget this phone (and the fingerprint)', bio_open: '🔐 Open with fingerprint', bio_fail: 'The fingerprint did not open it. Type the details as usual.',
+      bio_ask: 'Open this page next time with your fingerprint or face?', bio_on: '🔐 Turn on fingerprint', bio_later: 'Not now',
+      bio_cant: 'This phone cannot open the page with a fingerprint. You can tick «Remember me» instead.',
+      app_save: '📲 Save to phone', app_ios1: 'Tap the Share button (the square with an arrow ⬆) in Safari.', app_ios2: 'Choose «Add to Home Screen».', app_ios3: 'Tap «Add»: the icon appears with your apps.',
+      app_inapp: 'Open the page in Chrome first (⋮ → Open in browser), then save it.', app_inapp_ios: 'Open the page in Safari first (⋯ → Open in Safari), then save it.',
       safe: 'This page is encrypted and opens only with these details, for a limited time. We count openings and the approximate country, with no personal data.',
       pick: 'Choose the day, month and year.', need4: 'Enter the last 4 digits.', need6: 'The code is 6 digits.',
       bad: "The details don't match.", left: n => n + ' attempts left.', many: n => 'Too many attempts. Try again in ' + n + ' minutes.', day: 'Too many attempts today. Try tomorrow or call the clinic.',
@@ -714,9 +773,171 @@ function viewerMain() {
 
   const parts = location.pathname.split('/').filter(Boolean)
   const KIND = parts[0] || '', ID = parts[1] || ''
-  const KEY = (location.hash || '').slice(1)
-  const SRC = new URLSearchParams(location.search).get('s') || ''
+  // ── احفظ على الموبايل والبصمة (أ-١٥) ──
+  // من الأيقونة الصفحة بتتفتح من غير الجزء اللي بعد # (المانيفست مابيعرفش
+  // المفتاح)، فبتلاقيه في الموبايل نفسه: اتحفظ أول مرة اتفتحت.
+  const KK = 'pp_k_' + KIND + ID, BK = 'pp_b_' + KIND + ID, BN = 'pp_bn_' + KIND + ID
+  let KEY = (location.hash || '').slice(1)
+  const APP = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true
+  const UA = navigator.userAgent || ''
+  const IOS = /iPad|iPhone|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1)
+  const INAPP = /FBAN|FBAV|Instagram|WhatsApp|Messenger/i.test(UA)
+  const SRC = APP ? 'app' : (new URLSearchParams(location.search).get('s') || '')
   const SK = 'pp_s_' + KIND + ID
+  const APPABLE = KIND === 'p' || KIND === 'f'
+  let promptEv = null, bioPending = '', appCounted = false
+  const stat = e => { fetch('/api/appstat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e, k: KIND, i: ID }) }).catch(() => {}) }
+  const has = k => { try { return !!localStorage.getItem(k) } catch (e) { return false } }
+  const u8 = n => crypto.getRandomValues(new Uint8Array(n))
+  const b64e = buf => btoa(String.fromCharCode.apply(null, Array.from(new Uint8Array(buf))))
+  const b64d = x => Uint8Array.from(atob(x), c => c.charCodeAt(0))
+  const enc = x => new TextEncoder().encode(x)
+  // اللي بيتحفظ على الموبايل (مفتاح اللينك و«افتكرني») بيتشفّر بمفتاح AES اتعمل على
+  // الموبايل ده ومايتطلعش منه (non-extractable، في IndexedDB): نسخة من التخزين
+  // (باك أب، أو برنامج تاني بيقرا) مالهاش لازمة بره الموبايل ده.
+  function idb(mode, fn) {
+    return new Promise((ok, no) => {
+      const r = indexedDB.open('pp_dev', 1)
+      r.onupgradeneeded = () => r.result.createObjectStore('k')
+      r.onerror = () => no(r.error)
+      r.onsuccess = () => {
+        const db = r.result, tx = db.transaction('k', mode), q = fn(tx.objectStore('k'))
+        tx.oncomplete = () => { db.close(); ok(q && q.result) }
+        tx.onerror = tx.onabort = () => { db.close(); no(tx.error) }
+      }
+    })
+  }
+  async function devKey(make) {
+    let k = await idb('readonly', st => st.get('dev'))
+    if (!k && make) {
+      k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+      await idb('readwrite', st => st.put(k, 'dev'))
+    }
+    return k || null
+  }
+  async function keep(name, value) {
+    try {
+      const k = await devKey(true), iv = u8(12)
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc(value))
+      localStorage.setItem(name, 'v1.' + b64e(iv) + '.' + b64e(ct))
+    } catch (e) { try { localStorage.removeItem(name) } catch (x) {} }
+  }
+  async function load(name) {
+    try {
+      const v = (localStorage.getItem(name) || '').split('.')
+      if (v.length !== 3 || v[0] !== 'v1') { localStorage.removeItem(name); return '' }
+      const k = await devKey(false)
+      if (!k) { localStorage.removeItem(name); return '' }
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(v[1]) }, k, b64d(v[2]))
+      return new TextDecoder().decode(pt)
+    } catch (e) { try { localStorage.removeItem(name) } catch (x) {} return '' }
+  }
+  function appHead() {
+    if (!APPABLE) return
+    if (IOS) {
+      // آيفون: من غير مانيفست، علشان «إضافة للشاشة الرئيسية» تحفظ اللينك كله.
+      [['apple-mobile-web-app-capable', 'yes'], ['apple-mobile-web-app-title', pick(brand, 'short') || pick(brand, 'name') || 'PediaPro']].forEach(([n, c]) => {
+        let m = document.querySelector('meta[name="' + n + '"]'); if (!m) { m = document.createElement('meta'); m.name = n; document.head.appendChild(m) }
+        m.content = c
+      })
+      return
+    }
+    if (!document.querySelector('link[rel=manifest]')) {
+      const l = document.createElement('link'); l.rel = 'manifest'; l.href = '/' + KIND + '/' + ID + '/app.webmanifest' + (L === 'en' ? '?l=en' : '')
+      document.head.appendChild(l)
+    }
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {})
+  }
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptEv = e; if (payload) render() })
+  addEventListener('appinstalled', () => { promptEv = null; stat('install'); if (payload) render() })
+  async function bioPossible() {
+    if (!window.PublicKeyCredential || !navigator.credentials || !window.crypto || !crypto.subtle) return false
+    try { if (!await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()) return false } catch (e) { return false }
+    try { if (PublicKeyCredential.getClientCapabilities) { const c = await PublicKeyCredential.getClientCapabilities(); if (c && c['extension:prf'] === false) return false } } catch (e) {}
+    return true
+  }
+  async function bioKey(out) {
+    const base = await crypto.subtle.importKey('raw', out, 'HKDF', false, ['deriveKey'])
+    return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: enc('pp-bio'), info: enc(KIND + ID) }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+  }
+  async function prfGet(credId, salt) {
+    const a = await navigator.credentials.get({ publicKey: { challenge: u8(32), rpId: location.hostname, allowCredentials: [{ type: 'public-key', id: credId }],
+      userVerification: 'required', timeout: 60000, extensions: { prf: { eval: { first: salt } } } } })
+    const r = a && a.getClientExtensionResults().prf
+    return r && r.results && r.results.first
+  }
+  // مفتاح جوّه الموبايل (Passkey) بيطلّع سر (PRF) ماحدش يوصله غير بالبصمة أو
+  // الوش؛ وبيانات الفتح بتتشفّر بيه وتتحفظ هنا. مفيش حاجة بتروح للسيرفر.
+  async function enableBio(secret) {
+    const salt = u8(32), name = pick(brand, 'name') || 'PediaPro'
+    const c = await navigator.credentials.create({ publicKey: { challenge: u8(32), rp: { name, id: location.hostname },
+      user: { id: u8(16), name: KIND + ID, displayName: name },
+      pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+      authenticatorSelection: { authenticatorAttachment: 'platform', residentKey: 'discouraged', userVerification: 'required' },
+      timeout: 60000, extensions: { prf: { eval: { first: salt } } } } })
+    const ext = (c && c.getClientExtensionResults().prf) || {}
+    if (ext.enabled === false) return false
+    let out = ext.results && ext.results.first
+    if (!out) out = await prfGet(c.rawId, salt)
+    if (!out) return false
+    const iv = u8(12)
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc('pp-bio:' + KIND + ID) }, await bioKey(out), enc(secret))
+    localStorage.setItem(BK, JSON.stringify({ c: b64e(c.rawId), s: b64e(salt), iv: b64e(iv), ct: b64e(ct) }))
+    localStorage.removeItem(SK)
+    stat('bio')
+    return true
+  }
+  async function openBio() {
+    let b = null; try { b = JSON.parse(localStorage.getItem(BK) || 'null') } catch (e) {}
+    if (!b) return
+    $('bio').disabled = true; say('opening')
+    try {
+      const out = await prfGet(b64d(b.c), b64d(b.s))
+      if (!out) throw new Error('no prf')
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(b.iv), additionalData: enc('pp-bio:' + KIND + ID) }, await bioKey(out), b64d(b.ct))
+      await doOpen(new TextDecoder().decode(pt), true, true)
+    } catch (e) { say('bio_fail', true) } finally { $('bio').disabled = false }
+  }
+  // مفتاح الموبايل نفسه (pp_dev) بيفضل: ممكن يكون فيه صفحة تانية محفوظة على نفس الموبايل.
+  function forgetAll() { [SK, BK, KK, BN].forEach(k => { try { localStorage.removeItem(k) } catch (e) {} }) }
+  // «📲 احفظ على الموبايل» و«🔐 افتح بالبصمة» تحت اسم الطفل.
+  function appBar() {
+    if (!APPABLE) return null
+    const box = el('div', 'appbar'); let any = false
+    if (bioPending) {
+      any = true
+      const row = el('div', 'bioask')
+      row.appendChild(el('span', '', t('bio_ask')))
+      const yes = el('button', 'btn small', t('bio_on')), no = el('button', 'lnk', t('bio_later'))
+      const msg = el('p', 'note bmsg')
+      yes.onclick = async () => {
+        yes.disabled = true
+        let ok = false
+        try { ok = await enableBio(bioPending) } catch (e) { ok = false }
+        bioPending = ''
+        if (ok) { render(); return }
+        msg.textContent = t('bio_cant'); yes.remove(); no.remove()
+      }
+      no.onclick = () => { bioPending = ''; try { localStorage.setItem(BN, String(Date.now())) } catch (e) {}; render() }
+      const act = el('span', 'bioact'); act.appendChild(yes); act.appendChild(no)
+      row.appendChild(act); box.appendChild(row); box.appendChild(msg)
+    }
+    if (!APP && (promptEv || IOS || INAPP)) {
+      any = true
+      const b = el('button', 'btn small alt', t('app_save'))
+      const help = el('div', 'apphelp'); help.hidden = true
+      b.onclick = async () => {
+        if (promptEv) { const ev = promptEv; promptEv = null; ev.prompt(); try { await ev.userChoice } catch (e) {}; render(); return }
+        help.hidden = !help.hidden; help.textContent = ''
+        if (INAPP) { help.appendChild(el('p', '', t(IOS ? 'app_inapp_ios' : 'app_inapp'))); return }
+        const ol = el('ol'); ['app_ios1', 'app_ios2', 'app_ios3'].forEach(k => ol.appendChild(el('li', '', t(k)))); help.appendChild(ol)
+        // على الآيفون زرار المشاركة تحت في النص؛ على الآيباد فوق.
+        if (/iPhone|iPod/.test(UA)) help.appendChild(el('div', 'arrow', '⬇'))
+      }
+      box.appendChild(b); box.appendChild(help)
+    }
+    return any ? box : null
+  }
   let brand = {}, meta = null, payload = null, opened = null, lastMsg = null, CHECK = ''
   const asked = {}
 
@@ -781,11 +1002,15 @@ function viewerMain() {
     const who = el('div', 'meta'); who.appendChild(el('b', '', payload.name || ''))
     if (payload.updated) { who.appendChild(el('br')); who.appendChild(document.createTextNode(T[L].updated(payload.updated))) }
     if (opened && opened.exp) { who.appendChild(el('br')); who.appendChild(document.createTextNode(T[L].until(new Date(opened.exp * 1000 - 864e5).toLocaleDateString(t('loc'))))) }
-    let rm = false; try { rm = !!localStorage.getItem(SK) } catch (e) {}
-    if (rm) { const f = el('button', 'lnk', t('forget')); f.onclick = () => { try { localStorage.removeItem(SK) } catch (e) {}; f.remove() }; who.appendChild(el('br')); who.appendChild(f) }
+    if (has(SK) || has(BK)) {
+      const f = el('button', 'lnk', t(has(BK) ? 'forget_bio' : 'forget'))
+      f.onclick = () => { forgetAll(); f.remove() }
+      who.appendChild(el('br')); who.appendChild(f)
+    }
     info.appendChild(who)
     const pr = el('button', 'btn small', t('print')); pr.onclick = () => print(); info.appendChild(pr)
     v.appendChild(info)
+    const ab = appBar(); if (ab) v.appendChild(ab)
     const kids = Array.isArray(payload.kids) ? payload.kids : [payload]
     kids.forEach((k, i) => {
       const box = kids.length > 1 ? el('details', 'kid') : el('div', 'kid')
@@ -1142,7 +1367,7 @@ function viewerMain() {
     document.body.classList.add('opened'); $('ask').hidden = true
     render(); scrollTo(0, 0)
   }
-  async function doOpen(secret, auto) {
+  async function doOpen(secret, auto, bio) {
     $('go').disabled = true; say('opening')
     try {
       const subtle = crypto.subtle
@@ -1150,7 +1375,7 @@ function viewerMain() {
       const r = await fetch('/api/' + KIND + '/' + ID + '/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ check: d.check, lang: L, s: SRC, again: auto ? 1 : 0 }) })
       const j = await r.json().catch(() => ({}))
       if (r.status === 401) {
-        if (auto) { try { localStorage.removeItem(SK) } catch (e) {}; $('msg').textContent = ''; lastMsg = null }
+        if (auto) { try { localStorage.removeItem(bio ? BK : SK) } catch (e) {}; if (bio) $('bio').hidden = true; $('msg').textContent = ''; lastMsg = null }
         else { lastMsg = null; $('msg').textContent = t('bad') + ' ' + T[L].left(j.left == null ? '' : j.left); $('msg').className = 'msg err' }
         $('go').disabled = false; return
       }
@@ -1159,8 +1384,20 @@ function viewerMain() {
       if (!r.ok) { say('fail', true); $('go').disabled = false; return }
       let o
       try { o = await ppDecrypt(subtle, ID, d.wrapKey, j) } catch (e) { say('tamper', true); return }
-      try { if ($('remember').checked) localStorage.setItem(SK, secret); else localStorage.removeItem(SK) } catch (e) {}
+      try {
+        if (has(BK)) localStorage.removeItem(SK)
+        else if ($('remember').checked) await keep(SK, secret); else localStorage.removeItem(SK)
+        if (APPABLE) await keep(KK, KEY)
+      } catch (e) {}
       CHECK = d.check
+      if (APPABLE && APP && !appCounted) {
+        appCounted = true; stat('app')
+        // آيفون مابيقولش إمتى الصفحة اتحفظت: أول فتحة من الأيقونة هي اللي بتتعد.
+        if (IOS && !has('pp_inst_' + KIND + ID)) { stat('install'); try { localStorage.setItem('pp_inst_' + KIND + ID, '1') } catch (e) {} }
+      }
+      // بعد فتح بالإيد: «تفتح المرة الجاية بالبصمة؟» — مش للكود، ومش لو قال «مش دلوقتي» من قريب.
+      let later = 0; try { later = parseInt(localStorage.getItem(BN) || '0', 10) } catch (e) {}
+      if (APPABLE && !auto && meta && meta.mode !== 'code' && !has(BK) && Date.now() - later > 30 * 864e5 && await bioPossible()) bioPending = secret
       show(j, o)
     } catch (e) { say('fail', true); $('go').disabled = false }
   }
@@ -1169,21 +1406,26 @@ function viewerMain() {
   for (let i = 1; i <= 31; i++) $('d').add(new Option(String(i), String(i).padStart(2, '0')))
   for (let i = 1; i <= 12; i++) $('mo').add(new Option(String(i), String(i).padStart(2, '0')))
   const Y = new Date().getFullYear(); for (let y = Y; y >= Y - 25; y--) $('y').add(new Option(String(y), String(y)))
-  fetch('/api/brand').then(r => r.json()).then(b => { brand = b || {}; renderBrand() }).catch(() => {})
+  fetch('/api/brand').then(r => r.json()).then(b => { brand = b || {}; renderBrand(); appHead() }).catch(() => appHead())
 
+  ;(async () => {
   if (!['p', 'f', 'c', 'rx', 'r'].includes(KIND)) { $('ask').hidden = true; $('home').hidden = false; applyLang(); return }
   applyLang()
+  // من الأيقونة الصفحة بتتفتح من غير الجزء اللي بعد #: المفتاح المحفوظ (متشفّر).
+  if (!/^[0-9a-f]{32}$/.test(KEY)) KEY = await load(KK)
   if (!/^[0-9a-f]{32}$/.test(KEY)) { say('badlink', true); $('go').disabled = true; return }
   $('go').disabled = true
-  let saved = ''; try { saved = localStorage.getItem(SK) || '' } catch (e) {}
+  const saved = has(SK) ? await load(SK) : ''
   if (saved) $('remember').checked = true
   fetch('/api/' + KIND + '/' + ID + '/meta').then(r => r.status === 404 ? { gone: 1 } : r.json()).then(x => {
     if (x.gone) { say('gone', true); try { localStorage.removeItem(SK) } catch (e) {}; return }
     meta = x
     $('phw').hidden = x.mode !== 'dob_phone'; $('cdw').hidden = x.mode !== 'code'; $('dobw').hidden = x.mode === 'code'
     $('go').disabled = false; applyLang()
-    if (saved) doOpen(saved, true)
+    if (APPABLE && x.mode !== 'code' && has(BK)) { $('bio').hidden = false; $('remember').parentNode.style.display = 'none' }
+    if (saved && !has(BK)) doOpen(saved, true)
   }).catch(() => say('fail', true))
+  $('bio').onclick = () => openBio()
   $('go').onclick = () => {
     if (!meta) return
     if (meta.mode === 'code') { const c = digits($('cd').value); if (c.length !== 6) { say('need6', true); return } doOpen('code:' + c, false); return }
@@ -1194,6 +1436,7 @@ function viewerMain() {
     if (p4.length !== 4) { say('need4', true); return }
     doOpen(dob + '|' + p4, false)
   }
+  })()
 }
 
 export const VIEWER = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
@@ -1233,6 +1476,18 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .bar{background:#fff;border-radius:14px;box-shadow:0 6px 20px rgba(15,47,69,.1);padding:10px 12px;margin-bottom:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .bar .meta{flex:1;font-size:13px;color:var(--muted);min-width:0}.bar .meta b{color:var(--ink);font-size:15px}
 .lnk{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
+.btn.bio{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}
+.btn.alt{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}
+.appbar{display:flex;flex-direction:column;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 12px}
+.appbar>.btn{align-self:flex-start}
+.bioask{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}
+.bioask>span{flex:1 1 180px;font-weight:600}.bioact{display:inline-flex;align-items:center;gap:14px}
+.bmsg{margin:0;font-size:13px;color:var(--muted)}
+.apphelp{font-size:14px;line-height:1.7;position:relative}.apphelp ol{margin:0;padding-inline-start:22px}.apphelp p{margin:0}
+.apphelp .arrow{position:fixed;bottom:6px;left:50%;z-index:9;width:44px;height:44px;margin-left:-22px;display:grid;place-items:center;border-radius:50%;background:var(--brand);color:#fff;font-size:22px;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:ppbob 1.2s ease-in-out infinite}
+@keyframes ppbob{50%{transform:translateY(6px)}}
+@media (prefers-reduced-motion:reduce){.apphelp .arrow{animation:none}}
+@media print{.appbar,#bio{display:none!important}}
 .kid{display:block;margin-bottom:12px}details.kid>summary{background:#fff;border-radius:12px;padding:10px 14px;font-weight:800;cursor:pointer;box-shadow:0 2px 8px rgba(15,47,69,.06)}
 .doc{display:block;width:100%;height:80vh;border:1px solid #d8dde2;border-radius:12px;background:#fff;margin:8px 0}
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:8px 0}
@@ -1273,6 +1528,7 @@ footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px}
   <div class="row"><select id="d"><option value=""></option></select><select id="mo"><option value=""></option></select><select id="y"><option value=""></option></select></div></div>
   <div id="phw" hidden><label for="p4" data-t="p4"></label><input id="p4" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="----"><div id="hints" hidden></div></div>
   <div id="cdw" hidden><label for="cd" data-t="code"></label><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------"></div>
+  <button class="btn bio" id="bio" type="button" hidden data-t="bio_open"></button>
   <label class="rem"><input type="checkbox" id="remember"><span data-t="remember"></span></label>
   <button class="btn" id="go" type="button" data-t="go"></button>
   <div class="msg" id="msg" role="status"></div>

@@ -5187,7 +5187,14 @@ SECTIONS = [
              "وجنب كل واحدة «ارفع النتيجة»: صورة أو PDF، لحد ٨ ملفات. الصورة بتتصغّر والملف بيتشفّر على الموبايل، "
              "والبرنامج بياخده ويحطه على الطلب نفسه، فيظهر في «النتايج اللي وصلت» عند الدكتور اللي طلبه ومكتوب جنبه «صفحة الأهل». "
              "الملف مابيكتبش نتيجة: الدكتور بيقراه (والمساعد يقدر يقرا الأرقام أو التقرير كاقتراح) ويكتب ويحفظ. "
-             "والصفحة بتقول للأهل «اترفعت» ثم «مستنية الدكتور» ثم «الدكتور شافها». محتاج Worker نسخة pp-7.",
+             "والصفحة بتقول للأهل «اترفعت» ثم «مستنية الدكتور» ثم «الدكتور شافها». محتاج Worker نسخة pp-7. "
+             "<b>احفظ على الموبايل والبصمة (٢٣ ديسمبر):</b> في صفحة الطفل أو العيلة زرار «📲 احفظ على الموبايل»: أندرويد بيطلّع "
+             "شباك التثبيت، والآيفون بيوري ٣ خطوات من زرار المشاركة، وجوه واتساب بيقولهم يفتحوها في المتصفح الأول. الأيقونة لوجو "
+             "العيادة على مربع أبيض، والاسم اللي تحتها من إعدادات صفحة الأهل ← «📲 الأيقونة على الموبايل» (فيها معاينة على موبايل "
+             "فاتح وغامق، و«اعرض الأرقام»: كام موبايل حافظ الصفحة، وكام مرة اتفتحت من الأيقونة، وكام مرة اتفعّلت البصمة، من غير "
+             "أي اسم). بعد ما الأهل يفتحوا بتاريخ الميلاد، الصفحة بتسألهم «تفتحها المرة الجاية بالبصمة أو الوش؟» — والبصمة "
+             "مابتطلعش من الموبايل ولا بتوصل العيادة، وبتاخد مكان «افتكرني»، و«انسى الموبايل ده» بيمسح الاتنين. لو الموبايل "
+             "مايدعمهاش السؤال مابيظهرش. ومش للصفحات اللي بتتفتح بكود. محتاج Worker نسخة pp-8.",
              "<b>A child's parents' page</b> (The child's vaccines → «Parents' page online»): «Make the parents' page» uploads an "
              "encrypted page with the vaccines given (by the brand recorded), what is left of courses begun here, the next dose, "
              "the last weight and the next appointment; it opens with the date of birth and the last 4 digits of any number "
@@ -5213,7 +5220,15 @@ SECTIONS = [
              "The phone shrinks the photo and seals the file; the program takes it and files it on the order itself, so it shows "
              "in «Results that came back» for the doctor who asked, marked «the parents' page». A file writes no result: the doctor "
              "reads it (the assistant can read the values or the report as a proposal), writes and saves. The page tells the "
-             "family «Uploaded», then «With the doctor», then «The doctor has seen it». Needs Worker version pp-7."),
+             "family «Uploaded», then «With the doctor», then «The doctor has seen it». Needs Worker version pp-7. "
+             "<b>Save to phone and fingerprint (23 Dec):</b> a child's or a family's page has «📲 Save to phone»: Android shows "
+             "its install box, an iPhone shows 3 steps from the Share button, and inside WhatsApp it asks them to open the page "
+             "in the browser first. The icon is the clinic's logo on a white square; the name under it is set in the parents' "
+             "page settings → «📲 The icon on the phone» (with a preview on a light and a dark phone, and «Show the numbers»: "
+             "how many phones saved the page, opens from the icon, fingerprints turned on — no names). After the family opens "
+             "with the date of birth, the page asks «Open this page next time with your fingerprint or face?» — the fingerprint "
+             "never leaves the phone or reaches the clinic; it takes the place of «Remember me», and «Forget this phone» clears "
+             "both. A phone that can't do it is not asked, nor is a page opened with a code. Needs Worker version pp-8."),
             ("<b>صفحة الروشتة للأهل</b> (الروشتة ← «صفحة الروشتة للأهل»، لما صفحة الأهل تكون متظبطة): بترفع الروشتة زي ما "
              "الدكتور كتبها — الأدوية اللي بتتطبع بجرعتها ومدتها وتعليماتها — في صفحة متشفّرة لوحدها، وبعدها كود بيطلع على الروشتة "
              "المطبوعة يفتحها بتاريخ الميلاد وآخر ٤ أرقام. و«ابعت للأهل» على الواتساب بيبعت لينك الصفحة دي بدل لينك العيادة. "
