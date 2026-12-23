@@ -6,7 +6,7 @@ from flask import (
     abort, current_app, flash, g, jsonify, redirect, render_template, request,
     url_for,
 )
-from flask_login import current_user
+from flask_login import current_user, login_required
 from sqlalchemy import or_
 
 from app.blueprints.prescriptions import prescriptions_bp
@@ -684,7 +684,7 @@ def drugs():
     return render_template("prescriptions/drugs.html", drugs=pagination.items,
                            pagination=pagination, forms=DRUG_FORMS, q=q,
                            classes=classes, counts=counted,
-                           class_id=class_id)
+                           class_id=class_id, qa_waiting=_dq_waiting())
 
 
 @prescriptions_bp.route("/drugs/milk-protein-review")
@@ -952,6 +952,97 @@ def drug_ask():
                     "results": rows[:15]})
 
 
+# ------------------------------------------ not in the guide (ب-١٤) ------
+def _dq_waiting():
+    from app.utils import drug_quickadd as dq
+    return dq.waiting_count()
+
+
+def _dq_may_add():
+    from app.utils import drug_quickadd as dq
+    return dq.may_add(current_user)
+
+
+@prescriptions_bp.route("/drugs/near")
+@module_required(MODULE)
+def drug_near():
+    """«يمكن قصدك»: names in the guide close in spelling to what was typed."""
+    from app.utils import drug_quickadd as dq
+    from app.utils.drug_search import _as_dict
+
+    lang = getattr(g, "lang", "ar")
+    return jsonify([_as_dict(d, lang) for d in dq.near(request.args.get("q"))])
+
+
+@prescriptions_bp.route("/drugs/lookup", methods=["POST"])
+@module_required(MODULE)
+def drug_lookup():
+    """«🔎 هات بياناته»: a proposal for the fields, each with its page. Saves
+    nothing."""
+    from app.utils import drug_quickadd as dq
+
+    if not dq.may_add(current_user):
+        return jsonify({"ok": False, "error": "not_allowed"}), 403
+    out = dq.lookup((request.get_json(silent=True) or {}).get("q"))
+    return jsonify(out), (200 if out.get("ok") else 400)
+
+
+@prescriptions_bp.route("/drugs/quick-add", methods=["POST"])
+@module_required(MODULE)
+def drug_quick_add():
+    """«ضيفه للدليل» from the prescription line: the product joins the guide
+    marked «محتاج مراجعة», and comes back as a search row for the line."""
+    from app.utils import drug_quickadd as dq
+    from app.utils.drug_search import _as_dict
+
+    if not dq.may_add(current_user):
+        return jsonify({"ok": False, "error": "not_allowed"}), 403
+    drug, error = dq.add(request.get_json(silent=True) or {}, current_user)
+    if error:
+        return jsonify({"ok": False, "error": error}), 400
+    db.session.commit()
+    return jsonify({"ok": True, "drug": _as_dict(drug, getattr(g, "lang", "ar"))})
+
+
+@prescriptions_bp.route("/drugs/to-review", methods=["GET", "POST"])
+@login_required
+def drugs_to_review():
+    """Products added from a prescription, waiting for the pharmacist or the
+    manager — and, for the manager, who may add them."""
+    from app.models import Drug, Setting
+    from app.utils import drug_quickadd as dq
+
+    if not dq.may_review(current_user):
+        abort(403)
+    if request.method == "POST":
+        is_admin = current_user.role == "admin" or current_user.is_owner
+        if request.form.get("action") == "who" and is_admin:
+            mode = request.form.get("who")
+            if mode in dq.WHO and mode != dq.who():
+                Setting.set(dq.KEY, mode)
+                ActivityLog.record("drug.quick_add_who", user_id=current_user.id, entity="setting",
+                                   detail=mode, ip_address=client_ip())
+            db.session.commit()
+            flash(t("rx.qa_saved"), "success")
+        elif request.form.get("action") == "reviewed":
+            d = db.get_or_404(Drug, request.form.get("drug_id", type=int))
+            dq.review(d, current_user)
+            db.session.commit()
+            flash(t("rx.qa_reviewed"), "success")
+        return redirect(url_for("prescriptions.drugs_to_review"))
+    rows = (Drug.query.filter(Drug.needs_review.is_(True))
+            .order_by(Drug.created_at.desc()).all())
+    sources = {}
+    import json as _json
+    for d in rows:
+        try:
+            sources[d.id] = _json.loads(d.details_source or "{}")
+        except ValueError:
+            sources[d.id] = {}
+    return render_template("prescriptions/drugs_to_review.html", rows=rows, sources=sources,
+                           who=dq.who(), modes=dq.WHO)
+
+
 @prescriptions_bp.route("/investigations/search")
 @module_required(MODULE)
 def investigation_search():
@@ -1215,6 +1306,8 @@ def new():
         auto_preset=_auto_preset(request.args.get("preset", type=int)),
         repeat_rx=repeat_rx, rx_weight=rx_weight,
         repeat_offers=rx_repeat.offers(patient, getattr(g, "lang", "ar")),
+        # «مش في الدليل؟ ضيفه» (ب-١٤), for whoever the clinic lets add.
+        quick_add=_dq_may_add(), drug_forms=DRUG_FORMS,
         # The doctor the field starts on: the one the visit carried over,
         # else the signed-in user when they see patients. Both the patient
         # list and the doctor list used to be sent whole and picked from a

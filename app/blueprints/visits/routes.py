@@ -537,6 +537,8 @@ def record(visit_id):
 
     return render_template(
         "visits/record.html", visit=visit, recent_visits=recent_visits,
+        # «مش في الدليل؟ ضيفه» under the medicine field (ب-١٤).
+        quick_add=_quick_add_on(), drug_forms=_drug_forms(),
         er_count=patient_patterns.er_visits(visit.patient_id) if er_here else 0,
         habits=habits,
         fall_on=fall_on, er_here=er_here,
@@ -2020,6 +2022,18 @@ def result_investigation(inv_id):
     # Return to the page the result was entered from (e.g. the follow-up
     # consultation reviewing a previous visit's pending test).
     return redirect(request.referrer or (url_for("visits.record", visit_id=inv.visit_id) + "#inv"))
+
+
+def _quick_add_on():
+    from app.utils import drug_quickadd as dq
+    # The box talks to the prescription screens' routes: only for whoever
+    # may open them, and whom the clinic lets add.
+    return dq.may_add(current_user) and current_user.can_access("prescriptions")
+
+
+def _drug_forms():
+    from app.models.prescription import DRUG_FORMS
+    return DRUG_FORMS
 
 
 @visits_bp.route("/results")

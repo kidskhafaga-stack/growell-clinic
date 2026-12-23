@@ -1,0 +1,123 @@
+{# «مش في الدليل؟ ضيفه» (DOCTOR_EASE_PLAN.md ب-١٤, utils/drug_quickadd).
+
+   Under a drug field whose search found nothing: «يمكن قصدك» names close in
+   spelling, then the product's fields, «🔎 هات بياناته» (a proposal, each
+   field with the page it came from) and «ضيفه للدليل». Written once for the
+   prescription writer and the visit room.
+
+   ``h``      the Alpine object holding the field's state: ``line`` or ``$data``
+              (it needs ``name``, ``notFound`` and ``qa``);
+   ``linked`` the expression that is true once a product is chosen;
+   ``apply``  what to run with a chosen row ``n``. #}
+{% macro quick_add_box(h, linked, apply) %}
+<div class="rx-qa" x-show="{{ h }}.notFound && !({{ linked }})" x-cloak data-rx-quick-add>
+  <div class="rx-qa-head" x-show="!{{ h }}.qa">
+    <span class="hint" style="margin:0;"><i class="bi bi-search"></i> {{ t('rx.qa_not_found') }}</span>
+    <button type="button" class="btn btn-sm btn-outline gc-press" x-on:click="gcQA.open({{ h }})" data-rx-qa-open>
+      <i class="bi bi-plus-circle"></i> {{ t('rx.qa_add') }}</button>
+  </div>
+  <template x-if="{{ h }}.qa">
+  <div class="rx-qa-box">
+    <div class="rx-qa-near" x-show="{{ h }}.qa.near.length">
+      <span class="hint" style="margin:0;">{{ t('rx.qa_near') }}</span>
+      <template x-for="n in {{ h }}.qa.near" :key="n.id">
+        <button type="button" class="btn btn-sm btn-outline gc-press" x-on:click="{{ apply }}; {{ h }}.qa=null; {{ h }}.notFound=false" data-rx-qa-near>
+          <span dir="auto" x-text="n.trade"></span><span class="rx-qa-str" dir="ltr" x-show="n.strength" x-text="n.strength"></span></button>
+      </template>
+    </div>
+    <div class="rx-qa-grid">
+      <label>{{ t('rx.trade_name') }}<input class="input" x-model="{{ h }}.qa.f.trade_name" dir="auto"></label>
+      <label>{{ t('rx.qa_trade_ar') }}<input class="input" x-model="{{ h }}.qa.f.trade_name_ar" dir="rtl"></label>
+      <label>{{ t('rx.qa_ingredient') }}<input class="input" x-model="{{ h }}.qa.f.generic_name" dir="ltr" placeholder="amoxicillin"></label>
+      <label>{{ t('rx.form') }}<select class="input" x-model="{{ h }}.qa.f.form"><option value=""></option>
+        {% for f in drug_forms %}<option value="{{ f }}">{{ t('drug_forms.' ~ f) }}</option>{% endfor %}</select></label>
+      <label>{{ t('rx.strength') }}<input class="input" x-model="{{ h }}.qa.f.strength" dir="ltr" placeholder="250 mg/5 ml"></label>
+      <label>{{ t('rx.qa_maker') }}<input class="input" x-model="{{ h }}.qa.f.manufacturer" dir="auto"></label>
+      <label>{{ t('rx.qa_class') }}<input class="input" x-model="{{ h }}.qa.f.drug_class" dir="ltr"></label>
+    </div>
+    <div class="rx-qa-src hint" x-show="Object.keys({{ h }}.qa.src).length" data-rx-qa-sources>
+      <i class="bi bi-link-45deg"></i> {{ t('rx.qa_sources') }}:
+      <template x-for="(u, k) in {{ h }}.qa.src" :key="k">
+        <a :href="u" target="_blank" rel="noopener noreferrer" x-text="gcQA.F[k] || k"></a>
+      </template>
+    </div>
+    <p class="hint rx-qa-note" style="margin:0;" x-show="{{ h }}.qa.note" x-text="{{ h }}.qa.note" data-rx-qa-note></p>
+    <div class="rx-qa-actions">
+      <button type="button" class="btn btn-sm btn-outline gc-press" x-on:click="gcQA.lookup({{ h }})" :disabled="{{ h }}.qa.busy" data-rx-qa-lookup>
+        {{ t('rx.qa_lookup') }}</button>
+      <button type="button" class="btn btn-sm btn-primary gc-press" x-on:click="gcQA.save({{ h }}).then(n => { if (n) { {{ apply }}; } })" :disabled="{{ h }}.qa.busy" data-rx-qa-save>
+        <i class="bi bi-check2"></i> {{ t('rx.qa_save') }}</button>
+      <button type="button" class="btn btn-sm btn-ghost gc-press" x-on:click="{{ h }}.qa=null">{{ t('common.cancel') }}</button>
+    </div>
+    <p class="hint" style="margin:0;">{{ t('rx.qa_hint') }}</p>
+  </div>
+  </template>
+</div>
+{% endmacro %}
+
+{% macro quick_add_script() %}
+<style>
+  .rx-qa { margin-top:6px; }
+  .rx-qa-head { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .rx-qa-box { border:1px solid var(--border, #e2e8f0); border-radius:12px; padding:12px; display:grid; gap:10px; background:var(--surface-2, #f8fafc); }
+  .rx-qa-near { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+  .rx-qa-near .btn { display:inline-flex; gap:6px; align-items:baseline; }
+  .rx-qa-str { color:var(--muted); font-size:.85em; unicode-bidi:isolate; }
+  .rx-qa-grid { display:grid; gap:10px; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); }
+  .rx-qa-grid label { display:grid; gap:4px; margin:0; font-size:.85rem; color:var(--muted); }
+  .rx-qa-grid .input { color:var(--text, inherit); }
+  .rx-qa-src a + a::before { content:" · "; color:var(--muted); }
+  .rx-qa-actions { display:flex; gap:8px; flex-wrap:wrap; }
+</style>
+<script>
+  // The three steps of «ضيفه للدليل», on whichever object holds the field.
+  window.gcQA = {
+    T: {{ {'looking': t('rx.qa_looking'), 'none': t('rx.qa_none'), 'register': t('rx.qa_from_register'),
+           'web': t('rx.qa_from_web'), 'e_ai_not_ready': t('rx.qa_e_ai'), 'e_no_web': t('rx.qa_e_no_web'),
+           'e_not_allowed': t('rx.qa_e_not_allowed'), 'e_name': t('rx.qa_e_name'), 'e_other': t('ai.error')} | tojson }},
+    F: {{ {'trade_name': t('rx.qa_f_trade_name'), 'trade_name_ar': t('rx.qa_f_trade_name_ar'),
+           'generic_name': t('rx.qa_f_generic_name'), 'form': t('rx.qa_f_form'), 'strength': t('rx.qa_f_strength'),
+           'manufacturer': t('rx.qa_f_manufacturer'), 'drug_class': t('rx.qa_f_drug_class')} | tojson }},
+    async open(o) {
+      o.qa = { f: { trade_name: (o.name || '').trim(), trade_name_ar: '', generic_name: '', form: '', strength: '',
+                    manufacturer: '', drug_class: '' }, src: {}, near: [], note: '', busy: false };
+      try {
+        const r = await fetch({{ url_for('prescriptions.drug_near') | tojson }} + '?q=' + encodeURIComponent(o.qa.f.trade_name));
+        o.qa.near = await r.json();
+      } catch (e) { o.qa.near = []; }
+    },
+    async lookup(o) {
+      if (!o.qa) return;
+      o.qa.busy = true; o.qa.note = this.T.looking;
+      try {
+        const r = await fetch({{ url_for('prescriptions.drug_lookup') | tojson }}, { method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ q: o.qa.f.trade_name || o.qa.f.trade_name_ar }) });
+        const d = await r.json();
+        if (d.ok) {
+          let n = 0;
+          Object.keys(d.fields || {}).forEach(k => { o.qa.f[k] = d.fields[k]; n++; });
+          o.qa.src = d.sources || {};
+          o.qa.note = !n ? this.T.none : (d.from === 'register' ? this.T.register : this.T.web);
+        } else { o.qa.note = this.T['e_' + d.error] || this.T.e_other; }
+      } catch (e) { o.qa.note = this.T.e_other; }
+      finally { if (o.qa) o.qa.busy = false; }
+    },
+    // Resolves to the saved product's row (for the field to take), or null.
+    async save(o) {
+      if (!o.qa || !(o.qa.f.trade_name || o.qa.f.trade_name_ar).trim()) return null;
+      o.qa.busy = true;
+      try {
+        const r = await fetch({{ url_for('prescriptions.drug_quick_add') | tojson }}, { method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(Object.assign({}, o.qa.f, { sources: JSON.stringify(o.qa.src || {}) })) });
+        const d = await r.json();
+        if (d.ok) { o.qa = null; o.notFound = false; return d.drug; }
+        o.qa.note = this.T['e_' + d.error] || this.T.e_other;
+      } catch (e) { o.qa.note = this.T.e_other; }
+      if (o.qa) o.qa.busy = false;
+      return null;
+    },
+  };
+</script>
+{% endmacro %}

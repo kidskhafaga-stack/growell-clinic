@@ -398,7 +398,7 @@ def build_patient_summary(patient, anonymize=True):
     return "\n".join(lines)
 
 
-def chat(messages, system=None, config=None, feature=None):
+def chat(messages, system=None, config=None, feature=None, web=False):
     """Send a chat conversation to the configured provider.
 
     ``messages`` is a list of ``{"role": "user"|"assistant", "content": str}``.
@@ -411,6 +411,12 @@ def chat(messages, system=None, config=None, feature=None):
     one monthly total from the vendor. It is metered here, in the one place
     every AI call already passes through, so a feature added later is counted
     without anybody remembering to count it.
+
+    ``web=True`` lets the model search the web where the provider can (Claude's
+    web search tool, Gemini's Google Search grounding). The reply then carries
+    ``web: True`` and ``sources``: the addresses the search really returned, so
+    a caller can refuse a link the model wrote from memory. Other providers
+    answer without searching and ``web`` stays ``False``.
     """
     cfg = config or get_config()
     if not cfg["enabled"]:
@@ -428,9 +434,9 @@ def chat(messages, system=None, config=None, feature=None):
     system_prompt = system or cfg["system_prompt"] or None
     try:
         if api == "anthropic":
-            result = _chat_anthropic(requests, cfg, messages, system_prompt)
+            result = _chat_anthropic(requests, cfg, messages, system_prompt, web=web)
         elif api == "gemini":
-            result = _chat_gemini(requests, cfg, messages, system_prompt)
+            result = _chat_gemini(requests, cfg, messages, system_prompt, web=web)
         else:
             result = _chat_openai(requests, cfg, messages, system_prompt)
     except requests.exceptions.RequestException as exc:  # network/timeout
@@ -575,10 +581,10 @@ def _chat_openai(requests, cfg, messages, system_prompt):
                       "completion": usage.get("completion_tokens") or 0}}
 
 
-def _chat_anthropic(requests, cfg, messages, system_prompt):
+def _chat_anthropic(requests, cfg, messages, system_prompt, web=False):
     body = {
         "model": cfg["model"],
-        "max_tokens": 1024,
+        "max_tokens": 2048 if web else 1024,
         "messages": [
             {"role": m["role"], "content": _parts_anthropic(m["content"])}
             for m in messages
@@ -586,6 +592,8 @@ def _chat_anthropic(requests, cfg, messages, system_prompt):
     }
     if system_prompt:
         body["system"] = system_prompt
+    if web:
+        body["tools"] = [{"type": "web_search_20250305", "name": "web_search", "max_uses": 4}]
     resp = requests.post(
         cfg["base_url"],
         headers={
@@ -601,12 +609,22 @@ def _chat_anthropic(requests, cfg, messages, system_prompt):
     data = resp.json()
     parts = [b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"]
     usage = data.get("usage") or {}
-    return {"ok": True, "text": "".join(parts),
-            "usage": {"prompt": usage.get("input_tokens") or 0,
-                      "completion": usage.get("output_tokens") or 0}}
+    out = {"ok": True, "text": "".join(parts),
+           "usage": {"prompt": usage.get("input_tokens") or 0,
+                     "completion": usage.get("output_tokens") or 0}}
+    if web:
+        found = []
+        for b in data.get("content", []):
+            if b.get("type") == "web_search_tool_result" and isinstance(b.get("content"), list):
+                found += [r.get("url") for r in b["content"] if isinstance(r, dict) and r.get("url")]
+            for c in b.get("citations") or []:
+                if isinstance(c, dict) and c.get("url"):
+                    found.append(c["url"])
+        out.update(web=True, sources=list(dict.fromkeys(found)))
+    return out
 
 
-def _chat_gemini(requests, cfg, messages, system_prompt):
+def _chat_gemini(requests, cfg, messages, system_prompt, web=False):
     url = f"{cfg['base_url'].rstrip('/')}/{cfg['model']}:generateContent"
     contents = [
         {
@@ -618,6 +636,8 @@ def _chat_gemini(requests, cfg, messages, system_prompt):
     body = {"contents": contents}
     if system_prompt:
         body["systemInstruction"] = {"parts": [{"text": system_prompt}]}
+    if web:
+        body["tools"] = [{"google_search": {}}]
     resp = requests.post(
         url,
         headers={"Content-Type": "application/json"},
@@ -630,9 +650,17 @@ def _chat_gemini(requests, cfg, messages, system_prompt):
     data = resp.json()
     parts = data["candidates"][0]["content"]["parts"]
     usage = data.get("usageMetadata") or {}
-    return {"ok": True, "text": "".join(p.get("text", "") for p in parts),
-            "usage": {"prompt": usage.get("promptTokenCount") or 0,
-                      "completion": usage.get("candidatesTokenCount") or 0}}
+    out = {"ok": True, "text": "".join(p.get("text", "") for p in parts),
+           "usage": {"prompt": usage.get("promptTokenCount") or 0,
+                     "completion": usage.get("candidatesTokenCount") or 0}}
+    if web:
+        meta = data["candidates"][0].get("groundingMetadata") or {}
+        chunks = [c.get("web") or {} for c in meta.get("groundingChunks") or []]
+        # Gemini hands back its own redirect links, with the site's name as
+        # the title: the sites are what a caller can check a citation against.
+        out.update(web=True, sources=[u for u in dict.fromkeys(c.get("uri") for c in chunks) if u],
+                   source_hosts=[h for h in dict.fromkeys((c.get("title") or "").lower() for c in chunks) if h])
+    return out
 
 
 def list_models(config=None):
