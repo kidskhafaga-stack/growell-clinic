@@ -19802,6 +19802,13 @@
     "confirm": "Save ACC 2026's rows as a draft of a new version? It suggests nothing until the cardiologist approves it.",
     "started": "Draft version {v} from ACC 2026 saved ({n} rows) — the cardiologist checks it against the guideline and approves."
   },
+  "cardio_ans": {
+    "saved": "Recorded on the heart panel: {what}",
+    "symptoms": "Tick the symptoms in the heart panel below and save the visit.",
+    "why": "So the program can suggest the date (rules version v{v} — row {n}).",
+    "lead_one": "One question to answer; one tap saves it with the visit:",
+    "lead_many": "{n} questions to answer; once all are answered, the visit is saved:"
+  },
   "cardio_remind": {
     "title": "Heart follow-up reminder",
     "on": "On: families are reminded {n} days before the date, and when it has passed with nothing booked",

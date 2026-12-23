@@ -312,6 +312,15 @@ def record(visit_id):
             # level the doctor chose.
             from app.utils import caries_risk as _cra
             _cra.save(visit, request.form, _keys, current_user.id)
+        # An answer tapped in the heart card (22 Dec 2026): the finding a
+        # rule asked for, saved with the rest of the visit.
+        answered = []
+        for value in request.form.getlist("cardio_answer")[:10]:
+            if value:
+                from app.utils import cardio_followup as _cf
+                got = _cf.record_answer(visit, value, current_user.id)
+                if got:
+                    answered.append(got)
         # Assessment tools (ب-٤): each one finished is kept as a reading.
         from app.utils import visit_scores
         visit_scores.save(visit, request.form, current_user.id)
@@ -336,6 +345,12 @@ def record(visit_id):
         flash(t("visits.saved"), "success")
         if rest and (rest["tests"] or rest["followup"] or rest["family"]):
             flash(t("visit_tpl.rest_done", n=rest["tests"]), "info")
+        if answered:
+            from app.utils import cardio_followup as _cf
+            lang = getattr(g, "lang", "ar")
+            flash(t("cardio_ans.saved", what="، ".join(f"{_cf.cond_label(c, lang)} — {v}"
+                                                       for c, v in answered)), "success")
+            return redirect(url_for("visits.record", visit_id=visit.id) + "#panel")
         return redirect(url_for("visits.record", visit_id=visit.id))
 
     # Continuity context: what the doctor should see when the patient returns
@@ -3954,7 +3969,13 @@ def _cardio_next(patient_id):
                 range_ltr=((f"\u2066{due.isoformat()}\u2069", f"\u2066{due_to.isoformat()}\u2069")
                            if due and due_to else None),
                 due_ltr=f"\u2066{due.isoformat()}\u2069" if due else None,
-                days_left=(end - today).days if end else None)
+                days_left=(end - today).days if end else None,
+                # What the card can ask right here (22 Dec 2026): each finding
+                # the rule is missing, with the panel's own answers.
+                ask=[(m[5:], cardio_followup.cond_label(m[5:], getattr(g, "lang", "ar")),
+                      cardio_followup.cond_options().get(m[5:], []))
+                     for m in (got.get("missing") or []) if m.startswith("cond_")],
+                unasked=[m for m in (got.get("missing") or []) if not m.startswith("cond_")])
 
 
 @visits_bp.route("/<int:visit_id>/cardio-followup", methods=["POST"])
