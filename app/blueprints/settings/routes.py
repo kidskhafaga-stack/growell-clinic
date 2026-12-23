@@ -2182,6 +2182,19 @@ def _heart_card_door():
             "may": current_user.is_admin or sched.can_approve(current_user)}
 
 
+def _other_card_doors():
+    """The specialty cards after the heart one (السكر…), each for the
+    administrator or a doctor of its panel."""
+    from app.utils.facility import module_enabled
+
+    if not module_enabled("panels"):
+        return []
+    from app.utils import parents_cards as pcards
+    return [{"key": k, "card": c, "on": pcards.on(k), "approved": pcards.approved(k) is not None}
+            for k, c in pcards.cards().items()
+            if k != "cardiology" and (current_user.is_admin or pcards.can_approve(current_user, k))]
+
+
 @settings_bp.route("/parents-online", methods=["GET", "POST"])
 @admin_required
 def parents_online():
@@ -2334,7 +2347,7 @@ def parents_online():
                            read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on(),
                            app_form={k: Setting.get(k) or "" for k in (po.SHORT_KEY, po.SHORT_EN_KEY)},
                            logo_size=po.logo_size(), app_numbers=app_numbers,
-                           heart_card_door=_heart_card_door())
+                           heart_card_door=_heart_card_door(), other_card_doors=_other_card_doors())
 
 
 @settings_bp.route("/parents-online/files.zip")

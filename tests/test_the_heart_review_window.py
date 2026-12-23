@@ -10,7 +10,7 @@ Before this, «موافق» kept only the window's first day, so a child turned
 """
 import os
 import sys
-from datetime import date, timedelta
+from datetime import timedelta
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -19,6 +19,11 @@ from tests.test_the_heart_card_on_the_parents_page import _on, _sections  # noqa
 from tests.test_the_heart_follow_up_table import heart  # noqa: E402,F401
 from tests.test_the_heart_rules_from_acc_pathways import AGE_BANDS, _born, _rules, _vsd  # noqa: E402
 
+
+
+def _local_today():
+    from app.utils.clock import local_today
+    return local_today()
 
 def _decide(c, **data):
     return c["sign_in"]("doc").post(f"/visits/{c['ids']['visit']}/cardio-followup", data=data)
@@ -63,7 +68,7 @@ def test_late_once_the_accepted_range_ends(heart):
     end = cardio_followup._add_months(review, 12)
     with heart["app"].app_context():
         got = cardio_followup.late(heart["ids"]["child"])
-    assert got["date"] == end and got["days"] == (date.today() - end).days
+    assert got["date"] == end and got["days"] == (_local_today() - end).days
 
 
 def test_a_day_the_doctor_picks_is_one_day(heart):

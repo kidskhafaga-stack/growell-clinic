@@ -576,20 +576,26 @@ def parents_card(key):
     أ-١٢): the switch that shows the card on the family's page, and the
     warning signs as versions — the program's draft with its sources, edited
     and saved as a draft, approved by a doctor who works the panel. The heart
-    card goes through the same door as the heart rules."""
+    card's door is the heart rules' door; the diabetes card's is the same for
+    a doctor of the endocrinology panel."""
     from flask import abort, flash, redirect, request, url_for
     from flask_login import current_user
 
     from app.i18n import t
     from app.models import ActivityLog, ParentCardText
     from app.utils import parents_cards as pc
+    from app.utils.facility import module_enabled
 
-    c = pc.card(key) or abort(404)
-    if c.get("panel") == "cardiology":
-        _heart_rules_door()
-    else:
+    # The door first, whatever the key: the panels part on, and the
+    # administrator or a doctor who works the card's panel.
+    if not module_enabled(MODULE):
         abort(404)
+    if not (current_user.is_admin or pc.can_approve(current_user, key)
+            or (pc.card(key) is None and pc.doors_for(current_user))):
+        abort(403)
+    c = pc.card(key) or abort(404)
     may_approve = pc.can_approve(current_user, key)
+    heart = c.get("panel") == "cardiology"
     if request.method == "POST":
         action = request.form.get("action", "")
         here = url_for("panels.parents_card", key=key)
@@ -603,7 +609,7 @@ def parents_card(key):
             db.session.commit()
             flash(t("parents_card.saved_" + action), "success" if action == "on" else "warning")
             return redirect(here)
-        if action == "reads":
+        if action == "reads" and heart:
             before = pc.reads_config(key)
             try:
                 after = pc.set_reads(key, request.form.getlist("reads"), current_user)
@@ -657,4 +663,5 @@ def parents_card(key):
                            approved=pc.approved(key), draft=pc.draft(key),
                            versions=pc.versions(key)[:10], max_lines=pc.MAX_LINES,
                            reads=pc.reads_config(key), symptoms=pc.symptoms(key),
-                           shipped=not pc.versions(key))
+                           shipped=not pc.versions(key), heart=heart,
+                           conditions=pc.conditions_of(key))

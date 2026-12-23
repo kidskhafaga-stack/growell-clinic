@@ -58,6 +58,16 @@ def can_approve(user, key):
     return c.get("panel") in mine
 
 
+def doors_for(user):
+    """``{panel: card key}`` — the family's-page cards this doctor may set,
+    for a link beside the panel. Empty with the panels part off."""
+    from app.utils.facility import module_enabled
+
+    if not module_enabled("panels"):
+        return {}
+    return {c["panel"]: k for k, c in cards().items() if can_approve(user, k)}
+
+
 def on(key):
     from app.models import Setting
 
@@ -378,21 +388,111 @@ def _heart(patient):
                 else "العيادة هتبلّغكم بميعاد مراجعة القلب الجاية.",
                 "note_en": ("You can ask for this day with «Ask for an appointment» below." if book else "") if rows
                 else "The clinic will tell you the next heart review."})
-    text = approved("cardiology")
-    if text is not None and text.lines:
-        who = text.approver.display_name("ar") if text.approver else ""
-        who_en = text.approver.display_name("en") if text.approver else ""
-        day = text.approved_at.date().isoformat() if text.approved_at else ""
-        out.append({"title": text.title or c["warn_title"], "title_en": text.title_en or c["warn_title_en"],
-                    "rows": [[ln["ar"]] for ln in text.lines],
-                    "rows_en": [[ln.get("en") or ln["ar"]] for ln in text.lines],
-                    # The day in its own left-to-right run, or Arabic turns it round.
-                    "note": f"اعتمدها {who} · \u2066{day}\u2069" if day else f"اعتمدها {who}",
-                    "note_en": f"Approved by {who_en} · {day}".strip(" ·")})
+    out.extend(_warn("cardiology"))
     return out
+
+
+def _warn(key):
+    """The warning signs a doctor of the panel approved — ``[]`` until then."""
+    c = card(key)
+    text = approved(key)
+    if c is None or text is None or not text.lines:
+        return []
+    who = text.approver.display_name("ar") if text.approver else ""
+    who_en = text.approver.display_name("en") if text.approver else ""
+    from app.utils.clock import local_date
+
+    # The clinic's day it was approved on, not UTC's (a day behind at night).
+    day = local_date(text.approved_at).isoformat() if text.approved_at else ""
+    return [{"title": text.title or c["warn_title"], "title_en": text.title_en or c["warn_title_en"],
+             "rows": [[ln["ar"]] for ln in text.lines],
+             "rows_en": [[ln.get("en") or ln["ar"]] for ln in text.lines],
+             # The day in its own left-to-right run, or Arabic turns it round.
+             "note": f"اعتمدها {who} · \u2066{day}\u2069" if day else f"اعتمدها {who}",
+             "note_en": f"Approved by {who_en} · {day}".strip(" ·")}]
+
+
+# ---------------------------------------------------------- the diabetes card
+def conditions_of(key):
+    """``[{"code", "ar", "en"}]`` — the panel's conditions this card is for,
+    by the titles the problem-list chip writes."""
+    from app.utils import panels
+
+    c = card(key) or {}
+    want = c.get("conditions") or []
+    rows = (panels.panel(c.get("panel")) or {}).get("conditions") or []
+    return [{"code": r["code"], "ar": r["label_ar"], "en": r.get("label_en") or r["label_ar"]}
+            for r in rows if r.get("code") in want]
+
+
+def conditions_on_file(key, patient_id):
+    """This card's conditions on the child's problem list, active ones only,
+    matched on the stored Arabic title as the chip writes it — a condition
+    typed by hand in other words is not guessed at."""
+    from app.models import PatientProblem
+
+    mine = {c["ar"]: c for c in conditions_of(key)}
+    if not mine:
+        return []
+    rows = (PatientProblem.query
+            .filter(PatientProblem.patient_id == patient_id, PatientProblem.title.in_(list(mine)))
+            .all())
+    seen, out = set(), []
+    for r in rows:
+        if r.is_active and r.title not in seen:
+            seen.add(r.title)
+            out.append(mine[r.title])
+    return sorted(out, key=lambda c: [x["code"] for x in conditions_of(key)].index(c["code"]))
+
+
+def _diabetes_applies(patient):
+    from app.utils.facility import module_enabled
+
+    return (card("diabetes") is not None and on("diabetes") and module_enabled("panels")
+            and bool(conditions_on_file("diabetes", patient.id)))
+
+
+def last_hba1c(patient_id):
+    """``(value, unit, day)`` of the newest HbA1c the clinic has, or ``None``.
+    As it was resulted: the program does not judge the number."""
+    from app.models import Investigation, VisitInvestigation
+
+    row = (VisitInvestigation.query
+           .join(Investigation, VisitInvestigation.investigation_id == Investigation.id)
+           .filter(VisitInvestigation.patient_id == patient_id, Investigation.code == "hba1c",
+                   VisitInvestigation.status == "resulted",
+                   VisitInvestigation.result_value.isnot(None))
+           .order_by(VisitInvestigation.resulted_at.desc(), VisitInvestigation.id.desc())
+           .first())
+    if row is None:
+        return None
+    when = row.resulted_at or row.created_at
+    return row.result_value, (row.result_unit or "").strip(), when.date() if when else None
+
+
+def _diabetes(patient):
+    if not _diabetes_applies(patient):
+        return []
+    c = card("diabetes")
+    found = conditions_on_file("diabetes", patient.id)
+    rows = [["الحالة", "، ".join(x["ar"] for x in found)]]
+    rows_en = [["Condition", ", ".join(x["en"] for x in found)]]
+    got = last_hba1c(patient.id)
+    if got is not None:
+        value, unit, day = got
+        shown = f"{value:g}" if isinstance(value, (int, float)) else str(value)
+        shown = f"{shown} {unit}".strip()
+        when = f" · \u2066{day.isoformat()}\u2069" if day else ""
+        # The number and its unit in their own left-to-right run, or «7.6 %»
+        # reads «% 7.6» in an Arabic line.
+        rows.append(["آخر HbA1c", f"\u2066{shown}\u2069{when}"])
+        rows_en.append(["Latest HbA1c", f"{shown} · {day.isoformat()}" if day else shown])
+    return [{"title": c["title"], "title_en": c["title_en"], "rows": rows, "rows_en": rows_en,
+             "note": "ميعاد المراجعة الجاية هو «الميعاد الجاي» فوق، لو العيادة حجزته.",
+             "note_en": "The next review is «Next appointment» above, once the clinic books it."}] + _warn("diabetes")
 
 
 def for_page(patient):
     """The sections the family's page adds for this child — empty when none
     applies, so a page stays exactly as it was."""
-    return _heart(patient)
+    return _heart(patient) + _diabetes(patient)

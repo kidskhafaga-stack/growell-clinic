@@ -684,6 +684,7 @@ def record(visit_id):
         recent_attachments=recent_attachments, linkable_files=linkable_files,
         procedure_services=procedure_services, recent_meds=recent_meds,
         home_summary=home_summary,
+        parents_card_doors=parents_cards.doors_for(current_user),
         # Medication reconciliation (GAHAR): the child's ongoing medicines and
         # what has already been decided about each at *this* encounter.
         ongoing_meds=_meds.current(visit.patient),
