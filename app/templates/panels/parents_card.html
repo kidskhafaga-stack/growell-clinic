@@ -32,7 +32,7 @@
 <div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-card-approved>
   <h3 style="margin:0 0 6px;"><i class="bi bi-patch-check"></i> {{ t('parents_card.approved_title') }}</h3>
   {% if approved %}
-    <p class="hint" style="margin:0 0 8px;">{{ t('parents_card.approved_by', v=approved.version, who=(approved.approver.full_name if approved.approver else '—'), day=(approved.approved_at.date().isoformat() if approved.approved_at else '')) }}</p>
+    <p class="hint" style="margin:0 0 8px;">{{ t('parents_card.approved_by', v=approved.version, who=(approved.approver.display_name(current_lang) if approved.approver else '—'), day=(approved.approved_at.date().isoformat() if approved.approved_at else '')) }}</p>
     <div class="pc-preview">
       <strong>{{ approved.title or card.warn_title }}</strong>
       <ul>{% for ln in approved.lines %}<li>{{ ln.ar }}</li>{% endfor %}</ul>
@@ -92,8 +92,8 @@
     <thead><tr><th>{{ t('parents_card.h_version') }}</th><th>{{ t('parents_card.h_state') }}</th><th>{{ t('parents_card.h_lines') }}</th><th>{{ t('parents_card.h_written') }}</th><th>{{ t('parents_card.h_approved') }}</th></tr></thead>
     <tbody>{% for v in versions %}<tr>
       <td>v{{ v.version }}</td><td>{{ t('parents_card.st_' ~ v.status) }}</td><td>{{ v.lines|length }}</td>
-      <td>{{ v.writer.full_name if v.writer else '—' }} · {{ v.written_at.date().isoformat() }}</td>
-      <td>{% if v.approved_at %}{{ v.approver.full_name if v.approver else '—' }} · {{ v.approved_at.date().isoformat() }}{% else %}—{% endif %}</td>
+      <td>{{ v.writer.display_name(current_lang) if v.writer else '—' }} · {{ v.written_at.date().isoformat() }}</td>
+      <td>{% if v.approved_at %}{{ v.approver.display_name(current_lang) if v.approver else '—' }} · {{ v.approved_at.date().isoformat() }}{% else %}—{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
 </div>

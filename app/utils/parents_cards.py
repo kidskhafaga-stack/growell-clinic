@@ -221,14 +221,15 @@ def _heart(patient):
                 "note_en": "" if rows else "The clinic will tell you the next heart review."})
     text = approved("cardiology")
     if text is not None and text.lines:
-        who = text.approver.full_name if text.approver else ""
+        who = text.approver.display_name("ar") if text.approver else ""
+        who_en = text.approver.display_name("en") if text.approver else ""
         day = text.approved_at.date().isoformat() if text.approved_at else ""
         out.append({"title": text.title or c["warn_title"], "title_en": text.title_en or c["warn_title_en"],
                     "rows": [[ln["ar"]] for ln in text.lines],
                     "rows_en": [[ln.get("en") or ln["ar"]] for ln in text.lines],
                     # The day in its own left-to-right run, or Arabic turns it round.
                     "note": f"اعتمدها {who} · \u2066{day}\u2069" if day else f"اعتمدها {who}",
-                    "note_en": f"Approved by {who} · {day}".strip(" ·")})
+                    "note_en": f"Approved by {who_en} · {day}".strip(" ·")})
     return out
 
 
