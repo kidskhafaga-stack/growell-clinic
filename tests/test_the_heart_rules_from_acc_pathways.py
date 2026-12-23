@@ -16,7 +16,7 @@ The old table and the rows written before keep reading as they did.
 """
 import os
 import sys
-from datetime import date, timedelta
+from datetime import timedelta
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -46,9 +46,17 @@ def _born(c, months_before_review, review_days_ago):
     from app.extensions import db
     from app.models import Patient
 
-    review = date.today() - timedelta(days=review_days_ago)
-    dob = review - timedelta(days=round(months_before_review * 30.4375))
+    from datetime import datetime
+
+    from app.utils.clock import local_date
+
     with c["app"].app_context():
+        # The review's day as the program reads it: the clinic's own day of
+        # the moment ``_put`` stamps (UTC, ``review_days_ago`` back). The
+        # server's date is a day behind the clinic's late in the evening, and
+        # the test was off by one every night after ten o'clock UTC.
+        review = local_date(datetime.utcnow() - timedelta(days=review_days_ago))
+        dob = review - timedelta(days=round(months_before_review * 30.4375))
         db.session.get(Patient, c["ids"]["child"]).date_of_birth = dob
         db.session.commit()
     return review
@@ -172,7 +180,10 @@ def test_late_after_the_range_counts_from_its_end(heart):
         got = cardio_followup.late(heart["ids"]["child"])
         end = cardio_followup.next_for(heart["ids"]["child"])["due_to"]
     assert end == cardio_followup._add_months(review, 12)
-    assert got["date"] == end and got["days"] == (date.today() - end).days
+    with heart["app"].app_context():
+        from app.utils.clock import local_today
+        today = local_today()
+    assert got["date"] == end and got["days"] == (today - end).days
 
 
 def test_the_card_shows_the_range_the_tests_and_the_source(heart):
