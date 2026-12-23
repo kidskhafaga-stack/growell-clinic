@@ -468,6 +468,7 @@ from app.models.parent_page import ParentPage
 from app.models.parent_request import ParentRequest
 from app.models.parent_reading import ParentReading
 from app.models.parent_card import CARD_TEXT_STATUSES, ParentCardText
+from app.models.parent_question import QUESTION_STATUSES, ParentQuestion
 from app.models.two_factor import BackupCode, UserSecurity
 
 __all__ = [
@@ -1058,6 +1059,7 @@ __all__ = [
     "PatientSurgery",
     "ParentPage",
     "ParentRequest", "ParentReading", "CARD_TEXT_STATUSES", "ParentCardText",
+    "QUESTION_STATUSES", "ParentQuestion",
     "BackupCode",
     "UserSecurity",
 ]

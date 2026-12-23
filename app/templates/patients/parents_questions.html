@@ -1,0 +1,110 @@
+{% extends "shell.html" %}
+{% from "patients/_macros.html" import age_label with context %}
+{% set active_module = 'patients' %}
+{% block title %}{{ t('parents_qa.title') }}{% endblock %}
+{% block page_heading %}{{ t('parents_qa.title') }}{% endblock %}
+
+{% block content %}
+{# PARENTS_ONLINE_PLAN.md أ-١٣ — questions families asked the doctor from
+   their page outside. Not a chat: each one ends in an answer, «محتاج يجي
+   العيادة», or closed with a reason that stays inside. #}
+<div class="gc-animate" style="margin-bottom:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-chat-left-text"></i> {{ t('parents_qa.title') }}</h1>
+    <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('parents_qa.sub') }}</p>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn btn-sm {{ 'btn-primary' if show != 'all' else 'btn-outline' }}" href="{{ url_for('patients.parents_questions') }}">{{ t('parents_qa.show_new') }}</a>
+    <a class="btn btn-sm {{ 'btn-primary' if show == 'all' else 'btn-outline' }}" href="{{ url_for('patients.parents_questions', show='all') }}">{{ t('parents_qa.show_all') }}</a>
+    {% if configured %}
+    <form method="post" style="margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-sm btn-outline gc-press" name="action" value="pull" data-pull><i class="bi bi-arrow-repeat"></i> {{ t('parents_qa.pull') }}</button></form>
+    {% endif %}
+    {% if current_user.is_admin %}<a class="btn btn-sm btn-outline" href="{{ url_for('settings.parents_online') }}#questions"><i class="bi bi-gear"></i> {{ t('parents_qa.settings') }}</a>{% endif %}
+  </div>
+</div>
+
+{% if not offered %}
+<div class="alert alert--info" data-qa-off>{{ t('parents_qa.off_note') }}</div>
+{% endif %}
+
+<style>
+  .qa-list { display: grid; gap: 14px; }
+  .qa-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 16px; }
+  @media (max-width: 860px) { .qa-card { grid-template-columns: minmax(0, 1fr); } }
+  .qa-head { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; margin: 0 0 8px; }
+  .qa-head a { font-weight: 700; }
+  .qa-meta { color: var(--muted); font-size: .82rem; }
+  .qa-meta span { white-space: nowrap; }
+  .qa-q { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--green-050); border-radius: 12px;
+    padding: 10px 12px; margin: 0; line-height: 1.7; }
+  .qa-last { margin: 8px 0 0; color: var(--muted); font-size: .82rem; }
+  .qa-side textarea { width: 100%; min-height: 110px; resize: vertical; }
+  .qa-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .qa-acts .btn { white-space: nowrap; }
+  .qa-close { margin-top: 10px; }
+  .qa-close > summary { cursor: pointer; color: var(--muted); font-size: .85rem; list-style: none; }
+  .qa-close > summary::-webkit-details-marker { display: none; }
+  .qa-close form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .qa-close input { flex: 1 1 200px; min-width: 0; }
+  .qa-list .hint, .qa-hint { font-size: .78rem; color: var(--muted); line-height: 1.6; }
+  .qa-done { white-space: pre-wrap; overflow-wrap: anywhere; border-inline-start: 3px solid var(--green-600, #3d7a5a);
+    padding: 6px 12px; margin: 0; }
+</style>
+
+{% if rows %}
+<div class="qa-list" data-parents-questions>
+  {% for r in rows %}
+  {% set v = last.get(r.patient_id) %}
+  <div class="card gc-scale-in qa-card" id="q{{ r.id }}" data-question="{{ r.id }}" data-state="{{ r.status }}">
+    <div style="min-width:0;">
+      <div class="qa-head">
+        <a href="{{ url_for('patients.view', patient_id=r.patient_id) }}">{{ r.patient.display_name(current_lang) }}</a>
+        <span class="qa-meta"><span>{{ age_label(r.patient) }}</span> ·
+          <span>{{ t('parents_qa.asked') }} ⁦{{ r.asked_at|clinic_stamp if r.asked_at else '' }}⁩</span></span>
+      </div>
+      <p class="qa-q" data-question-text>{{ r.question }}</p>
+      <p class="qa-last">{% if v %}{{ t('parents_qa.last_visit') }} <span style="white-space:nowrap;">⁦{{ v.visit_date.isoformat() }}⁩</span>{% if v.doctor %} · {{ v.doctor.display_name(current_lang) }}{% endif %}
+        · <a href="{{ url_for('visits.record', visit_id=v.id) }}">{{ t('parents_qa.open_visit') }}</a>{% else %}{{ t('parents_qa.no_visit') }}{% endif %}</p>
+    </div>
+    <div class="qa-side" style="min-width:0;">
+      {% if r.status == 'new' %}
+      <form method="post" style="margin:0;" data-answer-form>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="q_id" value="{{ r.id }}">
+        <label style="margin:0 0 4px;display:block;font-weight:700;">{{ t('parents_qa.your_answer') }}</label>
+        <textarea class="input" name="answer" maxlength="1500" placeholder="{{ t('parents_qa.answer_ph') }}"></textarea>
+        <div class="qa-acts">
+          <button class="btn btn-primary btn-sm gc-press" name="action" value="answer" data-answer><i class="bi bi-send"></i> {{ t('parents_qa.send') }}</button>
+          <button class="btn btn-outline btn-sm gc-press" name="action" value="see" data-see><i class="bi bi-calendar-plus"></i> {{ t('parents_qa.see') }}</button>
+        </div>
+        <p class="hint" style="margin:6px 0 0;">{{ t('parents_qa.see_hint') }}</p>
+      </form>
+      <details class="qa-close">
+        <summary data-close-open><i class="bi bi-x-circle"></i> {{ t('parents_qa.close') }}</summary>
+        <form method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="q_id" value="{{ r.id }}">
+          <input class="input" name="reason" maxlength="200" required placeholder="{{ t('parents_qa.reason_ph') }}">
+          <button class="btn btn-outline btn-sm gc-press" name="action" value="close" data-close>{{ t('parents_qa.close_btn') }}</button>
+        </form>
+        <p class="hint" style="margin:6px 0 0;">{{ t('parents_qa.close_hint') }}</p>
+      </details>
+      {% else %}
+      <p style="margin:0 0 6px;"><span class="badge {{ 'badge--success' if r.status == 'answered' else 'badge--warning' if r.status == 'see' else 'badge--muted' }}">{{ t('parents_qa.st_' ~ r.status) }}</span>
+        <span class="qa-meta">{{ r.doer.display_name(current_lang) if r.doer else '' }} · <span>⁦{{ r.done_at|clinic_stamp if r.done_at else '' }}⁩</span></span></p>
+      {% if r.answer %}<p class="qa-done" data-answer-text>{{ r.answer }}</p>{% endif %}
+      {% if r.status == 'closed' and r.close_reason %}<p class="hint" style="margin:6px 0 0;">{{ t('parents_qa.reason') }}: {{ r.close_reason }}</p>{% endif %}
+      {% if wa.get(r.id) %}
+      <div class="qa-acts"><a class="btn btn-outline btn-sm" target="_blank" rel="noopener" data-tell
+         href="https://wa.me/?text={{ wa[r.id]|urlencode }}"><i class="bi bi-whatsapp"></i> {{ t('parents_qa.tell') }}</a></div>
+      {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card gc-scale-in"><p class="hint" style="margin:0;" data-none>{{ t('parents_qa.none') }}</p></div>
+{% endif %}
+{% endblock %}

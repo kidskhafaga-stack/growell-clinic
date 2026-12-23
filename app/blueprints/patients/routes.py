@@ -161,10 +161,22 @@ def index():
         readings_door = bool(_prd.offered()) or readings_waiting > 0
     except Exception:  # noqa: BLE001 — a door never breaks the list
         readings_door, readings_waiting = False, 0
+    # «أسئلة الأهل» (أ-١٣) — for whoever answers them, once the clinic
+    # offers it or a question is waiting, with how many are waiting.
+    from app.utils import parents_questions as _pq
+    try:
+        if _pq.module_on() and current_user.can("patient_medical"):
+            questions_waiting = _pq.waiting_count()
+            questions_door = _pq.on() or questions_waiting > 0
+        else:
+            questions_door, questions_waiting = False, 0
+    except Exception:  # noqa: BLE001 — a door never breaks the list
+        questions_door, questions_waiting = False, 0
     return render_template(
         "patients/list.html", patients=pagination.items, pagination=pagination,
         q=q, stats=stats, flag=flag, requests_door=requests_door,
         readings_door=readings_door, readings_waiting=readings_waiting,
+        questions_door=questions_door, questions_waiting=questions_waiting,
     )
 
 
@@ -242,6 +254,69 @@ def parents_requests():
     return render_template("patients/parents_requests.html", rows=rows, show=show, pr=pr,
                            configured=po.configured(), offered=pr.offered(),
                            wa={r.id: pr.whatsapp_text(r, lang) for r in rows if r.status == "done"})
+
+
+# ----------------------------------------------------- «اسأل الدكتور» ----
+@patients_bp.route("/parents-questions", methods=["GET", "POST"])
+@module_required("visits")
+@capability_required("patient_medical")
+def parents_questions():
+    """Questions families asked the doctor from their page outside
+    (PARENTS_ONLINE_PLAN.md أ-١٣). Each ends in an answer, «محتاج يجي
+    العيادة», or closed with a reason kept inside — the page says which."""
+    from app.models import ParentQuestion
+    from app.utils import parents_outside as po
+    from app.utils import parents_questions as pq
+
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        here = url_for("patients.parents_questions")
+        if action == "pull":
+            if not po.configured():
+                flash(t("parents_online.not_configured"), "warning")
+            else:
+                try:
+                    res = pq.pull()
+                    flash(t("parents_qa.pulled", n=res["new"]), "success")
+                except po.OutsideError as exc:
+                    current_app.logger.info("parents questions: %s", exc)
+                    flash(t("parents_qa.pull_failed"), "danger")
+            return redirect(here)
+        q = db.get_or_404(ParentQuestion, request.form.get("q_id", type=int))
+        try:
+            if action == "answer":
+                pq.answer(q, current_user, request.form.get("answer", ""))
+                flash(t("parents_qa.answered"), "success")
+                return redirect(url_for("patients.parents_questions", done=q.id) + f"#q{q.id}")
+            if action == "see":
+                pq.see(q, current_user, request.form.get("answer", ""))
+                flash(t("parents_qa.saw"), "success")
+                return redirect(url_for("patients.parents_questions", done=q.id) + f"#q{q.id}")
+            if action == "close":
+                pq.close(q, current_user, request.form.get("reason", ""))
+                flash(t("parents_qa.closed"), "success")
+                return redirect(here)
+        except ValueError as err:
+            flash(t(f"parents_qa.err_{err}"), "warning")
+            return redirect(here + f"#q{q.id}")
+        abort(400)
+    pq.maybe_pull()
+    show = request.args.get("show", "new")
+    done_id = request.args.get("done", type=int)
+    query = ParentQuestion.query
+    if show != "all":
+        query = query.filter(db.or_(ParentQuestion.status == "new", ParentQuestion.id == (done_id or 0)))
+    rows = query.order_by((ParentQuestion.status == "new").desc(), ParentQuestion.asked_at.desc()).limit(200).all()
+    lang = getattr(g, "lang", "ar")
+    from app.models import Visit
+    last = {}
+    for r in rows:
+        if r.patient_id not in last:
+            last[r.patient_id] = (Visit.query.filter_by(patient_id=r.patient_id)
+                                  .order_by(Visit.visit_date.desc(), Visit.id.desc()).first())
+    return render_template("patients/parents_questions.html", rows=rows, show=show, done_id=done_id,
+                           configured=po.configured(), offered=pq.offered(), last=last,
+                           wa={r.id: pq.whatsapp_text(r, lang) for r in rows if r.status in ("answered", "see")})
 
 
 # ------------------------------------------------------- phone worklist ----

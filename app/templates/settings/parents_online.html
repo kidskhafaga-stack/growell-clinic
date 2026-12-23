@@ -164,6 +164,24 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
   </form>
 </div>
 
+{# أ-١٣ «اسأل الدكتور»: off after an update; needs the visits part. #}
+<div class="card gc-scale-in" style="margin-bottom:14px;" id="questions" data-parents-questions-settings>
+  <h3 style="margin:0 0 4px;"><i class="bi bi-chat-left-text"></i> {{ t('parents_qa.settings_title') }}</h3>
+  <p class="hint" style="margin:0 0 10px;">{{ t('parents_qa.settings_hint') }}
+    {% if qa_module %}<a href="{{ url_for('patients.parents_questions') }}">{{ t('parents_qa.open_list') }}</a>{% endif %}</p>
+  {% if qa_module %}
+  <form method="post" style="display:grid;gap:12px;max-width:880px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:0;">
+      <input type="checkbox" name="qa_on" value="1" {{ 'checked' if qa_on }}> {{ t('parents_qa.on') }}</label>
+    <p class="hint" style="margin:0;">{{ t('parents_qa.settings_note') }}</p>
+    <div><button class="btn btn-primary gc-press" name="action" value="questions"><i class="bi bi-check2"></i> {{ t('parents_online.save') }}</button></div>
+  </form>
+  {% else %}
+  <p class="hint" style="margin:0;">{{ t('parents_qa.no_module') }}</p>
+  {% endif %}
+</div>
+
 {# أ-١٢: the specialty cards on the family's page — set on the card's own screen. #}
 {% if heart_card_door and heart_card_door.may %}
 <div class="card gc-scale-in" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;" data-parents-cards-door>
