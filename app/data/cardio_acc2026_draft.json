@@ -1,0 +1,1140 @@
+{
+  "_note_ar": "ق-٤ج (٢٢ ديسمبر ٢٠٢٦): سطور منقولة من الأشكال ٢–١١ في ACC 2026 (فتحات الشنت المعزولة عند الأطفال). مسودة بس: زرار «ابدأ مسودة من ACC 2026» في جدول متابعة القلب بيحفظها مسودة إصدار جديد، وما بتقترحش أي ميعاد لحد ما دكتور القلب يراجع كل سطر على الشكل والصفحة اللي جنبه ويعدّل ويعتمد. الدليل نفسه مش في المستودع (ACC بيمنع النسخ والتوزيع من غير إذن).",
+  "source": "ACC 2026 — Sachdeva et al., Outpatient Management of Isolated Left-to-Right Shunt Lesions in Pediatric Patients, JACC 2026;87(22):3185–3206 (الأشكال ٢–١١)",
+  "source_ref": "doi:10.1016/j.jacc.2025.11.020",
+  "notes": "مسودة منقولة من الأشكال لسه ما اتراجعتش. اللي الأشكال بتقوله ومش داخل في السطور: اتجاه الشنت (يمين لشمال بعد شهرين ← تقييم ضغط رئوي)؛ «اتقفلت لوحدها ← خروج» (مكتوبة ملاحظة)؛ الـ PDA في المبتسر والـ AVSD غير المتوازن مستبعدين في الأشكال (علّمهم «مستبعدة»)؛ ASD غير Secundum والـ VSD المتعددة مش في الأشكال؛ طفل حالته «فيه عيب متبقي» ما بيطلعلوش سطر بعد الإصلاح (اكتب طريقة الإصلاح وعلّم «العيب المتبقي»)؛ ارتجاع الأورطي وLVOTO وخلل البطين مكتوبين ملاحظات.",
+  "rows": [
+    {
+      "defects": [
+        "ASD"
+      ],
+      "ref": "Fig 2–3, p. 3191–3192",
+      "subtypes": [
+        "Secundum"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "pvd_concern": [
+          "نعم"
+        ]
+      },
+      "action": "evaluate"
+    },
+    {
+      "defects": [
+        "ASD"
+      ],
+      "ref": "Fig 2–3, p. 3191–3192",
+      "subtypes": [
+        "Secundum"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "rv_dilation": [
+          "نعم"
+        ]
+      },
+      "action": "refer",
+      "note": "قسطرة أو جراحة"
+    },
+    {
+      "defects": [
+        "ASD"
+      ],
+      "ref": "Fig 2, p. 3191",
+      "subtypes": [
+        "Secundum"
+      ],
+      "state": "unrepaired",
+      "age_upto": 6,
+      "anchor": "birth",
+      "unit": "year",
+      "every": 1,
+      "note": "اتشخص قبل ٦ شهور: متابعة عند سن سنة؛ لو كويس من غير فحوص"
+    },
+    {
+      "defects": [
+        "ASD"
+      ],
+      "ref": "Fig 2, p. 3191",
+      "subtypes": [
+        "Secundum"
+      ],
+      "state": "unrepaired",
+      "age_above": 6,
+      "age_upto": 36,
+      "anchor": "birth",
+      "unit": "year",
+      "every": 3,
+      "every_to": 5,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "متابعة عند سن ٣–٥ سنين؛ لو اتقفلت: خروج من المتابعة"
+    },
+    {
+      "defects": [
+        "ASD"
+      ],
+      "ref": "Fig 2–3, p. 3191–3192",
+      "subtypes": [
+        "Secundum"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "rv_dilation": [
+          "لأ"
+        ]
+      },
+      "unit": "year",
+      "every": 3,
+      "every_to": 5,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "فتحة صغيرة من غير تمدد البطين الأيمن"
+    },
+    {
+      "defects": [
+        "ASD"
+      ],
+      "ref": "Fig 4, p. 3193",
+      "subtypes": [
+        "Secundum"
+      ],
+      "state": "repaired",
+      "how": "surgery",
+      "since_upto": 1,
+      "anchor": "repair",
+      "unit": "week",
+      "every": 2,
+      "every_to": 4,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "yes",
+        "CXR": "yes"
+      },
+      "note": "بعد الخروج من المستشفى؛ وقاية من التهاب الشغاف ٦ شهور بعد الإصلاح"
+    },
+    {
+      "defects": [
+        "ASD"
+      ],
+      "ref": "Fig 4, p. 3193",
+      "subtypes": [
+        "Secundum"
+      ],
+      "state": "repaired",
+      "how": "catheter",
+      "since_upto": 6,
+      "anchor": "repair",
+      "unit": "month",
+      "every": 6,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "yes",
+        "CXR": "yes"
+      },
+      "note": "بروتوكول الجهاز؛ مضاد صفائح ووقاية من التهاب الشغاف ٦ شهور"
+    },
+    {
+      "defects": [
+        "ASD"
+      ],
+      "ref": "Fig 4, p. 3193",
+      "subtypes": [
+        "Secundum"
+      ],
+      "state": "repaired",
+      "conds": {
+        "residual_grade": [
+          "بسيط",
+          "متوسط أو أكبر"
+        ],
+        "rv_dilation": [
+          "نعم"
+        ]
+      },
+      "unit": "month",
+      "every": 3,
+      "every_to": 6,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "yes"
+      },
+      "note": "حوّل للقفل لو تمدد البطين الأيمن مستمر أكتر من سنة متابعة، أو خلل في البطين الأيمن، أو اضطراب نظم، أو جلطات"
+    },
+    {
+      "defects": [
+        "ASD"
+      ],
+      "ref": "Fig 4, p. 3193",
+      "subtypes": [
+        "Secundum"
+      ],
+      "state": "repaired",
+      "conds": {
+        "residual_grade": [
+          "بسيط",
+          "متوسط أو أكبر"
+        ],
+        "rv_dilation": [
+          "لأ"
+        ]
+      },
+      "unit": "year",
+      "every": 1,
+      "every_to": 2,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      }
+    },
+    {
+      "defects": [
+        "ASD"
+      ],
+      "ref": "Fig 4, p. 3193",
+      "subtypes": [
+        "Secundum"
+      ],
+      "state": "repaired",
+      "conds": {
+        "residual_grade": [
+          "مفيش"
+        ]
+      },
+      "unit": "year",
+      "every": 2,
+      "every_to": 5,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      }
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 5, p. 3194",
+      "subtypes": [
+        "Muscular"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "hemo_significant": [
+          "نعم"
+        ],
+        "lv_dilation": [
+          "نعم"
+        ]
+      },
+      "action": "refer",
+      "note": "تمدد الجانب الأيسر مستمر أو بيزيد، أو الأعراض ما اتحسنتش على العلاج الدوائي"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 5, p. 3194",
+      "subtypes": [
+        "Muscular"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "hemo_significant": [
+          "نعم"
+        ]
+      },
+      "age_upto": 3,
+      "unit": "week",
+      "every": 2,
+      "every_to": 4,
+      "tests": {
+        "TTE": "maybe"
+      },
+      "note": "مع الطبيب أو طبيب الأطفال؛ لو فيه أعراض: علاج دوائي"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 5, p. 3194",
+      "subtypes": [
+        "Muscular"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "hemo_significant": [
+          "نعم"
+        ]
+      },
+      "age_above": 3,
+      "unit": "month",
+      "every": 3,
+      "every_to": 6,
+      "tests": {
+        "TTE": "maybe"
+      },
+      "note": "مع الطبيب أو طبيب الأطفال؛ لو فيه أعراض: علاج دوائي"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 5, p. 3194",
+      "subtypes": [
+        "Muscular"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "hemo_significant": [
+          "لأ"
+        ]
+      },
+      "unit": "year",
+      "every": 3,
+      "every_to": 5,
+      "note": "أو خروج من المتابعة لو الأهل وطبيب الأطفال ودكتور القلب متفقين؛ زيارة لحد ما النفخة تختفي"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 6, p. 3195",
+      "subtypes": [
+        "Perimembranous",
+        "Inlet",
+        "Outlet"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "lv_dilation": [
+          "نعم"
+        ]
+      },
+      "action": "refer",
+      "note": "مضاعفات (ارتجاع أورطي، تضخم الجانب الأيسر بيزيد، DCRV أو غشاء تحت الأورطي) أو ما استجابش للعلاج: جراحة"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 6, p. 3195",
+      "subtypes": [
+        "Perimembranous",
+        "Inlet",
+        "Outlet"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "hemo_significant": [
+          "نعم"
+        ]
+      },
+      "age_upto": 3,
+      "unit": "week",
+      "every": 2,
+      "every_to": 4,
+      "tests": {
+        "TTE": "maybe",
+        "ECG": "maybe"
+      },
+      "note": "لو فيه أعراض: علاج دوائي"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 6, p. 3195",
+      "subtypes": [
+        "Perimembranous",
+        "Inlet",
+        "Outlet"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "hemo_significant": [
+          "نعم"
+        ]
+      },
+      "age_above": 3,
+      "age_upto": 12,
+      "unit": "month",
+      "every": 3,
+      "every_to": 6,
+      "tests": {
+        "TTE": "maybe",
+        "ECG": "maybe"
+      },
+      "note": "لو فيه أعراض: علاج دوائي"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 6, p. 3195",
+      "subtypes": [
+        "Perimembranous",
+        "Inlet",
+        "Outlet"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "hemo_significant": [
+          "نعم"
+        ]
+      },
+      "age_above": 12,
+      "unit": "month",
+      "every": 6,
+      "every_to": 12,
+      "tests": {
+        "TTE": "maybe",
+        "ECG": "maybe"
+      },
+      "note": "لو فيه أعراض: علاج دوائي"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 6, p. 3195",
+      "subtypes": [
+        "Perimembranous",
+        "Inlet",
+        "Outlet"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "hemo_significant": [
+          "لأ"
+        ]
+      },
+      "unit": "year",
+      "every": 1,
+      "every_to": 2,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "لو اتقفلت لوحدها: خروج من المتابعة"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 7, p. 3196",
+      "state": "repaired",
+      "how": "surgery",
+      "since_upto": 1,
+      "anchor": "repair",
+      "unit": "week",
+      "every": 2,
+      "every_to": 4,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe",
+        "CXR": "maybe"
+      },
+      "note": "بعد الخروج من المستشفى؛ وقاية من التهاب الشغاف ٦ شهور بعد الإصلاح"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 7, p. 3196",
+      "state": "repaired",
+      "how": "catheter",
+      "since_upto": 1,
+      "anchor": "repair",
+      "unit": "month",
+      "every": 1,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "زيارات عند ١ و٦ و١٢ شهر؛ بروتوكول الجهاز؛ مضاد صفائح ووقاية ٦ شهور"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 7, p. 3196",
+      "state": "repaired",
+      "how": "catheter",
+      "since_above": 1,
+      "since_upto": 6,
+      "anchor": "repair",
+      "unit": "month",
+      "every": 6,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "زيارات عند ١ و٦ و١٢ شهر"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 7, p. 3196",
+      "state": "repaired",
+      "how": "catheter",
+      "since_above": 6,
+      "since_upto": 12,
+      "anchor": "repair",
+      "unit": "month",
+      "every": 12,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "زيارات عند ١ و٦ و١٢ شهر"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 7, p. 3196",
+      "state": "repaired",
+      "how": "surgery",
+      "since_above": 1,
+      "since_upto": 12,
+      "anchor": "repair",
+      "unit": "year",
+      "every": 1,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "لو مفيش مشاكل بعد الزيارة الأولى"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 7, p. 3196",
+      "state": "repaired",
+      "conds": {
+        "residual_grade": [
+          "متوسط أو أكبر"
+        ]
+      },
+      "unit": "month",
+      "every": 3,
+      "every_to": 12,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "وقاية من التهاب الشغاف؛ لو ارتجاع أورطي أكتر من بسيط أو تمدد البطين الأيسر مستمر: إيكو أكتر؛ حوّل للقفل لو أعراض أو تمدد مستمر أو ارتجاع أورطي متوسط أو أكتر"
+    },
+    {
+      "defects": [
+        "VSD"
+      ],
+      "ref": "Fig 7, p. 3196",
+      "state": "repaired",
+      "conds": {
+        "residual_grade": [
+          "مفيش",
+          "بسيط"
+        ]
+      },
+      "unit": "year",
+      "every": 2,
+      "every_to": 5,
+      "tests": {
+        "TTE": "maybe",
+        "ECG": "maybe"
+      },
+      "note": "وقاية من التهاب الشغاف لو فيه VSD متبقي"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 8, p. 3198",
+      "state": "unrepaired",
+      "conds": {
+        "pvd_concern": [
+          "نعم"
+        ]
+      },
+      "action": "evaluate"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 8, p. 3198",
+      "state": "unrepaired",
+      "conds": {
+        "pda_character": [
+          "متوسطة أو أكبر"
+        ]
+      },
+      "action": "refer"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 8, p. 3198",
+      "state": "unrepaired",
+      "conds": {
+        "pda_character": [
+          "صغيرة وصامتة"
+        ]
+      },
+      "action": "discharge"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 8, p. 3198",
+      "state": "unrepaired",
+      "conds": {
+        "pda_character": [
+          "صغيرة ومسموعة"
+        ],
+        "lv_dilation": [
+          "نعم"
+        ]
+      },
+      "action": "refer"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 8, p. 3198",
+      "state": "unrepaired",
+      "conds": {
+        "pda_character": [
+          "صغيرة ومسموعة"
+        ]
+      },
+      "age_upto": 12,
+      "unit": "month",
+      "every": 3,
+      "every_to": 6,
+      "tests": {
+        "TTE": "maybe"
+      }
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 8, p. 3198",
+      "state": "unrepaired",
+      "conds": {
+        "pda_character": [
+          "صغيرة ومسموعة"
+        ]
+      },
+      "age_above": 12,
+      "unit": "year",
+      "every": 1,
+      "every_to": 2,
+      "tests": {
+        "TTE": "yes"
+      },
+      "note": "أو تحويل اختياري للقفل بالقسطرة — قرار مشترك مع الأهل"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 9, p. 3199",
+      "state": "repaired",
+      "how": "surgery",
+      "since_upto": 1,
+      "anchor": "repair",
+      "unit": "week",
+      "every": 2,
+      "every_to": 4,
+      "tests": {
+        "TTE": "yes",
+        "CXR": "yes"
+      },
+      "note": "بعد الخروج من المستشفى"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 9, p. 3199",
+      "state": "repaired",
+      "how": "catheter",
+      "since_upto": 3,
+      "anchor": "repair",
+      "unit": "week",
+      "every": 2,
+      "every_to": 13,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "yes"
+      },
+      "note": "من أسبوعين لـ ٣ شهور؛ بروتوكول الجهاز؛ وقاية من التهاب الشغاف ٦ شهور"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 9, p. 3199",
+      "state": "repaired",
+      "conds": {
+        "residual_grade": [
+          "متوسط أو أكبر"
+        ]
+      },
+      "action": "refer",
+      "note": "PDA متبقي أو ضيق الشريان الرئوي الأيسر أو القوس: فكّر في CMR أو CCT أو مسح الرئة قبل التدخل"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 9, p. 3199",
+      "state": "repaired",
+      "conds": {
+        "residual_grade": [
+          "بسيط"
+        ]
+      },
+      "age_upto": 12,
+      "unit": "month",
+      "every": 3,
+      "every_to": 6,
+      "tests": {
+        "TTE": "yes"
+      },
+      "note": "وقاية من التهاب الشغاف لو فيه PDA متبقي"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 9, p. 3199",
+      "state": "repaired",
+      "conds": {
+        "residual_grade": [
+          "بسيط"
+        ]
+      },
+      "age_above": 12,
+      "unit": "year",
+      "every": 1,
+      "every_to": 2,
+      "tests": {
+        "TTE": "yes"
+      },
+      "note": "وقاية من التهاب الشغاف لو فيه PDA متبقي"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 9, p. 3199",
+      "state": "repaired",
+      "how": "surgery",
+      "conds": {
+        "residual_grade": [
+          "مفيش"
+        ]
+      },
+      "action": "discharge"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 9, p. 3199",
+      "state": "repaired",
+      "how": "catheter",
+      "conds": {
+        "residual_grade": [
+          "مفيش"
+        ]
+      },
+      "since_upto": 24,
+      "unit": "year",
+      "every": 1,
+      "tests": {
+        "TTE": "yes"
+      },
+      "note": "كل سنة أول سنتين"
+    },
+    {
+      "defects": [
+        "PDA"
+      ],
+      "ref": "Fig 9, p. 3199",
+      "state": "repaired",
+      "how": "catheter",
+      "conds": {
+        "residual_grade": [
+          "مفيش"
+        ]
+      },
+      "since_above": 24,
+      "unit": "year",
+      "every": 3,
+      "every_to": 5,
+      "tests": {
+        "TTE": "yes"
+      },
+      "note": "أو خروج من المتابعة"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 10, p. 3201",
+      "state": "unrepaired",
+      "conds": {
+        "pvd_concern": [
+          "نعم"
+        ]
+      },
+      "action": "evaluate"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 10, p. 3201",
+      "subtypes": [
+        "Complete",
+        "Intermediate"
+      ],
+      "state": "unrepaired",
+      "age_above": 3,
+      "action": "refer",
+      "note": "إصلاح جراحي عند سن ٣–٦ شهور"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 10, p. 3201",
+      "subtypes": [
+        "Complete",
+        "Intermediate"
+      ],
+      "state": "unrepaired",
+      "age_upto": 3,
+      "unit": "week",
+      "every": 2,
+      "every_to": 4,
+      "tests": {
+        "TTE": "maybe",
+        "ECG": "maybe"
+      },
+      "note": "لو فيه أعراض: علاج دوائي؛ إصلاح جراحي عند سن ٣–٦ شهور"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 10, p. 3201",
+      "subtypes": [
+        "Partial",
+        "Transitional"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "lv_dilation": [
+          "نعم"
+        ]
+      },
+      "action": "refer",
+      "note": "تمدد البطين الأيسر أو الأيمن أو Qp:Qs أكتر من 1.5: فكّر في CMR لو محتاج تقييم أدق، وحوّل للإصلاح"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 10, p. 3201",
+      "subtypes": [
+        "Partial",
+        "Transitional"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "rv_dilation": [
+          "نعم"
+        ]
+      },
+      "action": "refer",
+      "note": "تمدد البطين الأيسر أو الأيمن أو Qp:Qs أكتر من 1.5: فكّر في CMR لو محتاج تقييم أدق، وحوّل للإصلاح"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 10, p. 3201",
+      "subtypes": [
+        "Partial",
+        "Transitional"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "av_regurg": [
+          "شديد"
+        ]
+      },
+      "age_upto": 12,
+      "unit": "month",
+      "every": 2,
+      "every_to": 3,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "ارتجاع أكتر من متوسط؛ لو فيه أعراض: علاج دوائي"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 10, p. 3201",
+      "subtypes": [
+        "Partial",
+        "Transitional"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "av_regurg": [
+          "شديد"
+        ]
+      },
+      "age_above": 12,
+      "unit": "month",
+      "every": 3,
+      "every_to": 6,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "ارتجاع أكتر من متوسط؛ لو فيه أعراض: علاج دوائي"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 10, p. 3201",
+      "subtypes": [
+        "Partial",
+        "Transitional"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "av_regurg": [
+          "مفيش",
+          "بسيط",
+          "متوسط"
+        ]
+      },
+      "age_upto": 12,
+      "unit": "month",
+      "every": 3,
+      "every_to": 6,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      }
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 10, p. 3201",
+      "subtypes": [
+        "Partial",
+        "Transitional"
+      ],
+      "state": "unrepaired",
+      "conds": {
+        "av_regurg": [
+          "مفيش",
+          "بسيط",
+          "متوسط"
+        ]
+      },
+      "age_above": 12,
+      "unit": "year",
+      "every": 1,
+      "every_to": 2,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      }
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 11, p. 3202",
+      "state": "repaired",
+      "since_upto": 1,
+      "anchor": "repair",
+      "unit": "week",
+      "every": 2,
+      "every_to": 4,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "yes",
+        "CXR": "yes"
+      },
+      "note": "بعد الخروج من المستشفى؛ وقاية من التهاب الشغاف ٦ شهور بعد الإصلاح؛ لو معرّض لمرض أوعية الرئة: قيّم أو عالج"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 11, p. 3202",
+      "state": "repaired",
+      "conds": {
+        "residual_grade": [
+          "متوسط أو أكبر"
+        ]
+      },
+      "since_upto": 12,
+      "unit": "month",
+      "every": 2,
+      "every_to": 3,
+      "tests": {
+        "TTE": "maybe",
+        "ECG": "maybe"
+      },
+      "note": "عيب متبقي مهم: علاج دوائي؛ وقاية لو VSD متبقي؛ لو أعراض أو العيب بيزيد أو خلل البطين الأيسر: يُنظر في الجراحة"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 11, p. 3202",
+      "state": "repaired",
+      "conds": {
+        "av_regurg": [
+          "شديد"
+        ]
+      },
+      "since_upto": 12,
+      "unit": "month",
+      "every": 2,
+      "every_to": 3,
+      "tests": {
+        "TTE": "maybe",
+        "ECG": "maybe"
+      },
+      "note": "ارتجاع شديد = عيب متبقي مهم: علاج دوائي؛ لو أعراض أو بيزيد أو خلل البطين الأيسر: يُنظر في الجراحة"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 11, p. 3202",
+      "state": "repaired",
+      "conds": {
+        "residual_grade": [
+          "متوسط أو أكبر"
+        ]
+      },
+      "since_above": 12,
+      "unit": "month",
+      "every": 3,
+      "every_to": 6,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "عيب متبقي مهم: علاج دوائي؛ وقاية لو VSD متبقي"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 11, p. 3202",
+      "state": "repaired",
+      "conds": {
+        "av_regurg": [
+          "شديد"
+        ]
+      },
+      "since_above": 12,
+      "unit": "month",
+      "every": 3,
+      "every_to": 6,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      },
+      "note": "ارتجاع شديد = عيب متبقي مهم: علاج دوائي"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 11, p. 3202",
+      "state": "repaired",
+      "since_upto": 12,
+      "unit": "month",
+      "every": 3,
+      "every_to": 6,
+      "tests": {
+        "TTE": "maybe",
+        "ECG": "maybe"
+      },
+      "note": "مفيش عيب متبقي مهم: لحد سنة بعد الخروج"
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 11, p. 3202",
+      "state": "repaired",
+      "conds": {
+        "av_regurg": [
+          "متوسط"
+        ]
+      },
+      "since_above": 12,
+      "unit": "month",
+      "every": 6,
+      "every_to": 12,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      }
+    },
+    {
+      "defects": [
+        "AVSD"
+      ],
+      "ref": "Fig 11, p. 3202",
+      "state": "repaired",
+      "conds": {
+        "av_regurg": [
+          "مفيش",
+          "بسيط"
+        ]
+      },
+      "since_above": 12,
+      "unit": "year",
+      "every": 1,
+      "every_to": 3,
+      "tests": {
+        "TTE": "yes",
+        "ECG": "maybe"
+      }
+    }
+  ]
+}

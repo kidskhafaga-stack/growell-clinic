@@ -19837,6 +19837,13 @@
     "window": "from {a} to {b}",
     "reason_outside": "Reason (required outside the range)"
   },
+  "cardio_q4c": {
+    "title": "A draft from ACC 2026",
+    "how": "Rows transcribed from Figures 2–11 of ACC 2026 (isolated ASD, VSD, PDA and AVSD), each with its figure and page. The button only saves them as a draft of a new version: it suggests no date until the cardiologist checks every row against the guideline, edits what needs it and approves. What the figures say that the rows do not hold is in the draft's note.",
+    "start": "Start a draft from ACC 2026",
+    "confirm": "Save ACC 2026's rows as a draft of a new version? It suggests nothing until the cardiologist approves it.",
+    "started": "Draft version {v} from ACC 2026 saved ({n} rows) — the cardiologist checks it against the guideline and approves."
+  },
   "cardio_remind": {
     "title": "Heart follow-up reminder",
     "on": "On: families are reminded {n} days before the date, and when it has passed with nothing booked",
