@@ -2035,6 +2035,10 @@ def results():
     from app.utils.privacy import doctor_locked_id
     from app.utils.results_inbox import arrived_unread
 
+    # Reports families sent from their page (أ-٨) are taken in first — at
+    # most every five minutes, and never an error on this screen.
+    from app.utils import parents_uploads
+    parents_uploads.maybe_pull()
     mine = request.args.get("scope", "mine") != "all"
     doctor_id = doctor_locked_id() or (current_user.id if mine else None)
     # An admin or a receptionist has no films of their own to read; showing

@@ -15086,7 +15086,8 @@
     "sms_off": "Off",
     "sms_fallback_on": "If a message does not reach WhatsApp (the number has no WhatsApp, or sending failed): it is sent by SMS.",
     "sms_fallback_off": "If a message does not reach WhatsApp: it is not sent by SMS. You can switch that on in the settings.",
-    "sms_settings": "SMS settings"
+    "sms_settings": "SMS settings",
+    "ch_parents_page": "the parents' page"
   },
   "book": {
     "title": "Request an appointment",
@@ -19878,5 +19879,12 @@
     "review": "Review",
     "home": "At home",
     "home_hint": "A measurement the family took at home, confirmed by someone at the clinic."
+  },
+  "parents_up": {
+    "settings_title": "Order results from the parents' page",
+    "settings_hint": "Tests and scans the doctor asked for «done outside» show on the child's page, each with «Upload the result». The file reaches the order itself, in «Results that came back».",
+    "open_list": "Results that came back",
+    "on": "Families upload order results from the child's page",
+    "settings_note": "A photo or a PDF, 3 MB a file and 8 files an order. The phone shrinks the photo and seals the file; it waits outside at most 7 days until the program takes it. A file writes no result: the doctor reads it, writes and saves. Needs page version pp-7 or later."
   }
 }

@@ -2465,6 +2465,9 @@ def cashier_poll():
     # And the measurements families took at home (أ-١١).
     from app.utils import parents_readings
     parents_readings.maybe_pull()
+    # And the reports families sent for what the doctor asked (أ-٨).
+    from app.utils import parents_uploads
+    parents_uploads.maybe_pull()
 
     on_date = _cashier_date()
     start, end = _clinic_day(on_date)
