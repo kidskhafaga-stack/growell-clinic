@@ -780,7 +780,6 @@ function viewerMain() {
   // المفتاح)، فبتلاقيه في الموبايل نفسه: اتحفظ أول مرة اتفتحت.
   const KK = 'pp_k_' + KIND + ID, BK = 'pp_b_' + KIND + ID, BN = 'pp_bn_' + KIND + ID
   let KEY = (location.hash || '').slice(1)
-  if (!/^[0-9a-f]{32}$/.test(KEY)) { try { KEY = localStorage.getItem(KK) || KEY } catch (e) {} }
   const APP = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true
   const UA = navigator.userAgent || ''
   const IOS = /iPad|iPhone|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1)
@@ -795,6 +794,46 @@ function viewerMain() {
   const b64e = buf => btoa(String.fromCharCode.apply(null, Array.from(new Uint8Array(buf))))
   const b64d = x => Uint8Array.from(atob(x), c => c.charCodeAt(0))
   const enc = x => new TextEncoder().encode(x)
+  // اللي بيتحفظ على الموبايل (مفتاح اللينك و«افتكرني») بيتشفّر بمفتاح AES اتعمل على
+  // الموبايل ده ومايتطلعش منه (non-extractable، في IndexedDB): نسخة من التخزين
+  // (باك أب، أو برنامج تاني بيقرا) مالهاش لازمة بره الموبايل ده.
+  function idb(mode, fn) {
+    return new Promise((ok, no) => {
+      const r = indexedDB.open('pp_dev', 1)
+      r.onupgradeneeded = () => r.result.createObjectStore('k')
+      r.onerror = () => no(r.error)
+      r.onsuccess = () => {
+        const db = r.result, tx = db.transaction('k', mode), q = fn(tx.objectStore('k'))
+        tx.oncomplete = () => { db.close(); ok(q && q.result) }
+        tx.onerror = tx.onabort = () => { db.close(); no(tx.error) }
+      }
+    })
+  }
+  async function devKey(make) {
+    let k = await idb('readonly', st => st.get('dev'))
+    if (!k && make) {
+      k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
+      await idb('readwrite', st => st.put(k, 'dev'))
+    }
+    return k || null
+  }
+  async function keep(name, value) {
+    try {
+      const k = await devKey(true), iv = u8(12)
+      const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc(value))
+      localStorage.setItem(name, 'v1.' + b64e(iv) + '.' + b64e(ct))
+    } catch (e) { try { localStorage.removeItem(name) } catch (x) {} }
+  }
+  async function load(name) {
+    try {
+      const v = (localStorage.getItem(name) || '').split('.')
+      if (v.length !== 3 || v[0] !== 'v1') { localStorage.removeItem(name); return '' }
+      const k = await devKey(false)
+      if (!k) { localStorage.removeItem(name); return '' }
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(v[1]) }, k, b64d(v[2]))
+      return new TextDecoder().decode(pt)
+    } catch (e) { try { localStorage.removeItem(name) } catch (x) {} return '' }
+  }
   function appHead() {
     if (!APPABLE) return
     if (IOS) {
@@ -861,6 +900,7 @@ function viewerMain() {
       await doOpen(new TextDecoder().decode(pt), true, true)
     } catch (e) { say('bio_fail', true) } finally { $('bio').disabled = false }
   }
+  // مفتاح الموبايل نفسه (pp_dev) بيفضل: ممكن يكون فيه صفحة تانية محفوظة على نفس الموبايل.
   function forgetAll() { [SK, BK, KK, BN].forEach(k => { try { localStorage.removeItem(k) } catch (e) {} }) }
   // «📲 احفظ على الموبايل» و«🔐 افتح بالبصمة» تحت اسم الطفل.
   function appBar() {
@@ -1352,8 +1392,8 @@ function viewerMain() {
       try { o = await ppDecrypt(subtle, ID, d.wrapKey, j) } catch (e) { say('tamper', true); return }
       try {
         if (has(BK)) localStorage.removeItem(SK)
-        else if ($('remember').checked) localStorage.setItem(SK, secret); else localStorage.removeItem(SK)
-        if (APPABLE) localStorage.setItem(KK, KEY)
+        else if ($('remember').checked) await keep(SK, secret); else localStorage.removeItem(SK)
+        if (APPABLE) await keep(KK, KEY)
       } catch (e) {}
       CHECK = d.check
       if (APPABLE && APP && !appCounted) {
@@ -1374,11 +1414,14 @@ function viewerMain() {
   const Y = new Date().getFullYear(); for (let y = Y; y >= Y - 25; y--) $('y').add(new Option(String(y), String(y)))
   fetch('/api/brand').then(r => r.json()).then(b => { brand = b || {}; renderBrand(); appHead() }).catch(() => appHead())
 
+  ;(async () => {
   if (!['p', 'f', 'c', 'rx', 'r'].includes(KIND)) { $('ask').hidden = true; $('home').hidden = false; applyLang(); return }
   applyLang()
+  // من الأيقونة الصفحة بتتفتح من غير الجزء اللي بعد #: المفتاح المحفوظ (متشفّر).
+  if (!/^[0-9a-f]{32}$/.test(KEY)) KEY = await load(KK)
   if (!/^[0-9a-f]{32}$/.test(KEY)) { say('badlink', true); $('go').disabled = true; return }
   $('go').disabled = true
-  let saved = ''; try { saved = localStorage.getItem(SK) || '' } catch (e) {}
+  const saved = has(SK) ? await load(SK) : ''
   if (saved) $('remember').checked = true
   fetch('/api/' + KIND + '/' + ID + '/meta').then(r => r.status === 404 ? { gone: 1 } : r.json()).then(x => {
     if (x.gone) { say('gone', true); try { localStorage.removeItem(SK) } catch (e) {}; return }
@@ -1399,6 +1442,7 @@ function viewerMain() {
     if (p4.length !== 4) { say('need4', true); return }
     doOpen(dob + '|' + p4, false)
   }
+  })()
 }
 
 export const VIEWER = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
