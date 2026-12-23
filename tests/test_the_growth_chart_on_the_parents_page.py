@@ -123,7 +123,7 @@ def test_the_worker_draws_the_chart_and_says_so_in_its_version():
 
     src = open(os.path.join(os.path.dirname(__file__), "..", "outside", "parents", "worker.js"),
                encoding="utf-8").read()
-    assert re.search(r"export const VERSION = '([^']+)'", src).group(1) == po.WORKER_VERSION and po.WORKER_VERSION >= "pp-5"
+    assert re.search(r"export const VERSION = '([^']+)'", src).group(1) == po.WORKER_VERSION and int(po.WORKER_VERSION.split("-")[1]) >= 5
     assert "function chart(c)" in src and "k.charts" in src
     # Drawn element by element: nothing from the page's data is put in as HTML.
     body = src.split("function chart(c)")[1].split("\n  function ")[0]

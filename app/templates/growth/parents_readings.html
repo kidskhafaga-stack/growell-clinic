@@ -22,7 +22,7 @@
   </div>
 </div>
 
-{% if not offered %}
+{% if not offered and not heart_on %}
 <div class="notice" style="margin-bottom:14px;" data-none-offered>{{ t('parents_read.none_offered') }}</div>
 {% endif %}
 {% if not may_decide %}
@@ -42,6 +42,10 @@
   .rd-val { display: grid; grid-template-columns: 70px auto; column-gap: 8px; align-items: baseline; justify-content: start; }
   .rd-val b { white-space: nowrap; }
   .rd-val .was { grid-column: 1 / -1; color: var(--muted); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rd-sx { grid-template-columns: 1fr; }
+  .rd-sx > span { color: var(--muted); font-size: 0.82rem; }
+  .rd-sx ul { margin: 2px 0 0; padding-inline-start: 18px; color: #b45309; font-weight: 600; font-size: 0.9rem; }
+  .rd-sx li { margin: 1px 0; }
   .rd-flag { color: var(--danger, #b43b35); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rd-acts { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
   .rd-acts form { margin: 0; display: flex; gap: 8px; align-items: center; }
@@ -81,6 +85,19 @@
             </div>
             {% if k in fl %}<span class="rd-flag" data-flag="{{ k }}"><i class="bi bi-exclamation-triangle"></i> {{ t('parents_read.flag') }}</span>{% endif %}
           {% endif %}{% endfor %}
+          {% if r.spo2 is not none %}
+            <div class="rd-val" data-kind="sp"><span>{{ t('parents_read.spo2') }}</span>
+              <b><bdi dir="ltr">{{ r.spo2 }}</bdi> %</b>
+              {% set tg = targets.get(r.patient_id) %}
+              {% if tg is not none %}<span class="was" data-spo2-target>{{ t('parents_read.spo2_target') }} <bdi dir="ltr">{{ '%g'|format(tg) }}</bdi> %</span>{% endif %}
+            </div>
+          {% endif %}
+          {% set sx = prd.codes_of(r) %}
+          {% if sx %}
+            <div class="rd-val rd-sx" data-kind="sx"><span>{{ t('parents_read.signs') }}</span>
+              <ul>{% for n in prd.symptom_labels(sx, current_lang) %}<li>{{ n }}</li>{% endfor %}</ul>
+            </div>
+          {% endif %}
         </div></td>
         <td>
           {% if r.status == 'new' %}<span class="badge badge--warn">{{ t('parents_read.st_new') }}</span><span class="sub">&nbsp;</span>

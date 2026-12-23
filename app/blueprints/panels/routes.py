@@ -603,6 +603,18 @@ def parents_card(key):
             db.session.commit()
             flash(t("parents_card.saved_" + action), "success" if action == "on" else "warning")
             return redirect(here)
+        if action == "reads":
+            before = pc.reads_config(key)
+            try:
+                after = pc.set_reads(key, request.form.getlist("reads"), current_user)
+            except PermissionError:
+                abort(403)
+            if after != before:
+                ActivityLog.record("parents_card_reads", user_id=current_user.id, entity="setting",
+                                   detail=f"{key}: {','.join(before) or '-'} -> {','.join(after) or '-'}")
+            db.session.commit()
+            flash(t("parents_card.reads_saved"), "success")
+            return redirect(here + "#reads")
         if action == "draft":
             n = min(request.form.get("n", type=int) or 0, pc.MAX_LINES + 5)
             lines = [{"ar": request.form.get(f"ar_{i}"), "en": request.form.get(f"en_{i}"),
@@ -644,4 +656,5 @@ def parents_card(key):
                            may_approve=may_approve, lines=pc.working_lines(key),
                            approved=pc.approved(key), draft=pc.draft(key),
                            versions=pc.versions(key)[:10], max_lines=pc.MAX_LINES,
+                           reads=pc.reads_config(key), symptoms=pc.symptoms(key),
                            shipped=not pc.versions(key))

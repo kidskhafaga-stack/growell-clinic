@@ -248,7 +248,7 @@ def payload(patient):
     # أ-١١ «📏 قياس من البيت»: only when the clinic asks for readings — a
     # page of a clinic that does not stays exactly as it was.
     from app.utils import parents_readings as prd
-    if prd.offered():
+    if prd.wants(patient):  # the clinic's growth kinds, and the heart check (أ-١٢)
         out["reads"] = prd.for_page(patient)
         out.setdefault("k", pr.kid_token(patient.id))
     # أ-٨ «📎 مطلوب للطفل»: what the doctor asked for outside, with a button
@@ -383,8 +383,13 @@ def _send(page, body, dob_list, phones, user=None, force=False, days=None, log_i
         rec["asks"] = [a["t"] for a in body["asks"]]
     # And the readings it asks for (أ-١١), so the Worker takes only those.
     if page.kind in ("p", "f"):
-        from app.utils import parents_readings as prd
-        kinds = prd.offered()
+        # Per child since the heart check (أ-١٢): every kind any child on
+        # the page is asked for.
+        kinds = []
+        for part in [body] + list(body.get("kids") or []):
+            for x in ((part.get("reads") or {}).get("kinds") or []):
+                if x.get("t") and x["t"] not in kinds:
+                    kinds.append(x["t"])
         if kinds:
             rec["reads"] = kinds
         # And the orders a file may be sent for (أ-٨) — tokens of the open

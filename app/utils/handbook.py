@@ -5194,7 +5194,13 @@ SECTIONS = [
              "الأهل يدوسوا الزرار، والطلب بيدخل «طلبات المواعيد» ومكتوب جنبه «صفحة الأهل»، زي أي طلب: مابياخدش ميعاد من حد، "
              "والاستقبال (أو الدكتور لو موافقته شغالة) هو اللي يحجز. ولو الطفل عنده ميعاد مراجعة قلب حدده الدكتور، الطلب بيطلب "
              "اليوم ده. وصفحة الأهل بتكتب «اتحجز ✅» باليوم والساعة، أو «كلّموا العيادة» لو الطلب اترفض أو الميعاد اتلغى (والسبب "
-             "بيفضل جوه العيادة). محتاج Worker نسخة pp-9.",
+             "بيفضل جوه العيادة). محتاج Worker نسخة pp-9. "
+             "<b>قراءات البيت لطفل القلب (٢٣ ديسمبر):</b> من «اللي الأهل بيشوفوه» في كارت القلب ← «قراءات من البيت»، دكتور القلب "
+             "يختار: «علامات لاحظوها» (قايمة زي النهجان والعرق وقت الرضاعة، الأهل يعلّموا اللي حصل) و/أو «التشبّع في البيت»، "
+             "واللي بيتسأل بس للطفل اللي الدكتور كتبله «التشبّع المستهدف» في لوح القلب. القراية بتوصل «قراءات من الأهل» "
+             "جنب التشبّع المستهدف، وماتتكتبش في لوح القلب غير لما حد يأكدها: العلامة «نعم» بيوم القياس، والتشبّع في خانة "
+             "«التشبّع في البيت» لوحدها، فمابتشغّلش تنبيه تشبّع العيادة. البرنامج مابيحكمش على القراية، ولو الأهل علّموا "
+             "علامة الصفحة بتفكّرهم بسطور «كلّموا الدكتور على طول» اللي الدكتور اعتمدها. محتاج Worker نسخة pp-10.",
              "<b>A child's parents' page</b> (The child's vaccines → «Parents' page online»): «Make the parents' page» uploads an "
              "encrypted page with the vaccines given (by the brand recorded), what is left of courses begun here, the next dose, "
              "the last weight and the next appointment; it opens with the date of birth and the last 4 digits of any number "
@@ -5241,7 +5247,15 @@ SECTIONS = [
              "«Parents' page», like any other: it takes nobody's slot, and the reception (or the doctor, where their approval is "
              "on) books it. A child with a heart review a doctor dated asks for that day. The page then says «Booked ✅» with the "
              "day and time, or «Please call the clinic» if it was declined or the appointment cancelled (the reason stays in the "
-             "clinic). Needs Worker version pp-9."),
+             "clinic). Needs Worker version pp-9. "
+             "<b>Home readings for a heart child (23 Dec):</b> from the heart card's «What families see» → «Readings from home», "
+             "the heart doctor chooses «Signs they noticed» (a list such as breathlessness and sweating while feeding; the family "
+             "ticks what happened) and/or «Saturation at home», which is asked only for a child the doctor wrote a «target "
+             "saturation» for on the heart panel. A reading reaches «Readings from families» beside that target, and goes onto the "
+             "heart panel only once someone confirms it: each sign as «yes» on the day measured, and the saturation in its own "
+             "«Saturation at home» field, so it does not set off the clinic's saturation alert. The program does not judge a "
+             "reading; when a sign is ticked, the page points the family to the «Call the doctor straight away» lines the doctor "
+             "approved. Needs Worker version pp-10."),
             ("<b>صفحة الروشتة للأهل</b> (الروشتة ← «صفحة الروشتة للأهل»، لما صفحة الأهل تكون متظبطة): بترفع الروشتة زي ما "
              "الدكتور كتبها — الأدوية اللي بتتطبع بجرعتها ومدتها وتعليماتها — في صفحة متشفّرة لوحدها، وبعدها كود بيطلع على الروشتة "
              "المطبوعة يفتحها بتاريخ الميلاد وآخر ٤ أرقام. و«ابعت للأهل» على الواتساب بيبعت لينك الصفحة دي بدل لينك العيادة. "

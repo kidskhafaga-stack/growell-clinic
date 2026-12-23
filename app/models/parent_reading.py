@@ -38,6 +38,11 @@ class ParentReading(db.Model):
     # The growth record it became, once confirmed.
     growth_record_id = db.Column(db.Integer, db.ForeignKey("growth_records.id"))
     reject_reason = db.Column(db.String(160))
+    # أ-١٢ the heart child's home check: the saturation (a whole %) and the
+    # signs the family ticked (the heart panel's ``sym_*`` codes, comma-
+    # separated). A sign not ticked is «not asked», never «no».
+    spo2 = db.Column(db.Integer)
+    symptoms = db.Column(db.String(400))
 
     patient = db.relationship("Patient")
     doer = db.relationship("User", foreign_keys=[done_by])

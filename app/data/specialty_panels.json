@@ -444,6 +444,17 @@
           "how_en": "The doctor's figure for this child (lower in cyanotic defects). The «saturation below» alert compares with the latest one written here instead of the clinic's single figure."
         },
         {
+          "code": "spo2_home",
+          "label_ar": "التشبّع في البيت (من الأهل)",
+          "label_en": "Saturation at home (from the family)",
+          "type": "number",
+          "unit": "%",
+          "min": 50,
+          "max": 100,
+          "how_ar": "قراية الأهل من جهاز البيت، بتتكتب هنا بعد ما حد في العيادة يأكدها (صفحة الأهل، أ-١٢). مش نفس تشبّع العيادة، فمابتشغّلش تنبيه «التشبّع تحت الرقم».",
+          "how_en": "The family's reading from a home oximeter, written here once someone in the clinic confirms it (the family's page, أ-١٢). Not the clinic's own saturation, so it does not set off the «saturation below» alert."
+        },
+        {
           "code": "nyha_ross",
           "label_ar": "درجة القصور NYHA / Ross",
           "label_en": "Heart failure class (NYHA / Ross)",
