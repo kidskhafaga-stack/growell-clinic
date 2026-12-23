@@ -20,6 +20,8 @@ Held here:
 * the family's cards are their own file, apart from the doctor's panels.
 """
 import json
+import re
+from urllib.parse import urlparse
 import os
 import sys
 from datetime import timedelta
@@ -145,7 +147,10 @@ def test_the_draft_ships_with_sources_and_reaches_no_family(heart):
     _on(heart)
     _put(heart, "defect_kind", text="VSD", days_ago=3)
     page = heart["sign_in"]("doc").get(URL).get_data(as_text=True)
-    assert "data-parents-card-none" in page and "www.cdc.gov" in page
+    assert "data-parents-card-none" in page
+    # The draft's links on the page point at the CDC itself (the host, exactly).
+    hosts = {urlparse(u).hostname for u in re.findall(r'href="(https://[^"]+)"', page)}
+    assert "www.cdc.gov" in hosts
     assert draft[0]["ar"] in page and "data-parents-card-approve>" not in page
     assert len(_sections(heart)) == 1  # the date section only
 
