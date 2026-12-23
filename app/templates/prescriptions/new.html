@@ -4,6 +4,7 @@
 {% block page_heading %}{{ t('rx.new') }}{% endblock %}
 
 {% from "_picker.html" import drug_list with context %}
+{% from "prescriptions/_quick_add.html" import quick_add_box, quick_add_script with context %}
 
 {% block content %}
 <h1 class="page-title gc-animate">{{ t('rx.new') }}</h1>
@@ -279,6 +280,7 @@
                  x-on:keydown.escape="line.picker.close()"
                  x-on:blur="setTimeout(() => line.picker.close(), 150)">
           {{ drug_list('line.picker.', 'applyDrug(line, s)') }}
+          {% if quick_add %}{{ quick_add_box('line', 'line.drug_id', 'applyDrug(line, n)') }}{% endif %}
           <div class="hint" x-show="line.max" x-cloak>{{ t('rx.max_hint') }}: <span x-text="line.max"></span></div>
           <div class="hint" x-show="line.calc" x-cloak style="color:var(--green-700);">
             <i class="bi bi-calculator"></i> <span x-text="line.calc"></span></div>
@@ -547,6 +549,7 @@
   </div>
 </form>
 
+{% if quick_add %}{{ quick_add_script() }}{% endif %}
 <script>
   // Finding a child by typing, instead of scrolling a list that stopped at
   // five hundred names. Reuses the same picker widget as the ICD and drug
@@ -702,7 +705,7 @@ function rxForm(prefillWeight, prefillDx, prefillDxCode, prefillInvs, prefillMed
       const s = line.picker.take();
       if (s) { ev.preventDefault(); this.applyDrug(line, s); }
     },
-    blankLine(){ return this.withPicker({drug_id:'',name:'',dose:'',frequency:'',duration:'',instructions:'',printed:true,prn_reason:'',prn_hours:'',prn_max:'',max:'',dosePerKg:null,maxPerKg:null,conc:null,calc:'',aiBusy:false,aiNote:'',aiCompare:null}); },
+    blankLine(){ return this.withPicker({notFound:false,qa:null,drug_id:'',name:'',dose:'',frequency:'',duration:'',instructions:'',printed:true,prn_reason:'',prn_hours:'',prn_max:'',max:'',dosePerKg:null,maxPerKg:null,conc:null,calc:'',aiBusy:false,aiNote:'',aiCompare:null}); },
     addLine(){ this.lines.push(this.blankLine()); },
     continueMed(m){ this.lines.push(this.withPicker({drug_id:m.drug_id||'',name:m.drug_name||'',dose:m.dose||'',frequency:m.frequency||'',duration:m.duration||'',instructions:m.instructions||'',printed:true,prn_reason:'',prn_hours:'',prn_max:'',max:'',dosePerKg:null,maxPerKg:null,conc:null,calc:'',aiBusy:false,aiNote:'',aiCompare:null})); },
     // The assistant answers *beside* the reference and fills nothing. It used
@@ -841,7 +844,12 @@ function rxForm(prefillWeight, prefillDx, prefillDxCode, prefillInvs, prefillMed
       const s = v.picker.take();
       if (s) { ev.preventDefault(); this.applyInv(v, s); }
     },
-    askDrug(l){ l.picker.q = l.name; l.picker.search(); },
+    async askDrug(l){
+      l.picker.q = l.name; await l.picker.search();
+      // «Not found» is what the search said about this very text.
+      l.notFound = !l.drug_id && l.picker.searched && !l.picker.items.length
+                   && (l.name || '').trim().length >= 3 && l.picker.q === l.name;
+    },
     applyDrug(l, s){
       // `name` already carries the strength: "Brufen" on its own is not a
       // prescription, and it is what tells two rows of the same brand apart.

@@ -360,8 +360,18 @@ class Drug(db.Model):
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     notes = db.Column(db.Text)
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+    # Added by a doctor from the prescription line because it was not in the
+    # guide (ب-١٤, utils/drug_quickadd): «محتاج مراجعة» until the pharmacist
+    # or the manager has read it. ``details_source`` keeps, as JSON, the page
+    # each field the doctor accepted from «هات بياناته» came from.
+    needs_review = db.Column(db.Boolean, default=False)
+    added_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    reviewed_by_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    reviewed_at = db.Column(db.DateTime)
+    details_source = db.Column(db.Text)
 
     generic = db.relationship("GenericDrug", back_populates="brands")
+    added_by = db.relationship("User", foreign_keys=[added_by_id])
     # Every active ingredient, ``generic`` being the one dosing is read from.
     ingredients = db.relationship("GenericDrug", secondary=drug_ingredients,
                                   lazy="selectin")

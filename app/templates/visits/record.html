@@ -1,6 +1,7 @@
 {% extends "shell.html" %}
 {% from "_card_look.html" import card_attrs, card_mark with context %}
 {% from "_picker.html" import drug_list with context %}
+{% from "prescriptions/_quick_add.html" import quick_add_box, quick_add_script with context %}
 {% import "visits/_investigation_files.html" as inv_files with context %}
 {% import "labs/_values.html" as lab_values with context %}
 {% import "patients/_lab_curves.html" as lab_curves with context %}
@@ -2843,6 +2844,7 @@
                  x-on:keydown.escape="picker.close()"
                  x-on:blur="setTimeout(() => picker.close(), 150)">
           {{ drug_list('picker.', 'applyDrug(s)') }}
+          {% if quick_add %}{{ quick_add_box('$data', 'drugId || genericId', 'applyDrug(n)') }}{% endif %}
         </div>
         <div class="form-row"><label>{{ t('rx.dose') }}</label><input class="input" name="dose" x-model="dose"></div>
         <div class="form-row"><label>{{ t('rx.frequency') }}</label><input class="input" name="frequency" x-model="frequency"></div>
@@ -4040,16 +4042,20 @@
     };
   }
 
+  {% if quick_add %}</script>{{ quick_add_script() }}<script>{% endif %}
   function medWriter(searchUrl) {
     return {
       name: '', dose: '', frequency: '', instructions: '',
-      drugId: '', genericId: '',
+      drugId: '', genericId: '', notFound: false, qa: null,
       picker: window.gcPicker({ url: searchUrl }),
-      onInput() {
+      async onInput() {
         // Typing past a chosen drug drops the link to it: otherwise the
         // medicine is filed against a product whose name is no longer there.
         this.drugId = ''; this.genericId = '';
-        this.picker.q = this.name; this.picker.search();
+        this.picker.q = this.name; await this.picker.search();
+        // «Not in the guide» (ب-١٤): what the search said about this very text.
+        this.notFound = !this.drugId && this.picker.searched && !this.picker.items.length
+                        && (this.name || '').trim().length >= 3 && this.picker.q === this.name;
       },
       // `this` is the component here, so these writes go through Alpine's
       // proxy and the fields actually fill in.

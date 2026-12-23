@@ -36,6 +36,8 @@
       <i class="bi bi-people"></i> {{ t('dtc.title') }}</a>
     <a class="btn btn-outline gc-press" href="{{ url_for('prescriptions.shortages') }}" data-to-shortages>
       <i class="bi bi-exclamation-octagon"></i> {{ t('dtc.shortages') }}</a>
+    <a class="btn btn-outline gc-press" href="{{ url_for('prescriptions.drugs_to_review') }}" data-to-qa-review>
+      <i class="bi bi-capsule"></i> {{ t('rx.qa_door') }}</a>
     {# GAHAR MMS.02 — antimicrobial stewardship. #}
     <a class="btn btn-outline gc-press" href="{{ url_for('pharmacy.stewardship') }}" data-to-stewardship>
       <i class="bi bi-capsule-pill"></i> {{ t('asp.title') }}</a>

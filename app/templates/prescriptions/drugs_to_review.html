@@ -1,0 +1,70 @@
+{% extends "shell.html" %}
+{% set active_module = 'prescriptions' %}
+{% block title %}{{ t('rx.qa_review_title') }}{% endblock %}
+{% block page_heading %}{{ t('rx.qa_review_title') }}{% endblock %}
+
+{% block content %}
+{# ب-١٤: products a doctor added from the prescription line because they were
+   not in the guide (`utils/drug_quickadd`). Read once by the pharmacist or the
+   manager: «اتراجع» takes the mark off; changing a field is done in the guide. #}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+  <div>
+    <h1 class="page-title"><i class="bi bi-capsule"></i> {{ t('rx.qa_review_title') }}</h1>
+    <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('rx.qa_review_sub') }}</p>
+  </div>
+  {% if current_user.role == 'admin' or current_user.is_owner %}
+  <a class="btn btn-outline gc-press" href="{{ url_for('prescriptions.drugs') }}"><i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('rx.catalogue') }}</a>
+  {% endif %}
+</div>
+
+<div class="card gc-scale-in" style="margin-bottom:14px;">
+  {% if rows %}
+  <div style="overflow-x:auto;">
+  <table class="table" style="min-width:720px;" data-qa-review>
+    <thead><tr><th>{{ t('rx.trade_name') }}</th><th>{{ t('rx.qa_ingredient') }}</th><th>{{ t('rx.form') }} · {{ t('rx.strength') }}</th>
+      <th>{{ t('rx.qa_added_by') }}</th><th></th></tr></thead>
+    <tbody>{% for d in rows %}{% set src = sources.get(d.id) or {} %}
+      <tr data-qa-drug="{{ d.id }}">
+        <td dir="auto"><b>{{ d.trade_name }}</b>
+          {% if d.trade_name_ar %}<div class="hint" style="margin:0;">{{ d.trade_name_ar }}</div>{% endif %}
+          {% if d.manufacturer %}<div class="hint" style="margin:0;">{{ d.manufacturer }}</div>{% endif %}</td>
+        <td dir="ltr">{{ d.generic_name or '—' }}
+          {% if d.generic_id %}<div><span class="badge badge--success" data-qa-linked>{{ t('rx.qa_linked') }}</span></div>
+          {% else %}<div><span class="badge badge--muted" data-qa-unlinked>{{ t('rx.qa_unlinked') }}</span></div>{% endif %}</td>
+        <td dir="auto">{{ t('drug_forms.' ~ d.form) if d.form else '—' }}{% if d.strength %} · <span dir="ltr">{{ d.strength }}</span>{% endif %}
+          {% if d.drug_class %}<div class="hint" style="margin:0;" dir="ltr">{{ d.drug_class }}</div>{% endif %}</td>
+        <td>{{ d.added_by.full_name if d.added_by else '—' }}
+          <div class="hint" style="margin:0;" dir="ltr">{{ d.created_at.strftime('%Y-%m-%d') }}</div>
+          {% if src %}<div class="hint" style="margin:4px 0 0;" data-qa-sources>{{ t('rx.qa_sources') }}:
+            {% for k, u in src.items() %}<a href="{{ u }}" target="_blank" rel="noopener noreferrer">{{ t('rx.qa_f_' ~ k) }}</a>{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}</td>
+        <td style="white-space:nowrap;">
+          <form method="post" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="reviewed"><input type="hidden" name="drug_id" value="{{ d.id }}">
+            <button class="btn btn-sm btn-primary gc-press" data-qa-reviewed><i class="bi bi-check2"></i> {{ t('rx.qa_mark_reviewed') }}</button>
+          </form>
+          {% if current_user.role == 'admin' or current_user.is_owner %}
+          <a class="btn btn-sm btn-outline gc-press" href="{{ url_for('prescriptions.drugs', q=d.trade_name) }}"><i class="bi bi-pencil-square"></i> {{ t('rx.qa_edit') }}</a>
+          {% endif %}
+        </td>
+      </tr>{% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="hint" style="margin:0;" data-no-qa-review>{{ t('rx.qa_review_none') }}</p>{% endif %}
+</div>
+
+{% if current_user.role == 'admin' or current_user.is_owner %}
+<div class="card gc-scale-in" data-qa-who>
+  <h3 style="margin:0 0 8px;"><i class="bi bi-person-check"></i> {{ t('rx.qa_who_title') }}</h3>
+  <form method="post" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="who">
+    {% for m in modes %}
+    <label style="display:flex;gap:6px;align-items:center;margin:0;"><input type="radio" name="who" value="{{ m }}" {{ 'checked' if who == m }}> {{ t('rx.qa_who_' ~ m) }}</label>
+    {% endfor %}
+    <button class="btn btn-primary btn-sm gc-press"><i class="bi bi-check2"></i> {{ t('common.save') }}</button>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
