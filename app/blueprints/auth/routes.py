@@ -18,11 +18,13 @@ from app.i18n import set_locale, t
 from app.models import ActivityLog, Setting, User
 from app.utils.decorators import client_ip
 from app.utils.rate_limit import LOGIN_PER_MINUTE, limit
+from app.utils.safe_redirect import same_site_path
 
 
 def _is_safe_next(target):
-    """Only allow same-app relative redirects after login."""
-    return bool(target) and target.startswith("/") and not target.startswith("//")
+    """Only allow same-app relative redirects after login
+    (``utils/safe_redirect``: no ``/\\host``, no ``//host``, no scheme)."""
+    return same_site_path(target) is not None
 
 
 def _lockout_config():
@@ -183,7 +185,7 @@ def finish_login(user, remember, next_page=None):
     if first:
         return redirect(first)
     if _is_safe_next(next_page):
-        return redirect(next_page)
+        return redirect(same_site_path(next_page))
     # Honour the user's preferred landing page, if set and openable.
     # `can_access` alone was not enough: a module switched off after
     # somebody chose it still builds a URL and still passes the permission
