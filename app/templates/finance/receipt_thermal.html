@@ -1,4 +1,5 @@
 <!doctype html>
+{% import "finance/_receipt_bits.html" as bits with context %}
 <html dir="{{ direction }}" lang="{{ current_lang }}">
 <head>
   <meta charset="utf-8">
@@ -10,7 +11,7 @@
      writes in Settings. What changed is how it reads: a proportional
      Arabic face instead of Courier, figures with their currency at the edge
      of the paper digit under digit, the time and who collected, each
-     payment with its method, a black bar for the total, and a stamp that
+     payment with its method, a black bar for the total, and a bold unframed line that
      says paid or still owed. #}
   <style>
     @page { size: 80mm auto; margin: 3mm; }
@@ -19,11 +20,6 @@
     body { width: 72mm; margin: 0 auto; color: #000; background: #fff;
       font-family: "Tahoma", "Segoe UI", "Arial", sans-serif; font-size: 12px; line-height: 1.5; }
     .center { text-align: center; }
-    .logo { display: block; margin: 0 auto 2px; max-width: 56mm; max-height: 22mm; object-fit: contain; }
-    /* A colour logo on a thermal head comes out as grey dots; with no
-       black-and-white one uploaded, the colour one is printed as black and
-       white at high contrast instead. */
-    .logo.bw { filter: grayscale(1) contrast(1.8); }
     .clinic-name { font-weight: 700; font-size: 15px; margin-top: 2px; }
     .muted { font-size: 10.5px; }
     .tax-badge { display: inline-block; border: 1.5px solid #000; border-radius: 4px;
@@ -37,63 +33,33 @@
     td.r { text-align: end; white-space: nowrap; font-variant-numeric: tabular-nums; }
     td.k { width: 26mm; }
     .b { font-weight: 700; }
-    .info { border: 1px solid #000; border-radius: 4px; padding: 4px 6px; }
-    .info td.k { font-size: 11px; }
+    /* No frame round the details: every row on the slip — details, items,
+       payments — starts and ends on the same two edges, so the eye runs
+       straight down the labels on one side and the figures on the other. */
+    .info td { padding: 1px 0; }
     .items thead td { font-weight: 700; border-bottom: 1px solid #000; padding-bottom: 2px; }
     .items td.r { width: 25mm; }
     .items .sub { font-size: 10.5px; }
     .total-bar { display: flex; justify-content: space-between; align-items: center;
       background: #000; color: #fff; font-weight: 700; font-size: 15px;
-      padding: 4px 6px; border-radius: 3px; margin: 6px 0 4px; }
+      padding: 4px 6px; border-radius: 3px; margin: 6px -6px 4px; }
+    /* The bar reaches 6px past the column on both sides, so the word and
+       the figure inside it sit on the same edges as the rows above. */
     .total-bar .n { font-variant-numeric: tabular-nums; white-space: nowrap; }
-    .stamp { display: inline-block; border: 2px solid #000; border-radius: 5px;
-      padding: 2px 12px; font-weight: 700; font-size: 13px; margin: 6px 0 2px; letter-spacing: .3px; }
+    /* No frame round the stamp: the owner, 21 Dec 2026, «شيله». */
+    .stamp { display: inline-block; font-weight: 700; font-size: 13px;
+      margin: 6px 0 2px; letter-spacing: .3px; }
     .foot { margin-top: 6px; font-size: 10.5px; white-space: pre-line; }
-    .barcode { margin: 6px auto 0; text-align: center; }
-    .barcode svg { width: 60mm; height: 11mm; display: block; margin: 0 auto; }
-    .barcode .code { font-size: 10.5px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
-    .prog-logo { display: block; margin: 6px auto 0; max-width: 30mm; max-height: 10mm; object-fit: contain; }
-    .prog-text { display: none; font-size: 10px; margin-top: 4px; }
     @media screen { body { box-shadow: 0 0 0 1px #ccc; padding: 6mm; margin: 22px auto; } }
     @media print { .noprint { display: none !important; } }
-    /* ط-٣ (RECEIPT_PLAN.md) — on screen the receipt comes out of the
-       printer line by line, then the print dialog opens. Only on screen,
-       only for someone whose device has not asked for less motion, and
-       never on the paper: the printout is the whole receipt at once. */
-    @media screen {
-      body.feeding { box-shadow: none; padding-top: 0; }
-      .printer { height: 16px; margin: 0 -8mm 0; border-radius: 8px 8px 4px 4px;
-        background: linear-gradient(#3b3f46, #1f2227); position: relative; z-index: 2; }
-      .printer::after { content: ""; position: absolute; inset-inline: 7mm; bottom: 3px; height: 3px;
-        border-radius: 2px; background: #000; }
-      .paper { position: relative; }
-      body.feeding .paper { box-shadow: 0 0 0 1px #ccc, 0 6px 14px rgba(0,0,0,.12); padding: 4mm 6mm 6mm;
-        margin: 0 -6mm; background: #fff; }
-      body.feeding .paper.go { animation: feed var(--feed-ms, 1500ms) steps(var(--feed-steps, 30), end) both; }
-      body.feeding .paper.go::after { content: ""; position: absolute; inset-inline: 0; height: 2px;
-        background: rgba(0,0,0,.25); animation: head var(--feed-ms, 1500ms) steps(var(--feed-steps, 30), end) both; }
-      @keyframes feed { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
-      @keyframes head { from { top: 0; opacity: 1; } 99% { opacity: 1; } to { top: 100%; opacity: 0; } }
-    }
-    @media print {
-      .printer { display: none !important; }
-      .paper { clip-path: none !important; animation: none !important; box-shadow: none !important;
-        padding: 0 !important; margin: 0 !important; }
-      .paper::after { display: none !important; }
-    }
+    {{ bits.css() }}
   </style>
 </head>
 <body>
-  <div class="printer noprint" aria-hidden="true" data-printer hidden></div>
+  {{ bits.printer() }}
   <div class="paper" data-paper>
   <div class="center" data-receipt-head>
-    {% if clinic.show_logo_print %}
-      {% if clinic.thermal_logo_url %}
-      <img class="logo" src="{{ clinic.thermal_logo_url }}" alt="" data-thermal-logo>
-      {% elif clinic.logo_url %}
-      <img class="logo bw" src="{{ clinic.logo_url }}" alt="" data-clinic-logo>
-      {% endif %}
-    {% endif %}
+    {{ bits.logo() }}
     <div class="clinic-name">{{ clinic.name_ar if current_lang=='ar' and clinic.name_ar else clinic.name }}</div>
     {% if clinic.phone %}<div class="muted" dir="ltr">{{ clinic.phone }}</div>{% endif %}
     {% set addr = clinic.address if current_lang=='ar' else (clinic.address_en or clinic.address) %}
@@ -161,20 +127,12 @@
     {% endif %}
   </div>
 
-  {% if barcode_svg %}
-  {# ط-٢ — scanned into the invoice search, it opens this bill. #}
-  <div class="barcode" data-receipt-barcode>{{ barcode_svg|safe }}
-    <div class="code" dir="ltr">{{ invoice.invoice_number }}</div></div>
-  {% endif %}
+  {{ bits.barcode(invoice.invoice_number) }}
 
   <hr class="cut">
   <div class="center" data-receipt-foot>
     {% if thermal_footer %}<div class="foot">{{ thermal_footer }}</div>{% endif %}
-    {# The program's mark, once. The picture already carries the name and
-       the slogan; the text is there only for when the picture is missing. #}
-    <img class="prog-logo" src="{{ url_for('static', filename='img/brand/pediapro-logo-black.png') }}" alt=""
-         onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
-    <div class="prog-text">{{ program.name }} · {{ program.slogan }}</div>
+    {{ bits.program_mark() }}
   </div>
 
   </div>{# .paper #}
@@ -183,34 +141,7 @@
     <button onclick="window.print()" style="padding:8px 16px;font-size:13px;cursor:pointer;">🖨 {{ t('invoices.print') }}</button>
     {% if back_url %}<a href="{{ back_url }}" style="padding:8px 16px;font-size:13px;margin-inline-start:6px;text-decoration:none;border:1px solid #999;border-radius:4px;color:#000;">✕ {{ t('checkout.done') }}</a>{% endif %}
   </div>
-  <script>
-    // ط-٣: feed the receipt out line by line, then print. The number of
-    // steps follows the receipt's height (one step a line, about 18px), so
-    // a long bill takes a little longer than a short one — capped, because
-    // the desk is waiting. With less motion asked for, it prints as before.
-    (function () {
-      function print() { window.print(); }
-      var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var paper = document.querySelector('[data-paper]');
-      if (still || !paper || !('animation' in document.body.style)) {
-        window.addEventListener('load', function () { setTimeout(print, 200); });
-        return;
-      }
-      window.addEventListener('load', function () {
-        document.body.classList.add('feeding');
-        document.querySelector('[data-printer]').hidden = false;
-        var steps = Math.max(10, Math.round(paper.offsetHeight / 18));
-        var ms = Math.min(2400, Math.max(900, steps * 45));
-        paper.style.setProperty('--feed-steps', steps);
-        paper.style.setProperty('--feed-ms', ms + 'ms');
-        var done = false;
-        function finish() { if (done) return; done = true; setTimeout(print, 150); }
-        paper.addEventListener('animationend', function (e) { if (e.target === paper) finish(); });
-        setTimeout(finish, ms + 600);   // never wait on an event that did not come
-        paper.classList.add('go');
-      });
-    })();
-  </script>
+  {{ bits.feed_script() }}
   {% if back_url %}
   <script>
     // Print-and-close: after the print dialog closes, return to the board.

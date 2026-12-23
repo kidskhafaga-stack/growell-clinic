@@ -1,4 +1,5 @@
 <!doctype html>
+{% import "finance/_receipt_bits.html" as bits with context %}
 {#- RECEPTION_MONEY_PLAN.md ر-٢ — the family's paper for money handed back.
     The same page in two sizes: the 80mm roll the desk already prints receipts
     on, and an A5 page with a line for the parent to sign that they took it. -#}
@@ -26,7 +27,11 @@
       padding: 8px 12px; border: 1px solid #999; border-radius: 8px; background: #f3f3f3; color: #000;
       text-decoration: none; font: inherit; cursor: pointer; }
     @media print { .noprint { display: none !important; } }
+    {# ط-٤ (RECEIPT_PLAN.md): the logo rule, the barcode, the program mark
+       and the printing animation the sales receipt has. #}
+    {{ bits.css() }}
     {% if size == 'a5' %}
+    :root { --sheet-pad: 12mm; }
     @page { size: A5; margin: 12mm; }
     body { width: 124mm; font-size: 13px; line-height: 1.6; }
     .logo { max-width: 50mm; max-height: 20mm; object-fit: contain; }
@@ -39,8 +44,7 @@
     @media screen { body { box-shadow: 0 0 0 1px #ccc; padding: 12mm; margin: 22px auto; } }
     {% else %}
     @page { size: 80mm auto; margin: 3mm; }
-    body { width: 72mm; font-family: "Tahoma", "Courier New", monospace; font-size: 12px; line-height: 1.45; }
-    .logo { max-width: 58mm; max-height: 22mm; object-fit: contain; }
+    body { width: 72mm; font-size: 12px; line-height: 1.5; }
     .clinic-name { font-weight: 700; font-size: 14px; margin-top: 3px; }
     hr { border: none; border-top: 1px dashed #000; margin: 6px 0; }
     td { padding: 1px 0; }
@@ -49,9 +53,15 @@
     {% endif %}
   </style>
 </head>
-<body{% if request.args.get('print') %} onload="setTimeout(function(){ window.print(); }, 200);"{% endif %}>
+<body>
+  {% if request.args.get('print') %}{{ bits.printer() }}{% endif %}
+  <div class="paper" data-paper>
   <div class="center">
-    {% if clinic.logo_url %}<img class="logo" src="{{ clinic.logo_url }}" alt="">{% endif %}
+    {% if size == 'a5' %}
+      {% if clinic.show_logo_print and clinic.logo_url %}<img class="logo" src="{{ clinic.logo_url }}" alt="">{% endif %}
+    {% else %}
+      {{ bits.logo() }}
+    {% endif %}
     <div class="clinic-name">{{ clinic.name_ar if current_lang=='ar' and clinic.name_ar else clinic.name }}</div>
     {% if clinic.phone %}<div dir="ltr" style="font-size:.85em;">{{ clinic.phone }}</div>{% endif %}
     <div style="margin-top:6px;"><span class="title" data-refund-receipt>{{ t('refunds.receipt_title') }}</span></div>
@@ -66,21 +76,23 @@
   </table>
   <hr>
   <table>
-    <tr><td>{{ t('refunds.receipt_amount') }}</td><td class="r big" dir="ltr">{{ '%.2f'|format(pay.amount) }}</td></tr>
+    <tr><td>{{ t('refunds.receipt_amount') }}</td><td class="r big"><span dir="ltr">{{ pay.amount|money }}</span></td></tr>
     <tr><td>{{ t('invoices.method') }}</td><td class="r">{{ t('payment_methods.' ~ pay.method) }}</td></tr>
     {% if pay.notes %}<tr><td>{{ t('refunds.reason') }}</td><td class="r">{{ pay.notes }}</td></tr>{% endif %}
     {% if pay.receiver %}<tr><td>{{ t('refunds.receipt_by') }}</td><td class="r">{{ pay.receiver.display_name(current_lang) }}</td></tr>{% endif %}
-    <tr><td>{{ t('refunds.receipt_left') }}</td><td class="r" dir="ltr">{{ '%.2f'|format(invoice.paid) }}</td></tr>
+    <tr><td>{{ t('refunds.receipt_left') }}</td><td class="r"><span dir="ltr">{{ invoice.paid|money }}</span></td></tr>
   </table>
+  {{ bits.barcode(invoice.invoice_number) }}
   {% if size == 'a5' %}
   <div class="sign"><div>{{ t('refunds.receipt_took') }}</div><div>{{ t('refunds.receipt_gave') }}</div></div>
   {% else %}
   <hr>
   <div class="center">
     {% if thermal_footer %}<div class="foot">{{ thermal_footer }}</div>{% endif %}
-    <div style="font-size:10px;">{{ program.name }}</div>
+    {{ bits.program_mark() }}
   </div>
   {% endif %}
+  </div>{# .paper #}
 
   <div class="noprint">
     <button type="button" onclick="window.print()">🖨 {{ t('refunds.receipt_print') }}</button>
@@ -92,5 +104,6 @@
     {% if whatsapp %}<a href="{{ whatsapp }}" target="_blank" rel="noopener" data-refund-wa>{{ t('refunds.receipt_wa') }}</a>{% endif %}
     <a href="{{ url_for('finance.invoice_view', invoice_id=invoice.id) }}">{{ t('refunds.receipt_back') }}</a>
   </div>
+  {% if request.args.get('print') %}{{ bits.feed_script() }}{% endif %}
 </body>
 </html>
