@@ -16,7 +16,7 @@ The old table and the rows written before keep reading as they did.
 """
 import os
 import sys
-from datetime import timedelta
+from datetime import date, timedelta
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -26,11 +26,6 @@ from tests.test_an_alert_that_cries_wolf import specialty  # noqa: E402,F401
 from tests.test_the_heart_follow_up_table import _next, _put, heart  # noqa: E402,F401
 from tests.test_the_heart_rules_with_versions import _sets  # noqa: E402
 
-
-
-def _local_today():
-    from app.utils.clock import local_today
-    return local_today()
 
 def _rules(c, rows):
     """A rule set saved and approved through the engine, as the screen does."""
@@ -51,11 +46,7 @@ def _born(c, months_before_review, review_days_ago):
     from app.extensions import db
     from app.models import Patient
 
-    from app.utils.clock import local_today
-
-    # The clinic's day, as the program reads the readings' days — not the
-    # server's, which is a day behind Cairo's after ten at night UTC.
-    review = local_today() - timedelta(days=review_days_ago)
+    review = date.today() - timedelta(days=review_days_ago)
     dob = review - timedelta(days=round(months_before_review * 30.4375))
     with c["app"].app_context():
         db.session.get(Patient, c["ids"]["child"]).date_of_birth = dob
@@ -181,7 +172,7 @@ def test_late_after_the_range_counts_from_its_end(heart):
         got = cardio_followup.late(heart["ids"]["child"])
         end = cardio_followup.next_for(heart["ids"]["child"])["due_to"]
     assert end == cardio_followup._add_months(review, 12)
-    assert got["date"] == end and got["days"] == (_local_today() - end).days
+    assert got["date"] == end and got["days"] == (date.today() - end).days
 
 
 def test_the_card_shows_the_range_the_tests_and_the_source(heart):
