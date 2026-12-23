@@ -2902,7 +2902,8 @@
     "feature_lab_kit_insert": "قراية نشرة الكيت (المراجع)",
     "feature_reports_ask": "اسأل التقارير",
     "feature_reports_explain": "شرح نتيجة تقرير",
-    "feature_payer_record": "قراءة تقييم الجهات"
+    "feature_payer_record": "قراءة تقييم الجهات",
+    "feature_rx_lookup": "البحث عن بيانات دوا جديد"
   },
   "rx": {
     "title": "الأدوية والروشتات",

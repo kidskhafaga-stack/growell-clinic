@@ -2902,7 +2902,8 @@
     "feature_lab_kit_insert": "Kit insert reading (ranges)",
     "feature_reports_ask": "Ask the reports",
     "feature_reports_explain": "Explaining a report's result",
-    "feature_payer_record": "Reading the payers' record"
+    "feature_payer_record": "Reading the payers' record",
+    "feature_rx_lookup": "Looking up a new drug's details"
   },
   "rx": {
     "title": "Drugs & Prescriptions",
