@@ -5200,7 +5200,12 @@ SECTIONS = [
              "بنفسه أو وافق على الاقتراح (الاقتراح لوحده مابيظهرش)، والفحوص اللي القاعدة طالباها. وعلامات الخطر: البرنامج جايب "
              "مسودة من صفحات CDC وجنب كل سطر مصدره، والدكتور يزوّد ويشيل ويحفظ مسودة، وبعدين يعلّم إنه راجعها ويعتمدها. ماحدش "
              "من الأهل بيشوف سطر قبل ما يتعتمد، والصفحة بتكتب مين اعتمدها وإمتى. والنسخ القديمة بتفضل محفوظة. "
-             "كروت الأهل في ملف لوحدها (parents_cards.json)، بعيد عن كروت الدكتور.",
+             "كروت الأهل في ملف لوحدها (parents_cards.json)، بعيد عن كروت الدكتور. "
+             "<b>«طلب ميعاد» من صفحة الأهل (٢٣ ديسمبر):</b> من إعدادات صفحة الأهل ← «اطلب من العيادة» علّم «طلب ميعاد». "
+             "الأهل يدوسوا الزرار، والطلب بيدخل «طلبات المواعيد» ومكتوب جنبه «صفحة الأهل»، زي أي طلب: مابياخدش ميعاد من حد، "
+             "والاستقبال (أو الدكتور لو موافقته شغالة) هو اللي يحجز. ولو الطفل عنده ميعاد مراجعة قلب حدده الدكتور، الطلب بيطلب "
+             "اليوم ده. وصفحة الأهل بتكتب «اتحجز ✅» باليوم والساعة، أو «كلّموا العيادة» لو الطلب اترفض أو الميعاد اتلغى (والسبب "
+             "بيفضل جوه العيادة). محتاج Worker نسخة pp-9.",
              "<b>A child's parents' page</b> (The child's vaccines → «Parents' page online»): «Make the parents' page» uploads an "
              "encrypted page with the vaccines given (by the brand recorded), what is left of courses begun here, the next dose, "
              "the last weight and the next appointment; it opens with the date of birth and the last 4 digits of any number "
@@ -5241,7 +5246,13 @@ SECTIONS = [
              "alone is not shown), and the tests the rule asks for. The warning signs: the program brings a draft from CDC's "
              "pages, each line with its source; the doctor adds, removes and saves a draft, then ticks that it was reviewed and "
              "approves it. No family sees a line before it is approved, and the page says who approved it and when. Older "
-             "versions are kept. The family's cards live in their own file (parents_cards.json), apart from the doctor's."),
+             "versions are kept. The family's cards live in their own file (parents_cards.json), apart from the doctor's. "
+             "<b>«Ask for an appointment» from the family's page (23 Dec):</b> in the parents' page settings → «Ask the clinic», "
+             "tick «Ask for an appointment». The family presses it, and the request goes into «Appointment requests», marked "
+             "«Parents' page», like any other: it takes nobody's slot, and the reception (or the doctor, where their approval is "
+             "on) books it. A child with a heart review a doctor dated asks for that day. The page then says «Booked ✅» with the "
+             "day and time, or «Please call the clinic» if it was declined or the appointment cancelled (the reason stays in the "
+             "clinic). Needs Worker version pp-9."),
             ("<b>صفحة الروشتة للأهل</b> (الروشتة ← «صفحة الروشتة للأهل»، لما صفحة الأهل تكون متظبطة): بترفع الروشتة زي ما "
              "الدكتور كتبها — الأدوية اللي بتتطبع بجرعتها ومدتها وتعليماتها — في صفحة متشفّرة لوحدها، وبعدها كود بيطلع على الروشتة "
              "المطبوعة يفتحها بتاريخ الميلاد وآخر ٤ أرقام. و«ابعت للأهل» على الواتساب بيبعت لينك الصفحة دي بدل لينك العيادة. "

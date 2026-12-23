@@ -37,7 +37,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-8'
+export const VERSION = 'pp-9'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -59,7 +59,7 @@ const MODES = ['dob_phone', 'dob', 'code']
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/
 // طلبات الأهل (أ-٥): نوع الطلب بس بيتخزن مكشوف — من غير اسم ولا ملاحظة.
 // والطفل في صفحة العيلة بـ «k»: رمز البرنامج بيعمله من رقم الطفل ومفتاحه، ومايكشفش حاجة.
-const REQ_TYPES = ['cert', 'vrep', 'med']
+const REQ_TYPES = ['cert', 'vrep', 'med', 'appt']
 const MAX_REQS = 6
 const REQ_TTL = 86400 * 30
 // قياسات الأهل (أ-١١): الأنواع، والمدى اللي الصفحة بتقبله (غلطة كتابة، مش حكم طبي —
@@ -713,6 +713,7 @@ function viewerMain() {
       hm_wait: 'مستني تأكيد العيادة', hm_ok: 'العيادة أكدته ✅', hm_no: 'العيادة ماأكدتهوش',
       ask_many: 'فيه طلبات كتير مستنية. كلّم العيادة.', ask_fail: 'ماتبعتش. جرّب تاني.', ask_again: 'افتح الصفحة تاني وجرّب.',
       st_new: 'مستني', st_done: 'جاهز ✅', st_pick: 'استلمه من العيادة',
+      ask_sent_appt: 'اتبعت ✅ — الاستقبال هيكلمكم يأكد الميعاد.', st_booked: 'اتحجز ✅', st_call: 'كلّموا العيادة',
       ch_note: ref => 'كل خط معناه نسبة الأطفال اللي في نفس السن وتحته: ٣٪ و١٥٪ و٥٠٪ (النص) و٨٥٪ و٩٧٪، حسب مرجع ' + ref + '. النقط هي قياسات طفلك في العيادة. لو عندك سؤال عن المنحنى اسأل الدكتور.',
       ch_corr: 'السن على المنحنى مصحّح، لأن الطفل اتولد قبل ميعاده.', ch_birth: 'النقطة الفاضية هي وزن الولادة.', ch_home: 'المربع قياس اتاخد في البيت والعيادة أكدته.',
       ch_tmp: 'المعيّن البرتقالي قياسك من البيت: مؤقت، لحد ما العيادة تأكده.',
@@ -751,6 +752,7 @@ function viewerMain() {
       hm_wait: 'Waiting for the clinic', hm_ok: 'Confirmed by the clinic ✅', hm_no: 'Not confirmed by the clinic',
       ask_many: 'Too many requests are waiting. Please call the clinic.', ask_fail: "It wasn't sent. Try again.", ask_again: 'Open the page again and retry.',
       st_new: 'Waiting', st_done: 'Ready ✅', st_pick: 'Collect it from the clinic',
+      ask_sent_appt: 'Sent ✅ — the reception will call you to confirm the time.', st_booked: 'Booked ✅', st_call: 'Please call the clinic',
       ch_note: ref => 'Each line is the share of children of the same age at or below it: 3%, 15%, 50% (the middle), 85% and 97%, by the ' + ref + ' reference. The dots are your child\'s measurements at the clinic. Ask the doctor about anything on the chart.',
       ch_corr: 'The age on the chart is corrected, because the child was born early.', ch_birth: 'The hollow dot is the birth weight.', ch_home: 'A square is a measurement taken at home and confirmed by the clinic.',
       ch_tmp: 'The orange diamond is your measurement from home: for now, until the clinic confirms it.',
@@ -1039,20 +1041,24 @@ function viewerMain() {
     s.appendChild(el('h2', '', t('ask_h')))
     const label = a => pick(a, 'label')
     const byT = {}; payload.asks.forEach(a => { byT[a.t] = a })
-    const mine = (Array.isArray(k.reqs) ? k.reqs : []).filter(r => byT[r.t] || r.state === 'done')
+    const mine = (Array.isArray(k.reqs) ? k.reqs : []).filter(r => byT[r.t] || r.state !== 'new')
     if (mine.length) {
       const tb = el('table'); const body = el('tbody')
       mine.slice(0, 12).forEach(r => {
         const tr = el('tr')
         tr.appendChild(el('td', '', label(byT[r.t] || r)))
         tr.appendChild(el('td', '', String(r.at || '')))
-        const st = el('td'); st.appendChild(el('b', '', t(r.state === 'done' ? 'st_done' : 'st_new')))
-        if (r.state === 'done') st.appendChild(el('small', 'note', ' ' + t('st_pick')))
+        // أ-١٢: a booking request is «اتحجز» with its day, or «كلّموا العيادة».
+        const ST = { done: 'st_done', booked: 'st_booked', call: 'st_call' }
+        const st = el('td'); st.appendChild(el('b', '', t(ST[r.state] || 'st_new')))
+        const rn = pick(r, 'note')
+        if (rn) st.appendChild(el('small', 'note', ' ' + rn))
+        else if (r.state === 'done') st.appendChild(el('small', 'note', ' ' + t('st_pick')))
         tr.appendChild(st); body.appendChild(tr)
       })
       tb.appendChild(body); s.appendChild(tb)
     }
-    const waiting = new Set(mine.filter(r => r.state !== 'done').map(r => r.t))
+    const waiting = new Set(mine.filter(r => r.state === 'new').map(r => r.t))
     const row = el('div', 'askrow')
     const msg = el('p', 'note askmsg')
     const notes = el('ul', 'asknotes')
@@ -1065,7 +1071,7 @@ function viewerMain() {
         try {
           const r = await fetch('/api/' + KIND + '/' + ID + '/req', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ check: CHECK, t: a.t, k: k.k || '' }) })
           const j = await r.json().catch(() => ({}))
-          if (r.ok) { asked[id] = 1; msg.textContent = t(j.dup ? 'ask_dup' : 'ask_sent'); return }
+          if (r.ok) { asked[id] = 1; msg.textContent = t(j.dup ? 'ask_dup' : a.t === 'appt' ? 'ask_sent_appt' : 'ask_sent'); return }
           msg.textContent = t(r.status === 429 && j.error === 'too_many' ? 'ask_many' : r.status === 401 || r.status === 404 ? 'ask_again' : 'ask_fail')
           if (r.status !== 429) b.disabled = false
         } catch (e) { msg.textContent = t('ask_fail'); b.disabled = false }

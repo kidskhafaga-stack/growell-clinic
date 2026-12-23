@@ -109,6 +109,9 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
       <label style="display:flex;gap:8px;align-items:center;font-weight:700;margin:0;">
         <input type="checkbox" name="req_{{ k }}_on" value="1" {{ 'checked' if c.on }} {{ '' if req_module[k] else 'disabled' }}> {{ t('parents_req.k_' ~ k) }}
         {% if not req_module[k] %}<span class="badge badge--muted">{{ t('parents_req.module_off') }}</span>{% endif %}</label>
+      {% if k == 'appt' %}
+      <p class="hint" style="margin:0;grid-column:2 / -1;" data-req-appt-hint>{{ t('parents_req.appt_hint') }} <a href="{{ url_for('appointments.requests_page') }}">{{ t('booking_requests.open_requests') }}</a></p>
+      {% else %}
       <select class="input" name="req_{{ k }}_pay" aria-label="{{ t('parents_req.pay') }}">
         <option value="free" {{ 'selected' if c.pay == 'free' }}>{{ t('parents_req.free') }}</option>
         <option value="paid" {{ 'selected' if c.pay == 'paid' }}>{{ t('parents_req.paid') }}</option></select>
@@ -119,6 +122,7 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
       <select class="input" name="req_{{ k }}_when" aria-label="{{ t('parents_req.when') }}">
         {% for w in ('later', 'before') %}<option value="{{ w }}" {{ 'selected' if c.when == w }}>{{ t('parents_req.when_' ~ w) }}</option>{% endfor %}
       </select>
+      {% endif %}
     </div>
     {% endfor %}
     <p class="hint" style="margin:0;">{{ t('parents_req.money_hint') }}</p>

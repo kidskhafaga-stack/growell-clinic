@@ -142,6 +142,8 @@
 <span class="rq-source is-whatsapp" data-source="whatsapp"><i class="bi bi-whatsapp"></i> {{ t('booking_requests.source_whatsapp') }}</span>
 {% elif r.source == 'website' %}
 <span class="rq-source" data-source="website"><i class="bi bi-globe2"></i> {{ t('booking_requests.source_website') }}</span>
+{% elif r.source == 'parents' %}
+<span class="rq-source" data-source="parents"><i class="bi bi-phone"></i> {{ t('booking_requests.source_parents') }}</span>
 {% endif %}
 {% endmacro %}
 

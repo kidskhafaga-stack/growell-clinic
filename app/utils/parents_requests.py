@@ -22,9 +22,13 @@ from datetime import datetime, timedelta
 
 from app.extensions import db
 
-KINDS = ("cert", "vrep", "med")
+KINDS = ("cert", "vrep", "med", "appt")
+#: The papers — closed at this screen. «اطلب ميعاد» (أ-١٢) is not one: it
+#: goes into «طلبات المواعيد» and is booked there.
+PAPERS = ("cert", "vrep", "med")
 #: The module each kind needs (``utils/facility.py``).
-MODULE = {"cert": "vaccinations", "vrep": "vaccinations", "med": "visits"}
+MODULE = {"cert": "vaccinations", "vrep": "vaccinations", "med": "visits",
+          "appt": "appointments"}
 PAYS = ("free", "paid")
 WHENS = ("before", "later")
 TICK_KEY = "parents_requests_tick"
@@ -35,6 +39,7 @@ LABELS = {
     "cert": ("شهادة تطعيمات", "Vaccination certificate"),
     "vrep": ("تقرير تطعيمات", "Vaccination report"),
     "med": ("تقرير طبي", "Medical report"),
+    "appt": ("طلب ميعاد", "Ask for an appointment"),
 }
 
 
@@ -57,6 +62,8 @@ def config(kind):
         service_id = int(raw.get("service_id") or 0) or None
     except (TypeError, ValueError):
         service_id = None
+    if kind == "appt":  # booked at the desk; no money asked here
+        return {"on": bool(raw.get("on")), "pay": "free", "service_id": None, "when": "later"}
     return {"on": bool(raw.get("on")), "pay": pay if service_id else "free",
             "service_id": service_id, "when": when}
 
@@ -101,7 +108,10 @@ def asks():
         cfg = config(k)
         ar, en = LABELS[k]
         svc = _service(cfg)
-        if svc is not None and (svc.price or 0) > 0:
+        if k == "appt":
+            note = "طلب ميعاد: الاستقبال هيكلمكم يأكد الميعاد."
+            note_en = "Appointment: the reception will call you to confirm the time."
+        elif svc is not None and (svc.price or 0) > 0:
             price = f"{svc.price:g}"
             if cfg["when"] == "before":
                 note = f"{ar}: {price} ج.م — تتدفع في الاستقبال قبل الاستلام"
@@ -135,9 +145,35 @@ def for_page(patient):
                                        db.or_(ParentRequest.status == "new",
                                               ParentRequest.done_at >= since))
             .order_by(ParentRequest.asked_at.desc()).limit(12).all())
-    return [{"t": r.kind, "label": LABELS[r.kind][0], "label_en": LABELS[r.kind][1],
-             "at": r.asked_at.date().isoformat(), "state": "done" if r.status == "done" else "new"}
-            for r in rows]
+    return [_row(r) for r in rows]
+
+
+def _row(r):
+    out = {"t": r.kind, "label": LABELS[r.kind][0], "label_en": LABELS[r.kind][1],
+           "at": r.asked_at.date().isoformat(), "state": "done" if r.status == "done" else "new"}
+    if r.kind == "appt":
+        out.update(_appt_state(r))
+    return out
+
+
+def _appt_state(r):
+    """Where a booking request stands, for the family: booked (with the day
+    and time), «call the clinic» when the desk said no, else waiting. The
+    reason the desk gave stays inside the clinic."""
+    from app.models.appointment import ACTIVE_STATUSES
+
+    b = r.booking_request
+    if b is None or b.status not in ("booked", "declined"):
+        return {"state": "new"}
+    if b.status == "declined":
+        return {"state": "call"}
+    a = b.appointment
+    if a is None:
+        return {"state": "booked"}
+    if a.status not in ACTIVE_STATUSES:
+        return {"state": "call"}
+    when = a.appt_date.isoformat() + " · " + a.appt_time.strftime("%H:%M")
+    return {"state": "booked", "note": "\u2066" + when + "\u2069", "note_en": when}
 
 
 # ------------------------------------------------------------- pulling
@@ -181,9 +217,12 @@ def pull():
             asked = datetime.utcfromtimestamp(int(r.get("at")))
         except (TypeError, ValueError, OverflowError):
             asked = datetime.utcnow()
-        db.session.add(ParentRequest(patient_id=patient.id, family_id=family_id, kind=kind,
-                                     page_kind=page.kind, page_id=page.page_id,
-                                     remote_key=key, asked_at=asked))
+        row = ParentRequest(patient_id=patient.id, family_id=family_id, kind=kind,
+                            page_kind=page.kind, page_id=page.page_id,
+                            remote_key=key, asked_at=asked)
+        if kind == "appt":
+            row.booking_request = _booking_for(patient)
+        db.session.add(row)
         new += 1
     db.session.commit()
     if taken:
@@ -191,6 +230,20 @@ def pull():
     if new:
         notifications.invalidate()
     return {"new": new, "dropped": dropped}
+
+
+def _booking_for(patient):
+    """«اطلب ميعاد» into «طلبات المواعيد», as a request: a person books it,
+    with every check the booking screen makes. A child whose heart review a
+    doctor dated (أ-١٢) asks for that day; the desk can change it."""
+    from app.utils import booking_requests, parents_cards
+
+    wanted, words = None, "طلب ميعاد من صفحة الأهل."
+    due = parents_cards.heart_due(patient)
+    if due is not None:
+        wanted, words = due, f"طلب ميعاد من صفحة الأهل — مراجعة القلب ({due.isoformat()})."
+    return booking_requests.take(None, patient_id=patient.id, wanted_date=wanted,
+                                 message=words, source="parents")
 
 
 def maybe_pull(min_gap_minutes=5):
@@ -228,7 +281,8 @@ def any_on():
 def waiting_count():
     from app.models import ParentRequest
 
-    return ParentRequest.query.filter_by(status="new").count()
+    return (ParentRequest.query.filter(ParentRequest.status == "new",
+                                       ParentRequest.kind.in_(PAPERS)).count())
 
 
 # ------------------------------------------------------------- closing

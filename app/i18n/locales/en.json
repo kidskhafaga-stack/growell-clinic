@@ -9497,7 +9497,8 @@
     "when_soonest": "Soonest",
     "open_requests": "Open the requests screen",
     "clinic_policy_hint": "The clinic's rule. Each doctor can change it for themselves on their own page, or the admin on the doctor's page.",
-    "source_website": "Website"
+    "source_website": "Website",
+    "source_parents": "Parents' page"
   },
   "online_pay": {
     "title": "Online payment",
@@ -19792,7 +19793,10 @@
     "k_cert_sub": "A printed paper",
     "k_vrep_sub": "The whole schedule",
     "k_med_sub": "Written by the doctor",
-    "bill_short": "Bill"
+    "bill_short": "Bill",
+    "k_appt": "Ask for an appointment",
+    "appt_hint": "An appointment request goes into «Appointment requests» like any other, and the reception (or the doctor, where their approval is on) books it. No money here.",
+    "k_appt_sub": "Goes into «Appointment requests»"
   },
   "receipt": {
     "file_no": "File no.",
