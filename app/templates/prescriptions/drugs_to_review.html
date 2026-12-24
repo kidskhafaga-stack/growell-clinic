@@ -33,7 +33,7 @@
           {% else %}<div><span class="badge badge--muted" data-qa-unlinked>{{ t('rx.qa_unlinked') }}</span></div>{% endif %}</td>
         <td dir="auto">{{ t('drug_forms.' ~ d.form) if d.form else '—' }}{% if d.strength %} · <span dir="ltr">{{ d.strength }}</span>{% endif %}
           {% if d.drug_class %}<div class="hint" style="margin:0;" dir="ltr">{{ d.drug_class }}</div>{% endif %}</td>
-        <td>{{ d.added_by.full_name if d.added_by else '—' }}
+        <td>{{ d.added_by.display_name(current_lang) if d.added_by else '—' }}
           <div class="hint" style="margin:0;" dir="ltr">{{ d.created_at.strftime('%Y-%m-%d') }}</div>
           {% if src %}<div class="hint" style="margin:4px 0 0;" data-qa-sources>{{ t('rx.qa_sources') }}:
             {% for k, u in src.items() %}<a href="{{ u }}" target="_blank" rel="noopener noreferrer">{{ t('rx.qa_f_' ~ k) }}</a>{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}</td>

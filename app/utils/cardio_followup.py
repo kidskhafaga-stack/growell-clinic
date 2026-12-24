@@ -97,6 +97,13 @@ rule set's row may now also say:
 
 None of it is read under the old table, which works as it did.
 
+**A draft from ACC 2026's figures** (ق-٤ج). ``data/cardio_acc2026_draft.json``
+holds rows transcribed from Figures 2–11, each with its figure and page. A
+button on the table saves them as a *draft* version; like any draft it
+suggests nothing until a heart doctor checks the rows against the figures and
+approves. The program still decides no interval of its own: the rows are the
+guideline's, and the approval is the clinic's.
+
 **The reminder** (ق-٧, 22 Dec 2026). The request asked for alerts and
 reminders built from what exists, and for them not to run on real patients
 before the cardiologist has reviewed the results. So the reminder is **off
@@ -164,6 +171,26 @@ def subtypes():
     return {d: list(by_code.get(code, {}).get("options") or [])
             for d, code in SUBTYPE_FIELDS.items()}
 MAX_MONTHS = 240
+# How many rows the screen reads back. ACC's ten figures alone are 57 rows.
+MAX_ROWS = 120
+ACC_DRAFT = "cardio_acc2026_draft.json"
+
+
+def acc_draft():
+    """The rows transcribed from ACC 2026's figures, with their source."""
+    import os
+
+    from flask import current_app
+
+    path = os.path.join(current_app.root_path, "data", ACC_DRAFT)
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def start_acc_draft(user):
+    """Save ACC 2026's rows as a new draft version — nothing more."""
+    got = acc_draft()
+    return save_draft(got["rows"], user, got["source"], got.get("source_ref"), got.get("notes"))
 
 
 def cond_options():
@@ -179,6 +206,58 @@ def cond_label(code, lang="ar"):
 
     f = next((f for f in panels.panel(PANEL)["fields"] if f["code"] == code), {})
     return f.get("label_" + lang) or f.get("label_ar") or code
+
+
+def record_answer(visit, value, user_id=None):
+    """The doctor's tap on an answer the card asked for (22 Dec 2026).
+
+    ``value`` is ``"<code>:<answer>"`` from the button, and is taken only for
+    a finding a rule may ask about (``COND_FIELDS``) and an answer the panel
+    offers. It is saved on *this* visit, as if ticked in the panel, by the
+    same Save that keeps everything else the doctor wrote — the card asks,
+    the doctor answers, nothing is lost and nothing is guessed.
+
+    A finding the panel shows only after another answer (the PDA's
+    description after «PDA») would be dropped by the next Save if that
+    answer were not on today's visit, so the newest one on the file is
+    copied onto it too — the answer the card itself was built from. Returns
+    ``(code, answer)`` when something was written, else ``None``.
+    """
+    from app.extensions import db
+    from app.models import Measurement
+    from app.utils import panels
+
+    code, _, answer = (value or "").partition(":")
+    code, answer = code.strip(), answer.strip()
+    if code not in COND_FIELDS or answer not in cond_options().get(code, []):
+        return None
+    by_code = {f["code"]: f for f in panels.panel(PANEL)["fields"]}
+    today = {r.code: r for r in Measurement.query.filter_by(visit_id=visit.id).all()}
+    cond = by_code[code].get("show_if") or {}
+    if cond.get("code"):
+        parent = cond["code"]
+        have = today.get(parent)
+        if have is None or not have.value_text:
+            newest = (Measurement.query
+                      .filter(Measurement.patient_id == visit.patient_id,
+                              Measurement.code == parent,
+                              Measurement.value_text.isnot(None))
+                      .order_by(Measurement.recorded_at.desc(), Measurement.id.desc())
+                      .first())
+            if newest is None or newest.value_text not in (cond.get("in") or []):
+                return None
+            db.session.add(Measurement(patient_id=visit.patient_id, visit_id=visit.id,
+                                       code=parent, panel=PANEL, value_text=newest.value_text,
+                                       recorded_by=user_id))
+        elif have.value_text not in (cond.get("in") or []):
+            return None
+    row = today.get(code)
+    if row is None:
+        row = Measurement(patient_id=visit.patient_id, visit_id=visit.id,
+                          code=code, panel=PANEL, recorded_by=user_id)
+        db.session.add(row)
+    row.panel, row.value_num, row.value_text = PANEL, None, answer
+    return code, answer
 
 
 def _study_codes():
