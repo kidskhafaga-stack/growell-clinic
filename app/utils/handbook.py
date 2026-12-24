@@ -5211,7 +5211,11 @@ SECTIONS = [
              "واللي بيتسأل بس للطفل اللي الدكتور كتبله «التشبّع المستهدف» في لوح القلب. القراية بتوصل «قراءات من الأهل» "
              "جنب التشبّع المستهدف، وماتتكتبش في لوح القلب غير لما حد يأكدها: العلامة «نعم» بيوم القياس، والتشبّع في خانة "
              "«التشبّع في البيت» لوحدها، فمابتشغّلش تنبيه تشبّع العيادة. البرنامج مابيحكمش على القراية، ولو الأهل علّموا "
-             "علامة الصفحة بتفكّرهم بسطور «كلّموا الدكتور على طول» اللي الدكتور اعتمدها. محتاج Worker نسخة pp-10.",
+             "علامة الصفحة بتفكّرهم بسطور «كلّموا الدكتور على طول» اللي الدكتور اعتمدها. محتاج Worker نسخة pp-10. "
+             "<b>«من البيت» في شاشة الكشف (٢٣ ديسمبر):</b> لطفل الأهل بعتوله قراءات قلب، الكشف بيبدأ بكارت فيه اللي اتأكد من آخر "
+             "زيارة (أو آخر ٩٠ يوم لو دي أول زيارة): كل علامة الأهل علّموها، كام مرة وآخر مرة، والتشبّع: آخر قراية وأقل قراية "
+             "وعددهم، وكام واحدة منهم تحت التشبّع المستهدف اللي الدكتور كتبه. واللي لسه مستني تأكيد بيظهر عدد بس، وزرار "
+             "لصندوق القراءات. الأرقام زي ما الأهل بعتوها، والبرنامج مابيحكمش عليها.",
              "<b>A child's parents' page</b> (The child's vaccines → «Parents' page online»): «Make the parents' page» uploads an "
              "encrypted page with the vaccines given (by the brand recorded), what is left of courses begun here, the next dose, "
              "the last weight and the next appointment; it opens with the date of birth and the last 4 digits of any number "
@@ -5266,7 +5270,12 @@ SECTIONS = [
              "heart panel only once someone confirms it: each sign as «yes» on the day measured, and the saturation in its own "
              "«Saturation at home» field, so it does not set off the clinic's saturation alert. The program does not judge a "
              "reading; when a sign is ticked, the page points the family to the «Call the doctor straight away» lines the doctor "
-             "approved. Needs Worker version pp-10."),
+             "approved. Needs Worker version pp-10. "
+             "<b>«From home» on the visit screen (23 Dec):</b> for a child whose family sent heart readings, the visit opens "
+             "with a card of what was confirmed since the last visit (or the last 90 days for a first visit): each sign the "
+             "family ticked, how many times and the last day, and the saturation: the latest, the lowest, how many, and how "
+             "many were under the target saturation the doctor wrote. What still waits for confirmation is only a count, "
+             "with a button to the readings inbox. The numbers are as the family sent them; the program does not judge them."),
             ("<b>صفحة الروشتة للأهل</b> (الروشتة ← «صفحة الروشتة للأهل»، لما صفحة الأهل تكون متظبطة): بترفع الروشتة زي ما "
              "الدكتور كتبها — الأدوية اللي بتتطبع بجرعتها ومدتها وتعليماتها — في صفحة متشفّرة لوحدها، وبعدها كود بيطلع على الروشتة "
              "المطبوعة يفتحها بتاريخ الميلاد وآخر ٤ أرقام. و«ابعت للأهل» على الواتساب بيبعت لينك الصفحة دي بدل لينك العيادة. "

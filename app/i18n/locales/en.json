@@ -20009,5 +20009,21 @@
     "reads_saved": "Saved.",
     "reads_only_doctor": "Only the heart doctor turns a reading on; the administrator may turn one off.",
     "reads_inbox": "Readings received"
+  },
+  "home_sum": {
+    "title": "From home (the parents' page)",
+    "since_visit": "Since the last visit",
+    "since_days": "The last {n} days, from",
+    "spo2": "Saturation at home",
+    "last": "Latest",
+    "lowest": "Lowest",
+    "readings": "Readings",
+    "under": "{n} under the target ({target}%)",
+    "signs": "Signs the family ticked",
+    "times": "{n}×",
+    "last_on": "last",
+    "none_confirmed": "No reading confirmed since the last visit.",
+    "waiting": "{n} waiting to be confirmed",
+    "note": "As the family sent them, after someone in the clinic confirmed them."
   }
 }

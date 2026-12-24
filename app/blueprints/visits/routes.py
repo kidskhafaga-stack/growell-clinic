@@ -432,6 +432,10 @@ def record(visit_id):
     # Medication reconciliation reference: the patient's recent meds.
     from app.utils.meds import recent_medications
     recent_meds = recent_medications(visit.patient_id)
+    # أ-١٢ «من البيت من آخر زيارة»: what the family sent from the heart check.
+    from app.utils import parents_cards
+    home_summary = (parents_cards.visit_summary(visit)
+                    if current_user.can("patient_medical") else None)
     # Informed consent, where it is actually needed: what this visit calls for
     # (a procedure, a study, a vaccine) and what the file already has signed.
     from app.utils.consent import (all_statements as consent_statements,
@@ -694,6 +698,7 @@ def record(visit_id):
         pending_investigations=pending_investigations,
         recent_attachments=recent_attachments, linkable_files=linkable_files,
         procedure_services=procedure_services, recent_meds=recent_meds,
+        home_summary=home_summary,
         # Medication reconciliation (GAHAR): the child's ongoing medicines and
         # what has already been decided about each at *this* encounter.
         ongoing_meds=_meds.current(visit.patient),

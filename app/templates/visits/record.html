@@ -170,6 +170,7 @@
 
   <!-- Clinical safety: allergies / chronic diseases, up front -->
   {% with p = visit.patient %}{% include "_needs_line.html" %}{% endwith %}
+  {% if home_summary %}{% include "visits/_home_summary.html" %}{% endif %}
 
 
   <!-- Medication reconciliation reference: recent meds (GAHAR) -->
