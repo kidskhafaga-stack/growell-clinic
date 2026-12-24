@@ -685,6 +685,7 @@ def record(visit_id):
         procedure_services=procedure_services, recent_meds=recent_meds,
         home_summary=home_summary,
         parents_card_doors=parents_cards.doors_for(current_user),
+        sugar_door=_sugar_door(visit),
         # Medication reconciliation (GAHAR): the child's ongoing medicines and
         # what has already been decided about each at *this* encounter.
         ongoing_meds=_meds.current(visit.patient),
@@ -1856,6 +1857,84 @@ def read_paper(inv_id):
                            lines=lines, proposed=proposed, back=back,
                            save_url=url_for("visits.result_investigation", inv_id=inv.id),
                            is_pdf=lab_read.readable(paper) == "application/pdf")
+
+
+def _sugar_door(visit):
+    """``{"waiting": n}`` when the visit's child has glucose reports from the
+    page or the diabetes card asks for them (أ-١٦), else ``None``."""
+    try:
+        from app.utils import sugar_report as sr
+
+        if not current_user.can("patient_medical"):
+            return None
+        rows = sr.papers(visit.patient_id)
+        if not rows and not sr.asked(visit.patient):
+            return None
+        return {"waiting": sum(1 for _, done in rows if done is None)}
+    except Exception:  # noqa: BLE001 — a door never breaks the visit
+        return None
+
+
+@visits_bp.route("/<int:visit_id>/sugar-report", methods=["GET", "POST"])
+@module_required(MODULE)
+@capability_required("patient_medical")
+def sugar_report(visit_id):
+    """«تقرير جهاز السكر» (PARENTS_ONLINE_PLAN.md أ-١٦): the glucose
+    device's report the family sent from the child's page, beside the boxes
+    for its numbers. The assistant may read them off it; the doctor checks
+    and confirms, and only then the time in range goes into this visit's
+    panel."""
+    from app.models import PatientAttachment
+    from app.utils import lab_read
+    from app.utils import sugar_report as sr
+    from app.utils.facility import module_enabled
+    from app.models.sugar_report import FIELDS
+
+    if not module_enabled("panels"):
+        abort(404)
+    visit = db.get_or_404(Visit, visit_id)
+    rows = sr.papers(visit.patient_id)
+    chosen = request.values.get("paper", type=int)
+    paper, done = next(((a, d) for a, d in rows if a.id == chosen), (None, None))
+    if paper is None and rows:
+        paper, done = next(((a, d) for a, d in rows if d is None), rows[0])
+    here = url_for("visits.sugar_report", visit_id=visit.id, paper=paper.id if paper else None)
+    proposed, values = {}, dict(done.values or {}) if done else {}
+    if request.method == "POST":
+        action = request.form.get("action", "")
+        if paper is None:
+            abort(400)
+        if action == "read":
+            try:
+                proposed = sr.read(visit.patient, paper)
+            except lab_read.ReadError as err:
+                key = str(err)
+                if key.startswith("ai:"):
+                    from app.utils import ai
+                    flash(ai.error_sentence(key[3:]), "error")
+                else:
+                    flash(t(f"lab_read.err_{key}"), "error")
+                return redirect(here)
+            values = dict(proposed)
+        elif action == "confirm":
+            typed = {k: request.form.get(k, "") for k in FIELDS}
+            from_ai = [k for k in request.form.get("from_ai", "").split(",") if k]
+            try:
+                sr.confirm(visit, paper, typed, current_user, from_ai=from_ai)
+            except sr.ConfirmError as err:
+                db.session.rollback()
+                flash(t(f"sugar_report.err_{err}"), "warning")
+                return redirect(here)
+            db.session.commit()
+            flash(t("sugar_report.confirmed"), "success")
+            return redirect(here)
+        else:
+            abort(400)
+    return render_template("visits/sugar_report.html", visit=visit, rows=rows, paper=paper,
+                           done=done, proposed=proposed, values=values, fields=FIELDS,
+                           history=sr.history(visit.patient_id), asked=sr.asked(visit.patient),
+                           ai_ready=_ai_reads_papers(),
+                           is_pdf=bool(paper) and lab_read.readable(paper) == "application/pdf")
 
 
 def _waiting_orders(patient_id):

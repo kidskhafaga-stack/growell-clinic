@@ -37,7 +37,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-11'
+export const VERSION = 'pp-12'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -1264,13 +1264,15 @@ function viewerMain() {
     k.ups.orders.filter(o => o && /^[0-9a-f]{16}$/.test(String(o.o || ''))).slice(0, 12).forEach(o => {
       const row = el('div', 'uprow')
       const what = el('div', 'upwhat')
-      what.appendChild(el('b', '', (o.kind === 'imaging' ? '🩻 ' : '🧪 ') + pick(o, 'name')))
+      what.appendChild(el('b', '', (o.kind === 'imaging' ? '🩻 ' : o.kind === 'cgm' ? '🩸 ' : '🧪 ') + pick(o, 'name')))
       const bits = []
       const by = pick(o, 'by'); if (by) bits.push(by)
       if (o.on) bits.push('\u2066' + String(o.on) + '\u2069')
       if (o.place) bits.push(String(o.place))
       // Each piece stays whole (a date never breaks in two); the line wraps between them.
       if (bits.length) { const sm = el('small', 'note'); bits.forEach((b, i) => { if (i) sm.appendChild(document.createTextNode(' · ')); sm.appendChild(el('span', 'nw', b)) }); what.appendChild(sm) }
+      // أ-١٦: a standing line says what to send, in a line that wraps.
+      const note = pick(o, 'note'); if (note) what.appendChild(el('small', 'note upnote', String(note).slice(0, 200)))
       row.appendChild(what)
       const st = el('b', 'upst ' + (o.state === 'seen' ? 'ok' : o.state === 'sent' ? 'wait' : ''), t(o.state === 'seen' ? 'up_seen' : o.state === 'sent' ? 'up_sent' : 'up_open'))
       row.appendChild(st)
@@ -1643,7 +1645,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}.chart .dot.tmp{fill:#f59e0b;stroke:#fff;stroke-width:1.5}.uplist{display:grid;gap:10px}.uprow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.upwhat{display:grid;gap:2px;min-width:0}.upwhat small{display:block}.upst{font-size:.85rem;white-space:nowrap;color:var(--muted);align-self:start;margin-top:3px}.upwhat .nw{white-space:nowrap}.upst.wait{color:#b45309}.upst.ok{color:var(--brand)}.upbtn{grid-column:1/-1;justify-self:start;position:relative;overflow:hidden;cursor:pointer}.upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}.upbtn.busy{opacity:.6;pointer-events:none}.uprow .askmsg{grid-column:1/-1;margin:0}.uprow .askmsg:empty{display:none}.chart .tmpkey .sw{color:#f59e0b}.chart tr.tmp td{color:#b45309}
 .chart .reads{margin-top:8px;font-size:13.5px}.chart .reads summary{cursor:pointer;color:var(--muted)}.chart th{text-align:start;color:var(--muted);font-weight:600;padding:6px}
 .hmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.hmsx{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:8px 12px 10px;margin:10px 0 0;display:grid;gap:6px}.hmsx legend{padding:0 6px;font-weight:700;font-size:14px}.hmtick{display:flex;gap:10px;align-items:center;font-size:15px;min-height:36px;cursor:pointer}.hmtick input{width:20px;height:20px;flex:none;margin:0}.part.sx{color:#b45309}.hmf{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted,#64748b)}.hmf input{font:inherit;font-size:16px;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}.hmact{margin-top:12px}.hm td.nw{white-space:nowrap;text-align:start}.hm td .part{display:block;white-space:nowrap}@media (max-width:559px){.hmrow{grid-template-columns:1fr 1fr}.hmf.day{grid-column:1/-1}}.hmact .btn.small{width:100%;padding:11px 12px}.hm table{margin-top:10px}.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
-.qaitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px}.qaitem p{margin:0}.qaq{white-space:pre-wrap;overflow-wrap:anywhere}
+.upnote{display:block;margin-top:3px;white-space:normal;overflow-wrap:anywhere}.qaitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px}.qaitem p{margin:0}.qaq{white-space:pre-wrap;overflow-wrap:anywhere}
 .qast{margin-top:6px!important;font-weight:700;font-size:14px}.qast.wait{color:#b45309}.qast.call{color:#b91c1c}
 .qaa{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f1f7f4;border-inline-start:3px solid #3d7a5a}.qatext{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px!important}.qasee{margin-top:4px!important;font-weight:700;color:#9a3412}
 .qawarn{margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13.5px;font-weight:600}

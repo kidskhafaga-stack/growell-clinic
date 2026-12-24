@@ -125,8 +125,14 @@ def is_open(order):
 
 
 def open_tokens(patient):
-    """The orders the Worker may take a file for — only the open ones."""
-    return [order_token(o.id) for o in orders(patient) if is_open(o)]
+    """The orders the Worker may take a file for — only the open ones —
+    and the diabetes card's standing line (أ-١٦), when it is asked."""
+    from app.utils import sugar_report
+
+    out = [order_token(o.id) for o in orders(patient) if is_open(o)]
+    if sugar_report.asked(patient):
+        out.insert(0, sugar_report.token(patient.id))
+    return out
 
 
 def for_page(patient):
@@ -146,12 +152,17 @@ def for_page(patient):
             "state": state(o),
             "open": is_open(o),
         })
-    if not rows:
-        return None
     # What is still asked of the family first, then what is waiting for the
     # doctor, then what the doctor has read.
     rank = {"open": 0, "sent": 1, "seen": 2}
     rows.sort(key=lambda r: rank[r["state"]])
+    # The glucose device's report (أ-١٦) heads the list: asked every visit.
+    from app.utils import sugar_report
+    standing = sugar_report.page_row(patient)
+    if standing:
+        rows.insert(0, standing)
+    if not rows:
+        return None
     return {"key": base64.b64encode(upload_key(patient.id)).decode(), "orders": rows}
 
 
@@ -216,10 +227,14 @@ def pull():
         patient = _patient_for(page, item.get("k")) if page is not None else None
         token = str(item.get("o") or "")
         order = None
+        sugar = False
         if patient is not None:
             order = next((o for o in orders(patient)
                           if is_open(o) and order_token(o.id) == token), None)
-        if order is None or PatientAttachment.query.filter_by(remote_key=key).first():
+            if order is None:
+                from app.utils import sugar_report
+                sugar = token == sugar_report.token(patient.id) and sugar_report.asked(patient)
+        if (order is None and not sugar) or PatientAttachment.query.filter_by(remote_key=key).first():
             taken.append(key)
             dropped += 1
             continue
@@ -235,6 +250,15 @@ def pull():
             dropped += 1
             continue
         n, of = _int(item.get("n"), 1), _int(item.get("of"), 1)
+        if sugar:
+            from app.utils import sugar_report
+            label = sugar_report.label_for(n, of)
+            db.session.add(PatientAttachment(
+                patient_id=patient.id, filename=stored, original_name=label[:120],
+                kind="report", label=label[:160], source=SOURCE, remote_key=key))
+            kids[patient.id] = patient
+            new += 1
+            continue
         label = order.name + (f" ({n}/{of})" if of > 1 else "")
         db.session.add(PatientAttachment(
             patient_id=patient.id, visit_id=order.visit_id, investigation_id=order.id,
