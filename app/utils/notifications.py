@@ -104,6 +104,22 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # A family asked the doctor from its page (أ-١٣) and nobody has answered.
+    # Counted while the clinic offers it (the switch is read with every page,
+    # so an off clinic pays nothing); once it is off, the patients list still
+    # shows what was sent before.
+    try:
+        from app.utils import parents_questions
+        if parents_questions.on() and parents_questions.module_on():
+            n = parents_questions.waiting_count()
+            if n:
+                items.append({"key": "parents_questions", "module": "visits",
+                              "capability": "patient_medical",
+                              "icon": "chat-left-text", "severity": "warning",
+                              "count": n, "endpoint": "patients.parents_questions", "kwargs": {}})
+    except Exception:  # noqa: BLE001
+        pass
+
     # The lab's released results waiting for a doctor before they go to the
     # family (LAB_GLAB360_PLAN.md م-٤) — only while the clinic sends them.
     try:

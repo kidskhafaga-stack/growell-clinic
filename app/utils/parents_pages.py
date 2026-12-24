@@ -260,6 +260,13 @@ def payload(patient):
         if ups:
             out["ups"] = ups
             out.setdefault("k", pr.kid_token(patient.id))
+    # أ-١٣ «💬 اسأل الدكتور»: only when the clinic offers it or the child has
+    # a question to show — otherwise the page stays exactly as it was.
+    from app.utils import parents_questions as pq
+    qa = pq.for_page(patient)
+    if qa:
+        out["qa"] = qa
+        out.setdefault("k", pr.kid_token(patient.id))
     # أ-٦ «⭐ قيّم الزيارة»: only when the clinic sends its survey through
     # this page — a page of a clinic that surveys some other way is as it was.
     rate = open_surveys(patient)
@@ -398,6 +405,12 @@ def _send(page, body, dob_list, phones, user=None, force=False, days=None, log_i
                   for o in ((part.get("ups") or {}).get("orders") or []) if o.get("open")]
         if tokens:
             rec["ups"] = tokens[:40]
+        # And the children who may ask the doctor now (أ-١٣): their tokens,
+        # only while their box is open, so the Worker refuses the rest.
+        askers = [part["qa"]["t"] for part in ([body] + list(body.get("kids") or []))
+                  if (part.get("qa") or {}).get("open")]
+        if askers:
+            rec["qa"] = askers[:40]
     status, data = po._call("PUT", f"/api/{page.kind}/{page.page_id}", rec)
     if status == 401:
         raise po.OutsideError("key_mismatch")

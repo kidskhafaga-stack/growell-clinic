@@ -2182,6 +2182,16 @@ def _heart_card_door():
             "may": current_user.is_admin or sched.can_approve(current_user)}
 
 
+def _qa_on():
+    from app.utils import parents_questions as pq
+    return pq.on()
+
+
+def _qa_module():
+    from app.utils import parents_questions as pq
+    return pq.module_on()
+
+
 def _other_card_doors():
     """The specialty cards after the heart one (السكر…), each for the
     administrator or a doctor of its panel."""
@@ -2307,6 +2317,16 @@ def parents_online():
             db.session.commit()
             flash(t("parents_online.saved"), "success")
             return redirect(url_for("settings.parents_online") + "#uploads")
+        if action == "questions":
+            from app.utils import parents_questions as pq
+            before, after = pq.on(), request.form.get("qa_on") == "1"
+            pq.save(after)
+            if after != before:
+                ActivityLog.record("parents_online.questions", user_id=current_user.id,
+                                   entity="setting", detail=f"on={after}", ip_address=client_ip())
+            db.session.commit()
+            flash(t("parents_online.saved"), "success")
+            return redirect(url_for("settings.parents_online") + "#questions")
         if action in ("try", "brand"):
             if not po.configured():
                 flash(t("parents_online.not_configured"), "warning")
@@ -2344,7 +2364,7 @@ def parents_online():
                            req_kinds=pr.KINDS, req_cfg={k: pr.config(k) for k in pr.KINDS},
                            req_module={k: pr._module_on(k) for k in pr.KINDS}, services=services,
                            read_kinds=prd.KINDS, read_cfg=prd.config(), read_module=prd.module_on(),
-                           read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on(),
+                           read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on(), qa_on=_qa_on(), qa_module=_qa_module(),
                            app_form={k: Setting.get(k) or "" for k in (po.SHORT_KEY, po.SHORT_EN_KEY)},
                            logo_size=po.logo_size(), app_numbers=app_numbers,
                            heart_card_door=_heart_card_door(), other_card_doors=_other_card_doors())

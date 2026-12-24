@@ -61,6 +61,11 @@
       <i class="bi bi-rulers"></i> {{ t('parents_read.title') }}{% if readings_waiting %} <span class="badge badge--warn">{{ readings_waiting }}</span>{% endif %}
     </a>
     {% endif %}
+    {% if questions_door %}
+    <a class="btn btn-outline btn-sm gc-press gc-ripple" href="{{ url_for('patients.parents_questions') }}" data-parents-questions-door>
+      <i class="bi bi-chat-left-text"></i> {{ t('parents_qa.title') }}{% if questions_waiting %} <span class="badge badge--warn">{{ questions_waiting }}</span>{% endif %}
+    </a>
+    {% endif %}
     <a class="btn btn-outline btn-sm gc-press gc-ripple" href="{{ url_for('patients.archive') }}">
       <i class="bi bi-archive"></i> {{ t('archive.title') }}
     </a>

@@ -37,7 +37,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-10'
+export const VERSION = 'pp-11'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -79,6 +79,12 @@ const MAX_UPS = 24
 const UPS_A_DAY = 24
 const MAX_UP_PAGES = 8
 const UP_TTL = 86400 * 7
+// «اسأل الدكتور» (أ-١٣): السؤال متشفّر على الموبايل ومابيتقريش هنا. لحد ٥٠٠ حرف
+// (UTF-8 لحد ٤ بايت للحرف) + ١٦ بايت التشفير، وكام سؤال مستني للصفحة، وكام في اليوم.
+const MAX_ASK_B64 = Math.ceil((500 * 4 + 16) / 3) * 4
+const MAX_ASKS = 3
+const ASKS_A_DAY = 3
+const ASK_TTL = 86400 * 7
 // تقييم الزيارة (أ-٦): نفس الحدود ونفس الخانات بتاعة outside/site/worker.js.
 const SURVEY_TOKEN = /^[A-Za-z0-9_-]{8,64}$/
 const SURVEY_FIELD = /^(doctor_rating|service_rating|finance_rating|nps|comment|publish_ok|publish_name|concern|a_q[0-9]{1,4})$/
@@ -144,7 +150,19 @@ export function cleanRecord(b, now) {
   const asks = [...new Set((Array.isArray(b.asks) ? b.asks : []).filter(x => REQ_TYPES.includes(x)))]
   const reads = [...new Set((Array.isArray(b.reads) ? b.reads : []).filter(x => READ_TYPES.includes(x) || x === 'sx'))]
   const ups = [...new Set((Array.isArray(b.ups) ? b.ups : []).filter(x => typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)))].slice(0, 40)
-  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks, reads, ups }
+  // أ-١٣: رموز الأطفال اللي خانة السؤال مفتوحة لهم دلوقتي.
+  const qa = [...new Set((Array.isArray(b.qa) ? b.qa : []).filter(x => typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)))].slice(0, 40)
+  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks, reads, ups, qa }
+}
+
+// سؤال زي ما الصفحة بعتته (أ-١٣): لطفل خانته مفتوحة، ومتشفّر في الحدود. أي حاجة تانية ← null.
+export function cleanAsk(b, open) {
+  if (!b || typeof b !== 'object') return null
+  const k = typeof b.k === 'string' && /^[0-9a-f]{16}$/.test(b.k) ? b.k : ''
+  if (!k || !(open || []).includes(k)) return null
+  if (typeof b.iv !== 'string' || b64len(b.iv) !== 12) return null
+  if (typeof b.ct !== 'string' || !b.ct || b.ct.length > MAX_ASK_B64 || !B64.test(b.ct) || b64len(b.ct) < 17) return null
+  return { k, iv: b.iv, ct: b.ct }
 }
 
 // قياس من البيت زي ما الصفحة بعتته: الأنواع اللي العيادة طالباها بس، ورقم جوّه المدى،
@@ -348,6 +366,30 @@ export default {
       if (req.method === 'DELETE') {
         const b = await req.json().catch(() => ({}))
         const keys = (Array.isArray(b && b.keys) ? b.keys : []).filter(k => typeof k === 'string' && k.startsWith('hm:')).slice(0, 500)
+        for (const k of keys) await env.CERTS.delete(k)
+        return json({ ok: true, deleted: keys.length })
+      }
+    }
+    if (p === '/api/asks') {
+      if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
+      if (req.method === 'GET') {
+        const out = []
+        let cursor
+        for (let i = 0; i < 10; i++) {
+          const l = await env.CERTS.list({ prefix: 'ak:', cursor })
+          for (const k of l.keys) {
+            const v = await env.CERTS.get(k.name)
+            const [, kind, id] = k.name.split(':')
+            if (v) out.push({ key: k.name, kind, id, ...JSON.parse(v) })
+          }
+          if (l.list_complete) break
+          cursor = l.cursor
+        }
+        return json({ ok: true, asks: out })
+      }
+      if (req.method === 'DELETE') {
+        const b = await req.json().catch(() => ({}))
+        const keys = (Array.isArray(b && b.keys) ? b.keys : []).filter(k => typeof k === 'string' && k.startsWith('ak:')).slice(0, 500)
         for (const k of keys) await env.CERTS.delete(k)
         return json({ ok: true, deleted: keys.length })
       }
@@ -576,6 +618,46 @@ export default {
       await env.CERTS.put(key, JSON.stringify({ ...r, k: kid, at: now }), { expirationTtl: REQ_TTL })
       return json({ ok: true })
     }
+    if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/ask$/)) && req.method === 'POST') {
+      const K = m[1], id = m[2]
+      if (!ID_RE.test(id)) return json({ error: 'bad id' }, 400)
+      const fk = 'f:' + K + ':' + id
+      const dk = 'd:' + K + ':' + id + ':' + new Date().toISOString().slice(0, 10)
+      const fails = parseInt(await env.CERTS.get(fk) || '0', 10)
+      const dayFails = parseInt(await env.CERTS.get(dk) || '0', 10)
+      if (dayFails >= DAY_TRIES) return json({ error: 'locked', minutes: 0, day: 1 }, 429)
+      if (fails >= MAX_TRIES) return json({ error: 'locked', minutes: Math.ceil(LOCK_SECONDS / 60) }, 429)
+      const raw = await env.CERTS.get(K + ':' + id)
+      if (!raw) return json({ error: 'gone' }, 404)
+      const rec = JSON.parse(raw)
+      const text = await req.text()
+      if (text.length > MAX_ASK_B64 + 1024) return json({ error: 'too big' }, 413)
+      let b = {}
+      try { b = JSON.parse(text) } catch (e) { b = {} }
+      const check = b && typeof b.check === 'string' ? b.check : ''
+      if (!(/^[0-9a-f]{64}$/.test(check) && rec.wraps.some(w => w.check === check))) {
+        await env.CERTS.put(fk, String(fails + 1), { expirationTtl: LOCK_SECONDS })
+        await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
+        return json({ error: 'wrong' }, 401)
+      }
+      if (!(rec.qa || []).length) return json({ error: 'not offered' }, 400)
+      const q = cleanAsk(b, rec.qa)
+      if (!q) return json({ error: 'bad question' }, 400)
+      const l = await env.CERTS.list({ prefix: 'ak:' + K + ':' + id + ':' })
+      if (l.keys.length >= MAX_ASKS) return json({ error: 'too_many' }, 429)
+      // One waiting question a child: the clinic keeps the first and the page hides the box.
+      for (const x of l.keys) {
+        const v = await env.CERTS.get(x.name)
+        if (v && JSON.parse(v).k === q.k) return json({ ok: true, dup: true })
+      }
+      const dayKey = 'akd:' + K + ':' + id + ':' + new Date(now * 1000).toISOString().slice(0, 10)
+      const sentToday = parseInt(await env.CERTS.get(dayKey) || '0', 10)
+      if (sentToday >= ASKS_A_DAY) return json({ error: 'too_many_today' }, 429)
+      await env.CERTS.put(dayKey, String(sentToday + 1), { expirationTtl: 86400 * 2 })
+      const key = 'ak:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+      await env.CERTS.put(key, JSON.stringify({ k: q.k, iv: q.iv, ct: q.ct, at: now }), { expirationTtl: ASK_TTL })
+      return json({ ok: true })
+    }
     if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/up$/)) && req.method === 'POST') {
       const K = m[1], id = m[2]
       if (!ID_RE.test(id)) return json({ error: 'bad id' }, 400)
@@ -733,6 +815,11 @@ function viewerMain() {
       up_btn: 'ارفع النتيجة', up_open: 'لسه', up_sent: 'مستنية الدكتور ⏳', up_seen: 'الدكتور شافها ✅',
       up_going: 'بيترفع {n} من {of}…', up_done: 'اترفعت ✅ — الدكتور هيشوفها.', up_bad: 'الملف ده مش صورة ولا PDF، أو أكبر من ٣ ميجا.', up_many: 'اترفع كتير النهارده. جرّب بكرة أو ابعتها للعيادة.', ch_tmp_t: 'مؤقت — مستني تأكيد العيادة',
       ch_m: 'السن بالشهور', ch_y: 'السن بالسنين', ch_reads: 'القراءات', ch_date: 'التاريخ', ch_val: 'القياس',
+      qa_h: '💬 اسأل الدكتور', qa_warn: 'السؤال ده مش للطوارئ. لو الطفل تعبان دلوقتي كلّموا العيادة أو روحوا الطوارئ.',
+      qa_ph: 'اكتب سؤالك للدكتور…', qa_send: 'ابعت السؤال', qa_empty: 'اكتب السؤال الأول.', qa_sent: 'اتبعت ✅ — الدكتور هيرد هنا في الصفحة.',
+      qa_dup: 'سؤالك وصل قبل كده — الدكتور هيرد هنا.', qa_many: 'فيه أسئلة كتير مستنية — استنوا رد الدكتور الأول.',
+      qa_you: 'سؤالكم:', qa_wait: 'مستني رد الدكتور ⏳', qa_doc: 'الدكتور', qa_see: 'الدكتور محتاج يشوف الطفل — كلّموا العيادة واحجزوا ميعاد.',
+      qa_see_book: 'الدكتور محتاج يشوف الطفل — اطلبوا ميعاد من «اطلب من العيادة» تحت.',
       rate_h: '⭐ قيّم الزيارة', rate_btn: 'قيّم زيارة', rate_note: 'رأيك بيوصل للعيادة من غير اسمك على الصفحة دي.',
       hours: '🗓️ مواعيد العيادة', call: 'اتصل', wa: 'واتساب العيادة', map: 'افتح الخريطة', loc: 'ar-EG-u-nu-latn',
       months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -773,6 +860,11 @@ function viewerMain() {
       up_btn: 'Upload the result', up_open: 'Not yet', up_sent: 'With the doctor ⏳', up_seen: 'The doctor has seen it ✅',
       up_going: 'Uploading {n} of {of}…', up_done: 'Uploaded ✅ — the doctor will see it.', up_bad: 'This file is not a photo or a PDF, or it is larger than 3 MB.', up_many: 'Too many uploads today. Try tomorrow or send it to the clinic.', ch_tmp_t: 'for now — waiting for the clinic',
       ch_m: 'Age in months', ch_y: 'Age in years', ch_reads: 'Readings', ch_date: 'Date', ch_val: 'Measurement',
+      qa_h: '💬 Ask the doctor', qa_warn: 'This is not for emergencies. If your child is unwell now, call the clinic or go to the emergency room.',
+      qa_ph: 'Write your question for the doctor…', qa_send: 'Send the question', qa_empty: 'Write the question first.', qa_sent: 'Sent ✅ — the doctor will reply here on this page.',
+      qa_dup: 'Your question already arrived — the doctor will reply here.', qa_many: 'Several questions are waiting — wait for the doctor’s reply first.',
+      qa_you: 'Your question:', qa_wait: 'Waiting for the doctor ⏳', qa_doc: 'The doctor', qa_see: 'The doctor needs to see your child — call the clinic to book.',
+      qa_see_book: 'The doctor needs to see your child — ask for an appointment from «Ask the clinic» below.',
       rate_h: '⭐ Rate the visit', rate_btn: 'Rate the visit of', rate_note: 'Your opinion reaches the clinic; this page does not send your name.',
       hours: '🗓️ Clinic hours', call: 'Call', wa: "Clinic's WhatsApp", map: 'Open map', loc: 'en-GB',
       months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -1042,6 +1134,7 @@ function viewerMain() {
         f.setAttribute('title', k.name || ''); f.srcdoc = (L === 'en' && typeof k.doc_en === 'string' && k.doc_en) ? k.doc_en : k.doc
         box.appendChild(f)
       }
+      if (k.qa && typeof k.qa === 'object' && (KIND === 'p' || KIND === 'f')) box.appendChild(qa(k))
       if (Array.isArray(payload.asks) && payload.asks.length && (KIND === 'p' || KIND === 'f')) box.appendChild(asks(k))
       if (Array.isArray(k.rate) && k.rate.length && (KIND === 'p' || KIND === 'f')) box.appendChild(rate(k))
       v.appendChild(box)
@@ -1257,6 +1350,61 @@ function viewerMain() {
       list.appendChild(row)
     })
     s.appendChild(list)
+    return s
+  }
+  // «💬 اسأل الدكتور» (أ-١٣): سؤال واحد مفتوح للطفل، بيتشفّر هنا على الموبايل بمفتاح
+  // جوّه الصفحة المتشفّرة، والرد بيظهر هنا. مش شات، ومش للطوارئ.
+  function qa(k) {
+    const Q = k.qa
+    const s = el('section', 'sec qa')
+    s.appendChild(el('h2', '', t('qa_h')))
+    const list = Array.isArray(Q.list) ? Q.list.slice(0, 8) : []
+    const day = d => d ? '\u2066' + String(d) + '\u2069' : ''
+    list.forEach(r => {
+      const box = el('div', 'qaitem')
+      const q = el('p', 'qaq'); q.appendChild(el('b', '', t('qa_you') + ' ')); q.appendChild(document.createTextNode(String(r.q || '')))
+      q.appendChild(el('small', 'note', ' · ' + day(r.at))); box.appendChild(q)
+      if (r.state === 'new') box.appendChild(el('p', 'qast wait', t('qa_wait')))
+      else if (r.state === 'answered' || r.state === 'see') {
+        const a = el('div', 'qaa')
+        const who = pick(r, 'by')
+        a.appendChild(el('b', '', (who || t('qa_doc')) + ' ')); a.appendChild(el('small', 'note', day(r.on)))
+        if (r.state === 'see') a.appendChild(el('p', 'qasee', t(Q.book ? 'qa_see_book' : 'qa_see')))
+        if (r.a) a.appendChild(el('p', 'qatext', String(r.a)))
+        box.appendChild(a)
+      } else box.appendChild(el('p', 'qast call', t('st_call')))
+      s.appendChild(box)
+    })
+    if (Q.open) {
+      s.appendChild(el('p', 'qawarn', t('qa_warn')))
+      const ta = el('textarea', 'qain'); ta.maxLength = 500; ta.rows = 4; ta.placeholder = t('qa_ph')
+      ta.setAttribute('aria-label', t('qa_h'))
+      const foot = el('div', 'qafoot')
+      const count = el('small', 'note', '\u20660 / 500\u2069')
+      const send = el('button', 'btn small', t('qa_send'))
+      const msg = el('p', 'note askmsg')
+      ta.oninput = () => { count.textContent = '\u2066' + ta.value.length + ' / 500\u2069' }
+      let keyP = null
+      const sealKey = () => keyP || (keyP = crypto.subtle.importKey('raw', Uint8Array.from(atob(String(Q.key || '')), c => c.charCodeAt(0)), 'AES-GCM', false, ['encrypt']))
+      const b64 = u => { let out = ''; for (let i = 0; i < u.length; i += 0x8000) out += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(out) }
+      send.onclick = async () => {
+        const text = ta.value.trim().slice(0, 500)
+        if (!text) { msg.textContent = t('qa_empty'); return }
+        send.disabled = true; msg.textContent = ''
+        try {
+          const iv = crypto.getRandomValues(new Uint8Array(12))
+          const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode('pp-ask:' + Q.t) }, await sealKey(), new TextEncoder().encode(text)))
+          const r = await fetch('/api/' + KIND + '/' + ID + '/ask', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ check: CHECK, k: Q.t, iv: b64(iv), ct: b64(ct) }) })
+          const j = await r.json().catch(() => ({}))
+          if (r.ok) { ta.value = ''; ta.disabled = true; count.textContent = ''; msg.textContent = t(j.dup ? 'qa_dup' : 'qa_sent'); return }
+          msg.textContent = t(r.status === 429 ? 'qa_many' : r.status === 401 || r.status === 404 ? 'ask_again' : 'ask_fail')
+          if (r.status !== 429) send.disabled = false
+        } catch (e) { msg.textContent = t('ask_fail'); send.disabled = false }
+      }
+      foot.appendChild(send); foot.appendChild(count)
+      s.appendChild(ta); s.appendChild(foot); s.appendChild(msg)
+    }
     return s
   }
   // «⭐ قيّم الزيارة» (أ-٦): زرار لكل زيارة استبيانها لسه مفتوح، بيفتح صفحة التقييم
@@ -1539,6 +1687,12 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}.chart .dot.tmp{fill:#f59e0b;stroke:#fff;stroke-width:1.5}.uplist{display:grid;gap:10px}.uprow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.upwhat{display:grid;gap:2px;min-width:0}.upwhat small{display:block}.upst{font-size:.85rem;white-space:nowrap;color:var(--muted);align-self:start;margin-top:3px}.upwhat .nw{white-space:nowrap}.upst.wait{color:#b45309}.upst.ok{color:var(--brand)}.upbtn{grid-column:1/-1;justify-self:start;position:relative;overflow:hidden;cursor:pointer}.upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}.upbtn.busy{opacity:.6;pointer-events:none}.uprow .askmsg{grid-column:1/-1;margin:0}.uprow .askmsg:empty{display:none}.chart .tmpkey .sw{color:#f59e0b}.chart tr.tmp td{color:#b45309}
 .chart .reads{margin-top:8px;font-size:13.5px}.chart .reads summary{cursor:pointer;color:var(--muted)}.chart th{text-align:start;color:var(--muted);font-weight:600;padding:6px}
 .hmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.hmsx{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:8px 12px 10px;margin:10px 0 0;display:grid;gap:6px}.hmsx legend{padding:0 6px;font-weight:700;font-size:14px}.hmtick{display:flex;gap:10px;align-items:center;font-size:15px;min-height:36px;cursor:pointer}.hmtick input{width:20px;height:20px;flex:none;margin:0}.part.sx{color:#b45309}.hmf{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted,#64748b)}.hmf input{font:inherit;font-size:16px;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}.hmact{margin-top:12px}.hm td.nw{white-space:nowrap;text-align:start}.hm td .part{display:block;white-space:nowrap}@media (max-width:559px){.hmrow{grid-template-columns:1fr 1fr}.hmf.day{grid-column:1/-1}}.hmact .btn.small{width:100%;padding:11px 12px}.hm table{margin-top:10px}.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
+.qaitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px}.qaitem p{margin:0}.qaq{white-space:pre-wrap;overflow-wrap:anywhere}
+.qast{margin-top:6px!important;font-weight:700;font-size:14px}.qast.wait{color:#b45309}.qast.call{color:#b91c1c}
+.qaa{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f1f7f4;border-inline-start:3px solid #3d7a5a}.qatext{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px!important}.qasee{margin-top:4px!important;font-weight:700;color:#9a3412}
+.qawarn{margin:4px 0 8px;padding:8px 10px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:13.5px;font-weight:600}
+.qain{display:block;width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font:inherit;font-size:15px;resize:vertical;min-height:96px}
+.qafoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
 .rate a.btn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}.btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}.btn.ghost:disabled{opacity:.45}
 #ad{max-width:460px;margin:14px auto;background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:16px}
 #ad h2{margin:0 0 8px;font-size:16px}#hrs{list-style:none;margin:0;padding:0}#hrs li{border:1px solid var(--line);border-radius:10px;padding:6px 10px;margin-bottom:6px;font-size:14px}
