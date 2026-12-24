@@ -5,7 +5,7 @@ import io
 from collections import Counter, defaultdict
 from datetime import datetime
 
-from flask import (Response, flash, g, redirect, render_template, request,
+from flask import (Response, current_app, flash, g, redirect, render_template, request,
                    url_for)
 from flask_login import current_user
 
@@ -1144,6 +1144,37 @@ def vaccines():
     return render_template(
         "reports/vaccines.html", date_from=date_from, date_to=date_to,
         rows=rows, totals=totals)
+
+
+# ------------------------------------------- the parents' page — أ-٧ ----
+@reports_bp.route("/parents-online", methods=["GET", "POST"])
+@module_required(MODULE)
+@admin_required
+def parents_online():
+    """«📈 الأهل أونلاين — المتابعة» (PARENTS_ONLINE_PLAN.md أ-٧): pages made
+    and opened, the channel, country, device and hour they were opened from,
+    wrong tries with the child's file one press away, and what families did
+    from the page. «حدّث الأرقام» copies the Worker's counts here first."""
+    from app.utils import parents_outside as po
+    from app.utils import parents_stats as ps
+
+    if request.method == "POST":
+        if not po.configured():
+            flash(t("parents_online.not_configured"), "warning")
+        else:
+            try:
+                n = ps.pull()
+                flash(t("parents_stats.pulled", n=n), "success")
+            except po.OutsideError as exc:
+                current_app.logger.info("parents stats: %s", exc)
+                flash(t("parents_stats.pull_failed"), "danger")
+        return redirect(url_for("reports.parents_online", **request.args))
+    date_from, date_to = _range()
+    rep = ps.report(date_from, date_to)
+    lang = getattr(g, "lang", "ar")
+    resend = {p.id: ps.resend(p, lang) for p in rep["reach"]["never"]}
+    return render_template("reports/parents_online.html", date_from=date_from, date_to=date_to,
+                           rep=rep, resend=resend, configured=po.configured())
 
 
 # ------------------------------------------- the medical record review ----

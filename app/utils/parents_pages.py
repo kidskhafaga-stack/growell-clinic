@@ -720,10 +720,10 @@ def whatsapp_text(patient, page, lang="ar"):
     if lang == "ar":
         how = (f"الكود: {page.code}" if code_mode else
                "افتحوها بتاريخ ميلاد الطفل وآخر ٤ أرقام من رقم الموبايل المسجّل في العيادة.")
-        return f"صفحة {patient.full_name} في {clinic}: {link(page)}\n{how}"
+        return f"صفحة {patient.full_name} في {clinic}: {link(page, 'wa')}\n{how}"
     how = (f"Code: {page.code}" if code_mode else
            "Open it with the child's date of birth and the last 4 digits of the mobile registered at the clinic.")
-    return f"{patient.full_name}'s page at {clinic}: {link(page)}\n{how}"
+    return f"{patient.full_name}'s page at {clinic}: {link(page, 'wa')}\n{how}"
 
 
 # ------------------------------------------- a report or results (أ-٣ب)

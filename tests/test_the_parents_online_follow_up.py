@@ -1,0 +1,108 @@
+"""«📈 الأهل أونلاين — المتابعة» — PARENTS_ONLINE_PLAN.md أ-٧.
+
+Held here:
+
+* only the administrator opens it, and its doors are in the reports list
+  and on the parents' settings screen;
+* the Worker's counts for the program's own pages come in and stay (the IT
+  person's test page does not), and a second pull does not count twice;
+* openings show by channel, wrong tries name the child with the file one
+  press away, and a page never opened offers «ابعتلهم تاني» with a link
+  marked as WhatsApp;
+* what families did from the page is counted from the program's own rows.
+"""
+from datetime import date, datetime
+
+from tests.test_the_childs_page_outside import _family, _url
+from tests.test_the_parents_page_outside import local_worker  # noqa: F401
+
+URL = "/reports/parents-online"
+
+
+def test_only_the_admin_opens_it_and_its_doors(clinic):
+    boss = clinic["sign_in"]("boss")
+    assert boss.get(URL).status_code == 200
+    assert clinic["sign_in"]("doc").get(URL).status_code in (302, 403)
+    assert 'href="/reports/parents-online"' in boss.get("/reports/").get_data(as_text=True)
+    assert "data-parents-stats-door" in boss.get("/settings/parents-online").get_data(as_text=True)
+
+
+def _open(po, row, secret, s=None, wrong=False):
+    from app.utils import parents_crypto as pc
+    status, meta = po._call("GET", f"/api/{row.kind}/{row.page_id}/meta", auth=False)
+    check = "0" * 64 if wrong else pc.check_for(meta, row.page_id, row.link_key, secret)
+    body = {"check": check}
+    if s:
+        body["s"] = s
+    return po._call("POST", f"/api/{row.kind}/{row.page_id}/open", body, auth=False)[0]
+
+
+def test_the_counts_come_in_and_show_by_channel_with_wrong_tries(clinic, local_worker):  # noqa: F811
+    po, _ = local_worker
+    _family(clinic)
+    clinic["sign_in"]("doc").post(_url(clinic), data={"action": "publish"})
+    from app.extensions import db
+    from app.models import ParentPage, ParentPageStat
+    from app.utils import parents_crypto as pc
+    secret = pc.secret_for("2025-01-01", "01012345678")
+    with clinic["app"].app_context():
+        row = ParentPage.query.one()
+        assert _open(po, row, secret, "wa") == 200
+        assert _open(po, row, secret, "wa") == 200
+        assert _open(po, row, secret) == 200
+        assert _open(po, row, secret, wrong=True) == 401
+        po.try_page()                                  # the IT person's test: not ours
+    boss = clinic["sign_in"]("boss")
+    boss.post(URL)
+    boss.post(URL)                                     # a second pull counts nothing twice
+    with clinic["app"].app_context():
+        stats = ParentPageStat.query.all()
+        assert len(stats) == 1 and stats[0].opens == 3 and stats[0].bad == 1
+        assert stats[0].tally("ch") == {"wa": 2, "direct": 1}
+        assert "ip" not in (stats[0].counts or "").lower()
+        pid = db.session.get(ParentPage, row.id).patient_id
+    page = boss.get(URL).get_data(as_text=True)
+    assert "لينك الواتساب" in page and "فتح مباشر" in page
+    assert f'data-ps-wrong-row="{pid}"' in page and f"/patients/{pid}" in page
+    assert 'data-ps-kind="p"' in page
+
+
+def test_a_page_never_opened_offers_send_again_marked_as_whatsapp(clinic, local_worker):  # noqa: F811
+    _family(clinic)
+    clinic["sign_in"]("doc").post(_url(clinic), data={"action": "publish"})
+    page = clinic["sign_in"]("boss").get(URL).get_data(as_text=True)
+    assert "data-ps-never-row" in page and "data-ps-resend" in page
+    resend = page.split("data-ps-never-row")[1].split('href="')[1].split('"')[0]
+    assert resend.startswith("https://wa.me/201012345678?text=") and "%3Fs%3Dwa" in resend
+
+
+def test_the_message_to_the_family_carries_the_whatsapp_mark(clinic, local_worker):  # noqa: F811
+    _family(clinic)
+    page = clinic["sign_in"]("doc").post(_url(clinic), data={"action": "publish"},
+                                          follow_redirects=True).get_data(as_text=True)
+    text = page.split("data-parents-wa>")[1].split("</textarea>")[0]
+    assert "?s=wa#" in text
+
+
+def test_what_families_did_is_counted_from_the_programs_rows(clinic):
+    from app.extensions import db
+    from app.models import ParentQuestion, ParentReading, ParentRequest
+    from app.utils import parents_stats as ps
+    from app.utils.clock import local_today
+    kid = clinic["ids"]["child"]
+    now = datetime.utcnow()
+    with clinic["app"].app_context():
+        db.session.add_all([
+            ParentRequest(patient_id=kid, kind="cert", status="done", asked_at=now, done_at=now),
+            ParentRequest(patient_id=kid, kind="cert", status="cancelled", asked_at=now),
+            ParentQuestion(patient_id=kid, question="؟", status="answered", asked_at=now, done_at=now),
+            ParentReading(patient_id=kid, measured_on=date.today(), weight_kg=9.1, status="new", sent_at=now)])
+        db.session.commit()
+        today = local_today()
+        rows = {a["key"]: a for a in ps.report(today, today)["actions"]}
+    assert rows["requests"]["did"] == 2 and rows["requests"]["came"]["done"] == 1
+    assert rows["requests"]["came"]["cancelled"] == 1
+    assert rows["questions"]["came"]["answered"] == 1
+    assert rows["readings"]["came"]["waiting"] == 1
+    page = clinic["sign_in"]("boss").get(URL).get_data(as_text=True)
+    assert 'data-ps-action="requests"' in page and 'data-ps-action="ratings"' in page

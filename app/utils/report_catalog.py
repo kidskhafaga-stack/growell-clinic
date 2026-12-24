@@ -99,6 +99,10 @@ CATALOG = [
     ("theatres.sedation_board", MEDICAL, "moon-stars", "allrep.sedation", "allrep.sedation_d", _opens("theatres")),
     # ---- the clinic running ----
     ("reports.operational", OPERATIONS, "calendar-check", "reports.operational", "reports.operational_desc", _reports_and()),
+    # PARENTS_ONLINE_PLAN.md أ-٧ — the parents' page: who opened, from where,
+    # and what families did. The administrator's, like its settings screen.
+    ("reports.parents_online", OPERATIONS, "graph-up", "parents_stats.title", "parents_stats.desc",
+     _reports_and(lambda u: u.is_admin)),
     ("reports.inventory", OPERATIONS, "box-seam", "reports.inventory", "reports.inventory_desc", _reports_and()),
     ("reports.consumption_board", OPERATIONS, "basket", "consumption.title", "consumption.desc", _consumption),
     ("messages.leads_board", OPERATIONS, "person-lines-fill", "reports.leads_card", "reports.leads_card_desc",

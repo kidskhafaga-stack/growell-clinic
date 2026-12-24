@@ -33,6 +33,8 @@
 PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
   {% endif %}
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+    <a class="btn btn-outline gc-press" href="{{ url_for('reports.parents_online') }}" data-parents-stats-door>
+      <i class="bi bi-graph-up"></i> {{ t('parents_stats.title') }}</a>
     <a class="btn btn-outline gc-press" href="{{ url_for('settings.parents_online_files') }}" data-parents-files>
       <i class="bi bi-file-earmark-zip"></i> {{ t('parents_online.files') }}</a>
     <form method="post" style="margin:0;">

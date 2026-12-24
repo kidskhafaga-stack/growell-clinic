@@ -1,0 +1,246 @@
+"""«📈 الأهل أونلاين — المتابعة» (PARENTS_ONLINE_PLAN.md أ-٧, §3-ز).
+
+Two sources, kept apart on purpose:
+
+* **Outside** — what the Worker counted for each page: openings, the
+  approximate country and city, the kind of device, the channel (the mark
+  before ``#``: ``qr-rx``, ``qr-f``, ``wa``; none is «direct»), the hour,
+  and wrong tries. ``pull`` copies them into ``ParentPageStat``, because the
+  Worker deletes them with the page.
+* **Here** — what families did and what the clinic did with it: requests,
+  questions, home readings, uploads and ratings, all already rows in the
+  program.
+
+A period counts the pages **made** in it, and the openings of those pages
+whenever they came — the Worker keeps totals per page, not a diary — so a
+page sent on the 30th and opened on the 2nd counts in the month it was sent.
+"""
+import json
+from collections import Counter
+from datetime import datetime, timedelta
+
+#: Wrong tries shown at most, and pages never opened.
+LIST_MAX = 50
+TOP = 8
+#: The channels the program puts on its links; anything else is shown as is.
+KNOWN_CHANNELS = ("wa", "qr-rx", "qr-f", "direct")
+KIND_ORDER = ("p", "f", "rx", "r")
+
+
+def _stamp(text):
+    """The Worker's ``"YYYY-MM-DD HH:MM"`` (UTC) as a datetime, or ``None``."""
+    try:
+        return datetime.strptime(str(text or "")[:16], "%Y-%m-%d %H:%M")
+    except ValueError:
+        return None
+
+
+# -------------------------------------------------------------- pulling
+def pull():
+    """Copy the Worker's counts for the program's own pages. Returns how many
+    pages were updated. Raises ``parents_outside.OutsideError``."""
+    from app.extensions import db
+    from app.models import ParentPage, ParentPageStat
+    from app.utils import parents_outside as po
+
+    status, data = po._call("GET", "/api/stats")
+    if status == 401:
+        raise po.OutsideError("key_mismatch")
+    if status != 200:
+        raise po.OutsideError(f"pull_refused ({status})")
+    ours = {(k, p) for k, p in db.session.query(ParentPage.kind, ParentPage.page_id)}
+    now, n = datetime.utcnow(), 0
+    for key, s in (data.get("stats") or {}).items():
+        kind, _, page_id = str(key).partition(":")
+        if (kind, page_id) not in ours or not isinstance(s, dict):
+            continue                      # the IT person's test pages, or not ours
+        row = ParentPageStat.query.filter_by(page_id=page_id).first()
+        if row is None:
+            row = ParentPageStat(kind=kind, page_id=page_id)
+            db.session.add(row)
+        # Totals only grow; a Worker that lost a page's counts does not
+        # take ours back down.
+        row.opens = max(row.opens or 0, int(s.get("n") or 0))
+        row.bad = max(row.bad or 0, int(s.get("bad") or 0))
+        row.first_at = row.first_at or _stamp(s.get("first"))
+        row.last_at = _stamp(s.get("last")) or row.last_at
+        row.bad_last = _stamp(s.get("bad_last")) or row.bad_last
+        row.counts = json.dumps({f: {str(k)[:60]: int(v) for k, v in (s.get(f) or {}).items()
+                                     if isinstance(v, (int, float))}
+                                 for f in ParentPageStat.FIELDS}, ensure_ascii=False)
+        row.pulled_at = now
+        n += 1
+    db.session.commit()
+    return n
+
+
+def last_pulled():
+    from app.extensions import db
+    from app.models import ParentPageStat
+
+    return db.session.query(db.func.max(ParentPageStat.pulled_at)).scalar()
+
+
+# -------------------------------------------------------------- the period
+def _window(date_from, date_to):
+    from app.utils.clock import to_utc
+
+    return (to_utc(datetime.combine(date_from, datetime.min.time())),
+            to_utc(datetime.combine(date_to, datetime.max.time())))
+
+
+def _hour_shift():
+    """Hours to add to a UTC hour to get the clinic's."""
+    from app.utils.clock import clinic_tz
+
+    tz = clinic_tz()
+    if tz is None:
+        return 0
+    off = datetime.now(tz).utcoffset()
+    return int(off.total_seconds() // 3600) if off else 0
+
+
+def _reach(date_from, date_to):
+    """Pages made in the period and how they were opened."""
+    from app.models import ParentPage, ParentPageStat
+
+    start, end = _window(date_from, date_to)
+    pages = (ParentPage.query.filter(ParentPage.created_at >= start, ParentPage.created_at <= end)
+             .order_by(ParentPage.created_at.desc()).all())
+    stats = {s.page_id: s for s in ParentPageStat.query.filter(
+        ParentPageStat.page_id.in_([p.page_id for p in pages] or [""])).all()}
+    by_kind = {k: {"made": 0, "opened": 0} for k in KIND_ORDER}
+    tallies = {f: Counter() for f in ParentPageStat.FIELDS}
+    opened, opens, never = 0, 0, []
+    for p in pages:
+        s = stats.get(p.page_id)
+        k = by_kind.setdefault(p.kind, {"made": 0, "opened": 0})
+        k["made"] += 1
+        if s is not None and s.opens:
+            opened += 1
+            opens += s.opens
+            k["opened"] += 1
+            for f in ParentPageStat.FIELDS:
+                tallies[f].update(s.tally(f))
+        elif p.live:
+            never.append(p)
+    shift = _hour_shift()
+    hours = Counter()
+    for h, n in tallies["hr"].items():
+        if str(h).isdigit():
+            hours[(int(h) + shift) % 24] += n
+    tallies["cc"].pop("?", None)
+    tallies["ci"].pop("", None)
+    tallies["ch"].pop("try", None)
+    return {"made": len(pages), "opened": opened, "opens": opens,
+            "rate": round(100 * opened / len(pages)) if pages else 0,
+            "by_kind": by_kind, "never": never[:LIST_MAX], "never_more": max(0, len(never) - LIST_MAX),
+            "channels": tallies["ch"].most_common(), "countries": tallies["cc"].most_common(TOP),
+            "cities": tallies["ci"].most_common(TOP), "devices": tallies["dv"].most_common(),
+            "langs": tallies["lg"].most_common(),
+            "hours": [hours.get(h, 0) for h in range(24)]}
+
+
+def _wrong_tries(date_from, date_to):
+    """Pages with wrong tries whose last one fell in the period — a family
+    that cannot open its page, most often a number the file has wrong."""
+    from app.models import ParentPage, ParentPageStat
+
+    start, end = _window(date_from, date_to)
+    rows = (ParentPageStat.query.filter(ParentPageStat.bad > 0, ParentPageStat.bad_last >= start,
+                                        ParentPageStat.bad_last <= end)
+            .order_by(ParentPageStat.bad.desc()).limit(LIST_MAX).all())
+    pages = {p.page_id: p for p in ParentPage.query.filter(
+        ParentPage.page_id.in_([r.page_id for r in rows] or [""])).all()}
+    return [{"stat": r, "page": pages[r.page_id]} for r in rows if r.page_id in pages]
+
+
+def _avg_hours(rows, start_attr, end_attr):
+    spans = [(getattr(r, end_attr) - getattr(r, start_attr)).total_seconds() / 3600
+             for r in rows if getattr(r, end_attr) and getattr(r, start_attr)]
+    if not spans:
+        return None
+    avg = round(sum(spans) / len(spans), 1)
+    return int(avg) if avg == int(avg) else avg
+
+
+def _actions(date_from, date_to):
+    """What families did from the page, and what came of it here."""
+    from app.models import Feedback, ParentQuestion, ParentReading, ParentRequest, PatientAttachment
+    from app.utils import parents_uploads as pu
+
+    start, end = _window(date_from, date_to)
+
+    def within(model, col):
+        c = getattr(model, col)
+        return model.query.filter(c >= start, c <= end).all()
+
+    reqs = within(ParentRequest, "asked_at")
+    qs = within(ParentQuestion, "asked_at")
+    reads = within(ParentReading, "sent_at")
+    ups = [a for a in within(PatientAttachment, "created_at") if a.source in (pu.SOURCE, "whatsapp")]
+    rates = within(Feedback, "created_at")
+    answered = [f for f in rates if f.submitted_at]
+    stars = [f.doctor_rating for f in answered if f.doctor_rating]
+    page_ups = [a for a in ups if a.source == pu.SOURCE]
+    return [
+        {"key": "requests", "did": len(reqs),
+         "came": {"done": sum(r.status == "done" for r in reqs),
+                  "cancelled": sum(r.status == "cancelled" for r in reqs),
+                  "waiting": sum(r.status == "new" for r in reqs)},
+         "hours": _avg_hours([r for r in reqs if r.status == "done"], "asked_at", "done_at")},
+        {"key": "questions", "did": len(qs),
+         "came": {"answered": sum(q.status in ("answered", "see") for q in qs),
+                  "closed": sum(q.status == "closed" for q in qs),
+                  "waiting": sum(q.status == "new" for q in qs)},
+         "hours": _avg_hours([q for q in qs if q.done_at], "asked_at", "done_at")},
+        {"key": "readings", "did": len(reads),
+         "came": {"accepted": sum(r.status == "accepted" for r in reads),
+                  "rejected": sum(r.status == "rejected" for r in reads),
+                  "waiting": sum(r.status == "new" for r in reads)},
+         "hours": _avg_hours([r for r in reads if r.done_at], "sent_at", "done_at")},
+        {"key": "uploads", "did": len(page_ups),
+         "came": {"linked": sum(1 for a in page_ups if a.linked_at),
+                  "by_whatsapp": len(ups) - len(page_ups)},
+         "hours": _avg_hours([a for a in page_ups if a.linked_at], "created_at", "linked_at")},
+        {"key": "ratings", "did": len(answered),
+         "came": {"sent": len(rates), "not_rated": len(rates) - len(answered),
+                  "low": sum(1 for f in answered if (f.doctor_rating or 5) <= 2 or (f.service_rating or 5) <= 2)},
+         "stars": round(sum(stars) / len(stars), 1) if stars else None, "hours": None},
+    ]
+
+
+def report(date_from, date_to):
+    """Everything the screen shows for the period, with the same-length
+    period before it to compare against."""
+    days = (date_to - date_from).days + 1
+    prev_to = date_from - timedelta(days=1)
+    prev_from = prev_to - timedelta(days=days - 1)
+    now, before = _reach(date_from, date_to), _reach(prev_from, prev_to)
+    return {"reach": now, "prev": {k: before[k] for k in ("made", "opened", "opens", "rate")},
+            "prev_from": prev_from, "prev_to": prev_to,
+            "wrong": _wrong_tries(date_from, date_to), "actions": _actions(date_from, date_to),
+            "pulled": last_pulled()}
+
+
+def resend(page, lang="ar"):
+    """``wa.me`` link for a page never opened: the same message, to the
+    family's first registered number. ``None`` when there is no number."""
+    from app.models import Family
+    from app.extensions import db
+    from app.utils import parents_pages as pp
+    from app.utils.whatsapp import normalize_phone, wa_link
+
+    patient = page.patient
+    if page.kind == "f" and page.family_id:
+        family = db.session.get(Family, page.family_id)
+        text = pp.family_whatsapp_text(family, page, lang) if family else None
+    elif page.kind == "p" and patient is not None:
+        text = pp.whatsapp_text(patient, page, lang)
+    else:
+        text = pp.link(page, "wa")
+    phones = pp._phones(patient) if patient is not None else []
+    if not text or not phones:
+        return None
+    number = normalize_phone(phones[0][0])
+    return wa_link(number, text) if number else None
