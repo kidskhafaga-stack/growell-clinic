@@ -46,6 +46,9 @@
   .rd-sx > span { color: var(--muted); font-size: 0.82rem; }
   .rd-sx ul { margin: 2px 0 0; padding-inline-start: 18px; color: #b45309; font-weight: 600; font-size: 0.9rem; }
   .rd-sx li { margin: 1px 0; }
+  .rd-sugar { grid-template-columns: 1fr; }
+  .rd-sugar > span { color: var(--muted); font-size: 0.82rem; }
+  .rd-sugar ul { margin: 2px 0 0; padding-inline-start: 18px; font-size: 0.9rem; }
   .rd-flag { color: var(--danger, #b43b35); font-size: 0.78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .rd-acts { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
   .rd-acts form { margin: 0; display: flex; gap: 8px; align-items: center; }
@@ -90,6 +93,12 @@
               <b><bdi dir="ltr">{{ r.spo2 }}</bdi> %</b>
               {% set tg = targets.get(r.patient_id) %}
               {% if tg is not none %}<span class="was" data-spo2-target>{{ t('parents_read.spo2_target') }} <bdi dir="ltr">{{ '%g'|format(tg) }}</bdi> %</span>{% endif %}
+            </div>
+          {% endif %}
+          {% set bg = prd.glucose_of(r) %}
+          {% if bg %}
+            <div class="rd-val rd-sugar" data-kind="bg"><span>{{ t('sugar_home.typed') }}</span>
+              <ul>{% for k, v in bg %}<li data-bg-kind="{{ k }}">{{ prd.sugar_label(k, current_lang) }}: <bdi dir="ltr"><b>{{ v }}</b> mg/dL</bdi></li>{% endfor %}</ul>
             </div>
           {% endif %}
           {% set sx = prd.codes_of(r) %}

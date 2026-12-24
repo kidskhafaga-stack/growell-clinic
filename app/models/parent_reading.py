@@ -43,6 +43,10 @@ class ParentReading(db.Model):
     # separated). A sign not ticked is «not asked», never «no».
     spo2 = db.Column(db.Integer)
     symptoms = db.Column(db.String(400))
+    # أ-١٦ the diabetic child's typed readings: the meter's number in mg/dL by
+    # the time of day it was taken (``parents_readings.SUGAR``), as
+    # ``"gf:112,gb:180"``. Kept as sent; nothing is worked out from them.
+    glucose = db.Column(db.String(120))
 
     patient = db.relationship("Patient")
     doer = db.relationship("User", foreign_keys=[done_by])

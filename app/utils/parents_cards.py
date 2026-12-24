@@ -92,7 +92,7 @@ READS = ("sx", "sp")
 #: What each card may ask for. The diabetes card asks for the glucose
 #: device's report (أ-١٦, ``utils/sugar_report``), the heart card for the
 #: signs and the saturation.
-READS_FOR = {"cardiology": READS, "diabetes": ("cgm",)}
+READS_FOR = {"cardiology": READS, "diabetes": ("cgm", "bg")}
 READS_KEY = "parents_card_reads_{}"
 SPO2_RANGE = (50, 100)
 
@@ -162,6 +162,21 @@ def reads_any():
     return bool(reads_config("cardiology"))
 
 
+def sugar_reads(patient):
+    """The typed sugar readings (أ-١٦) this child's page asks for: the five
+    times of day, when the diabetes doctor asked for them and the card
+    applies to the child; ``[]`` otherwise."""
+    from app.utils.parents_readings import SUGAR
+
+    if "bg" not in reads_config("diabetes") or not _diabetes_applies(patient):
+        return []
+    return list(SUGAR)
+
+
+def sugar_reads_any():
+    return "bg" in reads_config("diabetes")
+
+
 # ------------------------------------------------------------- the visit
 #: How far back the summary looks when the child has no earlier visit.
 SUMMARY_DAYS = 90
@@ -197,9 +212,11 @@ def visit_summary(visit):
             .order_by(ParentReading.measured_on.asc(), ParentReading.id.asc()).all())
     waiting = (ParentReading.query
                .filter(ParentReading.patient_id == visit.patient_id, ParentReading.status == "new",
-                       db.or_(ParentReading.spo2.isnot(None), ParentReading.symptoms.isnot(None)))
+                       db.or_(ParentReading.spo2.isnot(None), ParentReading.symptoms.isnot(None),
+                              ParentReading.glucose.isnot(None)))
                .count())
-    if not rows and not waiting:
+    sugar = _sugar_summary(visit, since)
+    if not rows and not waiting and not sugar:
         return None
     names = {x["code"]: x for x in symptoms()}
     signs = {}
@@ -219,7 +236,37 @@ def visit_summary(visit):
         spo2 = {"n": len(sat), "last": sat[-1], "low": low, "target": target,
                 "under": sum(1 for _, v in sat if target is not None and v < target)}
     return {"since": since, "since_visit": prev is not None, "signs": signs, "spo2": spo2,
-            "days": len({r.measured_on for r in rows}), "waiting": waiting}
+            "sugar": sugar, "days": len({r.measured_on for r in rows}), "waiting": waiting}
+
+
+def _sugar_summary(visit, since):
+    """The typed sugar readings (أ-١٦) confirmed since ``since``, by time of
+    day: how many, the last with its day, the lowest and the highest — as
+    the family wrote them. No average, no «in range»: the program works
+    nothing out from a number typed at home. ``[]`` when there are none."""
+    from app.models import ParentReading
+    from app.utils.parents_readings import SUGAR, glucose_of, sugar_label
+
+    rows = (ParentReading.query
+            .filter(ParentReading.patient_id == visit.patient_id,
+                    ParentReading.status == "accepted",
+                    ParentReading.glucose.isnot(None),
+                    ParentReading.measured_on >= since,
+                    ParentReading.measured_on <= visit.visit_date)
+            .order_by(ParentReading.measured_on.asc(), ParentReading.id.asc()).all())
+    by = {}
+    for r in rows:
+        for k, v in glucose_of(r):
+            by.setdefault(k, []).append((r.measured_on, v))
+    out = []
+    for k in SUGAR:
+        got = by.get(k)
+        if not got:
+            continue
+        out.append({"kind": k, "ar": sugar_label(k, "ar"), "en": sugar_label(k, "en"), "n": len(got),
+                    "last": got[-1], "low": min(got, key=lambda x: (x[1], x[0])),
+                    "high": max(got, key=lambda x: (x[1], x[0]))})
+    return out
 
 
 # ------------------------------------------------------------- the text

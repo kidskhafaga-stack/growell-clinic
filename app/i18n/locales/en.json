@@ -20075,7 +20075,7 @@
     "no_module": "Needs the visits part switched on."
   },
   "sugar_report": {
-    "card_title": "🩸 Glucose device report from the family",
+    "card_title": "🩸 Glucose from home",
     "card_hint": "The family exports the last 14 days' report from the sensor's or meter's app and uploads it from the child's page before the visit. It reaches the child's papers, and you read it from the diabetes panel on the visit.",
     "ask": "Ask the family for the glucose device report",
     "ask_hint": "A standing line «🩸 Glucose device report» on the page of every child this card applies to. It stays open and says «waiting for the doctor» until the report is read.",
@@ -20111,5 +20111,14 @@
     "err_no_paper": "This report is not this child's.",
     "err_already": "This report was already read.",
     "err_bad_tir": "«Time in range» must be a percentage between 0 and 100 (like 62 %)."
+  },
+  "sugar_home": {
+    "ask": "Ask the family for typed glucose readings",
+    "ask_hint": "Five boxes on the child's page by time of day (fasting / before lunch / before dinner / bedtime / at night) in mg/dL, for families who use a meter without a sensor. A reading reaches «readings from families»; once someone confirms it, it shows in the visit's «From home» card. It is not written into the panel and nothing is worked out from it.",
+    "sum_title": "Glucose from home (typed)",
+    "low": "Lowest",
+    "high": "Highest",
+    "sum_note": "As the family typed them from the home meter, once confirmed. No average and no «time in range» from these.",
+    "typed": "Glucose (typed from the home meter)"
   }
 }

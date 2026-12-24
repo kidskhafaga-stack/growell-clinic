@@ -29,9 +29,23 @@
       {% endfor %}
     </div>
     {% endif %}
+    {% if hs.sugar %}
+    <div class="hs-box hs-sugar" data-home-sugar>
+      <span class="hs-label">{{ t('sugar_home.sum_title') }} <span class="hint">(mg/dL)</span></span>
+      <div class="hs-srow hs-shead"><span></span><span>{{ t('home_sum.readings') }}</span><span>{{ t('home_sum.last') }}</span><span>{{ t('sugar_home.low') }}</span><span>{{ t('sugar_home.high') }}</span></div>
+      {% for g in hs.sugar %}
+      <div class="hs-srow" data-home-sugar-kind="{{ g.kind }}"><span>{{ g.ar if current_lang == 'ar' else g.en }}</span>
+        <b><bdi dir="ltr">{{ g.n }}</bdi></b>
+        <span><b><bdi dir="ltr">{{ g.last[1] }}</bdi></b> <span class="hint"><bdi dir="ltr">{{ g.last[0].strftime('%m-%d') }}</bdi></span></span>
+        <b><bdi dir="ltr">{{ g.low[1] }}</bdi></b>
+        <b><bdi dir="ltr">{{ g.high[1] }}</bdi></b></div>
+      {% endfor %}
+      <span class="hint">{{ t('sugar_home.sum_note') }}</span>
+    </div>
+    {% endif %}
   </div>
   <div class="hs-foot">
-    {% if not hs.spo2 and not hs.signs %}<span class="hint">{{ t('home_sum.none_confirmed') }}</span>{% endif %}
+    {% if not hs.spo2 and not hs.signs and not hs.sugar %}<span class="hint">{{ t('home_sum.none_confirmed') }}</span>{% endif %}
     {% if hs.waiting %}
     <a class="btn btn-sm btn-outline gc-press" data-home-waiting="{{ hs.waiting }}"
        href="{{ url_for('growth.parents_readings', patient_id=visit.patient_id) }}"><i class="bi bi-inbox"></i> {{ t('home_sum.waiting', n=hs.waiting) }}</a>
@@ -52,6 +66,15 @@
   .hs-sign + .hs-sign { border-top: 1px dashed var(--border, #e2e8f0); padding-top: 5px; }
   .hs-meta { color: var(--muted); font-size: 0.85rem; }
   .hs-meta b { color: var(--text, inherit); }
+  .hs-srow { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(4, minmax(44px, 1fr)); gap: 8px; align-items: baseline; }
+  .hs-srow > :not(:first-child) { text-align: center; }
+  .hs-shead { color: var(--muted); font-size: 0.8rem; }
+  .hs-sugar .hint { margin: 0; }
+  @media (max-width: 520px) {
+    .hs-srow { grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(36px, 1fr)); gap: 6px; font-size: 0.9rem; }
+    .hs-shead { font-size: 0.74rem; }
+    .hs-srow .hint { display: block; font-size: 0.74rem; }
+  }
   .hs-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
   .hs-foot .hint { margin: 0; }
 </style>

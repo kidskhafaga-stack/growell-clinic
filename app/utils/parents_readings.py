@@ -27,6 +27,20 @@ KINDS = ("w", "h", "hc")
 #: The heart child's home check (أ-١٢, ``utils/parents_cards``): the signs
 #: (``sx``) and the saturation (``sp``). Asked per child, not per clinic.
 HEART = ("sx", "sp")
+#: The diabetic child's typed readings (أ-١٦, ``utils/parents_cards``): the
+#: meter's number by the time of day — fasting, before lunch, before dinner,
+#: bedtime, at night. Asked per child, like the heart check.
+SUGAR = ("gf", "gl", "gd", "gb", "gn")
+SUGAR_LABELS = {
+    "gf": ("صايم", "Fasting"),
+    "gl": ("قبل الغدا", "Before lunch"),
+    "gd": ("قبل العشا", "Before dinner"),
+    "gb": ("قبل النوم", "Bedtime"),
+    "gn": ("بالليل", "At night"),
+}
+#: What the page takes in mg/dL — a typing slip, not a clinical judgement
+#: (the Worker refuses the same).
+SUGAR_RANGE = (20, 600)
 #: The growth record's column for each kind.
 FIELD = {"w": "weight_kg", "h": "height_cm", "hc": "head_circ_cm"}
 #: The chart indicator each kind is scored on.
@@ -96,13 +110,13 @@ def wants(patient):
     then the heart check when it applies to the child."""
     from app.utils import parents_cards
 
-    return offered() + parents_cards.heart_reads(patient)
+    return offered() + parents_cards.heart_reads(patient) + parents_cards.sugar_reads(patient)
 
 
 def any_on():
     from app.utils import parents_cards
 
-    return bool(offered()) or parents_cards.reads_any()
+    return bool(offered()) or parents_cards.reads_any() or parents_cards.sugar_reads_any()
 
 
 def symptom_labels(codes, lang="ar"):
@@ -110,6 +124,30 @@ def symptom_labels(codes, lang="ar"):
 
     names = {s["code"]: s["ar" if lang == "ar" else "en"] for s in parents_cards.symptoms()}
     return [names.get(c, c) for c in codes]
+
+
+def clean_glucose(kind, raw):
+    """A whole mg/dL inside :data:`SUGAR_RANGE`; ``None`` for anything else."""
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        return None
+    lo, hi = SUGAR_RANGE
+    return int(round(v)) if v == v and lo <= v <= hi else None
+
+
+def glucose_of(reading):
+    """``[(kind, mg/dL)]`` in :data:`SUGAR`'s order — what the family typed."""
+    got = {}
+    for part in (getattr(reading, "glucose", None) or "").split(","):
+        k, _, v = part.partition(":")
+        if k in SUGAR and v.isdigit():
+            got[k] = int(v)
+    return [(k, got[k]) for k in SUGAR if k in got]
+
+
+def sugar_label(kind, lang="ar"):
+    return SUGAR_LABELS.get(kind, (kind, kind))[0 if lang == "ar" else 1]
 
 
 def codes_of(reading):
@@ -143,6 +181,7 @@ def for_page(patient):
         vals = [[k, getattr(r, FIELD[k])] for k in KINDS if getattr(r, FIELD[k]) is not None]
         if r.spo2 is not None:
             vals.append(["sp", r.spo2])
+        vals += [[k, v] for k, v in glucose_of(r)]
         row = {"d": r.measured_on.isoformat(), "v": vals, "state": r.status}
         if codes_of(r):
             row["sx"], row["sx_en"] = symptom_labels(codes_of(r)), symptom_labels(codes_of(r), "en")
@@ -157,6 +196,11 @@ def for_page(patient):
             lo, hi = parents_cards.SPO2_RANGE
             out.append({"t": "sp", "label": "التشبّع (الأكسجين)", "label_en": "Oxygen saturation",
                         "unit": "%", "unit_en": "%", "min": lo, "max": hi})
+        elif k in SUGAR:
+            lo, hi = SUGAR_RANGE
+            out.append({"t": k, "label": "السكر " + SUGAR_LABELS[k][0],
+                        "label_en": "Glucose, " + SUGAR_LABELS[k][1].lower(),
+                        "unit": "mg/dL", "unit_en": "mg/dL", "min": lo, "max": hi})
         elif k == "sx":
             out.append({"t": "sx", "label": "علامات لاحظتوها", "label_en": "Signs you noticed",
                         "items": [{"c": x["code"], "label": x["ar"], "label_en": x["en"]}
@@ -311,8 +355,10 @@ def pull():
         vals = {k: clean_value(k, r.get(k)) for k in KINDS if k in asked}
         sp = clean_spo2(r.get("sp")) if "sp" in asked else None
         sx = clean_symptoms(r.get("sx")) if "sx" in asked else []
+        bg = [(k, clean_glucose(k, r.get(k))) for k in SUGAR if k in asked]
+        bg = [(k, v) for k, v in bg if v is not None]
         if (patient is None or day is None
-                or not (any(v is not None for v in vals.values()) or sp is not None or sx)):
+                or not (any(v is not None for v in vals.values()) or sp is not None or sx or bg)):
             dropped += 1
             continue
         try:
@@ -323,6 +369,7 @@ def pull():
             patient_id=patient.id, family_id=family_id, measured_on=day,
             weight_kg=vals.get("w"), height_cm=vals.get("h"), head_circ_cm=vals.get("hc"),
             spo2=sp, symptoms=",".join(sx) or None,
+            glucose=",".join(f"{k}:{v}" for k, v in bg) or None,
             page_kind=page.kind, page_id=page.page_id, remote_key=key, sent_at=sent))
         kids[patient.id] = patient
         new += 1
@@ -394,6 +441,8 @@ def accept(reading, user):
     w, h, hc = reading.weight_kg, reading.height_cm, reading.head_circ_cm
     growth = any(v is not None for v in (w, h, hc))
     heart = reading.spo2 is not None or bool(codes_of(reading))
+    # A typed sugar reading is confirmed as sent and stays here: it is shown
+    # in the visit's «من البيت» card, and goes into no panel field.
     if growth and not module_on():
         raise ReadingError("no_growth")
     if heart:
