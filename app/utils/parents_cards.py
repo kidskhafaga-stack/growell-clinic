@@ -92,7 +92,7 @@ READS = ("sx", "sp")
 #: What each card may ask for. The diabetes card asks for the glucose
 #: device's report (أ-١٦, ``utils/sugar_report``), the heart card for the
 #: signs and the saturation.
-READS_FOR = {"cardiology": READS, "diabetes": ("cgm", "bg")}
+READS_FOR = {"cardiology": READS, "diabetes": ("cgm", "bg"), "seizures": ("sz",)}
 READS_KEY = "parents_card_reads_{}"
 SPO2_RANGE = (50, 100)
 
@@ -177,6 +177,21 @@ def sugar_reads_any():
     return "bg" in reads_config("diabetes")
 
 
+def seizure_reads(patient):
+    """The seizure diary (أ-١٧) this child's page asks for: the day's count,
+    the longest seizure and the rescue medicine, when the card's doctor asked
+    for it and the card applies to the child; ``[]`` otherwise."""
+    from app.utils.parents_readings import SEIZURE
+
+    if "sz" not in reads_config("seizures") or not _condition_card_applies("seizures", patient):
+        return []
+    return list(SEIZURE)
+
+
+def seizure_reads_any():
+    return "sz" in reads_config("seizures")
+
+
 # ------------------------------------------------------------- the visit
 #: How far back the summary looks when the child has no earlier visit.
 SUMMARY_DAYS = 90
@@ -213,10 +228,11 @@ def visit_summary(visit):
     waiting = (ParentReading.query
                .filter(ParentReading.patient_id == visit.patient_id, ParentReading.status == "new",
                        db.or_(ParentReading.spo2.isnot(None), ParentReading.symptoms.isnot(None),
-                              ParentReading.glucose.isnot(None)))
+                              ParentReading.glucose.isnot(None), ParentReading.seizures.isnot(None)))
                .count())
     sugar = _sugar_summary(visit, since)
-    if not rows and not waiting and not sugar:
+    seizures = _seizure_summary(visit, since)
+    if not rows and not waiting and not sugar and not seizures:
         return None
     names = {x["code"]: x for x in symptoms()}
     signs = {}
@@ -236,7 +252,8 @@ def visit_summary(visit):
         spo2 = {"n": len(sat), "last": sat[-1], "low": low, "target": target,
                 "under": sum(1 for _, v in sat if target is not None and v < target)}
     return {"since": since, "since_visit": prev is not None, "signs": signs, "spo2": spo2,
-            "sugar": sugar, "days": len({r.measured_on for r in rows}), "waiting": waiting}
+            "sugar": sugar, "seizures": seizures, "days": len({r.measured_on for r in rows}),
+            "waiting": waiting}
 
 
 def _sugar_summary(visit, since):
@@ -468,6 +485,36 @@ def _warn(key):
              "note_en": f"Approved by {who_en} · {day}".strip(" ·")}]
 
 
+#: How many seizure days the visit's card lists before «and n more».
+SEIZURE_ROWS = 10
+
+
+def _seizure_summary(visit, since):
+    """The seizure diary (أ-١٧) confirmed since ``since``: one row a day,
+    newest first — the count, the longest and the rescue medicine as the
+    family wrote them. No «per month»: the program works nothing out.
+    ``{"rows", "more"}`` or ``None``."""
+    from app.models import ParentReading
+    from app.utils.parents_readings import seizure_of
+
+    rows = (ParentReading.query
+            .filter(ParentReading.patient_id == visit.patient_id,
+                    ParentReading.status == "accepted",
+                    ParentReading.seizures.isnot(None),
+                    ParentReading.measured_on >= since,
+                    ParentReading.measured_on <= visit.visit_date)
+            .order_by(ParentReading.measured_on.desc(), ParentReading.id.desc()).all())
+    out = []
+    for r in rows:
+        got = dict(seizure_of(r))
+        if got:
+            out.append({"day": r.measured_on, "count": got.get("zc"), "longest": got.get("zm"),
+                        "rescue": bool(got.get("zr"))})
+    if not out:
+        return None
+    return {"rows": out[:SEIZURE_ROWS], "more": max(0, len(out) - SEIZURE_ROWS)}
+
+
 # ---------------------------------------------------------- the diabetes card
 def conditions_of(key):
     """``[{"code", "ar", "en"}]`` — the panel's conditions this card is for,
@@ -501,11 +548,18 @@ def conditions_on_file(key, patient_id):
     return sorted(out, key=lambda c: [x["code"] for x in conditions_of(key)].index(c["code"]))
 
 
-def _diabetes_applies(patient):
+def _condition_card_applies(key, patient):
+    """A card for children with one of its conditions (the diabetes card,
+    the seizures card): the card on, the panels part on, and one of its
+    conditions active on the child's problem list."""
     from app.utils.facility import module_enabled
 
-    return (card("diabetes") is not None and on("diabetes") and module_enabled("panels")
-            and bool(conditions_on_file("diabetes", patient.id)))
+    return (card(key) is not None and on(key) and module_enabled("panels")
+            and bool(conditions_on_file(key, patient.id)))
+
+
+def _diabetes_applies(patient):
+    return _condition_card_applies("diabetes", patient)
 
 
 def last_hba1c(patient_id):
@@ -548,7 +602,36 @@ def _diabetes(patient):
              "note_en": "The next review is «Next appointment» above, once the clinic books it."}] + _warn("diabetes")
 
 
+def last_seizure_day(patient_id):
+    """The «date of the last seizure» as the clinic last wrote it on the
+    panel, as written; ``None`` when it never was."""
+    from app.models import Measurement
+
+    row = (Measurement.query
+           .filter(Measurement.patient_id == patient_id, Measurement.code == "last_seizure_date",
+                   Measurement.value_text.isnot(None), Measurement.value_text != "")
+           .order_by(Measurement.recorded_at.desc(), Measurement.id.desc())
+           .first())
+    return row.value_text.strip() if row is not None else None
+
+
+def _seizures(patient):
+    if not _condition_card_applies("seizures", patient):
+        return []
+    c = card("seizures")
+    found = conditions_on_file("seizures", patient.id)
+    rows = [["الحالة", "، ".join(x["ar"] for x in found)]]
+    rows_en = [["Condition", ", ".join(x["en"] for x in found)]]
+    last = last_seizure_day(patient.id)
+    if last:
+        rows.append(["آخر نوبة متسجلة في العيادة", f"\u2066{last}\u2069"])
+        rows_en.append(["Last seizure on the clinic's record", last])
+    return [{"title": c["title"], "title_en": c["title_en"], "rows": rows, "rows_en": rows_en,
+             "note": "ميعاد المراجعة الجاية هو «الميعاد الجاي» فوق، لو العيادة حجزته.",
+             "note_en": "The next review is «Next appointment» above, once the clinic books it."}] + _warn("seizures")
+
+
 def for_page(patient):
     """The sections the family's page adds for this child — empty when none
     applies, so a page stays exactly as it was."""
-    return _heart(patient) + _diabetes(patient)
+    return _heart(patient) + _diabetes(patient) + _seizures(patient)

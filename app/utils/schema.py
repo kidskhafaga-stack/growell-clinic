@@ -615,6 +615,7 @@ ADDITIONS = [
     ("parent_readings", "spo2", "INTEGER"),
     ("parent_readings", "symptoms", "VARCHAR(400)"),
     ("parent_readings", "glucose", "VARCHAR(120)"),
+    ("parent_readings", "seizures", "VARCHAR(60)"),
     ("drugs", "needs_review", "BOOLEAN DEFAULT 0"),
     ("drugs", "added_by_id", "INTEGER"),
     ("drugs", "reviewed_by_id", "INTEGER"),

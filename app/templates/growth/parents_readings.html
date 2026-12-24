@@ -95,6 +95,12 @@
               {% if tg is not none %}<span class="was" data-spo2-target>{{ t('parents_read.spo2_target') }} <bdi dir="ltr">{{ '%g'|format(tg) }}</bdi> %</span>{% endif %}
             </div>
           {% endif %}
+          {% set sz = prd.seizure_of(r) %}
+          {% if sz %}
+            <div class="rd-val rd-sugar" data-kind="sz"><span>{{ t('seizure_home.typed') }}</span>
+              <ul>{% for k, v in sz %}<li data-sz-kind="{{ k }}">{{ prd.seizure_label(k, current_lang) }}{% if k != 'zr' %}: <b><bdi dir="ltr">{{ '%g'|format(v) }}</bdi></b>{% if k == 'zm' %} {{ t('seizure_home.min') }}{% endif %}{% endif %}</li>{% endfor %}</ul>
+            </div>
+          {% endif %}
           {% set bg = prd.glucose_of(r) %}
           {% if bg %}
             <div class="rd-val rd-sugar" data-kind="bg"><span>{{ t('sugar_home.typed') }}</span>

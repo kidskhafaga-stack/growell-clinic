@@ -43,9 +43,23 @@
       <span class="hint">{{ t('sugar_home.sum_note') }}</span>
     </div>
     {% endif %}
+    {% if hs.seizures %}
+    <div class="hs-box hs-seiz" data-home-seizures>
+      <span class="hs-label">{{ t('seizure_home.sum_title') }}</span>
+      <div class="hs-zrow hs-shead"><span>{{ t('seizure_home.day') }}</span><span>{{ t('seizure_home.count') }}</span><span>{{ t('seizure_home.longest') }} ({{ t('seizure_home.min') }})</span><span>{{ t('seizure_home.rescue') }}</span></div>
+      {% for z in hs.seizures.rows %}
+      <div class="hs-zrow" data-home-seizure-day="{{ z.day.isoformat() }}"><span><bdi dir="ltr">{{ z.day.isoformat() }}</bdi></span>
+        <b>{% if z.count %}<bdi dir="ltr">{{ z.count }}</bdi>{% else %}<span class="hint">—</span>{% endif %}</b>
+        <span>{% if z.longest %}<b><bdi dir="ltr">{{ '%g'|format(z.longest) }}</bdi></b>{% else %}<span class="hint">—</span>{% endif %}</span>
+        <span>{% if z.rescue %}<b data-home-seizure-rescue>{{ t('seizure_home.yes') }}</b>{% else %}<span class="hint">—</span>{% endif %}</span></div>
+      {% endfor %}
+      {% if hs.seizures.more %}<span class="hint" data-home-seizures-more>{{ t('seizure_home.more', n=hs.seizures.more) }}</span>{% endif %}
+      <span class="hint">{{ t('seizure_home.sum_note') }}</span>
+    </div>
+    {% endif %}
   </div>
   <div class="hs-foot">
-    {% if not hs.spo2 and not hs.signs and not hs.sugar %}<span class="hint">{{ t('home_sum.none_confirmed') }}</span>{% endif %}
+    {% if not hs.spo2 and not hs.signs and not hs.sugar and not hs.seizures %}<span class="hint">{{ t('home_sum.none_confirmed') }}</span>{% endif %}
     {% if hs.waiting %}
     <a class="btn btn-sm btn-outline gc-press" data-home-waiting="{{ hs.waiting }}"
        href="{{ url_for('growth.parents_readings', patient_id=visit.patient_id) }}"><i class="bi bi-inbox"></i> {{ t('home_sum.waiting', n=hs.waiting) }}</a>
@@ -70,10 +84,14 @@
   .hs-srow > :not(:first-child) { text-align: center; }
   .hs-shead { color: var(--muted); font-size: 0.8rem; }
   .hs-sugar .hint { margin: 0; }
+  .hs-zrow { display: grid; grid-template-columns: minmax(96px, 1.2fr) repeat(3, minmax(52px, 1fr)); gap: 8px; align-items: baseline; }
+  .hs-zrow > :not(:first-child) { text-align: center; }
+  .hs-seiz .hint { margin: 0; }
   @media (max-width: 520px) {
     .hs-srow { grid-template-columns: minmax(0, 1.3fr) repeat(4, minmax(36px, 1fr)); gap: 6px; font-size: 0.9rem; }
     .hs-shead { font-size: 0.74rem; }
     .hs-srow .hint { display: block; font-size: 0.74rem; }
+    .hs-zrow { grid-template-columns: minmax(84px, 1.2fr) repeat(3, minmax(40px, 1fr)); gap: 6px; font-size: 0.9rem; }
   }
   .hs-foot { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
   .hs-foot .hint { margin: 0; }

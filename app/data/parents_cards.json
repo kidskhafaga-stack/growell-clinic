@@ -165,5 +165,56 @@
         "url": "https://www.cdc.gov/diabetes/about/low-blood-sugar-hypoglycemia.html"
       }
     ]
+  },
+  "seizures": {
+    "panel": "neurology",
+    "conditions": [
+      "epilepsy",
+      "febrile"
+    ],
+    "_conditions_note": "Shown for a child whose problem list holds «الصرع» or «التشنج الحراري المتكرر» of the neurology panel, by the title its chip writes, and only while it is active. The warning signs below are seizure first aid; the panel's other conditions (headache, palsy, delay…) get cards of their own when asked for.",
+    "title": "🧠 متابعة النوبات",
+    "title_en": "🧠 Seizure follow-up",
+    "warn_title": "⚠️ اطلبوا الإسعاف (١٢٣) أو روحوا الطوارئ على طول لو",
+    "warn_title_en": "⚠️ Call an ambulance (123) or go to the emergency room straight away if",
+    "switch_title": "قسم النوبات في صفحة الأهل",
+    "switch_title_en": "The seizures section on the parents' page",
+    "switch_hint": "لما يتفتح، صفحة كل طفل مكتوب له «الصرع» أو «التشنج الحراري المتكرر» في قايمة المشاكل (ونشط) بيبقى فيها قسم «متابعة النوبات»: الحالة، وتاريخ آخر نوبة زي ما العيادة كتبته في اللوح. وعلامات الخطر بتظهر بس بعد ما نسخة منها تتعتمد. الصفحات بتتحدّث المرة الجاية اللي تترفع فيها.",
+    "switch_hint_en": "Once on, the page of every child whose problem list holds «Epilepsy» or «Recurrent febrile seizures» (active) gets a «Seizure follow-up» section: the condition, and the date of the last seizure as the clinic wrote it on the panel. The warning signs show only once a version of them is approved. The pages update the next time they are uploaded.",
+    "only_doctor": "دكتور شغال على لوح الأعصاب بس اللي يقدر.",
+    "only_doctor_en": "Only a doctor who works the neurology panel can.",
+    "draft_note": "مسودة من صفحة CDC «First Aid for Seizures»، السطور زي ما هي. لو الطفل له خطة طوارئ بدوا إنقاذ في وقت تاني غير ٥ دقايق، دكتور الأعصاب يعدّل السطر الأول. ومفيش سطر بيظهر للأهل قبل ما يعتمدها.",
+    "draft": [
+      {
+        "ar": "النوبة طوّلت أكتر من ٥ دقايق",
+        "en": "The seizure lasts longer than 5 minutes",
+        "source": "CDC — First Aid for Seizures",
+        "url": "https://www.cdc.gov/epilepsy/first-aid-for-seizures/index.html"
+      },
+      {
+        "ar": "جات نوبة تانية بعد الأولى على طول",
+        "en": "Another seizure comes soon after the first one",
+        "source": "CDC — First Aid for Seizures",
+        "url": "https://www.cdc.gov/epilepsy/first-aid-for-seizures/index.html"
+      },
+      {
+        "ar": "صعوبة في التنفس، أو مش بيفوق بعد النوبة",
+        "en": "Trouble breathing or waking up after the seizure",
+        "source": "CDC — First Aid for Seizures",
+        "url": "https://www.cdc.gov/epilepsy/first-aid-for-seizures/index.html"
+      },
+      {
+        "ar": "اتعوّر أثناء النوبة",
+        "en": "Injured during the seizure",
+        "source": "CDC — First Aid for Seizures",
+        "url": "https://www.cdc.gov/epilepsy/first-aid-for-seizures/index.html"
+      },
+      {
+        "ar": "النوبة حصلت وهو في الماية",
+        "en": "The seizure happens in water",
+        "source": "CDC — First Aid for Seizures",
+        "url": "https://www.cdc.gov/epilepsy/first-aid-for-seizures/index.html"
+      }
+    ]
   }
 }
