@@ -201,5 +201,5 @@ def test_the_worker_knows_the_heart_check():
     import os
     src = open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "outside", "parents", "worker.js"),
                encoding="utf-8").read()
-    assert "const READ_TYPES = ['w', 'h', 'hc', 'sp']" in src
+    assert "const READ_TYPES = ['w', 'h', 'hc', 'sp'" in src
     assert "const SX_RE = /^sym_[a-z_]{2,30}$/" in src and "hm_sx_warn" in src

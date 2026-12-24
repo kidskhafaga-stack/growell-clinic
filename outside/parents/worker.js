@@ -37,7 +37,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-12'
+export const VERSION = 'pp-13'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -64,8 +64,11 @@ const MAX_REQS = 6
 const REQ_TTL = 86400 * 30
 // قياسات الأهل (أ-١١): الأنواع، والمدى اللي الصفحة بتقبله (غلطة كتابة، مش حكم طبي —
 // نفس app/utils/parents_readings.RANGE)، وكام واحد.
-const READ_TYPES = ['w', 'h', 'hc', 'sp']
-const READ_RANGE = { w: [0.3, 200], h: [25, 220], hc: [18, 70], sp: [50, 100] }
+// أ-١٦: قراية السكر المكتوبة بالوقت (صايم/قبل الغدا/قبل العشا/قبل النوم/بالليل) بالـ mg/dL —
+// نفس app/utils/parents_readings.SUGAR و SUGAR_RANGE.
+const SUGAR_TYPES = ['gf', 'gl', 'gd', 'gb', 'gn']
+const READ_TYPES = ['w', 'h', 'hc', 'sp', ...SUGAR_TYPES]
+const READ_RANGE = { w: [0.3, 200], h: [25, 220], hc: [18, 70], sp: [50, 100], gf: [20, 600], gl: [20, 600], gd: [20, 600], gb: [20, 600], gn: [20, 600] }
 // أ-١٢: علامات طفل القلب — أكواد لوح القلب (sym_*) بس، وبحد أقصى.
 const SX_RE = /^sym_[a-z_]{2,30}$/
 const SX_MAX = 12
@@ -804,7 +807,7 @@ function viewerMain() {
       hm_day: 'يوم القياس', hm_send: 'ابعت القياس', hm_sent: 'اتبعت ✅ — هيظهر على المنحنى كقياس مؤقت لما يوصل العيادة، لحد ما تأكده.', hm_empty: 'اكتب رقم واحد على الأقل.',
       hm_bad: 'الرقم ده مش مظبوط. راجعه تاني.', hm_many: 'اتبعت قياسات كتير. كلّم العيادة أو جرّب بكرة.',
       hm_wait: 'مستني تأكيد العيادة', hm_ok: 'العيادة أكدته ✅', hm_no: 'العيادة ماأكدتهوش',
-      hm_note_heart: 'القراءة بتوصل للعيادة، وحد فيها بيأكدها قبل ما تتكتب في ملف الطفل.', hm_sx_warn: 'اتبعت ✅. لو العلامات دي بتحصل دلوقتي، شوفوا «كلّموا الدكتور على طول» فوق.',
+      hm_note_heart: 'القراءة بتوصل للعيادة، وحد فيها بيأكدها قبل ما تتكتب في ملف الطفل.', hm_sent_sugar: 'اتبعت ✅ — مستني تأكيد العيادة، والدكتور هيشوفه في الزيارة.', hm_note_sugar: 'اكتبوا قراية جهاز السكر زي ما ظهرت، في خانة الوقت اللي اتقاست فيه، وسيبوا الباقي فاضي. القراية بتوصل للعيادة وحد فيها بيأكدها، والدكتور بيشوفها في الزيارة. ده مش للطوارئ: لو السكر واطي أو عالي وفيه أعراض اتصرفوا زي ما الدكتور قالكم وكلّموا العيادة.', hm_sx_warn: 'اتبعت ✅. لو العلامات دي بتحصل دلوقتي، شوفوا «كلّموا الدكتور على طول» فوق.',
       ask_many: 'فيه طلبات كتير مستنية. كلّم العيادة.', ask_fail: 'ماتبعتش. جرّب تاني.', ask_again: 'افتح الصفحة تاني وجرّب.',
       st_new: 'مستني', st_done: 'جاهز ✅', st_pick: 'استلمه من العيادة',
       ask_sent_appt: 'اتبعت ✅ — الاستقبال هيكلمكم يأكد الميعاد.', st_booked: 'اتحجز ✅', st_call: 'كلّموا العيادة',
@@ -849,7 +852,7 @@ function viewerMain() {
       hm_day: 'Day measured', hm_send: 'Send', hm_sent: 'Sent ✅ — it will show on the chart for now once it reaches the clinic, until they confirm it.', hm_empty: 'Fill in at least one number.',
       hm_bad: 'That number does not look right. Please check it.', hm_many: 'Many measurements were sent. Call the clinic or try tomorrow.',
       hm_wait: 'Waiting for the clinic', hm_ok: 'Confirmed by the clinic ✅', hm_no: 'Not confirmed by the clinic',
-      hm_note_heart: 'The reading reaches the clinic, and someone there confirms it before it goes into the child\'s file.', hm_sx_warn: 'Sent ✅. If these signs are happening now, see «Call the doctor straight away» above.',
+      hm_note_heart: 'The reading reaches the clinic, and someone there confirms it before it goes into the child\'s file.', hm_sent_sugar: 'Sent ✅ — waiting for the clinic to confirm; the doctor sees it at the visit.', hm_note_sugar: 'Type the meter\'s reading as it showed, in the box for the time it was taken, and leave the rest empty. It reaches the clinic, someone there confirms it, and the doctor sees it at the visit. This is not for emergencies: if the sugar is low or high with symptoms, do what the doctor told you and call the clinic.', hm_sx_warn: 'Sent ✅. If these signs are happening now, see «Call the doctor straight away» above.',
       ask_many: 'Too many requests are waiting. Please call the clinic.', ask_fail: "It wasn't sent. Try again.", ask_again: 'Open the page again and retry.',
       st_new: 'Waiting', st_done: 'Ready ✅', st_pick: 'Collect it from the clinic',
       ask_sent_appt: 'Sent ✅ — the reception will call you to confirm the time.', st_booked: 'Booked ✅', st_call: 'Please call the clinic',
@@ -1195,9 +1198,12 @@ function viewerMain() {
   function reads(k) {
     const s = el('section', 'sec hm')
     s.appendChild(el('h2', '', t('hm_h')))
-    const kinds = k.reads.kinds.filter(x => x && ['w', 'h', 'hc', 'sp'].includes(x.t)).slice(0, 4)
+    // أ-١٦: أوقات السكر — هنا جوه الصفحة نفسها (الصفحة مابتشوفش ثوابت الـ Worker).
+    const SUGAR_TYPES = ['gf', 'gl', 'gd', 'gb', 'gn']
+    const kinds = k.reads.kinds.filter(x => x && ['w', 'h', 'hc', 'sp', ...SUGAR_TYPES].includes(x.t)).slice(0, 9)
+    const sugarOnly = kinds.length > 0 && kinds.every(x => SUGAR_TYPES.includes(x.t))
     const sxk = k.reads.kinds.find(x => x && x.t === 'sx' && Array.isArray(x.items))
-    s.appendChild(el('p', 'note', t(kinds.some(x => x.t !== 'sp') ? 'hm_note' : 'hm_note_heart')))
+    s.appendChild(el('p', 'note', t(kinds.some(x => ['w', 'h', 'hc'].includes(x.t)) ? 'hm_note' : sugarOnly ? 'hm_note_sugar' : 'hm_note_heart')))
     const form = el('div', 'hmrow')
     const today = new Date(); const iso = d => d.toISOString().slice(0, 10)
     const day = el('input'); day.type = 'date'; day.max = iso(new Date(today.getTime() + 86400000)); day.min = iso(new Date(today.getTime() - 60 * 86400000)); day.value = iso(today); day.dir = 'ltr'
@@ -1205,7 +1211,7 @@ function viewerMain() {
     const boxes = {}
     kinds.forEach(x => {
       const lab = el('label', 'hmf'); lab.appendChild(el('span', '', pick(x, 'label') + ' (' + pick(x, 'unit') + ')'))
-      const i = el('input'); i.type = 'number'; i.inputMode = x.t === 'sp' ? 'numeric' : 'decimal'; i.step = x.t === 'w' ? '0.01' : x.t === 'sp' ? '1' : '0.1'; i.min = String(x.min); i.max = String(x.max); i.dir = 'ltr'
+      const i = el('input'); i.type = 'number'; const whole = x.t === 'sp' || SUGAR_TYPES.includes(x.t); i.inputMode = whole ? 'numeric' : 'decimal'; i.step = x.t === 'w' ? '0.01' : whole ? '1' : '0.1'; i.min = String(x.min); i.max = String(x.max); i.dir = 'ltr'
       boxes[x.t] = i; lab.appendChild(i); form.appendChild(lab)
     })
     s.appendChild(form)
@@ -1241,7 +1247,7 @@ function viewerMain() {
         const r = await fetch('/api/' + KIND + '/' + ID + '/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
         const j = await r.json().catch(() => ({}))
         if (r.ok) {
-          msg.textContent = t(sx.length && k.reads.warn ? 'hm_sx_warn' : kinds.some(x => x.t !== 'sp') ? 'hm_sent' : 'ask_sent')
+          msg.textContent = t(sx.length && k.reads.warn ? 'hm_sx_warn' : kinds.some(x => ['w', 'h', 'hc'].includes(x.t)) ? 'hm_sent' : sugarOnly ? 'hm_sent_sugar' : 'ask_sent')
           kinds.forEach(x => { boxes[x.t].value = '' }); Object.values(ticks).forEach(c => { c.checked = false }); b.disabled = false; return
         }
         msg.textContent = t(r.status === 429 && (j.error === 'too_many' || j.error === 'too_many_today') ? 'hm_many' : r.status === 400 && j.error === 'bad reading' ? 'hm_bad' : r.status === 401 || r.status === 404 ? 'ask_again' : 'ask_fail')
@@ -1260,7 +1266,8 @@ function viewerMain() {
         const vt = el('td')
         ;(Array.isArray(r.v) ? r.v : []).filter(p => Array.isArray(p) && num(p[1])).forEach(p => {
           const x = name[p[0]]
-          vt.appendChild(el('span', 'part', x ? pick(x, 'label') + ' ' + r2(p[1]) + ' ' + pick(x, 'unit') : String(r2(p[1]))))
+          // The number and its unit in their own left-to-right run, or «58 mg/dL» turns round in Arabic.
+          vt.appendChild(el('span', 'part', x ? pick(x, 'label') + ' \u2066' + r2(p[1]) + ' ' + pick(x, 'unit') + '\u2069' : String(r2(p[1]))))
         })
         ;(Array.isArray(pick(r, 'sx')) ? pick(r, 'sx') : []).slice(0, 12).forEach(n => vt.appendChild(el('span', 'part sx', String(n))))
         tr.appendChild(vt)
