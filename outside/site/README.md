@@ -56,9 +56,9 @@ SITE_SYNC_KEY=<نفس المفتاح>
 مفتوحة، والسطرين `SITE_URL` و`SITE_SYNC_KEY` في `clinic.env`).
 
 * لو الـ Worker على عنوان `workers.dev`، اللينك بيبقى عليه.
-* لو عايزه يبقى جزء من موقعك نفسه (`growellclinic.com/rate/`): في Cloudflare
-  حط للـ Worker «Route» على `growellclinic.com/rate*` و`growellclinic.com/api/*`،
-  واكتب `SITE_URL=https://growellclinic.com`.
+* لو عايزه يبقى جزء من موقعك نفسه (`your-clinic.com/rate/`): في Cloudflare
+  حط للـ Worker «Route» على `your-clinic.com/rate*` و`your-clinic.com/api/*`،
+  واكتب `SITE_URL=https://your-clinic.com`.
 * اللي بيطلع: اسم المؤسسة واللوجو واسم القسم والأسئلة بس. الردود بتتسحب
   للبرنامج وبتتمسح من هنا، والاستبيان اللي محدش جاوبه بيخلص بعد 30 يوم.
 
