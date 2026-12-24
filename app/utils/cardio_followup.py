@@ -681,7 +681,7 @@ def next_for(patient_id):
                 "months": None, "row": None, "facts": got}
     dec = decision_for(patient_id, got["last"])
     if dec is not None:
-        return {"due": dec.final_due, "last": got["last"], "by": "decision",
+        return {"due": dec.final_due, "due_to": dec.final_due_to, "last": got["last"], "by": "decision",
                 "months": dec.months, "row": dec.row, "version": dec.rule_version,
                 "source": dec.rule_source, "decision": dec, "facts": got,
                 "missing": []}
@@ -810,6 +810,8 @@ def decide(patient_id, user, action, due=None, reason=None, visit_id=None):
         missing_json=json.dumps((sug or {}).get("missing") or []),
         facts_json=json.dumps(facts_kept, ensure_ascii=False),
         status=status, final_due=final, reason=reason or None,
+        # Accepting a range accepts the range; a day the doctor picked is a day.
+        final_due_to=((sug or {}).get("due_to") if status == "accepted" else None),
         decided_by=user.id)
     db.session.add(row)
     db.session.flush()

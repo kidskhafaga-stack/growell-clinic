@@ -19623,7 +19623,8 @@
     "err_before_review": "The date is before the last heart review.",
     "err_reason": "Write why the date changed — it cannot be left empty.",
     "saved_accepted": "Saved: accepted {due}.",
-    "saved_changed": "Saved: {due} with your reason."
+    "saved_changed": "Saved: {due} with your reason.",
+    "h_accepted_range": "accepted — from {due} to {due_to}"
   },
   "survey_look": {
     "title": "How the survey page looks",

@@ -305,7 +305,8 @@ def retire(text, user):
 
 # ------------------------------------------------------------- the page
 def _heart_review(patient_id):
-    """``(due, due_to, tests)`` for a date a doctor gave, else ``None``."""
+    """``(due, due_to, tests)`` for a date a doctor gave, else ``None``.
+    ``due_to`` is the end of the range when the doctor accepted one."""
     from app.models import CardioRuleSet
     from app.utils import cardio_followup as sched
 
@@ -319,7 +320,7 @@ def _heart_review(patient_id):
         rows = rs.rows if rs is not None else []
         if 0 < dec.row <= len(rows):
             tests = rows[dec.row - 1].get("tests") or {}
-    return got["due"], None, tests
+    return got["due"], got.get("due_to"), tests
 
 
 def _heart_applies(patient):
@@ -339,6 +340,15 @@ def heart_due(patient):
     return got[0] if got else None
 
 
+def heart_window(patient):
+    """``(due, due_to)`` — the window a doctor gave (``due_to`` is ``None``
+    for one day), when the heart section shows for this child; else ``None``."""
+    if not _heart_applies(patient):
+        return None
+    got = _heart_review(patient.id)
+    return (got[0], got[1]) if got else None
+
+
 def _heart(patient):
     if not _heart_applies(patient):
         return []
@@ -347,9 +357,14 @@ def _heart(patient):
     review = _heart_review(patient.id)
     rows, rows_en = [], []
     if review is not None:
-        due, _, tests = review
-        rows.append(["ميعاد مراجعة القلب الجاية", due.isoformat()])
-        rows_en.append(["Next heart review", due.isoformat()])
+        due, due_to, tests = review
+        if due_to and due_to > due:
+            # «من… لحد…»: any day in the window the doctor accepted.
+            rows.append(["ميعاد مراجعة القلب الجاية", f"أي يوم من {due.isoformat()} لحد {due_to.isoformat()}"])
+            rows_en.append(["Next heart review", f"Any day from {due.isoformat()} to {due_to.isoformat()}"])
+        else:
+            rows.append(["ميعاد مراجعة القلب الجاية", due.isoformat()])
+            rows_en.append(["Next heart review", due.isoformat()])
         if tests:
             want = [k for k in TESTS if k in tests]
             ar = "، ".join(TESTS[k][0] + (" (لو احتاج)" if tests[k] == "maybe" else "") for k in want)
