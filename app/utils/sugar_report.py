@@ -36,9 +36,17 @@ LABEL = "تقرير جهاز السكر"
 LABEL_EN = "Glucose device report"
 #: How long a report sent from the page is listed on the doctor's screen.
 SHOW_DAYS = 120
-#: The panel field the time in range goes into.
-PANEL = "endocrinology"
+#: The panel field the time in range goes into. The panel itself is the
+#: diabetes card's (app/data/parents_cards.json), not named here: a specialty
+#: is data, never code (tests/test_the_rest_of_the_specialties.py).
 TIR_FIELD = "in_range_pct"
+CARD = "diabetes"
+
+
+def panel_key():
+    from app.utils import parents_cards as pc
+
+    return (pc.card(CARD) or {}).get("panel")
 
 SYSTEM = (
     "You read a report exported from a child's glucose sensor or glucose "
@@ -213,7 +221,7 @@ def confirm(visit, attachment, values, user, from_ai=()):
         existing = Measurement.query.filter_by(visit_id=visit.id, code=TIR_FIELD).first()
         if existing is None:
             existing = Measurement(patient_id=visit.patient_id, visit_id=visit.id,
-                                   code=TIR_FIELD, panel=PANEL)
+                                   code=TIR_FIELD, panel=panel_key())
             db.session.add(existing)
         existing.value_num, existing.value_text, existing.unit = tir, None, "%"
         existing.recorded_by = user.id

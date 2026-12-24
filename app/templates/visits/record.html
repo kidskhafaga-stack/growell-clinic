@@ -767,7 +767,7 @@
                data-to-parents-card="{{ family_card }}"><i class="bi bi-phone"></i> {{ t('parents_card.link') }}</a>
             {% endif %}
             {# أ-١٦: the glucose device's report the family sent. #}
-            {% if p.key == 'endocrinology' and sugar_door %}
+            {% if sugar_door and p.key == sugar_door.panel %}
             <a class="btn btn-outline btn-sm" style="margin:0 0 8px;" href="{{ url_for('visits.sugar_report', visit_id=visit.id) }}"
                data-to-sugar-report><i class="bi bi-file-earmark-medical"></i> {{ t('sugar_report.title') }}{% if sugar_door.waiting %} <span class="badge badge--warn">{{ sugar_door.waiting }}</span>{% endif %}</a>
             {% endif %}

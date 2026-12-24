@@ -1885,7 +1885,7 @@ def _sugar_door(visit):
         rows = sr.papers(visit.patient_id)
         if not rows and not sr.asked(visit.patient):
             return None
-        return {"waiting": sum(1 for _, done in rows if done is None)}
+        return {"waiting": sum(1 for _, done in rows if done is None), "panel": sr.panel_key()}
     except Exception:  # noqa: BLE001 — a door never breaks the visit
         return None
 
