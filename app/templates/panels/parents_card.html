@@ -79,6 +79,24 @@
   </form>
 </div>
 {% endif %}
+{% if 'sz' in reads_allowed %}
+{# أ-١٧: the seizure diary, asked of the family by the doctor. #}
+<div class="card gc-scale-in" style="margin-bottom:14px;" id="reads" data-parents-card-reads>
+  <h3 style="margin:0 0 6px;"><i class="bi bi-journal-medical"></i> {{ t('seizure_home.card_title') }}</h3>
+  <p class="hint" style="margin:0 0 10px;max-width:90ch;">{{ t('seizure_home.card_hint') }}</p>
+  <form method="post" style="margin:0;display:grid;gap:10px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="pc-read" data-read-kind="sz"><input type="checkbox" name="reads" value="sz" {{ 'checked' if 'sz' in reads }} {{ '' if may_approve or 'sz' in reads else 'disabled' }}>
+      <span><b>{{ t('seizure_home.ask') }}</b>
+        <span class="hint" style="display:block;margin:2px 0 0;">{{ t('seizure_home.ask_hint') }}</span></span></label>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm gc-press" name="action" value="reads" data-parents-card-reads-save><i class="bi bi-save"></i> {{ t('parents_card.reads_save') }}</button>
+      {% if not may_approve %}<span class="hint">{{ t('parents_card.reads_only_doctor') }}</span>{% endif %}
+      <a class="btn btn-ghost btn-sm" href="{{ url_for('growth.parents_readings') }}"><i class="bi bi-inbox"></i> {{ t('parents_card.reads_inbox') }}</a>
+    </div>
+  </form>
+</div>
+{% endif %}
 {% endif %}
 
 <div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-card-approved>

@@ -20120,5 +20120,21 @@
     "high": "Highest",
     "sum_note": "As the family typed them from the home meter, once confirmed. No average and no «time in range» from these.",
     "typed": "Glucose (typed from the home meter)"
+  },
+  "seizure_home": {
+    "card_title": "🧠 Seizure diary from the family",
+    "card_hint": "From the child's page, the family records the day of each seizure, how many that day, the longest, and whether the rescue medicine was given. The doctor sees it at the visit before asking.",
+    "ask": "Ask the family for a seizure diary",
+    "ask_hint": "On the page of every child this card applies to: the day, how many seizures (1–30), the longest in minutes if they timed it, and a «rescue medicine given» tick. No seizure type. It reaches «readings from families»; once confirmed it shows in the visit's «From home» card. It is not written into the panel and nothing is worked out from it.",
+    "sum_title": "Seizures at home (the family's diary)",
+    "day": "Day",
+    "count": "How many",
+    "longest": "Longest",
+    "rescue": "Rescue medicine",
+    "min": "min",
+    "yes": "Given",
+    "more": "and {n} more days",
+    "sum_note": "As the family wrote them, once confirmed. The date of the last seizure and the seizures per month are written on the panel by the doctor.",
+    "typed": "Seizure diary (from the family)"
   }
 }

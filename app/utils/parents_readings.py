@@ -41,6 +41,18 @@ SUGAR_LABELS = {
 #: What the page takes in mg/dL — a typing slip, not a clinical judgement
 #: (the Worker refuses the same).
 SUGAR_RANGE = (20, 600)
+#: The seizure diary (أ-١٧): that day's count, the longest seizure in
+#: minutes, and the rescue medicine given (a tick, sent as 1). No seizure
+#: type: classing a seizure is the doctor's work.
+SEIZURE = ("zc", "zm", "zr")
+SEIZURE_LABELS = {
+    "zc": ("عدد النوبات", "Seizures", "مرة", "times"),
+    "zm": ("أطول نوبة", "Longest seizure", "دقيقة", "min"),
+    "zr": ("اتدّى دوا الإنقاذ", "Rescue medicine given", "", ""),
+}
+#: What the page takes — a typing slip, not a clinical judgement (the Worker
+#: refuses the same).
+SEIZURE_RANGE = {"zc": (1, 30), "zm": (0.1, 120), "zr": (1, 1)}
 #: The growth record's column for each kind.
 FIELD = {"w": "weight_kg", "h": "height_cm", "hc": "head_circ_cm"}
 #: The chart indicator each kind is scored on.
@@ -110,13 +122,15 @@ def wants(patient):
     then the heart check when it applies to the child."""
     from app.utils import parents_cards
 
-    return offered() + parents_cards.heart_reads(patient) + parents_cards.sugar_reads(patient)
+    return (offered() + parents_cards.heart_reads(patient) + parents_cards.sugar_reads(patient)
+            + parents_cards.seizure_reads(patient))
 
 
 def any_on():
     from app.utils import parents_cards
 
-    return bool(offered()) or parents_cards.reads_any() or parents_cards.sugar_reads_any()
+    return (bool(offered()) or parents_cards.reads_any() or parents_cards.sugar_reads_any()
+            or parents_cards.seizure_reads_any())
 
 
 def symptom_labels(codes, lang="ar"):
@@ -144,6 +158,35 @@ def glucose_of(reading):
         if k in SUGAR and v.isdigit():
             got[k] = int(v)
     return [(k, got[k]) for k in SUGAR if k in got]
+
+
+def clean_seizure(kind, raw):
+    """A count, minutes to one place, or the tick — inside :data:`SEIZURE_RANGE`."""
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        return None
+    lo, hi = SEIZURE_RANGE[kind]
+    if v != v or not (lo <= v <= hi):
+        return None
+    return round(v, 1) if kind == "zm" else int(round(v))
+
+
+def seizure_of(reading):
+    """``[(kind, value)]`` in :data:`SEIZURE`'s order — what the family wrote."""
+    got = {}
+    for part in (getattr(reading, "seizures", None) or "").split(","):
+        k, _, v = part.partition(":")
+        if k in SEIZURE:
+            try:
+                got[k] = float(v) if k == "zm" else int(v)
+            except ValueError:
+                continue
+    return [(k, got[k]) for k in SEIZURE if k in got]
+
+
+def seizure_label(kind, lang="ar"):
+    return SEIZURE_LABELS.get(kind, (kind, kind))[0 if lang == "ar" else 1]
 
 
 def sugar_label(kind, lang="ar"):
@@ -182,6 +225,7 @@ def for_page(patient):
         if r.spo2 is not None:
             vals.append(["sp", r.spo2])
         vals += [[k, v] for k, v in glucose_of(r)]
+        vals += [[k, v] for k, v in seizure_of(r)]
         row = {"d": r.measured_on.isoformat(), "v": vals, "state": r.status}
         if codes_of(r):
             row["sx"], row["sx_en"] = symptom_labels(codes_of(r)), symptom_labels(codes_of(r), "en")
@@ -201,6 +245,13 @@ def for_page(patient):
             out.append({"t": k, "label": "السكر " + SUGAR_LABELS[k][0],
                         "label_en": "Glucose, " + SUGAR_LABELS[k][1].lower(),
                         "unit": "mg/dL", "unit_en": "mg/dL", "min": lo, "max": hi})
+        elif k in SEIZURE:
+            ar, en, u_ar, u_en = SEIZURE_LABELS[k]
+            lo, hi = SEIZURE_RANGE[k]
+            row = {"t": k, "label": ar, "label_en": en, "unit": u_ar, "unit_en": u_en, "min": lo, "max": hi}
+            if k == "zr":
+                row["tick"] = True
+            out.append(row)
         elif k == "sx":
             out.append({"t": "sx", "label": "علامات لاحظتوها", "label_en": "Signs you noticed",
                         "items": [{"c": x["code"], "label": x["ar"], "label_en": x["en"]}
@@ -357,8 +408,10 @@ def pull():
         sx = clean_symptoms(r.get("sx")) if "sx" in asked else []
         bg = [(k, clean_glucose(k, r.get(k))) for k in SUGAR if k in asked]
         bg = [(k, v) for k, v in bg if v is not None]
+        sz = [(k, clean_seizure(k, r.get(k))) for k in SEIZURE if k in asked]
+        sz = [(k, v) for k, v in sz if v is not None]
         if (patient is None or day is None
-                or not (any(v is not None for v in vals.values()) or sp is not None or sx or bg)):
+                or not (any(v is not None for v in vals.values()) or sp is not None or sx or bg or sz)):
             dropped += 1
             continue
         try:
@@ -370,6 +423,7 @@ def pull():
             weight_kg=vals.get("w"), height_cm=vals.get("h"), head_circ_cm=vals.get("hc"),
             spo2=sp, symptoms=",".join(sx) or None,
             glucose=",".join(f"{k}:{v}" for k, v in bg) or None,
+            seizures=",".join(f"{k}:{v:g}" for k, v in sz) or None,
             page_kind=page.kind, page_id=page.page_id, remote_key=key, sent_at=sent))
         kids[patient.id] = patient
         new += 1

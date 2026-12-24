@@ -37,7 +37,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-13'
+export const VERSION = 'pp-14'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -67,8 +67,11 @@ const REQ_TTL = 86400 * 30
 // أ-١٦: قراية السكر المكتوبة بالوقت (صايم/قبل الغدا/قبل العشا/قبل النوم/بالليل) بالـ mg/dL —
 // نفس app/utils/parents_readings.SUGAR و SUGAR_RANGE.
 const SUGAR_TYPES = ['gf', 'gl', 'gd', 'gb', 'gn']
-const READ_TYPES = ['w', 'h', 'hc', 'sp', ...SUGAR_TYPES]
-const READ_RANGE = { w: [0.3, 200], h: [25, 220], hc: [18, 70], sp: [50, 100], gf: [20, 600], gl: [20, 600], gd: [20, 600], gb: [20, 600], gn: [20, 600] }
+// أ-١٧: يوميات النوبات — عددها في اليوم، وأطول واحدة بالدقايق، ودوا الإنقاذ (علامة = 1).
+// نفس app/utils/parents_readings.SEIZURE و SEIZURE_RANGE.
+const SEIZURE_TYPES = ['zc', 'zm', 'zr']
+const READ_TYPES = ['w', 'h', 'hc', 'sp', ...SUGAR_TYPES, ...SEIZURE_TYPES]
+const READ_RANGE = { w: [0.3, 200], h: [25, 220], hc: [18, 70], sp: [50, 100], gf: [20, 600], gl: [20, 600], gd: [20, 600], gb: [20, 600], gn: [20, 600], zc: [1, 30], zm: [0.1, 120], zr: [1, 1] }
 // أ-١٢: علامات طفل القلب — أكواد لوح القلب (sym_*) بس، وبحد أقصى.
 const SX_RE = /^sym_[a-z_]{2,30}$/
 const SX_MAX = 12
@@ -807,7 +810,7 @@ function viewerMain() {
       hm_day: 'يوم القياس', hm_send: 'ابعت القياس', hm_sent: 'اتبعت ✅ — هيظهر على المنحنى كقياس مؤقت لما يوصل العيادة، لحد ما تأكده.', hm_empty: 'اكتب رقم واحد على الأقل.',
       hm_bad: 'الرقم ده مش مظبوط. راجعه تاني.', hm_many: 'اتبعت قياسات كتير. كلّم العيادة أو جرّب بكرة.',
       hm_wait: 'مستني تأكيد العيادة', hm_ok: 'العيادة أكدته ✅', hm_no: 'العيادة ماأكدتهوش',
-      hm_note_heart: 'القراءة بتوصل للعيادة، وحد فيها بيأكدها قبل ما تتكتب في ملف الطفل.', hm_sent_sugar: 'اتبعت ✅ — مستني تأكيد العيادة، والدكتور هيشوفه في الزيارة.', hm_note_sugar: 'اكتبوا قراية جهاز السكر زي ما ظهرت، في خانة الوقت اللي اتقاست فيه، وسيبوا الباقي فاضي. القراية بتوصل للعيادة وحد فيها بيأكدها، والدكتور بيشوفها في الزيارة. ده مش للطوارئ: لو السكر واطي أو عالي وفيه أعراض اتصرفوا زي ما الدكتور قالكم وكلّموا العيادة.', hm_sx_warn: 'اتبعت ✅. لو العلامات دي بتحصل دلوقتي، شوفوا «كلّموا الدكتور على طول» فوق.',
+      hm_note_heart: 'القراءة بتوصل للعيادة، وحد فيها بيأكدها قبل ما تتكتب في ملف الطفل.', hm_sent_sugar: 'اتبعت ✅ — مستني تأكيد العيادة، والدكتور هيشوفه في الزيارة.', hm_sent_sz: 'اتسجّلت ✅ — مستنية تأكيد العيادة، والدكتور هيشوفها في الزيارة.', hm_note_sz: 'سجّلوا يوم النوبة، وعدد النوبات في اليوم ده، وأطول واحدة كانت كام دقيقة لو قستوها (أقل من دقيقة؟ اكتبوا 0.5)، ولو اديتوا دوا الإنقاذ. بتوصل للعيادة وحد فيها بيأكدها، والدكتور بيشوفها في الزيارة. ده مش للطوارئ: لو النوبة شغالة دلوقتي، اتصرفوا زي ما الدكتور قالكم.', hm_note_sugar: 'اكتبوا قراية جهاز السكر زي ما ظهرت، في خانة الوقت اللي اتقاست فيه، وسيبوا الباقي فاضي. القراية بتوصل للعيادة وحد فيها بيأكدها، والدكتور بيشوفها في الزيارة. ده مش للطوارئ: لو السكر واطي أو عالي وفيه أعراض اتصرفوا زي ما الدكتور قالكم وكلّموا العيادة.', hm_sx_warn: 'اتبعت ✅. لو العلامات دي بتحصل دلوقتي، شوفوا «كلّموا الدكتور على طول» فوق.',
       ask_many: 'فيه طلبات كتير مستنية. كلّم العيادة.', ask_fail: 'ماتبعتش. جرّب تاني.', ask_again: 'افتح الصفحة تاني وجرّب.',
       st_new: 'مستني', st_done: 'جاهز ✅', st_pick: 'استلمه من العيادة',
       ask_sent_appt: 'اتبعت ✅ — الاستقبال هيكلمكم يأكد الميعاد.', st_booked: 'اتحجز ✅', st_call: 'كلّموا العيادة',
@@ -852,7 +855,7 @@ function viewerMain() {
       hm_day: 'Day measured', hm_send: 'Send', hm_sent: 'Sent ✅ — it will show on the chart for now once it reaches the clinic, until they confirm it.', hm_empty: 'Fill in at least one number.',
       hm_bad: 'That number does not look right. Please check it.', hm_many: 'Many measurements were sent. Call the clinic or try tomorrow.',
       hm_wait: 'Waiting for the clinic', hm_ok: 'Confirmed by the clinic ✅', hm_no: 'Not confirmed by the clinic',
-      hm_note_heart: 'The reading reaches the clinic, and someone there confirms it before it goes into the child\'s file.', hm_sent_sugar: 'Sent ✅ — waiting for the clinic to confirm; the doctor sees it at the visit.', hm_note_sugar: 'Type the meter\'s reading as it showed, in the box for the time it was taken, and leave the rest empty. It reaches the clinic, someone there confirms it, and the doctor sees it at the visit. This is not for emergencies: if the sugar is low or high with symptoms, do what the doctor told you and call the clinic.', hm_sx_warn: 'Sent ✅. If these signs are happening now, see «Call the doctor straight away» above.',
+      hm_note_heart: 'The reading reaches the clinic, and someone there confirms it before it goes into the child\'s file.', hm_sent_sugar: 'Sent ✅ — waiting for the clinic to confirm; the doctor sees it at the visit.', hm_sent_sz: 'Recorded ✅ — waiting for the clinic to confirm; the doctor sees it at the visit.', hm_note_sz: 'Record the day of the seizure, how many there were that day, how many minutes the longest lasted if you timed it (under a minute? type 0.5), and whether you gave the rescue medicine. It reaches the clinic, someone there confirms it, and the doctor sees it at the visit. This is not for emergencies: if a seizure is happening now, do what the doctor told you.', hm_note_sugar: 'Type the meter\'s reading as it showed, in the box for the time it was taken, and leave the rest empty. It reaches the clinic, someone there confirms it, and the doctor sees it at the visit. This is not for emergencies: if the sugar is low or high with symptoms, do what the doctor told you and call the clinic.', hm_sx_warn: 'Sent ✅. If these signs are happening now, see «Call the doctor straight away» above.',
       ask_many: 'Too many requests are waiting. Please call the clinic.', ask_fail: "It wasn't sent. Try again.", ask_again: 'Open the page again and retry.',
       st_new: 'Waiting', st_done: 'Ready ✅', st_pick: 'Collect it from the clinic',
       ask_sent_appt: 'Sent ✅ — the reception will call you to confirm the time.', st_booked: 'Booked ✅', st_call: 'Please call the clinic',
@@ -1200,18 +1203,25 @@ function viewerMain() {
     s.appendChild(el('h2', '', t('hm_h')))
     // أ-١٦: أوقات السكر — هنا جوه الصفحة نفسها (الصفحة مابتشوفش ثوابت الـ Worker).
     const SUGAR_TYPES = ['gf', 'gl', 'gd', 'gb', 'gn']
-    const kinds = k.reads.kinds.filter(x => x && ['w', 'h', 'hc', 'sp', ...SUGAR_TYPES].includes(x.t)).slice(0, 9)
+    const SEIZURE_TYPES = ['zc', 'zm', 'zr']
+    const kinds = k.reads.kinds.filter(x => x && ['w', 'h', 'hc', 'sp', ...SUGAR_TYPES, ...SEIZURE_TYPES].includes(x.t)).slice(0, 12)
     const sugarOnly = kinds.length > 0 && kinds.every(x => SUGAR_TYPES.includes(x.t))
+    const seizureOnly = kinds.length > 0 && kinds.every(x => SEIZURE_TYPES.includes(x.t))
     const sxk = k.reads.kinds.find(x => x && x.t === 'sx' && Array.isArray(x.items))
-    s.appendChild(el('p', 'note', t(kinds.some(x => ['w', 'h', 'hc'].includes(x.t)) ? 'hm_note' : sugarOnly ? 'hm_note_sugar' : 'hm_note_heart')))
+    s.appendChild(el('p', 'note', t(kinds.some(x => ['w', 'h', 'hc'].includes(x.t)) ? 'hm_note' : sugarOnly ? 'hm_note_sugar' : seizureOnly ? 'hm_note_sz' : 'hm_note_heart')))
     const form = el('div', 'hmrow')
     const today = new Date(); const iso = d => d.toISOString().slice(0, 10)
     const day = el('input'); day.type = 'date'; day.max = iso(new Date(today.getTime() + 86400000)); day.min = iso(new Date(today.getTime() - 60 * 86400000)); day.value = iso(today); day.dir = 'ltr'
     const dl = el('label', 'hmf day'); dl.appendChild(el('span', '', t('hm_day'))); dl.appendChild(day); form.appendChild(dl)
     const boxes = {}
     kinds.forEach(x => {
+      // أ-١٧: «اتدّى دوا الإنقاذ» علامة، مش رقم.
+      if (x.tick) {
+        const lab = el('label', 'hmf hmtick1'); const c = el('input'); c.type = 'checkbox'; boxes[x.t] = c
+        lab.appendChild(c); lab.appendChild(el('span', '', pick(x, 'label'))); form.appendChild(lab); return
+      }
       const lab = el('label', 'hmf'); lab.appendChild(el('span', '', pick(x, 'label') + ' (' + pick(x, 'unit') + ')'))
-      const i = el('input'); i.type = 'number'; const whole = x.t === 'sp' || SUGAR_TYPES.includes(x.t); i.inputMode = whole ? 'numeric' : 'decimal'; i.step = x.t === 'w' ? '0.01' : whole ? '1' : '0.1'; i.min = String(x.min); i.max = String(x.max); i.dir = 'ltr'
+      const i = el('input'); i.type = 'number'; const whole = x.t === 'sp' || x.t === 'zc' || SUGAR_TYPES.includes(x.t); i.inputMode = whole ? 'numeric' : 'decimal'; i.step = x.t === 'w' ? '0.01' : whole ? '1' : '0.1'; i.min = String(x.min); i.max = String(x.max); i.dir = 'ltr'
       boxes[x.t] = i; lab.appendChild(i); form.appendChild(lab)
     })
     s.appendChild(form)
@@ -1232,6 +1242,7 @@ function viewerMain() {
       const body = { check: CHECK, k: k.k || '', d: day.value }
       let any = false, bad = false
       kinds.forEach(x => {
+        if (x.tick) { if (boxes[x.t].checked) { body[x.t] = 1; any = true } return }
         const v = String(boxes[x.t].value || '').replace(',', '.').trim()
         if (!v) return
         const n = Number(v)
@@ -1247,8 +1258,8 @@ function viewerMain() {
         const r = await fetch('/api/' + KIND + '/' + ID + '/read', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
         const j = await r.json().catch(() => ({}))
         if (r.ok) {
-          msg.textContent = t(sx.length && k.reads.warn ? 'hm_sx_warn' : kinds.some(x => ['w', 'h', 'hc'].includes(x.t)) ? 'hm_sent' : sugarOnly ? 'hm_sent_sugar' : 'ask_sent')
-          kinds.forEach(x => { boxes[x.t].value = '' }); Object.values(ticks).forEach(c => { c.checked = false }); b.disabled = false; return
+          msg.textContent = t(sx.length && k.reads.warn ? 'hm_sx_warn' : kinds.some(x => ['w', 'h', 'hc'].includes(x.t)) ? 'hm_sent' : sugarOnly ? 'hm_sent_sugar' : seizureOnly ? 'hm_sent_sz' : 'ask_sent')
+          kinds.forEach(x => { if (x.tick) boxes[x.t].checked = false; else boxes[x.t].value = '' }); Object.values(ticks).forEach(c => { c.checked = false }); b.disabled = false; return
         }
         msg.textContent = t(r.status === 429 && (j.error === 'too_many' || j.error === 'too_many_today') ? 'hm_many' : r.status === 400 && j.error === 'bad reading' ? 'hm_bad' : r.status === 401 || r.status === 404 ? 'ask_again' : 'ask_fail')
         b.disabled = r.status === 429
@@ -1266,8 +1277,11 @@ function viewerMain() {
         const vt = el('td')
         ;(Array.isArray(r.v) ? r.v : []).filter(p => Array.isArray(p) && num(p[1])).forEach(p => {
           const x = name[p[0]]
+          if (x && x.tick) { vt.appendChild(el('span', 'part', pick(x, 'label') + ' ✓')); return }
           // The number and its unit in their own left-to-right run, or «58 mg/dL» turns round in Arabic.
-          vt.appendChild(el('span', 'part', x ? pick(x, 'label') + ' \u2066' + r2(p[1]) + ' ' + pick(x, 'unit') + '\u2069' : String(r2(p[1]))))
+          // A Latin unit (kg, mg/dL) stays with its number in one left-to-right run; an Arabic one follows it in the line.
+          const u = x ? pick(x, 'unit') : ''
+          vt.appendChild(el('span', 'part', x ? pick(x, 'label') + ' ' + (/^[A-Za-z%/]/.test(u) ? '\u2066' + r2(p[1]) + ' ' + u + '\u2069' : '\u2066' + r2(p[1]) + '\u2069 ' + u) : String(r2(p[1]))))
         })
         ;(Array.isArray(pick(r, 'sx')) ? pick(r, 'sx') : []).slice(0, 12).forEach(n => vt.appendChild(el('span', 'part sx', String(n))))
         tr.appendChild(vt)
@@ -1695,7 +1709,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .chart text.pm{fill:#7b8fa4;stroke:none}.chart text.pe{fill:#c8664a;stroke:none}.chart text.p50{fill:#3d7a5a;stroke:none;font-weight:700}
 .chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}.chart .dot.tmp{fill:#f59e0b;stroke:#fff;stroke-width:1.5}.uplist{display:grid;gap:10px}.uprow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.upwhat{display:grid;gap:2px;min-width:0}.upwhat small{display:block}.upst{font-size:.85rem;white-space:nowrap;color:var(--muted);align-self:start;margin-top:3px}.upwhat .nw{white-space:nowrap}.upst.wait{color:#b45309}.upst.ok{color:var(--brand)}.upbtn{grid-column:1/-1;justify-self:start;position:relative;overflow:hidden;cursor:pointer}.upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}.upbtn.busy{opacity:.6;pointer-events:none}.uprow .askmsg{grid-column:1/-1;margin:0}.uprow .askmsg:empty{display:none}.chart .tmpkey .sw{color:#f59e0b}.chart tr.tmp td{color:#b45309}
 .chart .reads{margin-top:8px;font-size:13.5px}.chart .reads summary{cursor:pointer;color:var(--muted)}.chart th{text-align:start;color:var(--muted);font-weight:600;padding:6px}
-.hmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.hmsx{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:8px 12px 10px;margin:10px 0 0;display:grid;gap:6px}.hmsx legend{padding:0 6px;font-weight:700;font-size:14px}.hmtick{display:flex;gap:10px;align-items:center;font-size:15px;min-height:36px;cursor:pointer}.hmtick input{width:20px;height:20px;flex:none;margin:0}.part.sx{color:#b45309}.hmf{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted,#64748b)}.hmf input{font:inherit;font-size:16px;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}.hmact{margin-top:12px}.hm td.nw{white-space:nowrap;text-align:start}.hm td .part{display:block;white-space:nowrap}@media (max-width:559px){.hmrow{grid-template-columns:1fr 1fr}.hmf.day{grid-column:1/-1}}.hmact .btn.small{width:100%;padding:11px 12px}.hm table{margin-top:10px}.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
+.hmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.hmsx{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:8px 12px 10px;margin:10px 0 0;display:grid;gap:6px}.hmsx legend{padding:0 6px;font-weight:700;font-size:14px}.hmtick{display:flex;gap:10px;align-items:center;font-size:15px;min-height:36px;cursor:pointer}.hmtick input{width:20px;height:20px;flex:none;margin:0}.part.sx{color:#b45309}.hmf{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:13px;color:var(--muted,#64748b)}.hmf input{font:inherit;font-size:16px;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}.hmf.hmtick1{flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;font-size:15px;color:inherit;cursor:pointer;align-self:end;min-height:44px}.hmf.hmtick1 input{width:20px;height:20px;min-height:0;padding:0;flex:none;margin:0}.hmact{margin-top:12px}.hm td.nw{white-space:nowrap;text-align:start}.hm td .part{display:block;white-space:nowrap}@media (max-width:559px){.hmrow{grid-template-columns:1fr 1fr}.hmf.day{grid-column:1/-1}}.hmact .btn.small{width:100%;padding:11px 12px}.hm table{margin-top:10px}.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
 .upnote{display:block;margin-top:3px;white-space:normal;overflow-wrap:anywhere}.qaitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px}.qaitem p{margin:0}.qaq{white-space:pre-wrap;overflow-wrap:anywhere}
 .qast{margin-top:6px!important;font-weight:700;font-size:14px}.qast.wait{color:#b45309}.qast.call{color:#b91c1c}
 .qaa{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f1f7f4;border-inline-start:3px solid #3d7a5a}.qatext{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px!important}.qasee{margin-top:4px!important;font-weight:700;color:#9a3412}

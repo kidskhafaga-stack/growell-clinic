@@ -47,6 +47,10 @@ class ParentReading(db.Model):
     # the time of day it was taken (``parents_readings.SUGAR``), as
     # ``"gf:112,gb:180"``. Kept as sent; nothing is worked out from them.
     glucose = db.Column(db.String(120))
+    # أ-١٧ the seizure diary: that day's count, the longest in minutes and
+    # whether the rescue medicine was given (``parents_readings.SEIZURE``), as
+    # ``"zc:2,zm:3.5,zr:1"``. Kept as sent.
+    seizures = db.Column(db.String(60))
 
     patient = db.relationship("Patient")
     doer = db.relationship("User", foreign_keys=[done_by])
