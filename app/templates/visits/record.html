@@ -761,6 +761,12 @@
             </div>
             {% endif %}
 
+            {% set family_card = (parents_card_doors or {}).get(p.key) %}
+            {% if family_card %}
+            <a class="btn btn-ghost btn-sm" style="margin:0 0 8px;" href="{{ url_for('panels.parents_card', key=family_card) }}"
+               data-to-parents-card="{{ family_card }}"><i class="bi bi-phone"></i> {{ t('parents_card.link') }}</a>
+            {% endif %}
+
             {% set tests = (panel_charts or {}).get(p.key) or [] %}
             {% if tests %}
             <div class="chart-tests" data-chart-tests="{{ p.key }}">

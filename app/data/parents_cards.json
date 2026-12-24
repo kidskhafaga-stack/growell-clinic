@@ -96,5 +96,74 @@
         "en": "Less active than usual"
       }
     ]
+  },
+  "diabetes": {
+    "panel": "endocrinology",
+    "conditions": [
+      "t1d",
+      "t2d"
+    ],
+    "_conditions_note": "Shown for a child whose problem list holds one of these conditions of the endocrinology panel, by the title its chip writes (panels.problems_already_on), and only while it is active. Thyroid, growth and the other endocrine conditions are not diabetes: the warning signs below are about blood sugar, so they get cards of their own when asked for.",
+    "title": "🩸 متابعة السكر",
+    "title_en": "🩸 Diabetes follow-up",
+    "warn_title": "⚠️ كلّموا الدكتور أو روحوا الطوارئ على طول لو لاحظتوا",
+    "warn_title_en": "⚠️ Call the doctor or go to the emergency room straight away if you notice",
+    "switch_title": "قسم السكر في صفحة الأهل",
+    "switch_title_en": "The diabetes section on the parents' page",
+    "switch_hint": "لما يتفتح، صفحة كل طفل مكتوب له «السكر النوع الأول» أو «السكر النوع الثاني» في قايمة المشاكل (ونشط) بيبقى فيها قسم «متابعة السكر»: الحالة، وآخر نتيجة HbA1c وتاريخها لو العيادة عندها. وعلامات الخطر بتظهر بس بعد ما نسخة منها تتعتمد. الصفحات بتتحدّث المرة الجاية اللي تترفع فيها.",
+    "switch_hint_en": "Once on, the page of every child whose problem list holds «Type 1 diabetes» or «Type 2 diabetes» (active) gets a «Diabetes follow-up» section: the condition, and the latest HbA1c result and its date when the clinic has one. The warning signs show only once a version of them is approved. The pages update the next time they are uploaded.",
+    "only_doctor": "دكتور شغال على لوح الغدد والسكر بس اللي يقدر.",
+    "only_doctor_en": "Only a doctor who works the endocrinology panel can.",
+    "draft_note": "مسودة من صفحتين CDC: الهبوط الشديد (Low Blood Sugar) والحماض الكيتوني (Diabetic Ketoacidosis). من غير أرقام سكر: الرقم اللي يستدعي الطوارئ يكتبه دكتور الغدد بنفسه لو حب. ومفيش سطر بيظهر للأهل قبل ما يعتمدها.",
+    "draft": [
+      {
+        "ar": "نَفَس سريع وعميق، أو صعوبة في التنفس",
+        "en": "Fast, deep breathing, or trouble breathing",
+        "source": "CDC — Diabetic Ketoacidosis",
+        "url": "https://www.cdc.gov/diabetes/about/diabetic-ketoacidosis.html"
+      },
+      {
+        "ar": "ريحة النَفَس زي الفاكهة",
+        "en": "Fruity-smelling breath",
+        "source": "CDC — Diabetic Ketoacidosis",
+        "url": "https://www.cdc.gov/diabetes/about/diabetic-ketoacidosis.html"
+      },
+      {
+        "ar": "ترجيع، ومش قادر يحتفظ بأكل أو شرب",
+        "en": "Vomiting, and cannot keep food or drinks down",
+        "source": "CDC — Diabetic Ketoacidosis",
+        "url": "https://www.cdc.gov/diabetes/about/diabetic-ketoacidosis.html"
+      },
+      {
+        "ar": "عطش شديد وتبوّل أكتر بكتير من العادي",
+        "en": "Very thirsty and urinating a lot more than usual",
+        "source": "CDC — Diabetic Ketoacidosis",
+        "url": "https://www.cdc.gov/diabetes/about/diabetic-ketoacidosis.html"
+      },
+      {
+        "ar": "وجع في البطن، أو تعب شديد",
+        "en": "Stomach pain, or being very tired",
+        "source": "CDC — Diabetic Ketoacidosis",
+        "url": "https://www.cdc.gov/diabetes/about/diabetic-ketoacidosis.html"
+      },
+      {
+        "ar": "الكيتونات عالية في التحليل",
+        "en": "High ketones on the test",
+        "source": "CDC — Diabetic Ketoacidosis",
+        "url": "https://www.cdc.gov/diabetes/about/diabetic-ketoacidosis.html"
+      },
+      {
+        "ar": "لخبطة أو تصرفات غريبة، أو صعوبة في المشي أو في الرؤية",
+        "en": "Acting strange or confused, or trouble walking or seeing clearly",
+        "source": "CDC — Low Blood Sugar (severe)",
+        "url": "https://www.cdc.gov/diabetes/about/low-blood-sugar-hypoglycemia.html"
+      },
+      {
+        "ar": "تشنجات أو إغماء",
+        "en": "Seizures or fainting",
+        "source": "CDC — Low Blood Sugar (severe)",
+        "url": "https://www.cdc.gov/diabetes/about/low-blood-sugar-hypoglycemia.html"
+      }
+    ]
   }
 }

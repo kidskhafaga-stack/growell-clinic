@@ -11,24 +11,25 @@
     <h1 class="page-title"><i class="bi bi-phone"></i> {{ t('parents_card.title') }} · {{ card.title }}</h1>
     <p class="page-sub" style="margin:0;max-width:80ch;">{{ t('parents_card.sub') }}</p>
   </div>
-  <a class="btn btn-ghost btn-sm" href="{{ url_for('panels.cardio_followup') }}" data-to-cardio-followup><i class="bi bi-calendar2-heart"></i> {{ t('cardio_fu.table_title') }}</a>
+  {% if heart %}<a class="btn btn-ghost btn-sm" href="{{ url_for('panels.cardio_followup') }}" data-to-cardio-followup><i class="bi bi-calendar2-heart"></i> {{ t('cardio_fu.table_title') }}</a>{% endif %}
 </div>
 
 <div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-card-switch>
-  <h3 style="margin:0 0 6px;"><i class="bi bi-toggle-on"></i> {{ t('parents_card.switch_title') }}
+  <h3 style="margin:0 0 6px;"><i class="bi bi-toggle-on"></i> {{ t('parents_card.switch_title') if heart else card['switch_title' if current_lang == 'ar' else 'switch_title_en'] }}
     {% if on %}<span class="badge badge--success">{{ t('parents_card.is_on') }}</span>{% else %}<span class="badge badge--muted">{{ t('parents_card.is_off') }}</span>{% endif %}</h3>
-  <p class="hint" style="margin:0 0 10px;max-width:90ch;">{{ t('parents_card.switch_hint') }}</p>
+  <p class="hint" style="margin:0 0 10px;max-width:90ch;">{{ t('parents_card.switch_hint') if heart else card['switch_hint' if current_lang == 'ar' else 'switch_hint_en'] }}</p>
   <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {% if not on %}
       <button class="btn btn-primary btn-sm gc-press" name="action" value="on" {{ '' if may_approve else 'disabled' }} data-parents-card-on><i class="bi bi-eye"></i> {{ t('parents_card.turn_on') }}</button>
-      {% if not may_approve %}<span class="hint">{{ t('parents_card.only_doctor') }}</span>{% endif %}
+      {% if not may_approve %}<span class="hint">{{ t('parents_card.only_doctor') if heart else card['only_doctor' if current_lang == 'ar' else 'only_doctor_en'] }}</span>{% endif %}
     {% else %}
       <button class="btn btn-outline btn-sm gc-press" name="action" value="off" data-parents-card-off><i class="bi bi-eye-slash"></i> {{ t('parents_card.turn_off') }}</button>
     {% endif %}
   </form>
 </div>
 
+{% if heart %}
 <div class="card gc-scale-in" style="margin-bottom:14px;" id="reads" data-parents-card-reads>
   <h3 style="margin:0 0 6px;"><i class="bi bi-clipboard2-pulse"></i> {{ t('parents_card.reads_title') }}</h3>
   <p class="hint" style="margin:0 0 10px;max-width:90ch;">{{ t('parents_card.reads_hint') }}</p>
@@ -47,11 +48,22 @@
     </div>
   </form>
 </div>
+{% else %}
+<div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-card-who>
+  <h3 style="margin:0 0 6px;"><i class="bi bi-people"></i> {{ t('parents_card.who_title') }}</h3>
+  <p class="hint" style="margin:0 0 8px;max-width:90ch;">{{ t('parents_card.who_hint') }}</p>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;">
+    {% for c in conditions %}<span class="badge badge--info" data-card-condition="{{ c.code }}">{{ c.ar if current_lang == 'ar' else c.en }}</span>{% endfor %}
+  </div>
+</div>
+{% endif %}
 
 <div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-card-approved>
   <h3 style="margin:0 0 6px;"><i class="bi bi-patch-check"></i> {{ t('parents_card.approved_title') }}</h3>
   {% if approved %}
-    <p class="hint" style="margin:0 0 8px;">{{ t('parents_card.approved_by', v=approved.version, who=(approved.approver.display_name(current_lang) if approved.approver else '—'), day=(approved.approved_at.date().isoformat() if approved.approved_at else '')) }}</p>
+    {% set ap_day = approved.approved_at.date().isoformat() if approved.approved_at else '' %}
+    {% set ap_line = t('parents_card.approved_by', v=approved.version, who=(approved.approver.display_name(current_lang) if approved.approver else '—'), day='\u0001').split('\u0001') %}
+    <p class="hint" style="margin:0 0 8px;">{{ ap_line[0] }}<span style="white-space:nowrap;">{{ ap_day }}</span>{{ ap_line[1:]|join('') }}</p>
     <div class="pc-preview">
       <strong>{{ approved.title or card.warn_title }}</strong>
       <ul>{% for ln in approved.lines %}<li>{{ ln.ar }}</li>{% endfor %}</ul>
@@ -99,7 +111,7 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ draft.id }}">
     <label style="display:flex;gap:8px;align-items:flex-start;margin:0;"><input type="checkbox" name="checked" value="1" {{ '' if may_approve else 'disabled' }}> <span>{{ t('parents_card.checked') }}</span></label>
     <button class="btn btn-primary btn-sm gc-press" name="action" value="approve" {{ '' if may_approve else 'disabled' }}><i class="bi bi-patch-check"></i> {{ t('parents_card.approve', v=draft.version) }}</button>
-    {% if not may_approve %}<span class="hint">{{ t('parents_card.only_doctor') }}</span>{% endif %}
+    {% if not may_approve %}<span class="hint">{{ t('parents_card.only_doctor') if heart else card['only_doctor' if current_lang == 'ar' else 'only_doctor_en'] }}</span>{% endif %}
   </form>
   {% endif %}
 </div>
@@ -107,12 +119,17 @@
 {% if versions %}
 <div class="card gc-scale-in" data-parents-card-versions>
   <h3 style="margin:0 0 8px;"><i class="bi bi-clock-history"></i> {{ t('parents_card.history') }}</h3>
-  <div class="table-wrap"><table class="table">
+  <style>
+    @media (max-width: 600px) { .pc-versions th, .pc-versions td { padding: 9px 6px; } }
+    @media (max-width: 480px) { .pc-versions th:nth-child(3), .pc-versions td:nth-child(3) { display: none; }
+      .pc-versions th, .pc-versions td { padding: 9px 4px; } .pc-versions td .hint { font-size: .74rem; } }
+  </style>
+  <div class="table-wrap" style="overflow-x:auto;"><table class="table pc-versions">
     <thead><tr><th>{{ t('parents_card.h_version') }}</th><th>{{ t('parents_card.h_state') }}</th><th>{{ t('parents_card.h_lines') }}</th><th>{{ t('parents_card.h_written') }}</th><th>{{ t('parents_card.h_approved') }}</th></tr></thead>
     <tbody>{% for v in versions %}<tr>
       <td>v{{ v.version }}</td><td>{{ t('parents_card.st_' ~ v.status) }}</td><td>{{ v.lines|length }}</td>
-      <td>{{ v.writer.display_name(current_lang) if v.writer else '—' }} · {{ v.written_at.date().isoformat() }}</td>
-      <td>{% if v.approved_at %}{{ v.approver.display_name(current_lang) if v.approver else '—' }} · {{ v.approved_at.date().isoformat() }}{% else %}—{% endif %}</td>
+      <td>{{ v.writer.display_name(current_lang) if v.writer else '—' }} <span style="display:block;white-space:nowrap;" class="hint">{{ v.written_at.date().isoformat() }}</span></td>
+      <td>{% if v.approved_at %}{{ v.approver.display_name(current_lang) if v.approver else '—' }} <span style="display:block;white-space:nowrap;" class="hint">{{ v.approved_at.date().isoformat() }}</span>{% else %}—{% endif %}</td>
     </tr>{% endfor %}</tbody>
   </table></div>
 </div>

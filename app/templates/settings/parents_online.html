@@ -175,6 +175,16 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
   <a class="btn btn-outline btn-sm" href="{{ url_for('panels.parents_card', key='cardiology') }}"><i class="bi bi-arrow-left-short"></i> {{ t('parents_card.link') }}</a>
 </div>
 {% endif %}
+{% for d in other_card_doors or [] %}
+<div class="card gc-scale-in" style="margin-bottom:14px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;" data-parents-cards-door="{{ d.key }}">
+  <div style="min-width:0;">
+    <h3 style="margin:0 0 4px;"><i class="bi bi-droplet-half"></i> {{ d.card['switch_title' if current_lang == 'ar' else 'switch_title_en'] }}
+      {% if d.on %}<span class="badge badge--success">{{ t('parents_card.is_on') }}</span>{% else %}<span class="badge badge--muted">{{ t('parents_card.is_off') }}</span>{% endif %}</h3>
+    <p class="hint" style="margin:0;">{{ t('parents_card.none_yet') if not d.approved else t('parents_card.sub') }}</p>
+  </div>
+  <a class="btn btn-outline btn-sm" href="{{ url_for('panels.parents_card', key=d.key) }}"><i class="bi bi-arrow-left-short"></i> {{ t('parents_card.link') }}</a>
+</div>
+{% endfor %}
 
 {# أ-١٥ «احفظ على الموبايل»: الأيقونة والاسم اللي تحتها، والأرقام من غير أي بيانات شخصية. #}
 {% set icon_png = brand.icon or '' %}

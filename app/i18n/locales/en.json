@@ -20009,7 +20009,9 @@
     "reads_save": "Save",
     "reads_saved": "Saved.",
     "reads_only_doctor": "Only the heart doctor turns a reading on; the administrator may turn one off.",
-    "reads_inbox": "Readings received"
+    "reads_inbox": "Readings received",
+    "who_title": "Who this section is for",
+    "who_hint": "It shows only for a child whose problem list holds one of these, active, under the name the condition button on the endocrinology panel writes. A condition typed by hand in other words is not guessed at."
   },
   "home_sum": {
     "title": "From home (the parents' page)",
