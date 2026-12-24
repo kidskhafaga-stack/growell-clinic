@@ -78,7 +78,10 @@ def test_off_after_an_update_and_only_the_endocrinology_doctor_turns_it_on(endo)
     boss = endo["sign_in"]("boss")
     page = boss.get(URL).get_data(as_text=True)
     assert "data-parents-card-switch" in page and "data-parents-card-on" in page
-    assert "data-parents-card-reads" not in page and "data-to-cardio-followup" not in page
+    # The heart's home check is not this card's; its own ask is the glucose
+    # device's report (أ-١٦, tests/test_the_sugar_report_from_home.py).
+    assert 'data-read-kind="sx"' not in page and 'data-read-kind="sp"' not in page
+    assert "data-to-cardio-followup" not in page
     assert "data-card-condition=\"t1d\"" in page and "data-card-condition=\"t2d\"" in page
     assert boss.post(URL, data={"action": "on"}).status_code == 403
     assert endo["sign_in"]("desk").get(URL).status_code in (302, 403)

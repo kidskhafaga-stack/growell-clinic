@@ -591,6 +591,11 @@ def eye_schedule():
     return render_template("panels/eye_schedule.html", rows=rows, blank=3, types=types)
 
 
+def _uploads_on():
+    from app.utils import parents_uploads
+    return parents_uploads.on()
+
+
 @panels_bp.route("/parents-card/<key>", methods=["GET", "POST"])
 @login_required
 def parents_card(key):
@@ -631,7 +636,7 @@ def parents_card(key):
             db.session.commit()
             flash(t("parents_card.saved_" + action), "success" if action == "on" else "warning")
             return redirect(here)
-        if action == "reads" and heart:
+        if action == "reads" and pc.reads_allowed(key):
             before = pc.reads_config(key)
             try:
                 after = pc.set_reads(key, request.form.getlist("reads"), current_user)
@@ -686,4 +691,5 @@ def parents_card(key):
                            versions=pc.versions(key)[:10], max_lines=pc.MAX_LINES,
                            reads=pc.reads_config(key), symptoms=pc.symptoms(key),
                            shipped=not pc.versions(key), heart=heart,
-                           conditions=pc.conditions_of(key))
+                           conditions=pc.conditions_of(key), reads_allowed=pc.reads_allowed(key),
+                           uploads_on=_uploads_on())

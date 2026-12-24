@@ -56,6 +56,24 @@
     {% for c in conditions %}<span class="badge badge--info" data-card-condition="{{ c.code }}">{{ c.ar if current_lang == 'ar' else c.en }}</span>{% endfor %}
   </div>
 </div>
+{% if 'cgm' in reads_allowed %}
+{# أ-١٦: the glucose device's report, asked of the family by the doctor. #}
+<div class="card gc-scale-in" style="margin-bottom:14px;" id="reads" data-parents-card-reads>
+  <h3 style="margin:0 0 6px;"><i class="bi bi-file-earmark-medical"></i> {{ t('sugar_report.card_title') }}</h3>
+  <p class="hint" style="margin:0 0 10px;max-width:90ch;">{{ t('sugar_report.card_hint') }}</p>
+  <form method="post" style="margin:0;display:grid;gap:10px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="pc-read" data-read-kind="cgm"><input type="checkbox" name="reads" value="cgm" {{ 'checked' if 'cgm' in reads }} {{ '' if may_approve or 'cgm' in reads else 'disabled' }}>
+      <span><b>{{ t('sugar_report.ask') }}</b>
+        <span class="hint" style="display:block;margin:2px 0 0;">{{ t('sugar_report.ask_hint') }}</span></span></label>
+    {% if not uploads_on %}<p class="hint" style="margin:0;" data-uploads-off>{{ t('sugar_report.uploads_off') }}{% if current_user.is_admin %} <a href="{{ url_for('settings.parents_online') }}#uploads">{{ t('sugar_report.uploads_link') }}</a>{% endif %}</p>{% endif %}
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <button class="btn btn-primary btn-sm gc-press" name="action" value="reads" data-parents-card-reads-save><i class="bi bi-save"></i> {{ t('parents_card.reads_save') }}</button>
+      {% if not may_approve %}<span class="hint">{{ t('parents_card.reads_only_doctor') }}</span>{% endif %}
+    </div>
+  </form>
+</div>
+{% endif %}
 {% endif %}
 
 <div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-card-approved>

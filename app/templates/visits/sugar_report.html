@@ -1,0 +1,120 @@
+{% extends "shell.html" %}
+{% set active_module = 'visits' %}
+{% block title %}{{ t('sugar_report.title') }}{% endblock %}
+{% block page_heading %}{{ t('sugar_report.title') }}{% endblock %}
+
+{% block content %}
+{# PARENTS_ONLINE_PLAN.md أ-١٦ — the glucose device's report the family sent,
+   beside the boxes for its numbers. What the assistant read is marked;
+   nothing is kept until the doctor checks it against the paper and presses
+   «حط في اللوح». #}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+  <div style="min-width:0;">
+    <h1 class="page-title"><i class="bi bi-file-earmark-medical"></i> {{ t('sugar_report.title') }}</h1>
+    <p class="page-sub" style="margin:0;">{{ visit.patient.display_name(current_lang) }} · <span dir="ltr">#{{ visit.patient.patient_number }}</span>
+      · {{ t('sugar_report.visit_of') }} <span style="white-space:nowrap;">&#x2066;{{ visit.visit_date.isoformat() if visit.visit_date else '' }}&#x2069;</span></p>
+  </div>
+  <a class="btn btn-outline gc-press" href="{{ url_for('visits.record', visit_id=visit.id) }}" data-back><i class="bi bi-arrow-right-short"></i> {{ t('sugar_report.back') }}</a>
+</div>
+
+<style>
+  .sr-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .sr-grid { grid-template-columns: minmax(0, 1fr); } }
+  .sr-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 12px; }
+  .sr-fields .form-row { margin: 0; }
+  .sr-fields label { display: block; font-weight: 700; font-size: .86rem; margin: 0 0 4px; }
+  .sr-ai input { background: var(--warn-50, rgba(255,193,7,.12)); }
+  .sr-mark { display: block; margin-top: 2px; font-size: .74rem; color: var(--muted); }
+  .sr-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  .sr-acts .btn { white-space: nowrap; }
+  .sr-note { font-size: .78rem; color: var(--muted); margin: 8px 0 0; line-height: 1.6; }
+  .sr-list { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+  .sr-list a { white-space: nowrap; }
+  .sr-hist { font-variant-numeric: tabular-nums; min-width: 640px; }
+  .sr-hist th, .sr-hist td { white-space: nowrap; vertical-align: middle; }
+</style>
+
+{% if not rows %}
+<div class="card gc-scale-in" data-none>
+  <p style="margin:0 0 6px;font-weight:700;">{{ t('sugar_report.none') }}</p>
+  <p class="sr-note" style="margin:0;">{{ t('sugar_report.none_hint') if asked else t('sugar_report.not_asked') }}</p>
+</div>
+{% else %}
+
+{% if rows|length > 1 %}
+<div class="sr-list" data-reports>
+  {% for a, d in rows %}
+  <a class="btn btn-sm {{ 'btn-primary' if paper and a.id == paper.id else 'btn-outline' }}" href="{{ url_for('visits.sugar_report', visit_id=visit.id, paper=a.id) }}" data-report="{{ a.id }}">
+    &#x2066;{{ a.created_at|clinic_stamp }}&#x2069; {% if d %}✓{% else %}<span class="badge badge--warn">{{ t('sugar_report.unread') }}</span>{% endif %}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card" style="margin-bottom:12px;border-color:var(--warn);" data-ai-warning>
+  <p style="margin:0;"><i class="bi bi-exclamation-triangle"></i> {{ t('sugar_report.check_each') }}</p>
+</div>
+
+<div class="sr-grid">
+  <div class="card" data-paper style="min-width:0;">
+    {% set src = url_for('static', filename='uploads/patient_docs/' ~ paper.filename) %}
+    <p class="sr-note" style="margin:0 0 8px;">{{ paper.original_name }} · {{ t('sugar_report.sent') }} &#x2066;{{ paper.created_at|clinic_stamp }}&#x2069;</p>
+    {% if is_pdf %}
+      <object data="{{ src }}" type="application/pdf" style="width:100%;height:70vh;"><a href="{{ src }}" target="_blank" rel="noopener">{{ t('lab_read.open_paper') }}</a></object>
+    {% else %}
+      <a href="{{ src }}" target="_blank" rel="noopener"><img src="{{ src }}" alt="{{ paper.original_name }}" style="max-width:100%;height:auto;border-radius:8px;"></a>
+    {% endif %}
+  </div>
+
+  <div class="card" style="min-width:0;">
+    {% if done %}
+    <p style="margin:0 0 10px;" data-read-by><span class="badge badge--success">{{ t('sugar_report.read') }}</span>
+      <span class="sr-note">{{ done.reader.display_name(current_lang) if done.reader else '' }} · &#x2066;{{ done.read_at|clinic_stamp }}&#x2069;</span></p>
+    {% endif %}
+    <form method="post" data-sugar-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="paper" value="{{ paper.id }}">
+      <input type="hidden" name="from_ai" value="{{ proposed.keys()|join(',') }}">
+      <div class="sr-fields">
+        {% for f in fields %}
+        <div class="form-row {{ 'sr-ai' if f in proposed }}" {% if f in proposed %}data-ai-read{% endif %} data-field="{{ f }}">
+          <label for="sr_{{ f }}">{{ t('sugar_report.f_' ~ f) }}</label>
+          <input class="input" id="sr_{{ f }}" name="{{ f }}" dir="ltr" maxlength="40" autocomplete="off"
+                 value="{{ values.get(f, '') }}" {{ 'readonly' if done }}>
+          {% if f in proposed %}<span class="sr-mark"><i class="bi bi-magic"></i> {{ t('lab_read.read_by_ai') }}</span>{% endif %}
+          {% if f == 'tir' %}<span class="sr-mark">{{ t('sugar_report.tir_goes') }}</span>{% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% if not done %}
+      <div class="sr-acts">
+        <button class="btn btn-primary btn-sm gc-press" name="action" value="confirm" data-confirm><i class="bi bi-check2-square"></i> {{ t('sugar_report.confirm') }}</button>
+        {% if ai_ready %}
+        <button class="btn btn-outline btn-sm gc-press" name="action" value="read" formnovalidate data-ai-read-btn><i class="bi bi-magic"></i> {{ t('sugar_report.ai_read') }}</button>
+        {% endif %}
+      </div>
+      <p class="sr-note">{{ t('sugar_report.confirm_hint') }}</p>
+      {% if not ai_ready %}<p class="sr-note" data-ai-off>{{ t('sugar_report.ai_off') }}</p>{% endif %}
+      {% endif %}
+    </form>
+  </div>
+</div>
+{% endif %}
+
+{% if history %}
+<div class="card gc-scale-in" style="margin-top:14px;" data-history>
+  <h3 style="margin:0 0 8px;"><i class="bi bi-clock-history"></i> {{ t('sugar_report.history') }}</h3>
+  <div style="overflow-x:auto;">
+    <table class="table sr-hist">
+      <thead><tr><th>{{ t('sugar_report.read_on') }}</th>
+        {% for f in fields %}{% if f != 'active' %}<th>{{ t('sugar_report.f_' ~ f) }}</th>{% endif %}{% endfor %}</tr></thead>
+      <tbody>
+      {% for h in history %}
+      <tr><td>&#x2066;{{ h.read_at|clinic_stamp }}&#x2069;</td>
+        {% for f in fields %}{% if f != 'active' %}<td dir="ltr">{{ (h.values or {}).get(f, '—') }}</td>{% endif %}{% endfor %}</tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

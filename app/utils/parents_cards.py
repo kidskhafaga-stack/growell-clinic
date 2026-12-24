@@ -89,6 +89,10 @@ def set_on(key, value, user):
 #: What a card may ask the family to send from home (أ-١٢): ``sx`` the signs
 #: they noticed (a checklist), ``sp`` the saturation at home.
 READS = ("sx", "sp")
+#: What each card may ask for. The diabetes card asks for the glucose
+#: device's report (أ-١٦, ``utils/sugar_report``), the heart card for the
+#: signs and the saturation.
+READS_FOR = {"cardiology": READS, "diabetes": ("cgm",)}
 READS_KEY = "parents_card_reads_{}"
 SPO2_RANGE = (50, 100)
 
@@ -98,7 +102,12 @@ def reads_config(key):
     from app.models import Setting
 
     raw = Setting.get(READS_KEY.format(key)) or ""
-    return [k for k in READS if k in raw.split(",")]
+    return [k for k in READS_FOR.get(key, ()) if k in raw.split(",")]
+
+
+def reads_allowed(key):
+    """The kinds this card may ask for at all — none for a card without."""
+    return READS_FOR.get(key, ())
 
 
 def set_reads(key, kinds, user):
@@ -106,7 +115,7 @@ def set_reads(key, kinds, user):
     the administrator."""
     from app.models import Setting
 
-    kinds = [k for k in READS if k in (kinds or [])]
+    kinds = [k for k in READS_FOR.get(key, ()) if k in (kinds or [])]
     before = reads_config(key)
     more = [k for k in kinds if k not in before]
     if more and not can_approve(user, key):

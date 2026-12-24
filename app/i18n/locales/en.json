@@ -2903,7 +2903,8 @@
     "feature_reports_ask": "Ask the reports",
     "feature_reports_explain": "Explaining a report's result",
     "feature_payer_record": "Reading the payers' record",
-    "feature_rx_lookup": "Looking up a new drug's details"
+    "feature_rx_lookup": "Looking up a new drug's details",
+    "feature_sugar_report": "Reading the glucose device report"
   },
   "rx": {
     "title": "Drugs & Prescriptions",
@@ -20072,5 +20073,43 @@
     "on": "Turn on «Ask the doctor» on the parents' pages",
     "settings_note": "One open question per child, up to 500 characters, with a line above the box saying it is not for emergencies. Turning it off keeps a reply for those already sent. Pages update the next time they are uploaded; needs Worker version pp-11.",
     "no_module": "Needs the visits part switched on."
+  },
+  "sugar_report": {
+    "card_title": "🩸 Glucose device report from the family",
+    "card_hint": "The family exports the last 14 days' report from the sensor's or meter's app and uploads it from the child's page before the visit. It reaches the child's papers, and you read it from the diabetes panel on the visit.",
+    "ask": "Ask the family for the glucose device report",
+    "ask_hint": "A standing line «🩸 Glucose device report» on the page of every child this card applies to. It stays open and says «waiting for the doctor» until the report is read.",
+    "uploads_off": "Not shown yet: «results from families» is off in the parents' page settings.",
+    "uploads_link": "Turn it on here",
+    "title": "Glucose device report",
+    "visit_of": "Visit",
+    "back": "Back to the visit",
+    "none": "No glucose device report has come from the family.",
+    "none_hint": "The family can upload it from the child's page, on the «🩸 Glucose device report» line.",
+    "not_asked": "The diabetes doctor can ask the family for it from the «Diabetes follow-up» card of the parents' page.",
+    "unread": "Unread",
+    "check_each": "Check every number against the paper before pressing «Put in the panel». The assistant copies what is printed only; it does not calculate or judge.",
+    "sent": "Sent",
+    "read": "Read",
+    "f_period": "Period",
+    "f_avg": "Average glucose",
+    "f_tir": "Time in range",
+    "f_tbr": "Time below range",
+    "f_tbr2": "Time very low",
+    "f_tar": "Time above range",
+    "f_gmi": "GMI / estimated A1c",
+    "f_active": "Sensor wear / readings a day",
+    "f_lows": "Low events",
+    "tir_goes": "Goes into «Readings in range» on this visit.",
+    "confirm": "Put in the panel",
+    "ai_read": "Let the assistant read the numbers",
+    "confirm_hint": "The numbers are kept as written; only «Time in range» goes into the panel. The report's low events cover its whole period, so write the weekly number in the panel yourself.",
+    "ai_off": "The assistant reads the paper only when AI is on and the clinic agreed to share patient data with it. You can type the numbers yourself.",
+    "history": "Reports read before",
+    "read_on": "Read",
+    "confirmed": "Saved; the time in range was written into the visit's panel.",
+    "err_no_paper": "This report is not this child's.",
+    "err_already": "This report was already read.",
+    "err_bad_tir": "«Time in range» must be a percentage between 0 and 100 (like 62 %)."
   }
 }
