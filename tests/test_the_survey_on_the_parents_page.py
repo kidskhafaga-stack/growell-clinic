@@ -201,7 +201,7 @@ def test_the_worker_the_it_pastes_holds_the_rate_page(parents):
     from app.utils import parents_outside
 
     # One file still: the IT pastes worker.js, and the rate page is inside it.
-    assert parents_outside.WORKER_VERSION in ("pp-4", "pp-5", "pp-6", "pp-7", "pp-8", "pp-9")
+    assert parents_outside.WORKER_VERSION in ("pp-4", "pp-5", "pp-6", "pp-7", "pp-8", "pp-9", "pp-10")
     res = parents["sign_in"]("boss").get("/settings/parents-online/files.zip")
     assert res.status_code == 200
     z = zipfile.ZipFile(io.BytesIO(res.data))

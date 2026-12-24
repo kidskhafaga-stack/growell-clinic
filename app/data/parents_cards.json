@@ -62,6 +62,39 @@
         "source": "CDC — ASD",
         "url": "https://www.cdc.gov/heart-defects/about/atrial-septal-defect.html"
       }
+    ],
+    "_home_note": "قراءات البيت لطفل القلب (أ-١٢): علامات بيعلّمها الأهل من نفس خانات لوح القلب (sym_*)، والتشبّع في البيت لطفل الدكتور كاتب له تشبّع مستهدف بس. البرنامج مابيحكمش على القراءة: اللي بيأكد بيشوف رقم الدكتور جنبها.",
+    "home_symptoms": [
+      {
+        "code": "sym_breathless",
+        "ar": "نهجان، أو نَفَس سريع أو تقيل",
+        "en": "Breathless, or breathing fast or heavy"
+      },
+      {
+        "code": "sym_feed_sweat",
+        "ar": "عرق أو تعب وقت الرضاعة أو اللعب",
+        "en": "Sweating or tiring while feeding or playing"
+      },
+      {
+        "code": "sym_poor_feed",
+        "ar": "الرضاعة أو الأكل قلّ",
+        "en": "Feeding or eating less"
+      },
+      {
+        "code": "sym_cyanosis",
+        "ar": "لون أزرق في الشفايف أو الضوافر",
+        "en": "Blue lips or nails"
+      },
+      {
+        "code": "sym_swelling",
+        "ar": "ورم، أو البول قلّ",
+        "en": "Swelling, or passing less urine"
+      },
+      {
+        "code": "sym_less_active",
+        "ar": "أقل نشاط من العادي",
+        "en": "Less active than usual"
+      }
     ]
   }
 }

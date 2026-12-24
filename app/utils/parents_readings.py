@@ -19,11 +19,14 @@
   measurement beside the reading, and the person confirming judges.
 """
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from app.extensions import db
 
 KINDS = ("w", "h", "hc")
+#: The heart child's home check (أ-١٢, ``utils/parents_cards``): the signs
+#: (``sx``) and the saturation (``sp``). Asked per child, not per clinic.
+HEART = ("sx", "sp")
 #: The growth record's column for each kind.
 FIELD = {"w": "weight_kg", "h": "height_cm", "hc": "head_circ_cm"}
 #: The chart indicator each kind is scored on.
@@ -88,6 +91,31 @@ def offered():
     return list(cfg["kinds"])
 
 
+def wants(patient):
+    """Every reading this child's page asks for: the clinic's growth kinds,
+    then the heart check when it applies to the child."""
+    from app.utils import parents_cards
+
+    return offered() + parents_cards.heart_reads(patient)
+
+
+def any_on():
+    from app.utils import parents_cards
+
+    return bool(offered()) or parents_cards.reads_any()
+
+
+def symptom_labels(codes, lang="ar"):
+    from app.utils import parents_cards
+
+    names = {s["code"]: s["ar" if lang == "ar" else "en"] for s in parents_cards.symptoms()}
+    return [names.get(c, c) for c in codes]
+
+
+def codes_of(reading):
+    return [c for c in (reading.symptoms or "").split(",") if c]
+
+
 def labels(lang="ar"):
     i = 0 if lang == "ar" else 1
     return {k: LABELS[k][i] for k in KINDS}
@@ -102,7 +130,9 @@ def for_page(patient):
     and units, and the readings they sent lately with where each stands."""
     from app.models import ParentReading
 
-    kinds = offered()
+    from app.utils import parents_cards
+
+    kinds = wants(patient)
     since = datetime.utcnow() - timedelta(days=SHOW_DAYS)
     rows = (ParentReading.query.filter(ParentReading.patient_id == patient.id,
                                        db.or_(ParentReading.status == "new",
@@ -111,11 +141,32 @@ def for_page(patient):
     mine = []
     for r in rows:
         vals = [[k, getattr(r, FIELD[k])] for k in KINDS if getattr(r, FIELD[k]) is not None]
-        mine.append({"d": r.measured_on.isoformat(), "v": vals, "state": r.status})
-    return {"kinds": [{"t": k, "label": LABELS[k][0], "label_en": LABELS[k][1],
-                       "unit": LABELS[k][2], "unit_en": LABELS[k][3],
-                       "min": RANGE[k][0], "max": RANGE[k][1]} for k in kinds],
-            "mine": mine}
+        if r.spo2 is not None:
+            vals.append(["sp", r.spo2])
+        row = {"d": r.measured_on.isoformat(), "v": vals, "state": r.status}
+        if codes_of(r):
+            row["sx"], row["sx_en"] = symptom_labels(codes_of(r)), symptom_labels(codes_of(r), "en")
+        mine.append(row)
+    out = []
+    for k in kinds:
+        if k in KINDS:
+            out.append({"t": k, "label": LABELS[k][0], "label_en": LABELS[k][1],
+                        "unit": LABELS[k][2], "unit_en": LABELS[k][3],
+                        "min": RANGE[k][0], "max": RANGE[k][1]})
+        elif k == "sp":
+            lo, hi = parents_cards.SPO2_RANGE
+            out.append({"t": "sp", "label": "التشبّع (الأكسجين)", "label_en": "Oxygen saturation",
+                        "unit": "%", "unit_en": "%", "min": lo, "max": hi})
+        elif k == "sx":
+            out.append({"t": "sx", "label": "علامات لاحظتوها", "label_en": "Signs you noticed",
+                        "items": [{"c": x["code"], "label": x["ar"], "label_en": x["en"]}
+                                  for x in parents_cards.symptoms()]})
+    body = {"kinds": out, "mine": mine}
+    # The doctor's approved «call straight away» lines are on the page: the
+    # box points to them when a sign is ticked (nothing else is said).
+    if "sx" in kinds and parents_cards.approved("cardiology") is not None:
+        body["warn"] = 1
+    return body
 
 
 # ------------------------------------------------------------- checking
@@ -170,6 +221,25 @@ def z_for(patient, kind, on_date, value):
     return pt["z"] if pt else None
 
 
+def clean_spo2(raw):
+    from app.utils import parents_cards
+
+    try:
+        v = float(raw)
+    except (TypeError, ValueError):
+        return None
+    lo, hi = parents_cards.SPO2_RANGE
+    return int(round(v)) if v == v and lo <= v <= hi else None
+
+
+def clean_symptoms(raw):
+    """The ticked signs that are on the card's list, in its order."""
+    from app.utils import parents_cards
+
+    got = set(raw) if isinstance(raw, (list, tuple)) else set()
+    return [s["code"] for s in parents_cards.symptoms() if s["code"] in got]
+
+
 def flags(reading):
     """The kinds whose value WHO's limits call implausible."""
     out = []
@@ -218,7 +288,6 @@ def pull():
     if status != 200:
         raise po.OutsideError(f"pull_refused ({status})")
     taken, new, dropped, kids = [], 0, 0, {}
-    asked = set(offered())
     for r in data.get("reads") or []:
         key = str(r.get("key") or "")
         if not key.startswith("hm:"):
@@ -238,8 +307,12 @@ def pull():
             patient = next((k for k in (family.patients if family else [])
                             if kid_token(k.id) == r.get("k")), None)
         day = clean_day(r.get("d"), patient) if patient is not None else None
+        asked = set(wants(patient)) if patient is not None else set()
         vals = {k: clean_value(k, r.get(k)) for k in KINDS if k in asked}
-        if patient is None or day is None or not any(v is not None for v in vals.values()):
+        sp = clean_spo2(r.get("sp")) if "sp" in asked else None
+        sx = clean_symptoms(r.get("sx")) if "sx" in asked else []
+        if (patient is None or day is None
+                or not (any(v is not None for v in vals.values()) or sp is not None or sx)):
             dropped += 1
             continue
         try:
@@ -249,6 +322,7 @@ def pull():
         db.session.add(ParentReading(
             patient_id=patient.id, family_id=family_id, measured_on=day,
             weight_kg=vals.get("w"), height_cm=vals.get("h"), head_circ_cm=vals.get("hc"),
+            spo2=sp, symptoms=",".join(sx) or None,
             page_kind=page.kind, page_id=page.page_id, remote_key=key, sent_at=sent))
         kids[patient.id] = patient
         new += 1
@@ -272,7 +346,7 @@ def maybe_pull(min_gap_minutes=5):
     from app.models import Setting
     from app.utils import parents_outside as po
 
-    if not po.configured() or not offered():
+    if not po.configured() or not any_on():
         return None
     try:
         now = datetime.utcnow()
@@ -317,26 +391,61 @@ def accept(reading, user):
 
     if reading.status != "new":
         raise ReadingError("not_open")
-    if not module_on():
-        raise ReadingError("no_growth")
     w, h, hc = reading.weight_kg, reading.height_cm, reading.head_circ_cm
-    bmi = None
-    if w and h:
-        m = h / 100.0
-        bmi = round(w / (m * m), 1) if m > 0 else None
-    rec = GrowthRecord(patient_id=reading.patient_id, record_date=reading.measured_on,
-                       source="home", weight_kg=w, height_cm=h, head_circ_cm=hc, bmi=bmi)
-    db.session.add(rec)
-    db.session.flush()
-    reading.growth_record_id = rec.id
+    growth = any(v is not None for v in (w, h, hc))
+    heart = reading.spo2 is not None or bool(codes_of(reading))
+    if growth and not module_on():
+        raise ReadingError("no_growth")
+    if heart:
+        from app.utils.facility import module_enabled
+        if not module_enabled("panels"):
+            raise ReadingError("no_panels")
+    rec = None
+    if growth:
+        bmi = None
+        if w and h:
+            m = h / 100.0
+            bmi = round(w / (m * m), 1) if m > 0 else None
+        rec = GrowthRecord(patient_id=reading.patient_id, record_date=reading.measured_on,
+                           source="home", weight_kg=w, height_cm=h, head_circ_cm=hc, bmi=bmi)
+        db.session.add(rec)
+        db.session.flush()
+        reading.growth_record_id = rec.id
+    if heart:
+        _to_heart_panel(reading, user)
     reading.status, reading.done_at = "accepted", datetime.utcnow()
     reading.done_by = getattr(user, "id", None)
     ActivityLog.record("parents_reading.accept", user_id=getattr(user, "id", None),
                        entity="patient", entity_id=reading.patient_id,
-                       detail=f"reading:{reading.id} growth:{rec.id}")
+                       detail=f"reading:{reading.id} growth:{rec.id if rec else '-'}"
+                              + (" heart" if heart else ""))
     db.session.commit()
     _republish(reading)
     return rec
+
+
+def _to_heart_panel(reading, user):
+    """The heart check onto the heart panel, on the day it was measured: each
+    ticked sign «نعم» (one not ticked is not written — «not asked» is not
+    «no»), the saturation as ``spo2_home`` — its own field, so the clinic's
+    «saturation below» alert, which reads the clinic's own vitals, is not
+    set off by a reading nobody in the clinic took."""
+    from app.models import Measurement
+    from app.utils.panels import FLAG_YES
+
+    from app.utils.clock import to_utc
+
+    # Noon of the family's day in the clinic, stored as UTC like every other
+    # recorded time, so the day it shows on is the day they wrote.
+    at = to_utc(datetime.combine(reading.measured_on, time(12)))
+    who = getattr(user, "id", None)
+    for code in codes_of(reading):
+        db.session.add(Measurement(patient_id=reading.patient_id, code=code, panel="cardiology",
+                                   value_text=FLAG_YES, recorded_at=at, recorded_by=who))
+    if reading.spo2 is not None:
+        db.session.add(Measurement(patient_id=reading.patient_id, code="spo2_home", panel="cardiology",
+                                   value_num=float(reading.spo2), unit="%", recorded_at=at,
+                                   recorded_by=who))
 
 
 def reject(reading, user, reason=""):

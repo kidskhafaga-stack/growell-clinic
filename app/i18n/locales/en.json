@@ -19924,7 +19924,11 @@
     "waiting_here": "{n} measurement(s) from the family waiting for review.",
     "review": "Review",
     "home": "At home",
-    "home_hint": "A measurement the family took at home, confirmed by someone at the clinic."
+    "home_hint": "A measurement the family took at home, confirmed by someone at the clinic.",
+    "spo2": "SpO₂",
+    "spo2_target": "Doctor's target",
+    "signs": "Signs the family ticked",
+    "err_no_panels": "Specialty panels are off here, so a heart reading cannot be written."
   },
   "parents_up": {
     "settings_title": "Order results from the parents' page",
@@ -19995,6 +19999,15 @@
     "h_approved": "Approved by",
     "st_draft": "Draft",
     "st_approved": "Approved",
-    "st_retired": "Stopped"
+    "st_retired": "Stopped",
+    "reads_title": "Readings from home",
+    "reads_hint": "Families send from their page, and someone in the clinic confirms before it goes onto the heart panel. Families are asked only what you tick here. The program does not judge a reading and sends families no alert.",
+    "reads_sx": "Signs they noticed (ticked from a list)",
+    "reads_sp": "Saturation at home (finger oximeter)",
+    "reads_sp_hint": "Asked only for a child you wrote a «target saturation» for on the heart panel; that figure shows beside the reading for whoever confirms it.",
+    "reads_save": "Save",
+    "reads_saved": "Saved.",
+    "reads_only_doctor": "Only the heart doctor turns a reading on; the administrator may turn one off.",
+    "reads_inbox": "Readings received"
   }
 }

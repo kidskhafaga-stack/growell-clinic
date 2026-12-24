@@ -105,6 +105,12 @@ def view(patient_id):
     )
 
 
+def _spo2_target(patient_id):
+    from app.utils import parents_cards
+
+    return parents_cards.spo2_target(patient_id)
+
+
 def _home_waiting(patient_id):
     from app.utils import parents_readings as prd
 
@@ -174,7 +180,9 @@ def parents_readings():
         "growth/parents_readings.html", rows=rows, show=show, prd=prd,
         flags={r.id: prd.flags(r) for r in rows if r.status == "new"},
         last={r.id: prd.last_clinic(r) for r in rows if r.status == "new"},
+        targets={r.patient_id: _spo2_target(r.patient_id) for r in rows if r.spo2 is not None},
         configured=po.configured(), offered=prd.offered(), may_decide=may_decide,
+        heart_on=prd.any_on(),
         patient_id=patient_id)
 
 

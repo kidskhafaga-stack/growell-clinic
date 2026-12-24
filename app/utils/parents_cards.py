@@ -75,6 +75,74 @@ def set_on(key, value, user):
     Setting.set(SWITCH.format(key), "1" if value else "")
 
 
+# ------------------------------------------------------------- home readings
+#: What a card may ask the family to send from home (أ-١٢): ``sx`` the signs
+#: they noticed (a checklist), ``sp`` the saturation at home.
+READS = ("sx", "sp")
+READS_KEY = "parents_card_reads_{}"
+SPO2_RANGE = (50, 100)
+
+
+def reads_config(key):
+    """The home readings the card asks for — none after an update."""
+    from app.models import Setting
+
+    raw = Setting.get(READS_KEY.format(key)) or ""
+    return [k for k in READS if k in raw.split(",")]
+
+
+def set_reads(key, kinds, user):
+    """Asking for more: only that doctor. Asking for fewer: that doctor or
+    the administrator."""
+    from app.models import Setting
+
+    kinds = [k for k in READS if k in (kinds or [])]
+    before = reads_config(key)
+    more = [k for k in kinds if k not in before]
+    if more and not can_approve(user, key):
+        raise PermissionError("parents_card_reads")
+    if not more and not (getattr(user, "is_admin", False) or can_approve(user, key)):
+        raise PermissionError("parents_card_reads")
+    Setting.set(READS_KEY.format(key), ",".join(kinds))
+    return kinds
+
+
+def symptoms(key="cardiology"):
+    """``[{"code", "ar", "en"}]`` — the signs the family can tick."""
+    return list((card(key) or {}).get("home_symptoms") or [])
+
+
+def spo2_target(patient_id):
+    """The doctor's own saturation target for this child (the heart panel's
+    ``spo2_target``), or ``None``."""
+    from app.models import Measurement
+
+    row = (Measurement.query.filter_by(patient_id=patient_id, code="spo2_target")
+           .filter(Measurement.value_num.isnot(None))
+           .order_by(Measurement.recorded_at.desc(), Measurement.id.desc()).first())
+    return row.value_num if row is not None else None
+
+
+def heart_reads(patient):
+    """The home readings this child's page asks for: the signs, when the
+    heart doctor asked for them; the saturation only for a child whose
+    doctor wrote a target — every other family is not asked to buy an
+    oximeter. ``[]`` when the heart section does not show."""
+    kinds = reads_config("cardiology")
+    if not kinds or not _heart_applies(patient):
+        return []
+    out = []
+    if "sx" in kinds and symptoms():
+        out.append("sx")
+    if "sp" in kinds and spo2_target(patient.id) is not None:
+        out.append("sp")
+    return out
+
+
+def reads_any():
+    return bool(reads_config("cardiology"))
+
+
 # ------------------------------------------------------------- the text
 def _https(urls):
     keep = [u.strip() for u in re.split(r"[\s·]+", urls or "") if u.strip().startswith("https://")]
@@ -239,7 +307,10 @@ def _heart(patient):
     if text is not None and text.lines:
         who = text.approver.display_name("ar") if text.approver else ""
         who_en = text.approver.display_name("en") if text.approver else ""
-        day = text.approved_at.date().isoformat() if text.approved_at else ""
+        from app.utils.clock import local_date
+
+        # The clinic's day it was approved on, not UTC's (a day behind at night).
+        day = local_date(text.approved_at).isoformat() if text.approved_at else ""
         out.append({"title": text.title or c["warn_title"], "title_en": text.title_en or c["warn_title_en"],
                     "rows": [[ln["ar"]] for ln in text.lines],
                     "rows_en": [[ln.get("en") or ln["ar"]] for ln in text.lines],
