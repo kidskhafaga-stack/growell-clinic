@@ -367,7 +367,10 @@ def _heart(patient):
     if text is not None and text.lines:
         who = text.approver.display_name("ar") if text.approver else ""
         who_en = text.approver.display_name("en") if text.approver else ""
-        day = text.approved_at.date().isoformat() if text.approved_at else ""
+        from app.utils.clock import local_date
+
+        # The clinic's day it was approved on, not UTC's (a day behind at night).
+        day = local_date(text.approved_at).isoformat() if text.approved_at else ""
         out.append({"title": text.title or c["warn_title"], "title_en": text.title_en or c["warn_title_en"],
                     "rows": [[ln["ar"]] for ln in text.lines],
                     "rows_en": [[ln.get("en") or ln["ar"]] for ln in text.lines],

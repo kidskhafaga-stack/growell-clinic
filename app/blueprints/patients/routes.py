@@ -1766,8 +1766,11 @@ def add_coverage(patient_id):
 
 
 def _safe_next(raw):
-    raw = (raw or "").strip()
-    return raw if raw.startswith("/") and not raw.startswith("//") else None
+    """A «back to» address kept only when it is a page of this program
+    (``utils/safe_redirect``)."""
+    from app.utils.safe_redirect import same_site_path
+
+    return same_site_path(raw)
 
 
 @patients_bp.route("/coverage/<int:coverage_id>/renew", methods=["POST"])
