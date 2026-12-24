@@ -19,7 +19,7 @@
   measurement beside the reading, and the person confirming judges.
 """
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 from app.extensions import db
 
@@ -433,7 +433,11 @@ def _to_heart_panel(reading, user):
     from app.models import Measurement
     from app.utils.panels import FLAG_YES
 
-    at = datetime.combine(reading.measured_on, datetime.min.time()).replace(hour=12)
+    from app.utils.clock import to_utc
+
+    # Noon of the family's day in the clinic, stored as UTC like every other
+    # recorded time, so the day it shows on is the day they wrote.
+    at = to_utc(datetime.combine(reading.measured_on, time(12)))
     who = getattr(user, "id", None)
     for code in codes_of(reading):
         db.session.add(Measurement(patient_id=reading.patient_id, code=code, panel="cardiology",

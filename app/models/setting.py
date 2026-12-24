@@ -24,7 +24,7 @@ EVERY_PAGE = ("facility_configured", "clinic_timezone", "update_check",
               # «اطلب من العيادة» (PARENTS_ONLINE_PLAN.md أ-٥): the bell asks
               # whether any kind is offered before it counts the waiting
               # requests, so a clinic that offers none pays no query for it.
-              "parents_req_cert", "parents_req_vrep", "parents_req_med",
+              "parents_req_cert", "parents_req_vrep", "parents_req_med", "parents_req_appt",
               # «اسأل الدكتور» (أ-١٣): the bell counts only while it is on.
               "parents_questions")
 _EVERY_PAGE = "settings:every_page"

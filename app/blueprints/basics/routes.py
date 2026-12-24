@@ -30,10 +30,11 @@ def _desk(view):
 
 
 def _safe_next(raw, patient):
-    raw = (raw or "").strip()
-    if raw.startswith("/") and not raw.startswith("//") and "\\" not in raw:
-        return raw
-    return url_for("patients.view", patient_id=patient.id)
+    """Where to go back to: a page of this program (``utils/safe_redirect``),
+    else the child's file."""
+    from app.utils.safe_redirect import same_site_path
+
+    return same_site_path(raw) or url_for("patients.view", patient_id=patient.id)
 
 
 def window(patient, next_url):

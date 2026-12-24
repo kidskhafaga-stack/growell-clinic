@@ -2073,8 +2073,10 @@ def queue_next(doctor_id):
         now = queue_turns.state(doctor_id, day)["now"]
         flash(t("queue.called", n=now[0] if now else ""), "success")
     db.session.commit()
-    back = request.form.get("back") or ""
-    if back.startswith("/") and not back.startswith("//"):
+    from app.utils.safe_redirect import same_site_path
+
+    back = same_site_path(request.form.get("back"))
+    if back:
         return redirect(back)
     return redirect(url_for("appointments.queue", doctor_id=doctor_id))
 

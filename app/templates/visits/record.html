@@ -1293,8 +1293,33 @@
               <p class="hint" style="margin:2px 0 0;">{{ t('cardio_q4b.says_how') }} · {{ t('cardio_rules.from_version', v=cn.version, source=cn.source) }} · {{ t('cardio_dec.row', n=cn.row) }}</p>
               {% if cn.rule %}{% include "visits/_cardio_rule_detail.html" %}{% endif %}
               {% elif cn.missing %}
+              {% set unasked = cn.unasked %}
+              {% if unasked %}
               <p class="hint" style="margin:0;" data-cardio-next-missing>{{ t('cardio_rules.missing', n=cn.row, v=cn.version) }}
-                <b>{% for m in cn.missing %}{{ t('cardio_rules.fact_' ~ m) }}{% if not loop.last %}، {% endif %}{% endfor %}</b></p>
+                <b>{% for m in unasked %}{{ t('cardio_rules.fact_' ~ m) }}{% if not loop.last %}، {% endif %}{% endfor %}</b></p>
+              {% else %}
+              <p class="hint" style="margin:0;" data-cardio-next-missing>{{ t('cardio_ans.why', v=cn.version, n=cn.row) }}</p>
+              {% endif %}
+              {# One tap answers it here (22 Dec 2026): the tap writes the
+                 answer into the box below and presses the visit's own Save,
+                 so the visit is kept with it and nothing typed is lost. Not
+                 submit buttons: Enter in any box presses the form's first
+                 submit button, and these sit above Save. #}
+              {% if cn.ask %}
+              <div class="cardio-ask" data-cardio-ask="{{ cn.ask|length }}">
+                <p style="margin:0;font-weight:600;">{{ t('cardio_ans.lead_one') if cn.ask|length == 1 else t('cardio_ans.lead_many', n=cn.ask|length) }}</p>
+                {% for code, label, opts in cn.ask %}
+                <div class="cardio-ask__row" data-cardio-ask-row="{{ code }}">
+                  <input type="hidden" name="cardio_answer" value="" data-cardio-answer-box="{{ code }}">
+                  <span class="cardio-ask__q">{{ label }}</span>
+                  <span class="cardio-ask__opts">{% for opt in opts %}<button type="button" value="{{ code }}:{{ opt }}" class="md-chip gc-press" data-cardio-answer="{{ code }}">{{ opt }}</button>{% endfor %}</span>
+                </div>
+                {% endfor %}
+              </div>
+              {% endif %}
+              {% if 'symptoms' in cn.missing %}
+              <p class="hint" style="margin:6px 0 0;" data-cardio-ask-symptoms><i class="bi bi-ui-checks"></i> {{ t('cardio_ans.symptoms') }}</p>
+              {% endif %}
               {% elif cn.facts and cn.facts.excluded %}
               <p class="hint" style="margin:0;" data-cardio-next-excluded>{{ t('cardio_fu.excluded', scope=cn.facts.scope) }}</p>
               {% elif not cn.has_table %}
@@ -1303,7 +1328,7 @@
               <p class="hint" style="margin:0;" data-cardio-next-no-row>{{ t('cardio_fu.no_row') }}</p>
               {% endif %}
               {% if cn.by != 'doctor' and cn.facts and cn.facts.kind %}
-              <details style="margin:8px 0 0;" data-cardio-change {{ 'open' if cn.missing else '' }}>
+              <details style="margin:8px 0 0;" data-cardio-change {{ 'open' if cn.missing and not cn.ask else '' }}>
                 <summary class="hint" style="cursor:pointer;">{% if cn.by == 'decision' %}{{ t('cardio_dec.answer_again') }}{% elif cn.due %}{{ t('cardio_dec.change') }}{% else %}{{ t('cardio_dec.set') }}{% endif %}</summary>
                 {# The boxes and the button name #cardioChangeForm at the foot
                    of the page, for the same reason as the accept button. #}
@@ -4178,6 +4203,13 @@
    to the next box instead of saving the whole visit half-written. #}
 <style>
   .pchips { display:flex; flex-wrap:wrap; gap:6px; }
+  .cardio-ask { margin:8px 0 0; display:grid; gap:6px; }
+  .cardio-ask__row { display:grid; grid-template-columns:minmax(160px, 340px) 1fr; gap:8px; align-items:center; }
+  .cardio-ask__opts .md-chip.is-selected { background:var(--green-600, #2e7d32); color:#fff; border-color:transparent; }
+  .cardio-ask__q { font-weight:600; }
+  .cardio-ask__opts { display:flex; flex-wrap:wrap; gap:6px; }
+  .cardio-ask__opts .md-chip { cursor:pointer; padding:6px 14px; }
+  @media (max-width:560px) { .cardio-ask__row { grid-template-columns:1fr; } }
   .pchip { cursor:pointer; padding:6px 12px; }
   .pchip input { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
   .pchip:focus-within { outline:2px solid var(--green-600); outline-offset:2px; }
@@ -4573,6 +4605,26 @@
   root.forEach(function (panel) {
     panel.addEventListener('input', function (e) {
       if (e.target.matches('input[type=number]')) applyShows(panel);
+    });
+  });
+
+  // The heart card's answer chips (22 Dec 2026): each tap writes its answer;
+  // once every question the card asked has one, the visit is saved — one
+  // Save however many there were. A second tap on another answer changes it.
+  document.querySelectorAll('[data-cardio-answer]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var form = document.getElementById('visitForm');
+      var row = chip.closest('[data-cardio-ask-row]');
+      var box = row && row.querySelector('[data-cardio-answer-box]');
+      if (!form || !box) return;
+      box.value = chip.value;
+      row.querySelectorAll('[data-cardio-answer]').forEach(function (c) {
+        c.classList.toggle('is-selected', c === chip);
+        c.setAttribute('aria-pressed', c === chip ? 'true' : 'false');
+      });
+      var boxes = form.querySelectorAll('[data-cardio-answer-box]');
+      var done = Array.prototype.every.call(boxes, function (b) { return b.value; });
+      if (done) { if (form.requestSubmit) form.requestSubmit(); else form.submit(); }
     });
   });
 
