@@ -112,7 +112,7 @@
   <div class="table-wrap"><table class="table ps-table">
     <thead><tr><th>{{ t('parents_stats.child') }}</th><th>{{ t('parents_stats.kind') }}</th><th class="ps-num">{{ t('parents_stats.tries') }}</th><th>{{ t('parents_stats.last') }}</th><th class="no-print"></th></tr></thead>
     <tbody>{% for w in rep.wrong %}<tr data-ps-wrong-row="{{ w.page.patient_id }}">
-      <td class="ps-main">{{ w.page.patient.full_name if w.page.patient else '—' }}</td>
+      <td class="ps-main">{{ w.page.patient.display_name(current_lang) if w.page.patient else '—' }}</td>
       <td class="ps-side" data-label="{{ t('parents_stats.kind') }}">{{ t('parents_stats.k_' ~ w.page.kind) }}</td>
       <td class="ps-num" data-label="{{ t('parents_stats.tries') }}">{{ n(w.stat.bad) }}</td>
       <td class="ps-date" data-label="{{ t('parents_stats.last') }}">{{ n(w.stat.bad_last|clinic_stamp) if w.stat.bad_last else '—' }}</td>
@@ -128,7 +128,7 @@
   <div class="table-wrap"><table class="table ps-table">
     <thead><tr><th>{{ t('parents_stats.child') }}</th><th>{{ t('parents_stats.kind') }}</th><th>{{ t('parents_stats.sent') }}</th><th class="no-print"></th></tr></thead>
     <tbody>{% for p in r.never %}<tr data-ps-never-row="{{ p.patient_id }}">
-      <td class="ps-main">{{ p.patient.full_name if p.patient else '—' }}</td>
+      <td class="ps-main">{{ p.patient.display_name(current_lang) if p.patient else '—' }}</td>
       <td class="ps-side" data-label="{{ t('parents_stats.kind') }}">{{ t('parents_stats.k_' ~ p.kind) }}</td>
       <td class="ps-date" data-label="{{ t('parents_stats.sent') }}">{{ n(p.created_at|clinic_stamp) }}</td>
       <td class="no-print ps-full ps-go">
