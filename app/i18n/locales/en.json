@@ -20233,7 +20233,11 @@
     "child_did": "The family did",
     "child_none": "No numbers yet for this child's pages.",
     "child_report": "Follow-up screen",
-    "child_pulled": "Numbers as of the last «Update the numbers»:"
+    "child_pulled": "Numbers as of the last «Update the numbers»:",
+    "a_vax": "💡 Ask the clinic about a vaccine",
+    "c_booked": "Booked",
+    "c_vaccinated": "Vaccinated within a month",
+    "vax_top": "Most asked:"
   },
   "parents_launch": {
     "title": "Before you start",

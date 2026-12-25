@@ -98,7 +98,8 @@
       <tr data-ps-action="{{ a.key }}">
         <td class="ps-main">{{ t('parents_stats.a_' ~ a.key) }}</td>
         <td class="ps-num ps-side">{{ n(a.did) }}{% if a.stars %} <span class="ps-stars">★ {{ n(a.stars) }}</span>{% endif %}</td>
-        <td class="ps-full">{% for ck, cv in a.came.items() %}<span class="ps-chip">{{ t('parents_stats.c_' ~ ck) }} {{ n(cv) }}</span>{% endfor %}</td>
+        <td class="ps-full">{% for ck, cv in a.came.items() %}<span class="ps-chip">{{ t('parents_stats.c_' ~ ck) }} {{ n(cv) }}</span>{% endfor %}
+          {% if a.top %}<div class="ps-top" data-ps-vax-top>{{ t('parents_stats.vax_top') }} {% for v, k in a.top %}<span class="ps-chip">{{ v.display_name(current_lang) }} {{ n(k) }}</span>{% endfor %}</div>{% endif %}</td>
         <td class="ps-num ps-full" data-label="{{ t('parents_stats.avg_time') }}">{% if a.hours is not none %}{{ t('parents_stats.hours_n', h='\u2066' ~ a.hours ~ '\u2069') }}{% else %}—{% endif %}</td>
       </tr>
     {% endfor %}
@@ -175,5 +176,6 @@
     .ps-table td[data-label]::before { content: attr(data-label) ": "; color: var(--muted, #64748b); font-size: .85rem; }
     .ps-table td.ps-num { text-align: start; }
   }
+  .ps-top { margin-top: 6px; color: var(--muted, #64748b); font-size: .85rem; }
 </style>
 {% endblock %}

@@ -175,7 +175,9 @@ def _actions(date_from, date_to):
         c = getattr(model, col)
         return model.query.filter(c >= start, c <= end).all()
 
-    reqs = within(ParentRequest, "asked_at")
+    asked = within(ParentRequest, "asked_at")
+    reqs = [r for r in asked if r.kind != "vax"]
+    vax = [r for r in asked if r.kind == "vax"]
     qs = within(ParentQuestion, "asked_at")
     reads = within(ParentReading, "sent_at")
     ups = [a for a in within(PatientAttachment, "created_at") if a.source in (pu.SOURCE, "whatsapp")]
@@ -189,6 +191,7 @@ def _actions(date_from, date_to):
                   "cancelled": sum(r.status == "cancelled" for r in reqs),
                   "waiting": sum(r.status == "new" for r in reqs)},
          "hours": _avg_hours([r for r in reqs if r.status == "done"], "asked_at", "done_at")},
+        _vax_row(vax),
         {"key": "questions", "did": len(qs),
          "came": {"answered": sum(q.status in ("answered", "see") for q in qs),
                   "closed": sum(q.status == "closed" for q in qs),
@@ -208,6 +211,40 @@ def _actions(date_from, date_to):
                   "low": sum(1 for f in answered if (f.doctor_rating or 5) <= 2 or (f.service_rating or 5) <= 2)},
          "stars": round(sum(stars) / len(stars), 1) if stars else None, "hours": None},
     ]
+
+
+#: How long after the question a dose of that vaccine still counts as «اتطعّم».
+VAX_DAYS = 30
+
+
+def _vax_row(rows):
+    """أ-٩: «💬 اسأل العيادة عن تطعيم» — asked, answered (a person moved the
+    lead), booked (the lead became a booking), and vaccinated: a dose of the
+    same vaccine given to the same child within :data:`VAX_DAYS` days of the
+    question. Counted, never assumed: a child vaccinated elsewhere is not."""
+    from app.models import PatientVaccine
+
+    vaccinated = 0
+    for r in rows:
+        if r.vaccine_id is None:
+            continue
+        day = r.asked_at.date()
+        if PatientVaccine.query.filter(
+                PatientVaccine.patient_id == r.patient_id, PatientVaccine.vaccine_id == r.vaccine_id,
+                PatientVaccine.event_type == "given", PatientVaccine.given_outside.is_(False),
+                PatientVaccine.given_date >= day,
+                PatientVaccine.given_date <= day + timedelta(days=VAX_DAYS)).first():
+            vaccinated += 1
+    leads = [r.lead for r in rows if r.lead is not None]
+    top = Counter(r.vaccine for r in rows if r.vaccine is not None).most_common(3)
+    contacted = [x for x in leads if x.first_contact_at]
+    return {"key": "vax", "did": len(rows),
+            "came": {"answered": sum(1 for x in leads if x.stage != "new"),
+                     "booked": sum(1 for x in leads if x.stage == "converted"),
+                     "vaccinated": vaccinated,
+                     "waiting": sum(1 for r in rows if r.lead is None or r.lead.stage == "new")},
+            "top": [(v, k) for v, k in top],
+            "hours": _avg_hours(contacted, "created_at", "first_contact_at")}
 
 
 def report(date_from, date_to):
@@ -267,7 +304,9 @@ def for_child(patient):
             tallies[f].update(s.tally(f))
     tallies["cc"].pop("?", None)
     tallies["ch"].pop("try", None)
-    did = {"requests": ParentRequest.query.filter_by(patient_id=patient.id).count(),
+    did = {"requests": ParentRequest.query.filter(ParentRequest.patient_id == patient.id,
+                                                  ParentRequest.kind != "vax").count(),
+           "vax": ParentRequest.query.filter_by(patient_id=patient.id, kind="vax").count(),
            "questions": ParentQuestion.query.filter_by(patient_id=patient.id).count(),
            "readings": ParentReading.query.filter_by(patient_id=patient.id).count(),
            "uploads": PatientAttachment.query.filter_by(patient_id=patient.id, source=pu.SOURCE).count(),
