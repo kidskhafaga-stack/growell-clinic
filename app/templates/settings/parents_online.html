@@ -16,6 +16,43 @@
     <i class="bi bi-arrow-right"></i> {{ t('settings_doors.title') }}</a>
 </div>
 
+{# أ-١٤: «قبل التشغيل» — what this clinic still has to do before families
+   get the link (`utils/parents_launch`). Every row is read from what is set. #}
+<div class="card gc-scale-in" style="margin-bottom:14px;" id="launch" data-parents-launch="{{ 'ready' if launch.ready else 'not_ready' }}">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 6px;">
+    <h3 style="margin:0;"><i class="bi bi-list-check"></i> {{ t('parents_launch.title') }}</h3>
+    {% if launch.ready %}<span class="badge badge--success" data-launch-ready>{{ t('parents_launch.ready') }}</span>
+    {% else %}<span class="badge badge--warning" data-launch-count>{{ t('parents_launch.count', done='\u2066' ~ launch.done ~ '\u2069', of='\u2066' ~ launch.of ~ '\u2069') }}</span>{% endif %}
+  </div>
+  <p class="hint" style="margin:0 0 10px;max-width:90ch;">{{ t('parents_launch.hint') }}</p>
+  <ul class="pl-list">
+    {% for r in launch.rows %}
+    {% set a = r.args %}
+    {% set what = r.what %}
+    {% set on_off = '' %}{% if a.on is defined %}{% set on_off = 'on' if a.on else 'off' %}{% endif %}
+    <li class="pl-row pl-{{ r.state }}" data-launch-row="{{ r.key }}" data-launch-state="{{ r.state }}">
+      <span class="pl-mark" aria-hidden="true">{% if r.state == 'ok' %}<i class="bi bi-check-lg"></i>{% elif r.state == 'todo' %}<i class="bi bi-exclamation-lg"></i>{% else %}<i class="bi bi-dot"></i>{% endif %}</span>
+      <span class="pl-text">{{ t('parents_launch.' ~ r.key ~ '_' ~ r.state ~ ('_' ~ on_off if on_off else '') ~ ('_none' if r.key in ('requests', 'readings') and not what else ''),
+            what=what, day='\u2066' ~ (a.day or '') ~ '\u2069', theirs='\u2066' ~ (a.theirs or '') ~ '\u2069', ours='\u2066' ~ (a.ours or '') ~ '\u2069') }}</span>
+      <a class="btn btn-ghost btn-sm pl-go" href="{{ r.href }}">{{ t('parents_launch.open') }}</a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+<style>
+  .pl-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+  .pl-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+            padding: 8px 10px; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; }
+  .pl-mark { width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
+  .pl-ok .pl-mark { background: #dcfce7; color: #15803d; }
+  .pl-todo .pl-mark { background: #fef3c7; color: #b45309; }
+  .pl-choice .pl-mark { background: #e0f2fe; color: #0369a1; }
+  .pl-todo { border-color: #fcd34d; }
+  .pl-text { line-height: 1.6; }
+  .pl-go { white-space: nowrap; }
+  @media (max-width: 560px) { .pl-row { gap: 8px; padding: 8px; } .pl-go { padding-inline: 6px; } }
+</style>
+
 <div class="card gc-scale-in" style="margin-bottom:14px;" data-parents-status="{{ 'ready' if st.configured else 'not_ready' }}">
   <h3 style="margin:0 0 10px;"><i class="bi bi-plug"></i> {{ t('parents_online.status') }}</h3>
   <ul style="margin:0;padding:0;list-style:none;display:grid;gap:8px;">

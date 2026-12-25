@@ -49,11 +49,19 @@ def _birthday(clinic, name, in_days, phone="01000000000", number=None):
 
 def _desk(clinic, build=None):
     from app.extensions import db
+    from app.models import Patient
 
-    if build is not None:
-        with clinic["app"].app_context():
+    with clinic["app"].app_context():
+        # The shared fixture child is born on 1 January, which is inside the
+        # week from 25 to 31 December: move them half a year away, so the only
+        # birthdays on the card are the ones each test puts there.
+        far = local_today() + timedelta(days=182)
+        for kid in Patient.query.filter(Patient.patient_number.notlike("BD%")).all():
+            if kid.date_of_birth is not None:
+                kid.date_of_birth = date(kid.date_of_birth.year, far.month, min(far.day, 28))
+        if build is not None:
             build()
-            db.session.commit()
+        db.session.commit()
     return clinic["sign_in"]("desk").get("/messages/desk").data.decode()
 
 

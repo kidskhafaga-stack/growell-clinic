@@ -333,7 +333,7 @@ def workbook(date_from, date_to, lang="ar"):
             else ", ".join(f"{T('c_' + k)} {v}" for k, v in a["came"].items()),
             a["hours"] if a["hours"] is not None else "") for a in rep["actions"]])
     sheet(T("x_wrong"), [T("child"), T("kind"), T("tries"), T("last")],
-          [(w["page"].patient.full_name if w["page"].patient else "", T("k_" + w["page"].kind), w["stat"].bad,
+          [(w["page"].patient.display_name(lang) if w["page"].patient else "", T("k_" + w["page"].kind), w["stat"].bad,
             stamp(w["stat"].bad_last) if w["stat"].bad_last else "") for w in rep["wrong"]])
     # One row per page made in the period, opened or not.
     start, end = _window(date_from, date_to)
@@ -342,7 +342,7 @@ def workbook(date_from, date_to, lang="ar"):
     stats = {s.page_id: s for s in ParentPageStat.query.filter(
         ParentPageStat.page_id.in_([p.page_id for p in pages] or [""])).all()}
     sheet(T("x_pages"), [T("child"), T("kind"), T("sent"), T("opens"), T("x_last_open"), T("tries")],
-          [(p.patient.full_name if p.patient else "", T("k_" + p.kind), stamp(p.created_at),
+          [(p.patient.display_name(lang) if p.patient else "", T("k_" + p.kind), stamp(p.created_at),
             (stats.get(p.page_id).opens if stats.get(p.page_id) else 0),
             (stamp(stats[p.page_id].last_at) if p.page_id in stats and stats[p.page_id].last_at else ""),
             (stats.get(p.page_id).bad if stats.get(p.page_id) else 0)) for p in pages])
