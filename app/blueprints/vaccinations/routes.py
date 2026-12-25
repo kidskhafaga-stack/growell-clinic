@@ -1828,7 +1828,16 @@ def parents_page(patient_id):
                            configured=po.configured(), phones=pp._phones(patient),
                            login=po.login_mode(),
                            qr_svg=_qr_svg(url, scale=4) if url else None,
-                           wa_text=pp.whatsapp_text(patient, page, lang) if url else "")
+                           wa_text=pp.whatsapp_text(patient, page, lang) if url else "",
+                           numbers=_child_numbers(patient))
+
+
+def _child_numbers(patient):
+    """أ-٧ §4: how the child's pages were opened and what the family did
+    from them — from the counts already pulled, never a call outside."""
+    from app.utils import parents_stats as ps
+
+    return ps.for_child(patient)
 
 
 # ------------------------------------------- صفحة العيلة — أ-٤

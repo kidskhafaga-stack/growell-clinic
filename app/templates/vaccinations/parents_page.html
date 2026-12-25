@@ -71,5 +71,39 @@
   </div>
 </div>
 {% endif %}
+{# أ-٧ §4 — `parents_stats.for_child`: the counts already pulled. #}
+<div class="card gc-scale-in" style="margin-top:14px;" data-child-numbers="{{ 'yes' if numbers else 'none' }}">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;">
+    <h3 style="margin:0;">{{ t('parents_stats.child_title') }}</h3>
+    {% if current_user.is_admin %}<a class="btn btn-ghost btn-sm" href="{{ url_for('reports.parents_online') }}"><i class="bi bi-graph-up"></i> {{ t('parents_stats.child_report') }}</a>{% endif %}
+  </div>
+  {% if numbers %}
+  <div class="cn-grid">
+    <div class="cn-big"><b><bdi dir="ltr">{{ numbers.opens }}</bdi></b><span>{{ t('parents_stats.opens') }}</span></div>
+    <div class="cn-big cn-date">{% if numbers.last %}<b><bdi dir="ltr" class="cn-nw">{{ numbers.last|clinic_stamp('%Y-%m-%d') }}</bdi> <small class="cn-time"><bdi dir="ltr">{{ numbers.last|clinic_time }}</bdi></small></b>{% else %}<b>—</b>{% endif %}<span>{{ t('parents_stats.x_last_open') }}</span></div>
+    <div class="cn-big {{ 'cn-warn' if numbers.bad }}"><b><bdi dir="ltr">{{ numbers.bad }}</bdi></b><span>{{ t('parents_stats.tries') }}</span></div>
+  </div>
+  <dl class="cn-list">
+    {% if numbers.channels %}<dt>{{ t('parents_stats.child_channel') }}</dt><dd>{% for k, v in numbers.channels %}{% set key = 'parents_stats.ch_' ~ k %}<span class="ps-chip">{{ t(key) if t(key) != key else k }} <bdi dir="ltr">{{ v }}</bdi></span>{% endfor %}</dd>{% endif %}
+    {% if numbers.devices %}<dt>{{ t('parents_stats.child_device') }}</dt><dd>{% for k in numbers.devices %}<span class="ps-chip">{{ t('parents_stats.dv_' ~ k) }}</span>{% endfor %}</dd>{% endif %}
+    {% if numbers.countries %}<dt>{{ t('parents_stats.child_from') }}</dt><dd>{% for k in numbers.countries %}<span class="ps-chip" dir="ltr">{{ k }}</span>{% endfor %}</dd>{% endif %}
+    <dt>{{ t('parents_stats.child_did') }}</dt><dd>{% for k, v in numbers.did.items() %}<span class="ps-chip {{ '' if v else 'cn-zero' }}">{{ t('parents_stats.a_' ~ k) }} <bdi dir="ltr">{{ v }}</bdi></span>{% endfor %}</dd>
+  </dl>
+  {% if numbers.pulled %}<p class="hint" style="margin:8px 0 0;">{{ t('parents_stats.child_pulled') }} <bdi dir="ltr" class="cn-nw">{{ numbers.pulled|clinic_stamp }}</bdi></p>{% endif %}
+  {% else %}<p class="hint" style="margin:0;">{{ t('parents_stats.child_none') }}</p>{% endif %}
+</div>
+<style>
+  .cn-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .cn-big { border: 1px solid var(--line, #e2e8f0); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+  .cn-big b { font-size: 1.25rem; } .cn-big span { color: var(--muted, #64748b); font-size: .85rem; }
+  .cn-warn { border-color: #fca5a5; } .cn-warn b { color: #b91c1c; }
+  .cn-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 14px; margin: 0; align-items: center; }
+  .cn-list dt { color: var(--muted, #64748b); font-size: .9rem; } .cn-list dd { margin: 0; }
+  .ps-chip { display: inline-block; padding: 2px 8px; margin: 2px; border-radius: 999px; background: var(--surface-2, #f1f5f9); font-size: .85rem; white-space: nowrap; }
+  .cn-zero { opacity: .55; }
+  .cn-nw { white-space: nowrap; } .cn-time { font-size: .7em; font-weight: 600; color: var(--muted, #64748b); white-space: nowrap; }
+  .cn-big { min-width: 0; }
+  @media (max-width: 560px) { .cn-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cn-date { grid-column: 1 / -1; order: 3; } .cn-list { grid-template-columns: minmax(0, 1fr); gap: 2px; } .cn-list dd { margin-bottom: 8px; } .cn-big b { font-size: 1.05rem; } }
+</style>
 {% endif %}
 {% endblock %}

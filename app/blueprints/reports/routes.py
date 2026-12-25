@@ -1177,6 +1177,20 @@ def parents_online():
                            rep=rep, resend=resend, configured=po.configured())
 
 
+@reports_bp.route("/parents-online/export.xlsx")
+@module_required(MODULE)
+@admin_required
+def parents_online_export():
+    """The follow-up screen as an Excel file (أ-٧ §5)."""
+    from app.utils import parents_stats as ps
+
+    date_from, date_to = _range()
+    return Response(ps.workbook(date_from, date_to, getattr(g, "lang", "ar")),
+                    mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    headers={"Content-Disposition":
+                             f"attachment; filename=parents_online_{date_from}_{date_to}.xlsx"})
+
+
 # ------------------------------------------- the medical record review ----
 # GAHAR IMT.09. It lives under reports because evidence 3 is *"the hospital
 # leaders are reported on the medical record review's findings"* — this is
