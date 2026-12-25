@@ -106,3 +106,31 @@ def test_what_families_did_is_counted_from_the_programs_rows(clinic):
     assert rows["readings"]["came"]["waiting"] == 1
     page = clinic["sign_in"]("boss").get(URL).get_data(as_text=True)
     assert 'data-ps-action="requests"' in page and 'data-ps-action="ratings"' in page
+
+
+def test_the_childs_own_line_and_the_excel_file(clinic, local_worker):  # noqa: F811
+    import io
+
+    from openpyxl import load_workbook
+    po, _ = local_worker
+    _family(clinic)
+    doc = clinic["sign_in"]("doc")
+    doc.post(_url(clinic), data={"action": "publish"})
+    assert 'data-child-numbers="none"' in doc.get(_url(clinic)).get_data(as_text=True)
+    from app.models import ParentPage
+    from app.utils import parents_crypto as pc
+    with clinic["app"].app_context():
+        row = ParentPage.query.one()
+        assert _open(po, row, pc.secret_for("2025-01-01", "01012345678"), "wa") == 200
+    boss = clinic["sign_in"]("boss")
+    boss.post(URL)
+    page = doc.get(_url(clinic)).get_data(as_text=True)
+    assert 'data-child-numbers="yes"' in page and "لينك الواتساب" in page
+    assert "/reports/parents-online" not in page            # the report's door is the administrator's
+    reply = boss.get(URL + "/export.xlsx")
+    assert reply.status_code == 200 and reply.mimetype.endswith("spreadsheetml.sheet")
+    book = load_workbook(io.BytesIO(reply.data))
+    assert book.sheetnames[0] == "الملخص" and "الصفحات" in book.sheetnames
+    pages = list(book["الصفحات"].iter_rows(values_only=True))
+    assert len(pages) == 2 and pages[1][3] == 1                # one page, opened once
+    assert clinic["sign_in"]("doc").get(URL + "/export.xlsx").status_code in (302, 403)

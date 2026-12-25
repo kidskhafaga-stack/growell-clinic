@@ -244,3 +244,109 @@ def resend(page, lang="ar"):
         return None
     number = normalize_phone(phones[0][0])
     return wa_link(number, text) if number else None
+
+
+# ------------------------------------------------------- one child (§4)
+def for_child(patient):
+    """The child's own line: how often their pages were opened (the child's
+    page, prescriptions, reports, and the family page), last when, from where
+    and on what, and what the family did from them. ``None`` when no page
+    of theirs was ever opened and they did nothing from one."""
+    from app.models import Feedback, ParentPage, ParentPageStat, ParentQuestion, ParentReading, ParentRequest, PatientAttachment
+    from app.utils import parents_uploads as pu
+
+    q = ParentPage.query.filter(ParentPage.patient_id == patient.id)
+    pages = q.all()
+    if patient.family_id:
+        pages += ParentPage.query.filter(ParentPage.kind == "f", ParentPage.family_id == patient.family_id,
+                                         ParentPage.patient_id != patient.id).all()
+    stats = ParentPageStat.query.filter(ParentPageStat.page_id.in_([p.page_id for p in pages] or [""])).all()
+    tallies = {f: Counter() for f in ParentPageStat.FIELDS}
+    for s in stats:
+        for f in ParentPageStat.FIELDS:
+            tallies[f].update(s.tally(f))
+    tallies["cc"].pop("?", None)
+    tallies["ch"].pop("try", None)
+    did = {"requests": ParentRequest.query.filter_by(patient_id=patient.id).count(),
+           "questions": ParentQuestion.query.filter_by(patient_id=patient.id).count(),
+           "readings": ParentReading.query.filter_by(patient_id=patient.id).count(),
+           "uploads": PatientAttachment.query.filter_by(patient_id=patient.id, source=pu.SOURCE).count(),
+           "ratings": Feedback.query.filter(Feedback.patient_id == patient.id,
+                                            Feedback.submitted_at.isnot(None)).count()}
+    opens = sum(s.opens or 0 for s in stats)
+    if not opens and not any(did.values()) and not any(s.bad for s in stats):
+        return None
+    lasts = [s.last_at for s in stats if s.last_at]
+    return {"opens": opens, "last": max(lasts) if lasts else None,
+            "bad": sum(s.bad or 0 for s in stats),
+            "countries": [k for k, _ in tallies["cc"].most_common(3)],
+            "devices": [k for k, _ in tallies["dv"].most_common(3)],
+            "channels": tallies["ch"].most_common(), "did": did, "pulled": last_pulled()}
+
+
+# ------------------------------------------------------------ Excel (§5)
+def workbook(date_from, date_to, lang="ar"):
+    """The screen as an Excel file: a sheet per box, and one row per page."""
+    from openpyxl import Workbook
+    from openpyxl.styles import Font
+
+    from app.i18n import t
+    from app.models import ParentPageStat, ParentPage
+    from app.utils.clock import stamp
+
+    rep = report(date_from, date_to)
+    r = rep["reach"]
+    wb = Workbook()
+
+    def sheet(title, header, rows, first=False):
+        ws = wb.active if first else wb.create_sheet()
+        ws.title = title[:31]
+        ws.sheet_view.rightToLeft = lang == "ar"
+        ws.append(header)
+        for c in ws[1]:
+            c.font = Font(bold=True)
+        for row in rows:
+            ws.append(list(row))
+        for col in ws.columns:
+            ws.column_dimensions[col[0].column_letter].width = max(12, min(40, max(len(str(c.value or "")) for c in col) + 2))
+        return ws
+
+    T = lambda k: t("parents_stats." + k)  # noqa: E731
+    label = lambda prefix, k: (T(prefix + k) if T(prefix + k) != "parents_stats." + prefix + k else k)  # noqa: E731
+    sheet(T("x_summary"), [T("x_what"), T("x_now"), T("x_before")], [
+        (T("made"), r["made"], rep["prev"]["made"]),
+        (T("opened"), r["opened"], rep["prev"]["opened"]),
+        (T("x_rate"), r["rate"], rep["prev"]["rate"]),
+        (T("opens"), r["opens"], rep["prev"]["opens"]),
+        (T("wrong_pages"), len(rep["wrong"]), ""),
+        (T("x_period"), f"{date_from} → {date_to}", f"{rep['prev_from']} → {rep['prev_to']}")], first=True)
+    sheet(T("channels"), [T("channels"), T("opens")], [(label("ch_", k), v) for k, v in r["channels"]])
+    sheet(T("devices"), [T("devices"), T("opens")], [(label("dv_", k), v) for k, v in r["devices"]])
+    sheet(T("countries"), [T("countries"), T("opens")], r["countries"])
+    sheet(T("cities"), [T("cities"), T("opens")], r["cities"])
+    sheet(T("x_hours"), [T("x_hour"), T("opens")], [(h, v) for h, v in enumerate(r["hours"])])
+    sheet(T("by_kind"), [T("kind"), T("made"), T("opened")],
+          [(T("k_" + k), v["made"], v["opened"]) for k, v in r["by_kind"].items()])
+    sheet(T("x_actions"), [T("action"), T("did")] + [T("came")] + [T("avg_time")],
+          [(T("a_" + a["key"]), a["did"],
+            "، ".join(f"{T('c_' + k)} {v}" for k, v in a["came"].items()) if lang == "ar"
+            else ", ".join(f"{T('c_' + k)} {v}" for k, v in a["came"].items()),
+            a["hours"] if a["hours"] is not None else "") for a in rep["actions"]])
+    sheet(T("x_wrong"), [T("child"), T("kind"), T("tries"), T("last")],
+          [(w["page"].patient.display_name(lang) if w["page"].patient else "", T("k_" + w["page"].kind), w["stat"].bad,
+            stamp(w["stat"].bad_last) if w["stat"].bad_last else "") for w in rep["wrong"]])
+    # One row per page made in the period, opened or not.
+    start, end = _window(date_from, date_to)
+    pages = (ParentPage.query.filter(ParentPage.created_at >= start, ParentPage.created_at <= end)
+             .order_by(ParentPage.created_at).all())
+    stats = {s.page_id: s for s in ParentPageStat.query.filter(
+        ParentPageStat.page_id.in_([p.page_id for p in pages] or [""])).all()}
+    sheet(T("x_pages"), [T("child"), T("kind"), T("sent"), T("opens"), T("x_last_open"), T("tries")],
+          [(p.patient.display_name(lang) if p.patient else "", T("k_" + p.kind), stamp(p.created_at),
+            (stats.get(p.page_id).opens if stats.get(p.page_id) else 0),
+            (stamp(stats[p.page_id].last_at) if p.page_id in stats and stats[p.page_id].last_at else ""),
+            (stats.get(p.page_id).bad if stats.get(p.page_id) else 0)) for p in pages])
+    import io
+    buf = io.BytesIO()
+    wb.save(buf)
+    return buf.getvalue()

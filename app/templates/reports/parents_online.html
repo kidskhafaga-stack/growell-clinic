@@ -33,6 +33,7 @@
     <div class="form-row" style="margin:0;"><label>{{ t('reports.to') }}</label><input class="input" type="date" name="date_to" value="{{ date_to }}"></div>
     <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-search"></i> {{ t('reports.show') }}</button>
     <button class="btn btn-outline gc-press" type="button" onclick="window.print()"><i class="bi bi-printer"></i> {{ t('reports.print') }}</button>
+    <button class="btn btn-outline gc-press" type="button" data-ps-excel="{{ url_for('reports.parents_online_export', date_from=date_from, date_to=date_to) }}" onclick="location.href=this.dataset.psExcel"><i class="bi bi-file-earmark-excel"></i> {{ t('parents_stats.excel') }}</button>
   </form>
 </div>
 
