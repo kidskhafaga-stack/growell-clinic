@@ -179,7 +179,7 @@ def test_a_page_does_not_build_the_whole_register(loading, url):
         doctor = User.query.filter_by(username="doc").first()
         for i in range(50):
             far = Patient(patient_number=f"Z{i:05d}", full_name=f"بعيد {i}",
-                          gender="female", date_of_birth=date(2019, 1, 1),
+                          gender="female", date_of_birth=_far_birthday(2019),
                           own_phone=f"0133{i:07d}", is_active=True)
             db.session.add(far)
             db.session.flush()
@@ -201,6 +201,18 @@ def test_a_page_does_not_build_the_whole_register(loading, url):
         "it is reading the whole register to show a handful of rows")
 
 
+def _far_birthday(year):
+    """A birthday half a year from today — never inside a week's window.
+
+    It used to be a fixed 1 January, which is inside the window from 25 to 31
+    December: every one of the «far» patients then had a birthday this week,
+    and the tests failed each year-end for a reason that was theirs, not the
+    program's.
+    """
+    far = local_today() + timedelta(days=182)
+    return date(year, far.month, min(far.day, 28))
+
+
 def test_the_birthday_card_does_not_read_the_whole_register(counting):
     """A card with five rows on it must not load ten thousand patients."""
     from app.utils.worklist import birthday_candidates
@@ -213,7 +225,7 @@ def test_the_birthday_card_does_not_read_the_whole_register(counting):
         for i in range(40):
             db.session.add(Patient(
                 patient_number=f"X{i:05d}", full_name=f"بعيد {i}",
-                gender="female", date_of_birth=date(2019, 1, 1),
+                gender="female", date_of_birth=_far_birthday(2019),
                 own_phone=f"0122{i:07d}", is_active=True))
         db.session.commit()
 
@@ -223,7 +235,8 @@ def test_the_birthday_card_does_not_read_the_whole_register(counting):
 
     assert len(loaded) < everybody, \
         "the birthday query returns every active patient — it is still a scan"
-    assert all(p.date_of_birth.month != 1 or p.date_of_birth.day != 1
+    far = _far_birthday(2019)
+    assert all((p.date_of_birth.month, p.date_of_birth.day) != (far.month, far.day)
                for p in loaded), "patients with no birthday this week were loaded"
 
 
