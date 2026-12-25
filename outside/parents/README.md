@@ -43,7 +43,7 @@ python -c "import secrets; print(secrets.token_urlsafe(32))"
 copy wrangler.toml.template wrangler.toml
 ```
 
-افتح `wrangler.toml` بالمفكرة، وغيّر `name` لاسم قصير بالإنجليزي الصغير، مثلاً `growell-parents`.
+افتح `wrangler.toml` بالمفكرة، وغيّر `name` لاسم قصير بالإنجليزي الصغير، مثلاً `clinic-parents`.
 (الملف ده مش بيترفع على GitHub.)
 
 ### ٣) ادخل على Cloudflare واعمل مكان الحفظ
@@ -75,7 +75,7 @@ npx wrangler secret put UPLOAD_TOKEN
 npx wrangler deploy
 ```
 
-هيطبع العنوان، شبه `https://growell-parents.<اسم-حسابك>.workers.dev`.
+هيطبع العنوان، شبه `https://clinic-parents.<اسم-حسابك>.workers.dev`.
 افتحه في المتصفح: لازم يظهر «افتح اللينك اللي وصلك من العيادة…».
 (أول ٢٠ ثانية بعد الرفع ممكن يطلع «مش موجود». استنى شوية وجرّب تاني.)
 
@@ -84,7 +84,7 @@ npx wrangler deploy
 افتح `clinic.env` اللي جنب البرنامج (في فولدر `data`) بالمفكرة، وضيف السطرين:
 
 ```
-PARENTS_PAGE_URL=https://growell-parents.<اسم-حسابك>.workers.dev
+PARENTS_PAGE_URL=https://clinic-parents.<اسم-حسابك>.workers.dev
 PARENTS_SYNC_KEY=نفس المفتاح اللي حطيته في الخطوة ٤
 ```
 

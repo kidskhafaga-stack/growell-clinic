@@ -2205,6 +2205,31 @@ def _other_card_doors():
             if k != "cardiology" and (current_user.is_admin or pcards.can_approve(current_user, k))]
 
 
+def _launch_checklist():
+    """أ-١٤ «قبل التشغيل»: what this clinic still has to do before sending
+    families the link (``utils/parents_launch``)."""
+    from app.utils import parents_launch as launch
+    from app.utils import parents_readings as prd
+
+    lang = getattr(g, "lang", "ar")
+    sep = "، " if lang == "ar" else ", "
+    names = prd.labels(lang)
+    out = launch.checklist(url_for)
+    for r in out["rows"]:
+        a = r["args"]
+        if r["key"] == "requests":
+            r["what"] = sep.join(t("parents_req.k_" + k) for k in a["kinds"])
+        elif r["key"] == "readings":
+            r["what"] = sep.join(names.get(k, k) for k in a["kinds"])
+        elif r["key"] == "brand":
+            r["what"] = sep.join(t("parents_launch.missing_" + k) for k in a["missing"])
+        elif a.get("card"):
+            r["what"] = a["card"]["ar" if lang == "ar" else "en"]
+        else:
+            r["what"] = ""
+    return out
+
+
 @settings_bp.route("/parents-online", methods=["GET", "POST"])
 @admin_required
 def parents_online():
@@ -2332,11 +2357,16 @@ def parents_online():
                 flash(t("parents_online.not_configured"), "warning")
                 return redirect(url_for("settings.parents_online"))
             try:
+                from app.utils import parents_launch as launch
                 if action == "try":
                     tried = po.try_page()
+                    launch.note_try(tried.get("version"))
                     po.push_brand()
+                    launch.note_brand()
                 else:
                     po.push_brand()
+                    launch.note_brand()
+                    db.session.commit()
                     flash(t("parents_online.brand_sent"), "success")
                     return redirect(url_for("settings.parents_online"))
             except po.OutsideError as exc:
@@ -2367,7 +2397,8 @@ def parents_online():
                            read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on(), qa_on=_qa_on(), qa_module=_qa_module(),
                            app_form={k: Setting.get(k) or "" for k in (po.SHORT_KEY, po.SHORT_EN_KEY)},
                            logo_size=po.logo_size(), app_numbers=app_numbers,
-                           heart_card_door=_heart_card_door(), other_card_doors=_other_card_doors())
+                           heart_card_door=_heart_card_door(), other_card_doors=_other_card_doors(),
+                           launch=_launch_checklist())
 
 
 @settings_bp.route("/parents-online/files.zip")
