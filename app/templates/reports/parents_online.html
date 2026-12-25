@@ -1,0 +1,178 @@
+{% extends "shell.html" %}
+{% from "_print_header.html" import print_header with context %}
+{% set active_module = 'reports' %}
+{% block title %}{{ t('parents_stats.title') }}{% endblock %}
+{% block page_heading %}{{ t('parents_stats.title') }}{% endblock %}
+
+{# PARENTS_ONLINE_PLAN.md أ-٧ — `utils/parents_stats`. Counts only: no IP,
+   no full User-Agent. Numbers sit in LTR isolates so Arabic lines keep
+   their order. #}
+{% macro n(x) %}<bdi dir="ltr">{{ x }}</bdi>{% endmacro %}
+{% macro delta(now, before, suffix='') %}{% if before is not none and now != before %}<span class="ps-delta {{ 'up' if now > before else 'down' }}">{{ '▲' if now > before else '▼' }} {{ n(((now - before)|abs) ~ suffix) }}</span>{% endif %}{% endmacro %}
+{% macro bars(rows, label_prefix='', unknown='') %}
+  {% set top = (rows|map(attribute=1)|max) if rows else 0 %}
+  {% if rows %}<ul class="ps-bars">
+  {% for k, v in rows %}
+    {% set key = label_prefix ~ k %}
+    <li><span class="ps-bar-label" title="{{ t(key) if label_prefix and t(key) != key else (k or unknown) }}">{{ t(key) if label_prefix and t(key) != key else (k or unknown) }}</span>
+        <span class="ps-bar"><span style="width:{{ (100 * v / top)|round|int if top else 0 }}%"></span></span>
+        <span class="ps-bar-n">{{ n(v) }}</span></li>
+  {% endfor %}</ul>
+  {% else %}<p class="hint" style="margin:0;">{{ t('parents_stats.nothing_yet') }}</p>{% endif %}
+{% endmacro %}
+
+{% block content %}
+{% set r = rep.reach %}
+<div class="no-print gc-animate" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:end;">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn btn-outline gc-press" href="{{ url_for('reports.index') }}"><i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('reports.back') }}</a>
+    <a class="btn btn-outline gc-press" href="{{ url_for('settings.parents_online') }}"><i class="bi bi-globe2"></i> {{ t('parents_online.title') }}</a>
+  </div>
+  <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
+    <div class="form-row" style="margin:0;"><label>{{ t('reports.from') }}</label><input class="input" type="date" name="date_from" value="{{ date_from }}"></div>
+    <div class="form-row" style="margin:0;"><label>{{ t('reports.to') }}</label><input class="input" type="date" name="date_to" value="{{ date_to }}"></div>
+    <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-search"></i> {{ t('reports.show') }}</button>
+    <button class="btn btn-outline gc-press" type="button" onclick="window.print()"><i class="bi bi-printer"></i> {{ t('reports.print') }}</button>
+  </form>
+</div>
+
+<div class="card no-print gc-scale-in" style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;" data-ps-pull>
+  <p class="hint" style="margin:0;max-width:80ch;">
+    {% if not configured %}{{ t('parents_online.not_configured') }}
+    {% elif rep.pulled %}{{ t('parents_stats.pulled_at', when='\u2066' ~ rep.pulled|clinic_stamp ~ '\u2069') }}
+    {% else %}{{ t('parents_stats.never_pulled') }}{% endif %}
+    {{ t('parents_stats.how_counted') }}</p>
+  <form method="post" style="margin:0;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-outline gc-press" {{ '' if configured else 'disabled' }} data-ps-pull-btn><i class="bi bi-arrow-repeat"></i> {{ t('parents_stats.pull') }}</button>
+  </form>
+</div>
+
+<div class="print-area">
+{{ print_header(t('parents_stats.title'), t('reports.period') ~ ': <strong>' ~ (date_from|string) ~ ' → ' ~ (date_to|string) ~ '</strong>') }}
+
+<div class="stat-grid" style="margin-bottom:14px;" data-ps-totals>
+  <div class="stat-card edge-blue"><i class="bi bi-file-earmark-lock ico"></i>
+    <div class="value">{{ n(r.made) }}</div><div class="label">{{ t('parents_stats.made') }} {{ delta(r.made, rep.prev.made) }}</div></div>
+  <div class="stat-card edge-green"><i class="bi bi-door-open ico"></i>
+    <div class="value">{{ n(r.opened) }} <small class="ps-pct">{{ n(r.rate ~ '%') }}</small></div><div class="label">{{ t('parents_stats.opened') }} {{ delta(r.rate, rep.prev.rate, '%') }}</div></div>
+  <div class="stat-card edge-teal"><i class="bi bi-eye ico"></i>
+    <div class="value">{{ n(r.opens) }}</div><div class="label">{{ t('parents_stats.opens') }} {{ delta(r.opens, rep.prev.opens) }}</div></div>
+  <div class="stat-card {{ 'edge-red' if rep.wrong else 'edge-green' }}"><i class="bi bi-shield-exclamation ico"></i>
+    <div class="value">{{ n(rep.wrong|length) }}</div><div class="label">{{ t('parents_stats.wrong_pages') }}</div></div>
+</div>
+<p class="hint" style="margin:-6px 0 14px;">{{ t('parents_stats.compared', from='\u2066' ~ rep.prev_from ~ '\u2069', to='\u2066' ~ rep.prev_to ~ '\u2069') }}</p>
+
+<div class="ps-grid">
+  <div class="card" data-ps-channels><h3 class="ps-h"><i class="bi bi-signpost-split"></i> {{ t('parents_stats.channels') }}</h3>{{ bars(r.channels, 'parents_stats.ch_') }}</div>
+  <div class="card" data-ps-devices><h3 class="ps-h"><i class="bi bi-phone"></i> {{ t('parents_stats.devices') }}</h3>{{ bars(r.devices, 'parents_stats.dv_') }}</div>
+  <div class="card" data-ps-countries><h3 class="ps-h"><i class="bi bi-globe-americas"></i> {{ t('parents_stats.countries') }}</h3>{{ bars(r.countries) }}</div>
+  <div class="card" data-ps-cities><h3 class="ps-h"><i class="bi bi-geo-alt"></i> {{ t('parents_stats.cities') }}</h3>{{ bars(r.cities) }}</div>
+</div>
+
+<div class="card" style="margin-bottom:14px;" data-ps-hours>
+  <h3 class="ps-h"><i class="bi bi-clock"></i> {{ t('parents_stats.hours') }}</h3>
+  {% set hmax = r.hours|max %}
+  {% if hmax %}
+  <div class="ps-hours" dir="ltr">
+    {% for v in r.hours %}<div class="ps-hour" title="{{ loop.index0 }}:00 — {{ v }}"><span style="height:{{ (100 * v / hmax)|round|int }}%"></span><small>{{ loop.index0 if loop.index0 % 3 == 0 else '' }}</small></div>{% endfor %}
+  </div>
+  {% else %}<p class="hint" style="margin:0;">{{ t('parents_stats.nothing_yet') }}</p>{% endif %}
+</div>
+
+<div class="card" style="margin-bottom:14px;" data-ps-kinds>
+  <h3 class="ps-h"><i class="bi bi-collection"></i> {{ t('parents_stats.by_kind') }}</h3>
+  <div class="table-wrap"><table class="table ps-table">
+    <thead><tr><th>{{ t('parents_stats.kind') }}</th><th class="ps-num">{{ t('parents_stats.made') }}</th><th class="ps-num">{{ t('parents_stats.opened') }}</th></tr></thead>
+    <tbody>{% for k, v in r.by_kind.items() %}<tr data-ps-kind="{{ k }}"><td class="ps-main">{{ t('parents_stats.k_' ~ k) }}</td><td class="ps-num" data-label="{{ t('parents_stats.made') }}">{{ n(v.made) }}</td><td class="ps-num" data-label="{{ t('parents_stats.opened') }}">{{ n(v.opened) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+
+<div class="card" style="margin-bottom:14px;" data-ps-actions>
+  <h3 class="ps-h"><i class="bi bi-funnel"></i> {{ t('parents_stats.actions') }}</h3>
+  <div class="table-wrap"><table class="table ps-table">
+    <thead><tr><th>{{ t('parents_stats.action') }}</th><th class="ps-num">{{ t('parents_stats.did') }}</th><th>{{ t('parents_stats.came') }}</th><th class="ps-num">{{ t('parents_stats.avg_time') }}</th></tr></thead>
+    <tbody>
+    {% for a in rep.actions %}
+      <tr data-ps-action="{{ a.key }}">
+        <td class="ps-main">{{ t('parents_stats.a_' ~ a.key) }}</td>
+        <td class="ps-num ps-side">{{ n(a.did) }}{% if a.stars %} <span class="ps-stars">★ {{ n(a.stars) }}</span>{% endif %}</td>
+        <td class="ps-full">{% for ck, cv in a.came.items() %}<span class="ps-chip">{{ t('parents_stats.c_' ~ ck) }} {{ n(cv) }}</span>{% endfor %}</td>
+        <td class="ps-num ps-full" data-label="{{ t('parents_stats.avg_time') }}">{% if a.hours is not none %}{{ t('parents_stats.hours_n', h='\u2066' ~ a.hours ~ '\u2069') }}{% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>
+
+<div class="card" style="margin-bottom:14px;" data-ps-wrong>
+  <h3 class="ps-h"><i class="bi bi-shield-exclamation"></i> {{ t('parents_stats.wrong_title') }}</h3>
+  <p class="hint" style="margin:0 0 8px;">{{ t('parents_stats.wrong_hint') }}</p>
+  {% if rep.wrong %}
+  <div class="table-wrap"><table class="table ps-table">
+    <thead><tr><th>{{ t('parents_stats.child') }}</th><th>{{ t('parents_stats.kind') }}</th><th class="ps-num">{{ t('parents_stats.tries') }}</th><th>{{ t('parents_stats.last') }}</th><th class="no-print"></th></tr></thead>
+    <tbody>{% for w in rep.wrong %}<tr data-ps-wrong-row="{{ w.page.patient_id }}">
+      <td class="ps-main">{{ w.page.patient.display_name(current_lang) if w.page.patient else '—' }}</td>
+      <td class="ps-side" data-label="{{ t('parents_stats.kind') }}">{{ t('parents_stats.k_' ~ w.page.kind) }}</td>
+      <td class="ps-num" data-label="{{ t('parents_stats.tries') }}">{{ n(w.stat.bad) }}</td>
+      <td class="ps-date" data-label="{{ t('parents_stats.last') }}">{{ n(w.stat.bad_last|clinic_stamp) if w.stat.bad_last else '—' }}</td>
+      <td class="no-print ps-full ps-go"><a class="btn btn-ghost btn-sm" href="{{ url_for('patients.view', patient_id=w.page.patient_id) }}"><i class="bi bi-person-vcard"></i> {{ t('parents_stats.open_file') }}</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="hint" style="margin:0;">{{ t('parents_stats.no_wrong') }}</p>{% endif %}
+</div>
+
+<div class="card" style="margin-bottom:14px;" data-ps-never>
+  <h3 class="ps-h"><i class="bi bi-envelope-exclamation"></i> {{ t('parents_stats.never_title') }} <span class="badge">{{ n(r.never|length + r.never_more) }}</span></h3>
+  {% if r.never %}
+  <div class="table-wrap"><table class="table ps-table">
+    <thead><tr><th>{{ t('parents_stats.child') }}</th><th>{{ t('parents_stats.kind') }}</th><th>{{ t('parents_stats.sent') }}</th><th class="no-print"></th></tr></thead>
+    <tbody>{% for p in r.never %}<tr data-ps-never-row="{{ p.patient_id }}">
+      <td class="ps-main">{{ p.patient.display_name(current_lang) if p.patient else '—' }}</td>
+      <td class="ps-side" data-label="{{ t('parents_stats.kind') }}">{{ t('parents_stats.k_' ~ p.kind) }}</td>
+      <td class="ps-date" data-label="{{ t('parents_stats.sent') }}">{{ n(p.created_at|clinic_stamp) }}</td>
+      <td class="no-print ps-full ps-go">
+        {% if resend[p.id] %}<a class="btn btn-ghost btn-sm" href="{{ resend[p.id] }}" target="_blank" rel="noopener" data-ps-resend><i class="bi bi-whatsapp"></i> {{ t('parents_stats.resend') }}</a>{% endif %}
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('patients.view', patient_id=p.patient_id) }}"><i class="bi bi-person-vcard"></i> {{ t('parents_stats.open_file') }}</a></td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% if r.never_more %}<p class="hint" style="margin:8px 0 0;">{{ t('parents_stats.more', n='\u2066' ~ r.never_more ~ '\u2069') }}</p>{% endif %}
+  {% else %}<p class="hint" style="margin:0;">{{ t('parents_stats.all_opened') }}</p>{% endif %}
+</div>
+</div>
+
+<style>
+  .table-wrap { overflow-x: auto; }
+  .ps-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .ps-grid .card { margin: 0; }
+  .ps-h { margin: 0 0 10px; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+  .ps-bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, max-content) minmax(70px, 1fr) 2.6em; gap: 8px 10px; align-items: center; }
+  .ps-bars li { display: contents; }
+  .ps-bar-label { line-height: 1.35; }
+  .ps-bar { height: 10px; border-radius: 6px; background: var(--line, #e2e8f0); overflow: hidden; }
+  .ps-bar span { display: block; height: 100%; background: #0e7490; border-radius: 6px; }
+  .ps-bar-n { text-align: end; font-variant-numeric: tabular-nums; }
+  .ps-hours { display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 3px; align-items: end; height: 120px; }
+  .ps-hour { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+  .ps-hour span { display: block; width: 100%; background: #0e7490; border-radius: 3px 3px 0 0; min-height: 1px; }
+  .ps-hour small { height: 1.2em; font-size: .7rem; color: var(--muted, #64748b); }
+  .ps-num { text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ps-chip { display: inline-block; padding: 2px 8px; margin: 2px; border-radius: 999px; background: var(--surface-2, #f1f5f9); font-size: .85rem; white-space: nowrap; }
+  .ps-delta { font-size: .78rem; font-weight: 700; margin-inline-start: 4px; white-space: nowrap; }
+  .ps-delta.up { color: #15803d; } .ps-delta.down { color: #b91c1c; }
+  .ps-pct { font-size: .6em; font-weight: 700; opacity: .75; }
+  .ps-stars { color: #b45309; font-size: .85rem; white-space: nowrap; }
+  .ps-date, .ps-go { white-space: nowrap; }
+  @media (max-width: 760px) {
+    .ps-grid { grid-template-columns: minmax(0, 1fr); }
+    .ps-table thead { display: none; }
+    .ps-table, .ps-table tbody { display: block; }
+    .ps-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--line, #e2e8f0); }
+    .ps-table td { display: block; padding: 0; border: 0; text-align: start; }
+    .ps-table td.ps-main { font-weight: 700; }
+    .ps-table td.ps-full, .ps-table td.ps-date { grid-column: 1 / -1; }
+    .ps-table td[data-label]::before { content: attr(data-label) ": "; color: var(--muted, #64748b); font-size: .85rem; }
+    .ps-table td.ps-num { text-align: start; }
+  }
+</style>
+{% endblock %}
