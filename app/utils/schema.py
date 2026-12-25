@@ -612,6 +612,8 @@ ADDITIONS = [
     ("patient_attachments", "linked_at", "DATETIME"),
     ("patient_attachments", "remote_key", "VARCHAR(80)"),
     ("parent_requests", "booking_request_id", "INTEGER"),
+    ("parent_requests", "vaccine_id", "INTEGER"),
+    ("parent_requests", "lead_id", "INTEGER"),
     ("parent_readings", "spo2", "INTEGER"),
     ("parent_readings", "symptoms", "VARCHAR(400)"),
     ("parent_readings", "glucose", "VARCHAR(120)"),

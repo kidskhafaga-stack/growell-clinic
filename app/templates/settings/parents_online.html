@@ -150,6 +150,8 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
         {% if not req_module[k] %}<span class="badge badge--muted">{{ t('parents_req.module_off') }}</span>{% endif %}</label>
       {% if k == 'appt' %}
       <p class="hint" style="margin:0;grid-column:2 / -1;" data-req-appt-hint>{{ t('parents_req.appt_hint') }} <a href="{{ url_for('appointments.requests_page') }}">{{ t('booking_requests.open_requests') }}</a></p>
+      {% elif k == 'vax' %}
+      <p class="hint" style="margin:0;grid-column:2 / -1;" data-req-vax-hint>{{ t('parents_req.vax_hint') }}{% if module_enabled('messages') %} <a href="{{ url_for('messages.leads_board') }}">{{ t('parents_req.k_vax') }}</a>{% endif %}</p>
       {% else %}
       <select class="input" name="req_{{ k }}_pay" aria-label="{{ t('parents_req.pay') }}">
         <option value="free" {{ 'selected' if c.pay == 'free' }}>{{ t('parents_req.free') }}</option>

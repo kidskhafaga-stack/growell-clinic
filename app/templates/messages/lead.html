@@ -21,6 +21,7 @@
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
     {% if lead.conversation_key %}<a class="btn btn-outline gc-press" href="{{ url_for('messages.inbox_thread', key=lead.conversation_key) }}"><i class="bi bi-whatsapp"></i> {{ t('leads.conversation') }}</a>{% endif %}
+    {% if vax_wa %}<a class="btn btn-primary gc-press" href="{{ vax_wa }}" target="_blank" rel="noopener" data-vax-reply><i class="bi bi-whatsapp"></i> {{ t('parents_req.vax_reply') }}</a>{% endif %}
     <a class="btn btn-outline gc-press" href="{{ url_for('messages.leads_board') }}"><i class="bi bi-arrow-return-left"></i> {{ t('common.back') }}</a>
   </div>
 </div>

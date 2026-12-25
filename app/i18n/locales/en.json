@@ -19799,7 +19799,11 @@
     "bill_short": "Bill",
     "k_appt": "Ask for an appointment",
     "appt_hint": "An appointment request goes into «Appointment requests» like any other, and the reception (or the doctor, where their approval is on) books it. No money here.",
-    "k_appt_sub": "Goes into «Appointment requests»"
+    "k_appt_sub": "Goes into «Appointment requests»",
+    "k_vax": "💬 Question about a vaccine",
+    "k_vax_sub": "From «Vaccines suited to the age» on the child's page",
+    "vax_hint": "The child's page shows up to 4 vaccines from the program's own suggestions (suited to the age and not yet taken), each with «Ask the clinic». The question goes to «Leads» in Messages, with a WhatsApp reply button and a ready message. No message goes to the family on its own.",
+    "vax_reply": "Reply on WhatsApp (ready message)"
   },
   "receipt": {
     "file_no": "File no.",

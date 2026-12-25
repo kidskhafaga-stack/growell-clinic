@@ -37,7 +37,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-14'
+export const VERSION = 'pp-15'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -59,7 +59,7 @@ const MODES = ['dob_phone', 'dob', 'code']
 const B64 = /^[A-Za-z0-9+/]+={0,2}$/
 // طلبات الأهل (أ-٥): نوع الطلب بس بيتخزن مكشوف — من غير اسم ولا ملاحظة.
 // والطفل في صفحة العيلة بـ «k»: رمز البرنامج بيعمله من رقم الطفل ومفتاحه، ومايكشفش حاجة.
-const REQ_TYPES = ['cert', 'vrep', 'med', 'appt']
+const REQ_TYPES = ['cert', 'vrep', 'med', 'appt', 'vax']
 const MAX_REQS = 6
 const REQ_TTL = 86400 * 30
 // قياسات الأهل (أ-١١): الأنواع، والمدى اللي الصفحة بتقبله (غلطة كتابة، مش حكم طبي —
@@ -580,13 +580,18 @@ export default {
       if (!REQ_TYPES.includes(t) || !(rec.asks || []).includes(t)) return json({ error: 'not offered' }, 400)
       const kid = typeof b.k === 'string' && /^[0-9a-f]{16}$/.test(b.k) ? b.k : ''
       if (K === 'f' && !kid) return json({ error: 'bad kid' }, 400)
+      // أ-٩: a vaccine question names the vaccine — a number, nothing else.
+      const vx = t === 'vax' ? (typeof b.v === 'number' || typeof b.v === 'string') && /^[0-9]{1,7}$/.test(String(b.v)) ? Number(b.v) : 0 : 0
+      if (t === 'vax' && !vx) return json({ error: 'bad vaccine' }, 400)
       const l = await env.CERTS.list({ prefix: 'q:' + K + ':' + id + ':' })
       const waiting = []
       for (const k of l.keys) { const v = await env.CERTS.get(k.name); if (v) waiting.push(JSON.parse(v)) }
-      if (waiting.some(x => x.t === t && (x.k || '') === kid)) return json({ ok: true, dup: 1 })
+      if (waiting.some(x => x.t === t && (x.k || '') === kid && (x.v || 0) === vx)) return json({ ok: true, dup: 1 })
       if (waiting.length >= MAX_REQS) return json({ error: 'too_many' }, 429)
       const key = 'q:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
-      await env.CERTS.put(key, JSON.stringify({ t, k: kid, at: now }), { expirationTtl: REQ_TTL })
+      const item = { t, k: kid, at: now }
+      if (vx) item.v = vx
+      await env.CERTS.put(key, JSON.stringify(item), { expirationTtl: REQ_TTL })
       return json({ ok: true })
     }
     if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/read$/)) && req.method === 'POST') {
@@ -814,6 +819,7 @@ function viewerMain() {
       ask_many: 'فيه طلبات كتير مستنية. كلّم العيادة.', ask_fail: 'ماتبعتش. جرّب تاني.', ask_again: 'افتح الصفحة تاني وجرّب.',
       st_new: 'مستني', st_done: 'جاهز ✅', st_pick: 'استلمه من العيادة',
       ask_sent_appt: 'اتبعت ✅ — الاستقبال هيكلمكم يأكد الميعاد.', st_booked: 'اتحجز ✅', st_call: 'كلّموا العيادة',
+      vx_h: '💡 تطعيمات مناسبة لسن {n}', vx_note: 'ده اقتراح من العيادة حسب السن. القرار بعد ما تتكلموا مع الدكتور.', vx_ask: '💬 اسأل العيادة عن التطعيم ده', vx_brands: 'المتاح في العيادة:', vx_sent: 'اتبعت ✅ — حد من العيادة هيكلمكم.', vx_waiting: 'اتبعت — مستنيين نكلمكم', st_answered: 'اتردّ عليكم ✅',
       ch_note: ref => 'كل خط معناه نسبة الأطفال اللي في نفس السن وتحته: ٣٪ و١٥٪ و٥٠٪ (النص) و٨٥٪ و٩٧٪، حسب مرجع ' + ref + '. النقط هي قياسات طفلك في العيادة. لو عندك سؤال عن المنحنى اسأل الدكتور.',
       ch_corr: 'السن على المنحنى مصحّح، لأن الطفل اتولد قبل ميعاده.', ch_birth: 'النقطة الفاضية هي وزن الولادة.', ch_home: 'المربع قياس اتاخد في البيت والعيادة أكدته.',
       ch_tmp: 'المعيّن البرتقالي قياسك من البيت: مؤقت، لحد ما العيادة تأكده.',
@@ -859,6 +865,7 @@ function viewerMain() {
       ask_many: 'Too many requests are waiting. Please call the clinic.', ask_fail: "It wasn't sent. Try again.", ask_again: 'Open the page again and retry.',
       st_new: 'Waiting', st_done: 'Ready ✅', st_pick: 'Collect it from the clinic',
       ask_sent_appt: 'Sent ✅ — the reception will call you to confirm the time.', st_booked: 'Booked ✅', st_call: 'Please call the clinic',
+      vx_h: '💡 Vaccines suited to {n}\'s age', vx_note: 'A suggestion from the clinic by age. The decision comes after you talk to the doctor.', vx_ask: '💬 Ask the clinic about this vaccine', vx_brands: 'Available at the clinic:', vx_sent: 'Sent ✅ — someone from the clinic will call you.', vx_waiting: 'Sent — we will call you', st_answered: 'Answered ✅',
       ch_note: ref => 'Each line is the share of children of the same age at or below it: 3%, 15%, 50% (the middle), 85% and 97%, by the ' + ref + ' reference. The dots are your child\'s measurements at the clinic. Ask the doctor about anything on the chart.',
       ch_corr: 'The age on the chart is corrected, because the child was born early.', ch_birth: 'The hollow dot is the birth weight.', ch_home: 'A square is a measurement taken at home and confirmed by the clinic.',
       ch_tmp: 'The orange diamond is your measurement from home: for now, until the clinic confirms it.',
@@ -1141,7 +1148,8 @@ function viewerMain() {
         box.appendChild(f)
       }
       if (k.qa && typeof k.qa === 'object' && (KIND === 'p' || KIND === 'f')) box.appendChild(qa(k))
-      if (Array.isArray(payload.asks) && payload.asks.length && (KIND === 'p' || KIND === 'f')) box.appendChild(asks(k))
+      if (Array.isArray(k.vx) && k.vx.length && Array.isArray(payload.asks) && payload.asks.some(a => a.t === 'vax') && (KIND === 'p' || KIND === 'f')) box.appendChild(vaxBox(k))
+      if (Array.isArray(payload.asks) && payload.asks.length && (KIND === 'p' || KIND === 'f') && (payload.asks.some(a => a.t !== 'vax') || (k.reqs || []).length)) box.appendChild(asks(k))
       if (Array.isArray(k.rate) && k.rate.length && (KIND === 'p' || KIND === 'f')) box.appendChild(rate(k))
       v.appendChild(box)
     })
@@ -1158,10 +1166,10 @@ function viewerMain() {
       const tb = el('table'); const body = el('tbody')
       mine.slice(0, 12).forEach(r => {
         const tr = el('tr')
-        tr.appendChild(el('td', '', label(byT[r.t] || r)))
+        tr.appendChild(el('td', '', label(r.t === 'vax' ? r : (byT[r.t] || r))))
         tr.appendChild(el('td', '', String(r.at || '')))
         // أ-١٢: a booking request is «اتحجز» with its day, or «كلّموا العيادة».
-        const ST = { done: 'st_done', booked: 'st_booked', call: 'st_call' }
+        const ST = { done: 'st_done', booked: 'st_booked', call: 'st_call', answered: 'st_answered' }
         const st = el('td'); st.appendChild(el('b', '', t(ST[r.state] || 'st_new')))
         const rn = pick(r, 'note')
         if (rn) st.appendChild(el('small', 'note', ' ' + rn))
@@ -1174,7 +1182,7 @@ function viewerMain() {
     const row = el('div', 'askrow')
     const msg = el('p', 'note askmsg')
     const notes = el('ul', 'asknotes')
-    payload.asks.forEach(a => {
+    payload.asks.filter(a => a.t !== 'vax').forEach(a => {
       const b = el('button', 'btn small ghost', label(a))
       const id = (k.k || '') + a.t
       if (waiting.has(a.t) || asked[id]) b.disabled = true
@@ -1193,7 +1201,46 @@ function viewerMain() {
     })
     // The buttons in one even grid, the price notes together under them — so
     // nothing sits between two buttons.
-    s.appendChild(row); s.appendChild(msg); if (notes.children.length) s.appendChild(notes)
+    if (row.children.length) { s.appendChild(row); s.appendChild(msg) }
+    if (notes.children.length) s.appendChild(notes)
+    return s
+  }
+  // «💡 تطعيمات مناسبة للسن» (أ-٩): اقتراحات البرنامج نفسها، وجنب كل تطعيم
+  // «اسأل العيادة». مفيش رسالة بتطلع للأهل لوحدها: الرد من حد في العيادة.
+  function vaxBox(k) {
+    const s = el('section', 'sec vx')
+    const first = String(pick(k, 'name') || k.name || '').split(' ')[0]
+    s.appendChild(el('h2', '', t('vx_h').replace('{n}', first)))
+    s.appendChild(el('p', 'note', t('vx_note')))
+    const waiting = new Set((Array.isArray(k.reqs) ? k.reqs : []).filter(r => r.t === 'vax' && r.state === 'new').map(r => Number(r.v)))
+    const list = el('div', 'vxlist')
+    k.vx.slice(0, 4).forEach(x => {
+      if (!x || typeof x.v !== 'number') return
+      const card = el('div', 'vxcard')
+      const head = el('div', 'vxhead')
+      head.appendChild(el('b', '', pick(x, 'n') || x.n || ''))
+      card.appendChild(head)
+      const line = pick(x, 'line'); if (line) card.appendChild(el('p', 'note', line))
+      const brands = (L === 'en' && Array.isArray(x.brands_en) ? x.brands_en : x.brands) || []
+      if (brands.length) card.appendChild(el('p', 'note vxbr', t('vx_brands') + ' ' + brands.slice(0, 3).join('، ')))
+      const msg = el('p', 'note askmsg')
+      const id = (k.k || '') + 'vax' + x.v
+      const b = el('button', 'btn small ghost', t('vx_ask'))
+      if (waiting.has(x.v) || asked[id]) { b.disabled = true; msg.textContent = t('vx_waiting') }
+      b.onclick = async () => {
+        b.disabled = true; msg.textContent = ''
+        try {
+          const r = await fetch('/api/' + KIND + '/' + ID + '/req', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ check: CHECK, t: 'vax', v: x.v, k: k.k || '' }) })
+          const j = await r.json().catch(() => ({}))
+          if (r.ok) { asked[id] = 1; msg.textContent = t(j.dup ? 'vx_waiting' : 'vx_sent'); return }
+          msg.textContent = t(r.status === 429 && j.error === 'too_many' ? 'ask_many' : r.status === 401 || r.status === 404 ? 'ask_again' : 'ask_fail')
+          if (r.status !== 429) b.disabled = false
+        } catch (e) { msg.textContent = t('ask_fail'); b.disabled = false }
+      }
+      card.appendChild(b); card.appendChild(msg)
+      list.appendChild(card)
+    })
+    s.appendChild(list)
     return s
   }
   // «📏 قياس من البيت» (أ-١١): اليوم والأرقام اللي العيادة طالباها، وزرار «ابعت».
@@ -1709,7 +1756,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .chart text.pm{fill:#7b8fa4;stroke:none}.chart text.pe{fill:#c8664a;stroke:none}.chart text.p50{fill:#3d7a5a;stroke:none;font-weight:700}
 .chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}.chart .dot.tmp{fill:#f59e0b;stroke:#fff;stroke-width:1.5}.uplist{display:grid;gap:10px}.uprow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.upwhat{display:grid;gap:2px;min-width:0}.upwhat small{display:block}.upst{font-size:.85rem;white-space:nowrap;color:var(--muted);align-self:start;margin-top:3px}.upwhat .nw{white-space:nowrap}.upst.wait{color:#b45309}.upst.ok{color:var(--brand)}.upbtn{grid-column:1/-1;justify-self:start;position:relative;overflow:hidden;cursor:pointer}.upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}.upbtn.busy{opacity:.6;pointer-events:none}.uprow .askmsg{grid-column:1/-1;margin:0}.uprow .askmsg:empty{display:none}.chart .tmpkey .sw{color:#f59e0b}.chart tr.tmp td{color:#b45309}
 .chart .reads{margin-top:8px;font-size:13.5px}.chart .reads summary{cursor:pointer;color:var(--muted)}.chart th{text-align:start;color:var(--muted);font-weight:600;padding:6px}
-.hmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.hmsx{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:8px 12px 10px;margin:10px 0 0;display:grid;gap:6px}.hmsx legend{padding:0 6px;font-weight:700;font-size:14px}.hmtick{display:flex;gap:10px;align-items:center;font-size:15px;min-height:36px;cursor:pointer}.hmtick input{width:20px;height:20px;flex:none;margin:0}.part.sx{color:#b45309}.hmf{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:13px;color:var(--muted,#64748b)}.hmf input{font:inherit;font-size:16px;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}.hmf.hmtick1{flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;font-size:15px;color:inherit;cursor:pointer;align-self:end;min-height:44px}.hmf.hmtick1 input{width:20px;height:20px;min-height:0;padding:0;flex:none;margin:0}.hmact{margin-top:12px}.hm td.nw{white-space:nowrap;text-align:start}.hm td .part{display:block;white-space:nowrap}@media (max-width:559px){.hmrow{grid-template-columns:1fr 1fr}.hmf.day{grid-column:1/-1}}.hmact .btn.small{width:100%;padding:11px 12px}.hm table{margin-top:10px}.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}
+.hmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.hmsx{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:8px 12px 10px;margin:10px 0 0;display:grid;gap:6px}.hmsx legend{padding:0 6px;font-weight:700;font-size:14px}.hmtick{display:flex;gap:10px;align-items:center;font-size:15px;min-height:36px;cursor:pointer}.hmtick input{width:20px;height:20px;flex:none;margin:0}.part.sx{color:#b45309}.hmf{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:13px;color:var(--muted,#64748b)}.hmf input{font:inherit;font-size:16px;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}.hmf.hmtick1{flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;font-size:15px;color:inherit;cursor:pointer;align-self:end;min-height:44px}.hmf.hmtick1 input{width:20px;height:20px;min-height:0;padding:0;flex:none;margin:0}.hmact{margin-top:12px}.hm td.nw{white-space:nowrap;text-align:start}.hm td .part{display:block;white-space:nowrap}@media (max-width:559px){.hmrow{grid-template-columns:1fr 1fr}.hmf.day{grid-column:1/-1}}.hmact .btn.small{width:100%;padding:11px 12px}.hm table{margin-top:10px}.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}.vxlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}.vxcard{border:1px solid var(--line,#e2e8f0);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}.vxcard .note{margin:0}.vxcard .btn.small{width:100%;padding:11px 12px;margin-top:auto}.vxhead b{font-size:16px}.vxbr{font-size:13px}
 .upnote{display:block;margin-top:3px;white-space:normal;overflow-wrap:anywhere}.qaitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px}.qaitem p{margin:0}.qaq{white-space:pre-wrap;overflow-wrap:anywhere}
 .qast{margin-top:6px!important;font-weight:700;font-size:14px}.qast.wait{color:#b45309}.qast.call{color:#b91c1c}
 .qaa{margin-top:8px;padding:8px 10px;border-radius:10px;background:#f1f7f4;border-inline-start:3px solid #3d7a5a}.qatext{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px!important}.qasee{margin-top:4px!important;font-weight:700;color:#9a3412}
@@ -1725,7 +1772,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 #acts a small{color:var(--muted);font-size:11px}#acts .wa{grid-column:1/-1;background:#16a34a;color:#fff;border:0;text-align:center;font-weight:700}
 #addr{font-size:12.5px;color:#475569;margin:10px 0 0}#addr a{color:var(--brand);font-weight:700}
 footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px}
-@media print{.hero,#lang,.bar .btn,.lnk,#ad,.safe,footer,.asks,.rate{display:none}#view{margin:0}body{background:#fff}.chart{break-inside:avoid;box-shadow:none;border:1px solid #d8dde2}.chart .reads{display:none}}
+@media print{.hero,#lang,.bar .btn,.lnk,#ad,.safe,footer,.asks,.vx,.rate{display:none}#view{margin:0}body{background:#fff}.chart{break-inside:avoid;box-shadow:none;border:1px solid #d8dde2}.chart .reads{display:none}}
 </style></head><body>
 <header class="hero">
   <button id="lang" type="button">English</button>

@@ -271,6 +271,8 @@ def note(lead, text, user):
 
 
 def _request_source(channel):
+    if channel == "parents_page":
+        return "parents"
     return channel if channel in REQUEST_SOURCES else "desk"
 
 

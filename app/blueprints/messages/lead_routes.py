@@ -92,8 +92,13 @@ def lead_new():
 @module_required(MODULE)
 def lead_view(lead_id):
     lead = _lead_or_404(lead_id)
+    # أ-٩: a vaccine question from the parents' page has a ready reply.
+    from app.utils import parents_requests as pr
+
+    vax_wa = (pr.vax_whatsapp(lead, getattr(g, "lang", "ar"))
+              if lead.campaign == pr.VAX_TAG else None)
     return render_template(
-        "messages/lead.html", lead=lead, contact=lead.contact,
+        "messages/lead.html", lead=lead, contact=lead.contact, vax_wa=vax_wa,
         suggestions=leads.suggestions(lead.contact),
         stages=MANUAL_STAGES, reasons=LOST_REASONS, staff=_staff(),
         doctors=list_doctors(), all_channels=channels.CHANNELS,

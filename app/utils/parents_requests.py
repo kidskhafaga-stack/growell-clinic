@@ -22,13 +22,17 @@ from datetime import datetime, timedelta
 
 from app.extensions import db
 
-KINDS = ("cert", "vrep", "med", "appt")
+KINDS = ("cert", "vrep", "med", "appt", "vax")
 #: The papers — closed at this screen. «اطلب ميعاد» (أ-١٢) is not one: it
 #: goes into «طلبات المواعيد» and is booked there.
 PAPERS = ("cert", "vrep", "med")
 #: The module each kind needs (``utils/facility.py``).
 MODULE = {"cert": "vaccinations", "vrep": "vaccinations", "med": "visits",
-          "appt": "appointments"}
+          "appt": "appointments", "vax": "vaccinations"}
+#: أ-٩: how many of the program's own suggestions the page shows.
+VAX_MAX = 4
+#: The campaign tag on the lead a vaccine question opens.
+VAX_TAG = "parents-vax"
 PAYS = ("free", "paid")
 WHENS = ("before", "later")
 TICK_KEY = "parents_requests_tick"
@@ -40,6 +44,7 @@ LABELS = {
     "vrep": ("تقرير تطعيمات", "Vaccination report"),
     "med": ("تقرير طبي", "Medical report"),
     "appt": ("طلب ميعاد", "Ask for an appointment"),
+    "vax": ("سؤال عن تطعيم", "Question about a vaccine"),
 }
 
 
@@ -62,7 +67,7 @@ def config(kind):
         service_id = int(raw.get("service_id") or 0) or None
     except (TypeError, ValueError):
         service_id = None
-    if kind == "appt":  # booked at the desk; no money asked here
+    if kind in ("appt", "vax"):  # answered by a person; no money asked here
         return {"on": bool(raw.get("on")), "pay": "free", "service_id": None, "when": "later"}
     return {"on": bool(raw.get("on")), "pay": pay if service_id else "free",
             "service_id": service_id, "when": when}
@@ -111,6 +116,10 @@ def asks():
         if k == "appt":
             note = "طلب ميعاد: الاستقبال هيكلمكم يأكد الميعاد."
             note_en = "Appointment: the reception will call you to confirm the time."
+        elif k == "vax":
+            # Not a button of its own: the page puts one beside each vaccine
+            # suggested for the child (``vax_for_page``).
+            note, note_en = "", ""
         elif svc is not None and (svc.price or 0) > 0:
             price = f"{svc.price:g}"
             if cfg["when"] == "before":
@@ -153,7 +162,100 @@ def _row(r):
            "at": r.asked_at.date().isoformat(), "state": "done" if r.status == "done" else "new"}
     if r.kind == "appt":
         out.update(_appt_state(r))
+    elif r.kind == "vax":
+        out.update(_vax_state(r))
     return out
+
+
+def _vax_state(r):
+    """A vaccine question, for the family: which vaccine, and whether the
+    clinic got back to them — read from the lead a person works."""
+    v = r.vaccine
+    out = {"v": r.vaccine_id}
+    if v is not None:
+        out["label"] = f"{LABELS['vax'][0]}: {v.name_ar}"
+        out["label_en"] = f"{LABELS['vax'][1]}: {v.name_en or v.name_ar}"
+    lead = r.lead
+    if r.status == "done" or (lead is not None and lead.stage not in ("new",)):
+        out["state"] = "booked" if lead is not None and lead.stage == "converted" else "answered"
+    return out
+
+
+# ------------------------------------------------------- أ-٩ the vaccines
+def vax_for_page(patient):
+    """The optional vaccines the program itself suggests for this child now
+    (``vaccine_suggest.for_patient``, the same list the doctor sees), each
+    with its neutral line — what it protects from — and the clinic's brands.
+    Nothing is said about a brother or sister and no score is shown: the
+    page is the family's, and the order is the only trace of the ranking."""
+    from app.models import VaccineBrand
+    from app.models.vaccine_plan import VaccinePlanItem
+    from app.utils import vaccine_suggest
+    from app.utils.vaccines import patient_plan
+
+    if patient.date_of_birth is None:
+        return []
+    plan = patient_plan(patient, "ar")
+    on_plan = {row.vaccine_id for row in VaccinePlanItem.query.filter_by(patient_id=patient.id)}
+    out = []
+    for s in vaccine_suggest.for_patient(patient, plan, on_plan)[:VAX_MAX]:
+        v = s["vaccine"]
+        brands = [b for b in VaccineBrand.query.filter_by(vaccine_id=v.id)
+                  .order_by(VaccineBrand.is_default.desc(), VaccineBrand.name)
+                  if not b.is_discontinued][:3]
+        covers = (v.diseases_covered or "").strip()
+        out.append({"v": v.id, "n": v.name_ar, "n_en": v.name_en or v.name_ar,
+                    "line": f"بيحمي من: {covers}" if covers else "",
+                    "line_en": f"Protects against: {covers}" if covers else "",
+                    "brands": [b.name for b in brands],
+                    "brands_en": [b.name_en or b.name for b in brands]})
+    return out
+
+
+def _vax_lead(patient, vaccine):
+    """Write the question down where customer service works (``utils/leads``)
+    — only when the clinic runs the messages module. ``None`` when there is
+    nobody to get back to or no such screen; the request is kept either way."""
+    from app.utils import leads
+    from app.utils.facility import module_enabled
+
+    if not module_enabled("messages"):
+        return None
+    phone = getattr(patient, "contact_phone", None)
+    child = patient.display_name("ar")
+    try:
+        lead, _ = leads.open_lead(None, "", {"phone": phone} if phone else {}, "parents_page",
+                                  source_kind="message", campaign=VAX_TAG,
+                                  interest=f"استفسار عن تطعيم: {vaccine.name_ar} — {child}"[:200],
+                                  message=f"💬 {vaccine.name_ar} — من صفحة الأهل ({child})",
+                                  patient=patient)
+    except ValueError:
+        return None
+    return lead
+
+
+def vax_whatsapp(lead, lang="ar"):
+    """The ready reply for a vaccine question — for a person to read, change
+    and send. ``None`` when there is no number."""
+    from app.models import ParentRequest, Setting
+    from app.utils.whatsapp import first_name_of, normalize_phone, wa_link
+
+    row = ParentRequest.query.filter_by(lead_id=lead.id, kind="vax").order_by(ParentRequest.id.desc()).first()
+    if row is None or row.patient is None or row.vaccine is None:
+        return None
+    phone = row.patient.contact_phone
+    phone = normalize_phone(phone) if phone else None
+    if not phone:
+        return None
+    clinic = (Setting.get("clinic_name_ar") or Setting.get("clinic_name") or "").strip()
+    child = first_name_of(row.patient.display_name(lang))
+    if lang == "en":
+        text = (f"Hello, about your question on the {row.vaccine.name_en or row.vaccine.name_ar} vaccine for {child}: "
+                f"we are happy to explain it and book a time that suits you.\n{clinic}")
+    else:
+        text = (f"أهلاً بحضرتك، بخصوص سؤالكم عن تطعيم {row.vaccine.name_ar} لـ {child}: "
+                f"يسعدنا نشرحلكم ونحجزلكم ميعاد يناسبكم.\n{clinic}")
+    return wa_link(phone, text.strip())
 
 
 def _appt_state(r):
@@ -198,6 +300,13 @@ def pull():
         taken.append(key)
         kind = r.get("t")
         page = ParentPage.query.filter_by(kind=r.get("kind"), page_id=r.get("id")).first()
+        vaccine = None
+        if kind == "vax":
+            from app.models import Vaccine
+            try:
+                vaccine = db.session.get(Vaccine, int(r.get("v")))
+            except (TypeError, ValueError):
+                vaccine = None
         if kind not in KINDS or page is None or ParentRequest.query.filter_by(remote_key=key).first():
             dropped += 1
             continue
@@ -210,8 +319,12 @@ def pull():
             family_id = page.family_id
             patient = next((k for k in (family.patients if family else [])
                             if kid_token(k.id) == r.get("k")), None)
-        if patient is None:
+        if patient is None or (kind == "vax" and vaccine is None):
             dropped += 1
+            continue
+        if kind == "vax" and ParentRequest.query.filter_by(
+                patient_id=patient.id, kind="vax", vaccine_id=vaccine.id, status="new").first():
+            dropped += 1          # the same question, still waiting
             continue
         try:
             asked = datetime.utcfromtimestamp(int(r.get("at")))
@@ -222,6 +335,10 @@ def pull():
                             remote_key=key, asked_at=asked)
         if kind == "appt":
             row.booking_request = _booking_for(patient)
+        elif kind == "vax":
+            row.vaccine_id = vaccine.id
+            lead = _vax_lead(patient, vaccine)
+            row.lead_id = lead.id if lead is not None else None
         db.session.add(row)
         new += 1
     db.session.commit()
