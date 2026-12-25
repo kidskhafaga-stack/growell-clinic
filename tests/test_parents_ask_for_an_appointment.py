@@ -151,5 +151,5 @@ def test_the_worker_takes_the_new_type(local_worker):  # noqa: F811
     import os
     src = open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "outside", "parents", "worker.js"),
                encoding="utf-8").read()
-    assert "const REQ_TYPES = ['cert', 'vrep', 'med', 'appt']" in src
+    assert "const REQ_TYPES = ['cert', 'vrep', 'med', 'appt', 'vax']" in src
     assert "ask_sent_appt" in src and "st_booked" in src and "st_call" in src

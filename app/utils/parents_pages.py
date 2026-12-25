@@ -245,6 +245,12 @@ def payload(patient):
     offered = pr.asks()
     if offered:
         out.update({"asks": offered, "k": pr.kid_token(patient.id), "reqs": pr.for_page(patient)})
+        # أ-٩ «💡 تطعيمات مناسبة للسن»: only when the clinic offers the
+        # question, and only the program's own suggestions.
+        if any(a["t"] == "vax" for a in offered):
+            vx = pr.vax_for_page(patient)
+            if vx:
+                out["vx"] = vx
     # أ-١١ «📏 قياس من البيت»: only when the clinic asks for readings — a
     # page of a clinic that does not stays exactly as it was.
     from app.utils import parents_readings as prd

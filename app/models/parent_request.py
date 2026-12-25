@@ -44,8 +44,14 @@ class ParentRequest(db.Model):
     # أ-١٢ «اطلب ميعاد»: the request it put in «طلبات المواعيد» — the desk
     # books it there, and the family's page reads where it stands.
     booking_request_id = db.Column(db.Integer, db.ForeignKey("booking_requests.id"))
+    # أ-٩ «اسأل العيادة عن التطعيم ده»: which vaccine, and the customer-service
+    # lead it opened (``utils/leads``) — a person answers it there.
+    vaccine_id = db.Column(db.Integer, db.ForeignKey("vaccines.id"))
+    lead_id = db.Column(db.Integer, db.ForeignKey("crm_leads.id"))
 
     patient = db.relationship("Patient")
     booking_request = db.relationship("BookingRequest")
+    vaccine = db.relationship("Vaccine")
+    lead = db.relationship("Lead")
     invoice = db.relationship("Invoice")
     doer = db.relationship("User", foreign_keys=[done_by])

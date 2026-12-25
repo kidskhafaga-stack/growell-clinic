@@ -44,6 +44,9 @@ CHANNELS = {
     "walk_in": {"icon": "bi-person-walking", "identity": "phone",
                 "direct": False},
     "page": {"icon": "bi-globe2", "identity": "phone", "direct": True},
+    # The family's own page outside (PARENTS_ONLINE_PLAN.md أ-٩): a question
+    # about a vaccine pulled in by ``utils/parents_requests``.
+    "parents_page": {"icon": "bi-house-heart", "identity": "phone", "direct": True},
 }
 
 #: What a clinic that has said nothing uses: the phone, the desk, WhatsApp.
@@ -101,6 +104,9 @@ def connection(key):
         return "link"
     if key == "page":
         return "open" if page_open() else "closed"
+    if key == "parents_page":
+        from app.utils import parents_outside
+        return "connected" if parents_outside.configured() else "manual"
     if key == "messenger":
         from app.utils.social import meta_ready
         return "connected" if meta_ready() else "manual"
