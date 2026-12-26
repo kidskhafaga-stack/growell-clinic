@@ -456,7 +456,18 @@ def _heart(patient):
             rows_en.append(["Tests to bring or do", en])
     from app.utils import parents_requests as preq
     book = rows and "appt" in preq.offered()
-    out.append({"title": c["title"], "title_en": c["title_en"], "rows": rows, "rows_en": rows_en,
+    # ط-٦: the specialty leads a heart child's page (pp-16): the review day
+    # as data, so the page says «in 12 days» by the phone's own date.
+    nx = None
+    if review is not None:
+        due, due_to, tests = review
+        want = [k for k in TESTS if k in (tests or {})]
+        nx = {"at": due.isoformat(), "to": due_to.isoformat() if due_to and due_to > due else "",
+              "label": "ميعاد مراجعة القلب الجاية", "label_en": "Next heart review",
+              "tests": "، ".join(TESTS[k][0] + (" (لو احتاج)" if tests[k] == "maybe" else "") for k in want),
+              "tests_en": ", ".join(TESTS[k][1] + (" (if needed)" if tests[k] == "maybe" else "") for k in want)}
+    out.append({"spec": "cardiology", "nx": nx,
+                "title": c["title"], "title_en": c["title_en"], "rows": rows, "rows_en": rows_en,
                 "note": ("تقدروا تطلبوا الميعاد ده من زرار «طلب ميعاد» تحت." if book else "") if rows
                 else "العيادة هتبلّغكم بميعاد مراجعة القلب الجاية.",
                 "note_en": ("You can ask for this day with «Ask for an appointment» below." if book else "") if rows
@@ -477,7 +488,8 @@ def _warn(key):
 
     # The clinic's day it was approved on, not UTC's (a day behind at night).
     day = local_date(text.approved_at).isoformat() if text.approved_at else ""
-    return [{"title": text.title or c["warn_title"], "title_en": text.title_en or c["warn_title_en"],
+    return [{"spec": key, "warn": 1,
+             "title": text.title or c["warn_title"], "title_en": text.title_en or c["warn_title_en"],
              "rows": [[ln["ar"]] for ln in text.lines],
              "rows_en": [[ln.get("en") or ln["ar"]] for ln in text.lines],
              # The day in its own left-to-right run, or Arabic turns it round.
@@ -597,7 +609,7 @@ def _diabetes(patient):
         # reads «% 7.6» in an Arabic line.
         rows.append(["آخر HbA1c", f"\u2066{shown}\u2069{when}"])
         rows_en.append(["Latest HbA1c", f"{shown} · {day.isoformat()}" if day else shown])
-    return [{"title": c["title"], "title_en": c["title_en"], "rows": rows, "rows_en": rows_en,
+    return [{"spec": "diabetes", "title": c["title"], "title_en": c["title_en"], "rows": rows, "rows_en": rows_en,
              "note": "ميعاد المراجعة الجاية هو «الميعاد الجاي» فوق، لو العيادة حجزته.",
              "note_en": "The next review is «Next appointment» above, once the clinic books it."}] + _warn("diabetes")
 
@@ -626,7 +638,7 @@ def _seizures(patient):
     if last:
         rows.append(["آخر نوبة متسجلة في العيادة", f"\u2066{last}\u2069"])
         rows_en.append(["Last seizure on the clinic's record", last])
-    return [{"title": c["title"], "title_en": c["title_en"], "rows": rows, "rows_en": rows_en,
+    return [{"spec": "seizures", "title": c["title"], "title_en": c["title_en"], "rows": rows, "rows_en": rows_en,
              "note": "ميعاد المراجعة الجاية هو «الميعاد الجاي» فوق، لو العيادة حجزته.",
              "note_en": "The next review is «Next appointment» above, once the clinic books it."}] + _warn("seizures")
 

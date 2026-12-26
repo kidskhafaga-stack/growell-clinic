@@ -79,6 +79,57 @@ def _vaccines(patient):
     return out
 
 
+def _vax_plan(patient):
+    """The vaccines as the new page draws them (PARENTS_ONLINE_PLAN ط-١).
+
+    ``left`` is every dose of a course begun here that has a date, oldest
+    first; the page splits it into missed / next / later by the phone's own
+    day, so a page opened a week after it was sent still says the truth.
+    ``given`` is one line per vaccine, newest first. Nothing here is a
+    suggestion from the age: those stay in «💡 تطعيمات مناسبة للسن».
+    """
+    from app.utils.vaccines import SHUT, patient_plan
+
+    plans = {lang: {item["vaccine"].id: item for item in patient_plan(patient, lang)}
+             for lang in ("ar", "en")}
+    left, given, years, doses = [], [], set(), 0
+    for vid, item in plans["ar"].items():
+        en = plans["en"].get(vid, item)
+        names = {"n": item["vaccine"].display_name("ar"), "n_en": en["vaccine"].display_name("en")}
+        total, done = len(item["doses"]), sum(1 for d in item["doses"] if d["status"] == "done")
+        brands, last = [], None
+        for d in item["doses"]:
+            if d["status"] == "done" and d.get("given_date"):
+                doses += 1
+                years.add(str(d["given_date"])[:4])
+                last = max(last or "", str(d["given_date"]))
+                b = d.get("brand_name") or ""
+                if b and b not in brands:
+                    brands.append(b)
+            elif (item.get("started") and d["status"] not in SHUT and d.get("event_type") != "refused"
+                  and not d.get("stale_date") and d.get("due_date")):
+                left.append(dict(names, at=str(d["due_date"]), d=d["dose_number"], of=total, done=done,
+                                 br=(item["brand"].name if item.get("brand") is not None else "")))
+        if last:
+            given.append(dict(names, br=brands[:3], c=sum(1 for d in item["doses"] if d["status"] == "done"), last=last))
+    left.sort(key=lambda x: x["at"])
+    given.sort(key=lambda x: x["last"], reverse=True)
+    return {"left": left[:12], "given": given[:30], "doses": doses, "years": len(years)}
+
+
+def _short_name(name):
+    """First name and father's, with «عبد/أبو» kept on the word after them."""
+    w, units, i = (name or "").split(), [], 0
+    while i < len(w) and len(units) < 2:
+        if w[i] in ("عبد", "أبو", "ابو", "Abd", "Abdel", "Abu") and i + 1 < len(w):
+            units.append(w[i] + " " + w[i + 1])
+            i += 2
+        else:
+            units.append(w[i])
+            i += 1
+    return " ".join(units)
+
+
 #: The charts on the family's page (أ-١٠), in this order. BMI is left to the
 #: clinic: it means little to a parent without the doctor beside it.
 CHART_INDICATORS = (
@@ -195,9 +246,11 @@ def payload(patient):
 
     v = _vaccines(patient)
     ar, en = v["ar"], v["en"]
-    cards = [{"label": "جرعات اتاخدت", "label_en": "Doses given", "value": str(len(ar["given"]))}]
+    # «vx_old»: the vaccine parts an older Worker draws. pp-16 and later draw
+    # ``vax`` instead and leave these out (ط-١).
+    cards = [{"label": "جرعات اتاخدت", "label_en": "Doses given", "value": str(len(ar["given"])), "vx_old": 1}]
     if ar["next"]:
-        cards.append({"label": "الجرعة الجاية", "label_en": "Next dose",
+        cards.append({"vx_old": 1, "label": "الجرعة الجاية", "label_en": "Next dose",
                       "value": f"{ar['next'][1]} ({ar['next'][2]}) · {ar['next'][0]}",
                       "value_en": f"{en['next'][1]} ({en['next'][2]}) · {en['next'][0]}"})
     w = latest_weight_record(patient)
@@ -213,6 +266,7 @@ def payload(patient):
         when = f"{appt.appt_date.isoformat()} {appt.appt_time.strftime('%H:%M')}"
         cards.append({"label": "الميعاد الجاي", "label_en": "Next appointment", "value": when})
     sections = [{
+        "vx_old": 1,
         "title": "💉 التطعيمات اللي اتاخدت", "title_en": "💉 Vaccines given",
         "rows": [[d, f"{n} ({k})", b] for d, n, k, b in ar["given"]],
         "rows_en": [[d, f"{n} ({k})", b] for d, n, k, b in en["given"]],
@@ -220,6 +274,7 @@ def payload(patient):
         "note_en": "" if en["given"] else "No doses recorded at the clinic yet."}]
     if ar["left"]:
         sections.append({
+            "vx_old": 1,
             "title": "📅 الباقي من التطعيمات اللي بدأت في العيادة",
             "title_en": "📅 What is left of the courses begun at the clinic",
             "rows": [[w2, f"{n} ({k})"] for _, n, k, w2 in ar["left"]],
@@ -232,8 +287,13 @@ def payload(patient):
     sections.extend(parents_cards.for_page(patient))
     for c in cards:
         c.setdefault("value_en", c["value"])
+    from app.utils.certificates import age_text
     out = {"name": patient.full_name, "updated": local_today().isoformat(),
-           "cards": cards, "sections": sections}
+           "cards": cards, "sections": sections,
+           # ط-١/ط-٣: what the new page leads with, and the child's card on a
+           # family page (short name, age).
+           "vax": _vax_plan(patient), "short": _short_name(patient.full_name),
+           "age": age_text(patient, "ar"), "age_en": age_text(patient, "en")}
     # أ-١٠ the growth charts: only when there is one to draw — a page with
     # none stays exactly as it was.
     charts = _charts(patient)
