@@ -92,12 +92,12 @@ def _last_login_ip_map(user_ids):
     if not user_ids:
         return {}
     rows = (db.session.query(
-                ActivityLog.user_id, ActivityLog.ip_address,
+                ActivityLog.user_id, ActivityLog.ip_address, ActivityLog.agent,
                 db.func.max(ActivityLog.created_at))
             .filter(ActivityLog.action == "login",
                     ActivityLog.user_id.in_(user_ids))
             .group_by(ActivityLog.user_id).all())
-    return {uid: ip for uid, ip, _ in rows}
+    return {uid: (ip, agent) for uid, ip, agent, _ in rows}
 
 
 @users_bp.route("/")
@@ -105,8 +105,10 @@ def _last_login_ip_map(user_ids):
 def index():
     users = User.query.order_by(User.created_at.desc()).all()
     last_ip = _last_login_ip_map([u.id for u in users])
+    from app.utils.user_sessions import device
+
     return render_template("users/list.html", users=users, roles=_roles(),
-                           last_ip=last_ip, seats=_seats(users),
+                           last_ip=last_ip, seats=_seats(users), device=device,
                            security=_security_marks(users))
 
 

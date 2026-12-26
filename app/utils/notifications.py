@@ -484,6 +484,15 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # The sign-in log's alerts for the administrators (SECURITY_PLAN أ-٥ (٤)):
+    # wrong passwords in a burst, a desk locked out, a new device, a sign-in
+    # after hours — one query over the last day.
+    try:
+        from app.utils.security_alerts import items as security_items
+        items.extend(security_items())
+    except Exception:  # noqa: BLE001
+        pass
+
     # The emergency file that skips two-step sign-in is on the server
     # (SECURITY_PLAN أ-٤): red for as long as it is there.
     try:

@@ -981,6 +981,17 @@
     </div>
     <p class="hint">{{ t('settings.idle_lock_hint') }} {{ t('settings.single_login_hint') }}
       {{ t('settings.login_hours_hint') }}
+    </p>
+    <style>.sec-alerts{margin-top:12px;padding:12px 14px;border:1px solid var(--border);border-radius:12px;}
+      .sec-alert{display:flex;align-items:center;gap:8px;margin:4px 0;font-weight:400;}</style>
+    <div class="sec-alerts" data-security-alerts>
+      <div style="font-weight:600;margin-bottom:6px;"><i class="bi bi-bell"></i> {{ t('settings.security_alerts') }}</div>
+      {% for key in ('alert_failed_burst', 'alert_device_locked', 'alert_new_device', 'alert_after_hours') %}
+      <label class="sec-alert"><input type="checkbox" name="{{ key }}" value="1" {{ 'checked' if values.get(key, '1') != '0' else '' }}>
+        {{ t('settings.' ~ key) }}</label>
+      {% endfor %}
+    </div>
+    <p class="hint">
       <a href="{{ url_for('users.sessions') }}">{{ t('sessions.title') }}</a> ·
       <a href="{{ url_for('users.audit', kind='login') }}">{{ t('audit.login_log') }}</a></p>
   </div>

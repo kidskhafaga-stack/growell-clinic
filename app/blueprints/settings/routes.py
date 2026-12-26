@@ -129,6 +129,10 @@ SECURITY_KEYS = ("login_max_attempts", "login_lockout_minutes",
                  "login_hours_from", "login_hours_to")
 
 TOGGLE_KEYS = ["show_logo_login", "show_logo_print", "eta_enabled", "ai_enabled",
+               # The bell's security alerts (SECURITY_PLAN أ-٥ (٤)), on
+               # out of the box — a box left unticked writes "0".
+               "alert_failed_burst", "alert_device_locked", "alert_new_device",
+               "alert_after_hours",
                "ai_patient_context", "ai_anonymize", "ai_discussion",
                "ai_dx_suggest",
                # The assistant's second look at a lab result before release.

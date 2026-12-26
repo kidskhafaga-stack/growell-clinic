@@ -5644,7 +5644,10 @@ SECTIONS = [
              "المواعيد» (المواعيد بتتكتب في الإعدادات ← أمان تسجيل الدخول، "
              "وفاضية يعني مفيش). وكل علامة ليها زرار يعرضها لوحدها، و«فشل أو "
              "اتقفل» بيعرض الباسورد الغلط والكود الغلط والقفل المؤقت. وفيه فلتر "
-             "بالشخص والتاريخ (أيام العيادة).",
+             "بالشخص والتاريخ (أيام العيادة). والجرس بينبّه المديرين لما اسم ياخد "
+             "٣ باسوردات غلط في ربع ساعة، أو جهاز يتقفل من كتر المحاولات، أو حد "
+             "يدخل من جهاز جديد أو برّه المواعيد؛ والتنبيه بيفتح السجل على اللي "
+             "حصل، وكل واحد بيتقفل من نفس مكان المواعيد في الإعدادات.",
              "<b>The sign-in log 🔑</b>: from «Security & activity log» → «Sign-in "
              "log»: every sign-in and every try, with the browser and the address. "
              "A sign-in from a browser the person never used before is marked «New "
@@ -5652,7 +5655,11 @@ SECTIONS = [
              "are set in Settings → Login security; empty means none). Each mark "
              "has a button that shows it alone, and «Failed or locked» shows wrong "
              "passwords, wrong codes and the temporary locks. Filter by person and "
-             "by date (the clinic's days)."),
+             "by date (the clinic's days). The bell tells the administrators when "
+             "a name takes 3 wrong passwords in a quarter of an hour, a device is "
+             "locked for too many tries, or somebody signs in from a new device "
+             "or after hours; the alert opens the log on what happened, and each "
+             "is switched off where the hours are set."),
             ("<b>دخول المطوّر</b> (لصاحب المنشأة): حساب المبرمج ما بيدخلش "
              "غير لما إنت تفتح له الباب — لمدة إنت بتحددها وبسبب إنت بتكتبه. "
              "جوّه المدة معاه صلاحياتك، ما عدا حسابات الموظفين ومسح البيانات "
