@@ -37,7 +37,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-15'
+export const VERSION = 'pp-16'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -834,6 +834,20 @@ function viewerMain() {
       qa_see_book: 'الدكتور محتاج يشوف الطفل — اطلبوا ميعاد من «اطلب من العيادة» تحت.',
       rate_h: '⭐ قيّم الزيارة', rate_btn: 'قيّم زيارة', rate_note: 'رأيك بيوصل للعيادة من غير اسمك على الصفحة دي.',
       hours: '🗓️ مواعيد العيادة', call: 'اتصل', wa: 'واتساب العيادة', map: 'افتح الخريطة', loc: 'ar-EG-u-nu-latn',
+      // ط: «ابني محتاج إيه وإمتى؟» — the answer first, the rest folded.
+      nx_h: 'الجرعة الجاية', nx_dose: (d, of) => 'الجرعة ' + d + ' من ' + of,
+      ok_h: 'مفيش جرعات مستحقة دلوقتي', ok_s: 'هنفكّركم لما ميعاد أي جرعة يقرب.',
+      late_h: '⏰ جرعات فات ميعادها — كلّمونا نحدد ميعاد', late_was: d => 'كان ' + d,
+      later_h: '📅 جرعات جاية بعدها', gv_h: '✅ التطعيمات اللي خدها',
+      gv_doses: 'جرعة', gv_vax: 'تطعيم', gv_years: 'سنة', gv_last: d => 'آخر جرعة ' + d,
+      gv_n: n => n === 1 ? 'جرعة واحدة' : n === 2 ? 'جرعتين' : n <= 10 ? n + ' جرعات' : n + ' جرعة',
+      rel: n => n === 0 ? 'النهارده' : n === 1 ? 'بكرة' : n === 2 ? 'بعد يومين' : n <= 10 ? 'بعد ' + n + ' أيام' : n < 60 ? 'بعد ' + n + ' يوم'
+        : (m => m === 2 ? 'بعد شهرين تقريباً' : m <= 10 ? 'بعد ' + m + ' شهور تقريباً' : 'بعد ' + m + ' شهر تقريباً')(Math.round(n / 30)),
+      months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+      k_next: d => 'الجاية: ' + d, k_late: n => n === 1 ? 'جرعة فات ميعادها' : n + ' جرعات فات ميعادها', k_ok: '✓ مفيش جرعات مستحقة',
+      fd_tap: 'دوس عشان تشوف التفاصيل', fd_rate: 'دقيقة واحدة بتساعدنا نخدمكم أحسن', fd_ch: '📈 منحنى النمو',
+      fd_ask: 'من غير ما تتصلوا', fd_qa: 'السؤال بيوصل للدكتور', fd_hm: 'القياس بيوصل للعيادة', fd_up: 'صوّروا النتيجة وابعتوها من هنا',
+      guide: 'المواعيد استرشادية حسب سجل العيادة، والدكتور بيأكدها في الزيارة.',
       months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
     },
     en: {
@@ -880,6 +894,18 @@ function viewerMain() {
       qa_see_book: 'The doctor needs to see your child — ask for an appointment from «Ask the clinic» below.',
       rate_h: '⭐ Rate the visit', rate_btn: 'Rate the visit of', rate_note: 'Your opinion reaches the clinic; this page does not send your name.',
       hours: '🗓️ Clinic hours', call: 'Call', wa: "Clinic's WhatsApp", map: 'Open map', loc: 'en-GB',
+      nx_h: 'Next dose', nx_dose: (d, of) => 'Dose ' + d + ' of ' + of,
+      ok_h: 'No doses due right now', ok_s: 'We will remind you when a dose is coming up.',
+      late_h: '⏰ Missed doses — call us to book', late_was: d => 'was ' + d,
+      later_h: '📅 Later doses', gv_h: '✅ Vaccines given',
+      gv_doses: 'Doses', gv_vax: 'Vaccines', gv_years: 'Years', gv_last: d => 'Last ' + d,
+      gv_n: n => n === 1 ? '1 dose' : n + ' doses',
+      rel: n => n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : n < 60 ? 'In ' + n + ' days' : 'In about ' + Math.round(n / 30) + ' months',
+      months: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+      k_next: d => 'Next: ' + d, k_late: n => n === 1 ? '1 missed dose' : n + ' missed doses', k_ok: '✓ Nothing due',
+      fd_tap: 'Tap to see details', fd_rate: 'One minute helps us serve you better', fd_ch: '📈 Growth chart',
+      fd_ask: 'Without a phone call', fd_qa: 'The question goes to the doctor', fd_hm: 'The reading goes to the clinic', fd_up: 'Photograph the result and send it here',
+      guide: "Dates are a guide from the clinic's records; the doctor confirms them at the visit.",
       months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
     }
   }
@@ -1132,6 +1158,7 @@ function viewerMain() {
     v.appendChild(info)
     const ab = appBar(); if (ab) v.appendChild(ab)
     const kids = Array.isArray(payload.kids) ? payload.kids : [payload]
+    if (kids.some(k => k && k.vax && Array.isArray(k.vax.left))) { renderNew(v, kids); v.hidden = false; return }
     kids.forEach((k, i) => {
       const box = kids.length > 1 ? el('details', 'kid') : el('div', 'kid')
       if (kids.length > 1) { const s = el('summary', '', k.name || ''); box.appendChild(s); if (i === 0) box.open = true }
@@ -1155,6 +1182,161 @@ function viewerMain() {
     })
     v.hidden = false
   }
+  // ── ط (pp-16): «ابني محتاج إيه وإمتى؟» ─────────────────────────────────
+  // The answer leads: the next dose, what was missed, what comes after. Every
+  // other part is one folded line, opened with a touch; nothing was taken
+  // off the page, it is in order of what the family came for.
+  const DAY = 864e5
+  const today0 = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) }
+  const dayOf = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || '')); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3]) : NaN }
+  const dmy = iso => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(String(iso || '')); return m ? m[3] + '/' + m[2] + '/' + m[1] : String(iso || '') }
+  const dayMonth = iso => { const x = dayOf(iso); if (isNaN(x)) return ''; const d = new Date(x); return d.getUTCDate() + ' ' + t('months')[d.getUTCMonth()] }
+  let curKid = 0
+  function split(k) {
+    const now = today0(), left = (k.vax && Array.isArray(k.vax.left) ? k.vax.left : []).filter(x => x && !isNaN(dayOf(x.at)))
+    return { late: left.filter(x => dayOf(x.at) < now), up: left.filter(x => dayOf(x.at) >= now) }
+  }
+  function ltr(txt) { const b = el('bdi', '', txt); b.dir = 'ltr'; return b }
+  function dots(x) {
+    const s = el('span', 'dts'); const of = Math.min(+x.of || 0, 8)
+    for (let i = 0; i < of; i++) s.appendChild(el('i', i < (+x.done || 0) ? 'on' : ''))
+    return s
+  }
+  function doseRow(icon, x, when, cls) {
+    const r = el('div', 'vrow ' + (cls || ''))
+    r.appendChild(el('span', 'vic', icon))
+    const m = el('div', 'vtx'); m.appendChild(el('b', '', pick(x, 'n')))
+    const sm = el('small'); if (x.br) sm.appendChild(el('span', 'br', x.br))
+    if (x.d && x.of) { sm.appendChild(document.createTextNode(T[L].nx_dose(x.d, x.of) + ' ')); sm.appendChild(dots(x)) }
+    m.appendChild(sm); r.appendChild(m)
+    r.appendChild(el('span', 'vwhen')).appendChild(ltr(when))
+    return r
+  }
+  function nextCard(k) {
+    const { late, up } = split(k)
+    const wrap = el('div', 'nxw')
+    if (up.length) {
+      const x = up[0], n = Math.round((dayOf(x.at) - today0()) / DAY)
+      const c = el('div', 'nxh'); c.appendChild(el('div', 'nxl', t('nx_h')))
+      const v = el('div', 'nxv'); v.appendChild(el('span', 'nxi', '💉'))
+      const m = el('div'); m.appendChild(el('b', '', pick(x, 'n')))
+      if (x.br) m.appendChild(el('span', 'br', x.br))
+      if (x.d && x.of) { const sm = el('small', '', T[L].nx_dose(x.d, x.of) + ' '); sm.appendChild(dots(x)); m.appendChild(sm) }
+      v.appendChild(m); c.appendChild(v)
+      const d = el('div', 'nxd'); d.appendChild(el('b')).appendChild(ltr(dmy(x.at))); d.appendChild(el('span', '', T[L].rel(n)))
+      c.appendChild(d); wrap.appendChild(c)
+    } else if (!late.length && k.vax && k.vax.given && k.vax.given.length) {
+      const c = el('div', 'nxh ok'); const v = el('div', 'nxv'); v.appendChild(el('span', 'nxi', '✅'))
+      const m = el('div'); m.appendChild(el('b', '', t('ok_h'))); m.appendChild(el('small', '', t('ok_s')))
+      v.appendChild(m); c.appendChild(v); wrap.appendChild(c)
+    }
+    if (late.length) {
+      const s = el('section', 'sec late'); s.appendChild(el('h2', '', t('late_h')))
+      late.slice(0, 8).forEach(x => s.appendChild(doseRow('⏰', x, T[L].late_was(dmy(x.at)), 'lt')))
+      wrap.appendChild(s)
+    }
+    if (up.length > 1) {
+      const s = el('section', 'sec'); const h = el('h2', '', t('later_h') + ' '); h.appendChild(el('span', 'cnt', String(up.length - 1)))
+      s.appendChild(h); up.slice(1, 8).forEach(x => s.appendChild(doseRow('💉', x, dmy(x.at)))); wrap.appendChild(s)
+    }
+    return wrap
+  }
+  function givenBox(k) {
+    const g = k.vax && Array.isArray(k.vax.given) ? k.vax.given : []
+    if (!g.length) return null
+    const s = el('section', 'sec gvn'); s.appendChild(el('h2', '', t('gv_h')))
+    const kb = el('div', 'kbs')
+    ;[[k.vax.doses, 'gv_doses'], [g.length, 'gv_vax'], [k.vax.years, 'gv_years']].forEach(([n, l]) => {
+      const b = el('div', 'kb1'); b.appendChild(el('b', '', String(+n || 0))); b.appendChild(el('small', '', t(l))); kb.appendChild(b)
+    })
+    s.appendChild(kb)
+    const gs = el('div', 'gs')
+    g.slice(0, 30).forEach(x => {
+      const c = el('div', 'g'); c.appendChild(el('b', '', pick(x, 'n')))
+      if (Array.isArray(x.br) && x.br.length) { const bs = el('div', 'bs'); x.br.slice(0, 3).forEach(b => bs.appendChild(el('span', 'br', b))); c.appendChild(bs) }
+      const gm = el('div', 'gm'); gm.appendChild(el('span', 'gn', T[L].gv_n(+x.c || 0)))
+      const sm = el('small'); sm.appendChild(document.createTextNode(T[L].gv_last('') )); sm.appendChild(ltr(dmy(x.last))); gm.appendChild(sm)
+      c.appendChild(gm); gs.appendChild(c)
+    })
+    s.appendChild(gs)
+    return s
+  }
+  // One folded line: an icon in its box, a title, a small line, an arrow.
+  // The part keeps its own heading out (the line says it already).
+  function fold(cls, node, title, sub) {
+    if (!node || node.tagName === 'SPAN') return null
+    const h = node.querySelector('h2'); const txt = title || (h ? h.textContent : '')
+    if (h && !title) h.remove()
+    const m = /^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u.exec(txt)
+    const d = el('details', 'fold ' + cls)
+    const su = el('summary'); su.appendChild(el('span', 'ic', m ? m[1] : '•'))
+    const tx = el('span', 'tx'); tx.appendChild(el('b', '', m ? m[2] : txt)); if (sub) tx.appendChild(el('small', '', sub))
+    su.appendChild(tx); su.appendChild(el('span', 'cv')); d.appendChild(su)
+    const bd = el('div', 'fbd'); bd.appendChild(node); d.appendChild(bd)
+    d.addEventListener('toggle', () => { if (d.open && typeof parent !== 'undefined' && parent !== window) try { parent.postMessage('pp-size', '*') } catch (e) {} })
+    return d
+  }
+  function kidPanel(k, many) {
+    const box = el('div', 'kpan')
+    const add = n => { if (n) box.appendChild(n) }
+    // The next appointment is the other «when»: right under the next dose,
+    // before what was missed.
+    const nx = nextCard(k), rest = (Array.isArray(k.cards) ? k.cards : []).filter(c => !c.vx_old)
+    if (rest.length) { const hero = nx.querySelector('.nxh'); hero ? hero.after(cards(rest)) : nx.prepend(cards(rest)) }
+    add(nx)
+    // A visit just had: the survey sits high, while it is fresh.
+    if (Array.isArray(k.rate) && k.rate.length && (KIND === 'p' || KIND === 'f')) add(fold('fbw', rate(k), '', t('fd_rate')))
+    if (k.ups && Array.isArray(k.ups.orders) && k.ups.orders.length && (KIND === 'p' || KIND === 'f')) add(fold('upw np', ups(k), '', t('fd_up')))
+    add(givenBox(k))
+    ;(Array.isArray(k.sections) ? k.sections : []).filter(sec => !sec.vx_old).forEach(sec => add(fold('spw', section(sec), '', pick(sec, 'sub'))))
+    const ch = (Array.isArray(k.charts) ? k.charts : []).slice(0, 4)
+    if (ch.length) {
+      const wrap = el('div'); ch.forEach(c => wrap.appendChild(chart(c)))
+      add(fold('chw', wrap, t('fd_ch'), ch.map(c => pick(c, 'title')).filter(Boolean).join(' · ')))
+    }
+    if (k.reads && Array.isArray(k.reads.kinds) && k.reads.kinds.length && (KIND === 'p' || KIND === 'f')) add(fold('np', reads(k), '', t('fd_hm')))
+    if (typeof k.doc === 'string' && k.doc) {
+      const f = el('iframe', 'doc'); f.setAttribute('sandbox', 'allow-scripts allow-modals')
+      f.setAttribute('title', k.name || ''); f.srcdoc = (L === 'en' && typeof k.doc_en === 'string' && k.doc_en) ? k.doc_en : k.doc
+      add(f)
+    }
+    if (k.qa && typeof k.qa === 'object' && (KIND === 'p' || KIND === 'f')) add(fold('np', qa(k), '', t('fd_qa')))
+    if (Array.isArray(k.vx) && k.vx.length && Array.isArray(payload.asks) && payload.asks.some(a => a.t === 'vax') && (KIND === 'p' || KIND === 'f')) add(fold('opw np', vaxBox(k), '', t('fd_tap')))
+    if (Array.isArray(payload.asks) && payload.asks.length && (KIND === 'p' || KIND === 'f') && (payload.asks.some(a => a.t !== 'vax') || (k.reqs || []).length)) add(fold('akw np', asks(k), '', t('fd_ask')))
+    return box
+  }
+  function kidStatus(k) {
+    const { late, up } = split(k)
+    if (late.length) return ['lt', T[L].k_late(late.length)]
+    if (up.length) return ['nx', T[L].k_next(dayMonth(up[0].at))]
+    if (k.vax && k.vax.given && k.vax.given.length) return ['ok', t('k_ok')]
+    return null
+  }
+  function renderNew(v, kids) {
+    if (curKid >= kids.length) curKid = 0
+    if (kids.length > 1) {
+      const tabs = el('div', 'ktabs'); tabs.setAttribute('role', 'tablist')
+      const pans = []
+      kids.forEach((k, i) => {
+        const b = el('button', 'kt'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(i === curKid))
+        const nm = String(pick(k, 'name') || '')
+        b.appendChild(el('span', 'av', nm.slice(0, 1) || '•'))
+        const kn = el('span', 'kn'); kn.appendChild(el('b', '', (L === 'en' ? '' : k.short) || nm)); const ag = pick(k, 'age'); if (ag) kn.appendChild(el('small', '', ag))
+        b.appendChild(kn)
+        const st = kidStatus(k); if (st) b.appendChild(el('span', 'ks ' + st[0], st[1]))
+        b.onclick = () => { curKid = i; [...tabs.children].forEach((x, j) => x.setAttribute('aria-selected', String(j === i))); pans.forEach((p, j) => { p.hidden = j !== i }); if (parent !== window) try { parent.postMessage('pp-size', '*') } catch (e) {} }
+        tabs.appendChild(b)
+      })
+      v.appendChild(tabs)
+      kids.forEach((k, i) => { const p = kidPanel(k, true); p.hidden = i !== curKid; pans.push(p); v.appendChild(p) })
+    } else {
+      v.appendChild(kidPanel(kids[0], false))
+    }
+    v.appendChild(el('p', 'guide', t('guide')))
+  }
+  // Printing opens every fold, so the paper has the whole page.
+  addEventListener('beforeprint', () => document.querySelectorAll('details.fold').forEach(d => { d.dataset.was = d.open ? '1' : ''; d.open = true }))
+  addEventListener('afterprint', () => document.querySelectorAll('details.fold').forEach(d => { d.open = d.dataset.was === '1' }))
   // «اطلب من العيادة» (أ-٥): اللي الطفل طلبه وحالته، وزرار لكل نوع العيادة فاتحاه.
   function asks(k) {
     const s = el('section', 'sec asks')
@@ -1772,6 +1954,46 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 #acts a small{color:var(--muted);font-size:11px}#acts .wa{grid-column:1/-1;background:#16a34a;color:#fff;border:0;text-align:center;font-weight:700}
 #addr{font-size:12.5px;color:#475569;margin:10px 0 0}#addr a{color:var(--brand);font-weight:700}
 footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px}
+.nxh{background:linear-gradient(135deg,#ecfeff,#fff);border:1.5px solid #7dd3fc;border-radius:18px;padding:12px 14px;margin:4px 0 12px;box-shadow:0 6px 18px -12px rgba(10,94,120,.45);animation:fdIn .45s ease both}
+.nxl{font-size:12.5px;font-weight:800;color:#0891b2;margin-bottom:6px}
+.nxv{display:flex;align-items:center;gap:12px}.nxv>div{flex:1;min-width:0}.nxv b{display:block;font-size:18px;line-height:1.35;color:var(--ink)}
+.nxv small{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:#475569;font-size:13px;margin-top:3px}
+.nxi{flex:0 0 46px;height:46px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px}
+.nxd{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:9px;border-top:1px dashed #bae6fd}
+.nxd b{font-size:17px;color:var(--brand)}.nxd span{font-size:13px;font-weight:800;color:#fff;background:#0891b2;border-radius:999px;padding:2px 11px}
+.nxh.ok{background:linear-gradient(135deg,#f0fdf4,#fff);border-color:#86efac}.nxh.ok .nxi{background:#16a34a}.nxh.ok b{font-size:16px}
+.br{display:inline-block;background:#f0f9fc;color:var(--brand);border:1px solid #cfe8f3;border-radius:999px;padding:0 8px;font-size:12px;font-weight:700;margin:3px 0 0;margin-inline-end:4px}
+.dts{display:inline-flex;gap:3px;vertical-align:middle}.dts i{width:8px;height:8px;border-radius:50%;background:#dbeef6;display:inline-block}.dts i.on{background:var(--brand)}
+.vrow{display:flex;align-items:center;gap:10px;padding:8px 2px;border-top:1px solid var(--line)}.vrow:first-of-type{border-top:0}
+.vic{flex:0 0 auto;font-size:18px}.vtx{flex:1;min-width:0}.vtx b{display:block;font-size:14.5px}.vtx small{display:flex;align-items:center;flex-wrap:wrap;gap:6px;color:var(--muted);font-size:12.5px}
+.vwhen{flex:0 0 auto;font-size:13px;font-weight:700;color:var(--brand)}.sec.late{border:1.5px solid #fed7aa;background:#fffaf5}.sec.late h2{color:#c2410c}.vrow.lt .vwhen{color:#c2410c}
+.cnt{display:inline-block;background:#e0f2fe;color:var(--brand);border-radius:999px;padding:0 9px;font-size:13px}
+.kbs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 10px}.kb1{background:#f0f9fc;border-radius:12px;padding:8px;text-align:center}.kb1 b{display:block;font-size:20px;color:var(--brand);line-height:1.2}.kb1 small{color:var(--muted);font-size:12px}
+.gs{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.g{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.g>b{display:block;font-size:14px}
+.gm{display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;margin-top:4px}.gn{font-weight:800;color:#15803d;font-size:13px}.gm small{color:var(--muted);font-size:11.5px}
+.fold{background:#fff;border:1px solid #e2e8f0;border-radius:14px;margin:10px 0;overflow:hidden;box-shadow:0 4px 14px -10px rgba(2,45,59,.35)}
+.fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:12px;padding:11px 13px;-webkit-tap-highlight-color:transparent;transition:background .2s}
+.fold>summary::-webkit-details-marker{display:none}.fold>summary:active{filter:brightness(.96)}
+.fold>summary .ic{flex:0 0 38px;height:38px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;background:#f0f9fc}
+.fold>summary .tx{flex:1;min-width:0}.fold>summary .tx b{display:block;font-size:14.5px;line-height:1.4}.fold>summary .tx small{display:block;font-size:12px;color:#64748b;margin-top:1px}
+.fold>summary .cv{flex:0 0 9px;width:9px;height:9px;border:solid currentColor;border-width:0 2.5px 2.5px 0;transform:translateY(-3px) rotate(45deg);transition:transform .3s;margin:0 4px;opacity:.7}
+.fold[open]>summary .cv{transform:translateY(2px) rotate(-135deg)}
+.fold>.fbd{padding:2px 12px 12px}.fold[open]>.fbd{animation:fdIn .35s ease both}.fold .fbd>.sec{box-shadow:none;padding:4px 0;margin:0}
+.fbw{border-color:#fde68a}.fbw>summary{background:#fffbeb;color:#92400e}.fbw>summary .ic{background:#fef3c7}.fbw>summary .tx small{color:#a16207}
+.opw{border-color:#e9d5ff}.opw>summary{background:#faf5ff;color:#6d28d9}.opw>summary .ic{background:#f3e8ff}
+.upw{border-color:#bae6fd}.upw>summary{background:#f0f9ff;color:#075985}
+.ktabs{display:flex;flex-direction:column;gap:7px;margin:0 0 12px}
+.kt{display:flex;align-items:center;gap:10px;width:100%;font:inherit;text-align:start;background:#fff;border:1.5px solid #dbeef6;border-radius:14px;padding:8px 10px;cursor:pointer;color:var(--ink);-webkit-tap-highlight-color:transparent;transition:background .2s,border-color .2s,box-shadow .2s,transform .15s}
+.kt:active{transform:scale(.985)}.kt[aria-selected=true]{background:#f0f9fc;border-color:var(--brand);box-shadow:0 6px 16px -10px rgba(10,94,120,.6)}
+.kt .av{flex:0 0 36px;width:36px;height:36px;border-radius:50%;background:#e0f2fe;color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;transition:background .2s,color .2s}
+.kt[aria-selected=true] .av{background:var(--brand);color:#fff}
+.kn{flex:1;min-width:0}.kn b{display:block;font-size:15px;line-height:1.35}.kn small{display:block;font-size:12px;color:#64748b}
+.ks{flex:0 0 auto;max-width:44%;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;text-align:center;line-height:1.5}
+.ks.nx{background:#e0f2fe;color:#0a5e78}.ks.lt{background:#ffedd5;color:#c2410c}.ks.ok{background:#dcfce7;color:#15803d}
+.kpan{animation:fdIn .35s ease both}.guide{font-size:12px;color:var(--muted);text-align:center;margin:14px 6px}
+@keyframes fdIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.nxh,.kpan,.fold[open]>.fbd{animation:none!important}.fold>summary .cv,.kt{transition:none}}
+@media print{.fold.np,.ktabs{display:none!important}.fold{box-shadow:none;break-inside:avoid}.fold>summary .cv{display:none}}
 @media print{.hero,#lang,.bar .btn,.lnk,#ad,.safe,footer,.asks,.vx,.rate{display:none}#view{margin:0}body{background:#fff}.chart{break-inside:avoid;box-shadow:none;border:1px solid #d8dde2}.chart .reads{display:none}}
 </style></head><body>
 <header class="hero">
