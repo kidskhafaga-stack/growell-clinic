@@ -25,6 +25,10 @@ class UserSession(db.Model):
     last_seen_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)  # UTC
     ip = db.Column(db.String(45))
     agent = db.Column(db.String(200))
+    # The browser's own long-lived mark (cookie ``gc_device``), so «a new
+    # device» is this browser never seen for the person — not a new address,
+    # which the clinic's router hands out afresh every morning.
+    device_id = db.Column(db.String(32), index=True)
     ended_at = db.Column(db.DateTime)         # UTC; None while the device is in
     # logout · idle · kicked · kicked_all · password · role · disabled · new_login
     ended_reason = db.Column(db.String(20))

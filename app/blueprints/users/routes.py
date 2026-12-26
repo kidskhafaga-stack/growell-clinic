@@ -177,6 +177,10 @@ def _developer_account_is_the_owners():
 
 # Security-relevant actions worth surfacing as their own filter in the log.
 AUDIT_ACTIONS = ["login", "login_failed", "login_disabled", "logout",
+                 # The rest of the sign-in page (SECURITY_PLAN أ-٥ (٣)): a
+                 # name locked out, the code right and wrong, a device
+                 # signed out by somebody.
+                 "login_locked", "login_2fa", "login_2fa_failed", "session.end",
                  # Too many wrong passwords from one device (SECURITY_PLAN
                  # أ-٢): a try refused while that desk waits its time out.
                  "login_device_locked", "settings.security",
@@ -308,13 +312,38 @@ def retention_destroyed():
 def audit():
     """Security & activity audit trail: who did what, when and from where.
     Filterable by user and action; failed sign-ins are highlighted."""
+    from datetime import datetime as _dt, time as _time, timedelta as _td
+
+    from app.models.activity_log import LOGIN_ACTIONS, LOGIN_FLAGS
+    from app.utils.clock import to_utc
+    from app.utils.export import parse_date
+    from app.utils.user_sessions import device
+
     action = (request.args.get("action") or "").strip()
     user_id = request.args.get("user_id", type=int)
+    # The login log (SECURITY_PLAN أ-٥ (٣)) is this screen narrowed to the
+    # sign-in page, with a flag and a date range on top.
+    kind = "login" if request.args.get("kind") == "login" else ""
+    flag = request.args.get("flag") or ""
+    flag = flag if flag in LOGIN_FLAGS + ("failed",) else ""
+    start, end = parse_date(request.args.get("start")), parse_date(request.args.get("end"))
     q = ActivityLog.query
     if action:
         q = q.filter(ActivityLog.action == action)
+    if kind or flag:
+        q = q.filter(ActivityLog.action.in_(LOGIN_ACTIONS))
+    if flag == "failed":
+        q = q.filter(ActivityLog.action.in_(("login_failed", "login_2fa_failed",
+                                             "login_locked", "login_device_locked")))
+    elif flag:
+        q = q.filter(ActivityLog.action == "login", ActivityLog.detail.contains(flag))
     if user_id:
         q = q.filter(ActivityLog.user_id == user_id)
+    # Dates are the clinic's days, the column is UTC.
+    if start:
+        q = q.filter(ActivityLog.created_at >= to_utc(_dt.combine(start, _time.min)))
+    if end:
+        q = q.filter(ActivityLog.created_at < to_utc(_dt.combine(end + _td(days=1), _time.min)))
     pagination = paginate(q.order_by(ActivityLog.created_at.desc()), default=50)
     # Failed sign-ins in the last 24h — a quick brute-force signal.
     from datetime import datetime, timedelta
@@ -326,7 +355,10 @@ def audit():
         "users/audit.html", entries=pagination.items, pagination=pagination,
         users=User.query.order_by(User.full_name).all(),
         actions=AUDIT_ACTIONS, action=action, user_id=user_id,
-        failed_24h=failed_24h)
+        failed_24h=failed_24h, kind=kind, flag=flag, flags=LOGIN_FLAGS,
+        login_actions=LOGIN_ACTIONS,
+        start=request.args.get("start") if start else "",
+        end=request.args.get("end") if end else "", device=device)
 
 
 # ------------------------------------------- the devices in now (أ-٥) ----

@@ -168,15 +168,16 @@ def finish_login(user, remember, next_page=None):
     # so the token is inside it — and inside the «remember me» cookie.
     from app.utils import user_sessions
 
-    user_sessions.start(user, client_ip())
+    row = user_sessions.start(user, client_ip())
     login_user(user, remember=remember)
     # Apply the user's preferred UI language (doctors default to English).
     if user.language:
         set_locale(user.language)
     user.last_login_at = datetime.utcnow()
+    # «New device» and «after hours» ride on the row (SECURITY_PLAN أ-٥ (٣)).
     ActivityLog.record(
         "login", user_id=user.id, entity="user", entity_id=user.id,
-        ip_address=client_ip(),
+        ip_address=client_ip(), detail=",".join(row.flags) or None,
     )
     db.session.commit()
 

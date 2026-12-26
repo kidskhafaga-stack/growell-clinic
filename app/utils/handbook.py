@@ -5638,6 +5638,21 @@ SECTIONS = [
              "out (your own new password, only your other devices). A device that "
              "was signed out says why on the sign-in page, even with «Remember "
              "me» ticked."),
+            ("<b>سجل الدخول 🔑</b>: من «سجل الأمان والنشاط» ← «سجل الدخول»: كل "
+             "دخول ومحاولة، بالمتصفح والعنوان. الدخول من متصفح عمر الشخص ما دخل "
+             "منه بيتعلّم «جهاز جديد»، والدخول برّه مواعيد العيادة بيتعلّم «برّه "
+             "المواعيد» (المواعيد بتتكتب في الإعدادات ← أمان تسجيل الدخول، "
+             "وفاضية يعني مفيش). وكل علامة ليها زرار يعرضها لوحدها، و«فشل أو "
+             "اتقفل» بيعرض الباسورد الغلط والكود الغلط والقفل المؤقت. وفيه فلتر "
+             "بالشخص والتاريخ (أيام العيادة).",
+             "<b>The sign-in log 🔑</b>: from «Security & activity log» → «Sign-in "
+             "log»: every sign-in and every try, with the browser and the address. "
+             "A sign-in from a browser the person never used before is marked «New "
+             "device», and one outside the clinic's hours «After hours» (the hours "
+             "are set in Settings → Login security; empty means none). Each mark "
+             "has a button that shows it alone, and «Failed or locked» shows wrong "
+             "passwords, wrong codes and the temporary locks. Filter by person and "
+             "by date (the clinic's days)."),
             ("<b>دخول المطوّر</b> (لصاحب المنشأة): حساب المبرمج ما بيدخلش "
              "غير لما إنت تفتح له الباب — لمدة إنت بتحددها وبسبب إنت بتكتبه. "
              "جوّه المدة معاه صلاحياتك، ما عدا حسابات الموظفين ومسح البيانات "

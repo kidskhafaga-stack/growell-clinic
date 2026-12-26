@@ -970,9 +970,19 @@
           <option value="1" {{ 'selected' if one_device == '1' else '' }}>{{ t('common.yes') }}</option>
           <option value="0" {{ 'selected' if one_device == '0' else '' }}>{{ t('common.no') }}</option>
         </select></div>
+      <div class="form-row" style="max-width:150px;" data-login-hours>
+        <label for="login_hours_from">{{ t('settings.login_hours_from') }}</label>
+        <input class="input" type="time" id="login_hours_from" name="login_hours_from"
+               value="{{ values.get('login_hours_from','') }}"></div>
+      <div class="form-row" style="max-width:150px;">
+        <label for="login_hours_to">{{ t('settings.login_hours_to') }}</label>
+        <input class="input" type="time" id="login_hours_to" name="login_hours_to"
+               value="{{ values.get('login_hours_to','') }}"></div>
     </div>
     <p class="hint">{{ t('settings.idle_lock_hint') }} {{ t('settings.single_login_hint') }}
-      <a href="{{ url_for('users.sessions') }}">{{ t('sessions.title') }}</a></p>
+      {{ t('settings.login_hours_hint') }}
+      <a href="{{ url_for('users.sessions') }}">{{ t('sessions.title') }}</a> ·
+      <a href="{{ url_for('users.audit', kind='login') }}">{{ t('audit.login_log') }}</a></p>
   </div>
 
   <!-- ETA e-invoicing -->

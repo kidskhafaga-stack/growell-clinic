@@ -1786,7 +1786,10 @@
     "idle_lock_minutes": "Sign a device out after (minutes with no activity)",
     "idle_lock_hint": "Zero turns it off. Screens that refresh themselves (the bell, the waiting-room board) are not activity; the server signs the device out.",
     "single_login": "An ordinary account signs in on one device only",
-    "single_login_hint": "Off out of the box. When on, signing in on another device signs the first out; administrators are not included. Leave it off where somebody uses one account on two desks, or on a computer and a phone at once."
+    "single_login_hint": "Off out of the box. When on, signing in on another device signs the first out; administrators are not included. Leave it off where somebody uses one account on two desks, or on a computer and a phone at once.",
+    "login_hours_from": "Clinic hours from",
+    "login_hours_to": "to",
+    "login_hours_hint": "With clinic hours set, a sign-in outside them is marked «after hours» in the sign-in log; empty means no hours (as in a hospital)."
   },
   "errors": {
     "403_title": "Forbidden",
@@ -4809,7 +4812,19 @@
     "act_logout": "Logout",
     "failed_24h": "{n} failed sign-in attempt(s) in the last 24h.",
     "view_failed": "View them",
-    "act_login_support_closed": "Developer sign-in while the door was shut"
+    "act_login_support_closed": "Developer sign-in while the door was shut",
+    "login_log": "Sign-in log",
+    "chip_all": "All activity",
+    "flag_new_device": "New device",
+    "flag_after_hours": "After hours",
+    "flag_failed": "Failed or locked",
+    "from": "From",
+    "to": "To",
+    "apply": "Show",
+    "act_login_2fa_failed": "Wrong verification code",
+    "act_login_2fa": "Signed in with the code",
+    "act_login_locked": "Name locked for a while",
+    "act_login_device_locked": "Device locked for a while"
   },
   "compliance": {
     "title": "Immunization compliance",
