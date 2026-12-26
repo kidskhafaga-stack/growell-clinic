@@ -7,6 +7,7 @@ here ensures SQLAlchemy registers every table when ``db.create_all()`` runs.
 from app.models.about_person import AboutPerson
 from app.models.activity_log import ActivityLog
 from app.models.user_session import UserSession
+from app.models.loyalty import LoyaltyRedemption
 from app.models.ai_usage import AiUsage
 from app.models.appointment import (
     ACTIVE_STATUSES,
@@ -492,6 +493,7 @@ __all__ = [
     "AboutPerson",
     "ActivityLog",
     "UserSession",
+    "LoyaltyRedemption",
     "AiUsage",
     "Family",
     "ClinicRoom",

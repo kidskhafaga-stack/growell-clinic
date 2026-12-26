@@ -5736,6 +5736,20 @@ SECTIONS = [
         "icon": "gear",
         "title": ("الإعدادات وأدوات البيانات", "Settings & data tools"),
         "lines": [
+            ("<b>🎁 نقاط الولاء (٢٦ ديسمبر):</b> من الإعدادات ← «نقاط الولاء»، للمدير. <b>مقفولة لحد ما تشغّلها</b>. "
+             "الأهل بيجمعوا نقاط من الفلوس اللي دفعوها فعلاً على فواتير أطفالهم (ناقص اللي اترجع)، ومن الجرعات "
+             "اللي اتسجّلت إنها اتدّت في العيادة (مش برّه). النقاط للعيلة كلها لو الطفل في عيلة، وإلا للطفل لوحده. "
+             "بتحدد كل كام جنيه بكام نقطة، وكام نقطة للجرعة، والنقطة صالحة كام يوم (من ٣٠ لـ ١٠٩٥). "
+             "والمكافآت: النوع (شهادة، خصم بمبلغ، خدمة مجانية، هدية)، والأيقونة، والاسم بالعربي والإنجليزي، "
+             "والنقاط، والقيمة، وأقصى عدد مرات، وتاريخ من ولحد، والترتيب. المكافأة اللي اتاخدت قبل كده مابتتمسحش: بتتوقف بس. "
+             "و«اعرض النقاط للأهل» بيحط كارت النقاط في صفحتهم. كل تغيير بيتسجّل في سجل النشاط.",
+             "<b>🎁 Loyalty points (26 Dec):</b> Settings → «Loyalty points», for the admin. <b>Off until you turn it on</b>. "
+             "Families earn points from what they actually paid on their children's bills (less refunds) and from doses "
+             "recorded as given at the clinic (not outside). The points belong to the whole family when the child is in one, "
+             "otherwise to the child. You set how many pounds make how many points, the points per dose, and how many days "
+             "a point lasts (30 to 1095). Rewards: kind (certificate, money off, free service, gift), icon, Arabic and English "
+             "name, points, value, most times, from/until dates, and order. A reward taken before cannot be deleted, only stopped. "
+             "«Show the points to the parents» puts the points card on their page. Every change is logged."),
             ("<b>تبويبات شاشة الإعدادات متجمّعة بأبوابها:</b> فوق الشاشة «الإعدادات "
              "الطبية» (إكلينيكي ونص الموافقة)، و«التشغيلية والإدارية» (العيادة "
              "والشعار والترقيم واللوحة والقوايم والسياسات والفاتورة الإلكترونية)، "
