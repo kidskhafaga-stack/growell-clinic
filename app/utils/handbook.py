@@ -5770,7 +5770,11 @@ SECTIONS = [
              "<b>وفي ملف الطفل</b> ← تبويب الحسابات، كارت «🎁 نقاط الطفل» أو «نقاط العيلة» (وأسماء الإخوات): الرصيد، "
              "وجاي منين (مدفوع آخر كام يوم، وكام جرعة)، واللي هيخلص قريب، والمكافآت. اللي بياخد فلوس بيدوس «استبدال» "
              "ويكتب ملاحظة لو عايز، والبرنامج بيقوله يعمل إيه (يطبّق الخصم، أو يطلّع الشهادة، أو يسلّم الهدية). "
-             "وسجل آخر ٢٠ استبدال، والمدير بس اللي يلغي استبدال وترجع النقاط.",
+             "وسجل آخر ٢٠ استبدال، والمدير بس اللي يلغي استبدال وترجع النقاط. "
+             "<b>ومكافأة «خصم بمبلغ» بتتاخد من شاشة التحصيل</b>، على الفاتورة نفسها: تحت الخصم فيه «استبدال نقاط على الفاتورة دي» "
+             "بالرصيد والمكافآت اللي الرصيد يكفيها، تختار واحدة فينزل خصمها من الإجمالي قبل ما تحصّل. الاستبدال بيتسجّل على الفاتورة، "
+             "ونصيب الدكتور بيتحسب على السعر بعد الخصم. لو الفاتورة أقل من قيمة الخصم، مابيتخصمش ومابتتاخدش نقاط. "
+             "والاستبدال اللي على فاتورة مابيتلغيش من الملف: لو الفاتورة اترجعت كلها، النقاط بترجع لوحدها.",
              "<b>🎁 Loyalty points (26 Dec):</b> Settings → «Loyalty points», for the admin. <b>Off until you turn it on</b>. "
              "Families earn points from what they actually paid on their children's bills (less refunds) and from doses "
              "recorded as given at the clinic (not outside). The points belong to the whole family when the child is in one, "
@@ -5781,7 +5785,12 @@ SECTIONS = [
              "<b>On the child's file</b> → the money tab, a «🎁 Child's points» or «Family points» card (with the brothers' names): "
              "the balance, where it came from (paid in the last days, doses), what expires soon, and the rewards. Whoever takes "
              "money presses «Redeem», adds a note if wanted, and is told what to do (apply the discount, issue the certificate, "
-             "hand over the gift). The last 20 redemptions are listed, and only the admin cancels one and gives the points back."),
+             "hand over the gift). The last 20 redemptions are listed, and only the admin cancels one and gives the points back. "
+             "<b>A «money off» reward is taken at the till</b>, on the bill itself: under the discount, «Use points on this bill» "
+             "shows the balance and the rewards it can buy; pick one and its amount comes off the total before you collect. The "
+             "redemption is written on the bill, and the doctor's share is worked out on the lower price. A bill smaller than the "
+             "reward is refused and no points are used. A redemption on a bill is not undone from the file: when the whole bill "
+             "is refunded, its points come back by themselves."),
             ("<b>تبويبات شاشة الإعدادات متجمّعة بأبوابها:</b> فوق الشاشة «الإعدادات "
              "الطبية» (إكلينيكي ونص الموافقة)، و«التشغيلية والإدارية» (العيادة "
              "والشعار والترقيم واللوحة والقوايم والسياسات والفاتورة الإلكترونية)، "

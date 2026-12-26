@@ -4501,6 +4501,10 @@ def loyalty_redeem(patient_id):
         flash(t("loyalty.err_maxed", n=rw["taken"]), "error")
     elif b["balance"] < rw["cost"]:
         flash(t("loyalty.err_short", have=b["balance"], need=rw["cost"]), "error")
+    elif rw["kind"] == "disc":
+        # LOYALTY_PLAN.md ن-٣ — a discount goes on the bill, at the till, so
+        # the points and the money it took off are written together.
+        flash(t("loyalty.err_disc_at_till"), "warning")
     else:
         import re as _re
         note = _re.sub(r"[<>`]", "", request.form.get("note") or "").strip()[:120] or None

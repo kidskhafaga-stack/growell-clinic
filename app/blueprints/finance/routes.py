@@ -3999,6 +3999,19 @@ def _checkout_screen(appt, patient):
         if disc is not None:
             _apply_named_discount(invoice, disc)
         _apply_coverage(invoice, patient, auto_discount=auto)
+        # LOYALTY_PLAN.md ن-٣ — points taken as a discount on this very bill,
+        # after the cover and the named discount, so it comes off what the
+        # family pays. Refused (with the reason) rather than half-applied.
+        pts_key = (request.form.get("points_reward") or "").strip()
+        if pts_key:
+            from app.utils import loyalty as _ly
+            try:
+                _pts = _ly.apply_to_invoice(invoice, patient, pts_key, current_user.id)
+                ActivityLog.record("loyalty.redeem", user_id=current_user.id, entity="patient",
+                                   entity_id=patient.id, ip_address=client_ip(),
+                                   detail=f"#{_pts.id} {_pts.points} → {_pts.title} · {invoice.invoice_number}"[:400])
+            except _ly.RewardError as err:
+                flash(t(err.key), "warning")
         invoice.recalc_status()
 
         # Split payment: parallel amount[]/method[] (collect now); may be empty
@@ -4124,12 +4137,22 @@ def _checkout_screen(appt, patient):
         my_services=_my_services, other_services=_other_services,
         discounts=NamedDiscount.query.filter_by(is_active=True).order_by(NamedDiscount.name).all(),
         suggested=suggested, suggested_amount=suggested_amount,
+        points=_till_points(patient),
         # Both halves of «باقة وجلسة بجلسة» on the one screen: the offers this
         # family could buy, and the balances they already have.
         package_offers=_package_offers(lang),
         patient_packages=_open_packages(patient_id),
         payment_methods=PAYMENT_METHODS,
     )
+
+
+def _till_points(patient):
+    """LOYALTY_PLAN.md ن-٣ — the points rewards the family can take off this
+    bill, or ``None`` (points off, or nothing in reach)."""
+    from app.utils import loyalty
+
+    got = loyalty.till_offers(patient)
+    return got if got and got["rewards"] else None
 
 
 def _family_owed(patient, exclude_id=None, limit=10):
