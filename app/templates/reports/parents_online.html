@@ -92,11 +92,12 @@
 <div class="card" style="margin-bottom:14px;" data-ps-actions>
   <h3 class="ps-h"><i class="bi bi-funnel"></i> {{ t('parents_stats.actions') }}</h3>
   <div class="table-wrap"><table class="table ps-table">
-    <thead><tr><th>{{ t('parents_stats.action') }}</th><th class="ps-num">{{ t('parents_stats.did') }}</th><th>{{ t('parents_stats.came') }}</th><th class="ps-num">{{ t('parents_stats.avg_time') }}</th></tr></thead>
+    <thead><tr><th>{{ t('parents_stats.action') }}</th><th class="ps-num">{{ t('parents_stats.shown') }}</th><th class="ps-num">{{ t('parents_stats.did') }}</th><th>{{ t('parents_stats.came') }}</th><th class="ps-num">{{ t('parents_stats.avg_time') }}</th></tr></thead>
     <tbody>
     {% for a in rep.actions %}
       <tr data-ps-action="{{ a.key }}">
         <td class="ps-main">{{ t('parents_stats.a_' ~ a.key) }}</td>
+        <td class="ps-num ps-full ps-shown" data-label="{{ t('parents_stats.shown') }}" data-ps-shown>{% if a.shown is not none %}{{ t('parents_stats.shown_n', n='\u2066' ~ a.shown ~ '\u2069') }}{% else %}<span title="{{ t('parents_stats.shown_none') }}">—</span>{% endif %}</td>
         <td class="ps-num ps-side">{{ n(a.did) }}{% if a.stars %} <span class="ps-stars">★ {{ n(a.stars) }}</span>{% endif %}</td>
         <td class="ps-full">{% for ck, cv in a.came.items() %}<span class="ps-chip">{{ t('parents_stats.c_' ~ ck) }} {{ n(cv) }}</span>{% endfor %}
           {% if a.top %}<div class="ps-top" data-ps-vax-top>{{ t('parents_stats.vax_top') }} {% for v, k in a.top %}<span class="ps-chip">{{ v.display_name(current_lang) }} {{ n(k) }}</span>{% endfor %}</div>{% endif %}</td>
@@ -175,6 +176,9 @@
     .ps-table td.ps-full, .ps-table td.ps-date { grid-column: 1 / -1; }
     .ps-table td[data-label]::before { content: attr(data-label) ": "; color: var(--muted, #64748b); font-size: .85rem; }
     .ps-table td.ps-num { text-align: start; }
+    /* the actions table: the name and what families did on one line, then «اتعرض», then the rest */
+    [data-ps-actions] .ps-table td.ps-full { order: 2; }
+    [data-ps-actions] .ps-table td.ps-shown { order: 1; }
   }
   .ps-top { margin-top: 6px; color: var(--muted, #64748b); font-size: .85rem; }
 </style>

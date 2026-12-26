@@ -423,12 +423,36 @@ def _send(page, body, dob_list, phones, user=None, force=False, days=None, log_i
     if status != 200:
         raise po.OutsideError(f"upload_refused ({status} {data.get('error', '')})")
     page.digest, page.uploaded_at, page.expires_at = digest, now, exp
+    page.offers = offers_of(body) if page.kind in ("p", "f") else None
     ActivityLog.record("parents_page.publish", user_id=getattr(user, "id", None),
                        entity="family" if page.kind == "f" else "patient",
                        entity_id=log_id if log_id is not None else page.patient_id,
                        detail=f"{page.kind}:{page.page_id}")
     db.session.commit()
     return page
+
+
+def offers_of(body):
+    """The actions a sealed page offers its family (أ-٧ «اتعرض»), named as
+    the follow-up screen names them. Read off the body that is sent, the
+    child's and every child's on a family page, so it is what the family saw
+    and not what the clinic meant to offer."""
+    parts = [body] + list(body.get("kids") or [])
+    asks = [a.get("t") for a in (body.get("asks") or [])]
+    found = []
+    if any(t != "vax" for t in asks):
+        found.append("requests")
+    if any(p.get("vx") for p in parts):
+        found.append("vax")
+    if any((p.get("qa") or {}).get("open") for p in parts):
+        found.append("questions")
+    if any(((p.get("reads") or {}).get("kinds")) for p in parts):
+        found.append("readings")
+    if any(o.get("open") for p in parts for o in ((p.get("ups") or {}).get("orders") or [])):
+        found.append("uploads")
+    if any(p.get("rate") for p in parts):
+        found.append("ratings")
+    return ",".join(found) or None
 
 
 def _put(patient, kind, ref_id, body, user=None, force=False, ref_kind=None):

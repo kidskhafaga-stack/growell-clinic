@@ -247,6 +247,35 @@ def _vax_row(rows):
             "hours": _avg_hours(contacted, "created_at", "first_contact_at")}
 
 
+def _with_shown(actions, shown):
+    for a in actions:
+        a["shown"] = shown.get(a["key"], 0) if shown else None
+    return actions
+
+
+def _shown(date_from, date_to):
+    """أ-٧ «اتعرض»: for each action, how many pages offered it while they
+    were up during the period (sent before its end, not expired or stopped
+    before its start). ``None`` for every action when no such page recorded
+    what it offered — pages sent before this was counted — rather than a
+    zero that would read as «nobody saw it»."""
+    from app.extensions import db
+    from app.models import ParentPage
+
+    start, end = _window(date_from, date_to)
+    pages = ParentPage.query.filter(ParentPage.kind.in_(("p", "f")),
+                                    ParentPage.uploaded_at.isnot(None), ParentPage.uploaded_at <= end,
+                                    db.or_(ParentPage.expires_at.is_(None), ParentPage.expires_at >= start),
+                                    db.or_(ParentPage.stopped_at.is_(None), ParentPage.stopped_at >= start)).all()
+    if not pages:
+        return {"pages": 0}             # nothing was up: nobody was shown anything
+    known = [p for p in pages if p.offers is not None]
+    if not known:
+        return {}
+    count = Counter(k for p in known for k in p.offers.split(",") if k)
+    return {"pages": len(known), **count}
+
+
 def report(date_from, date_to):
     """Everything the screen shows for the period, with the same-length
     period before it to compare against."""
@@ -256,7 +285,8 @@ def report(date_from, date_to):
     now, before = _reach(date_from, date_to), _reach(prev_from, prev_to)
     return {"reach": now, "prev": {k: before[k] for k in ("made", "opened", "opens", "rate")},
             "prev_from": prev_from, "prev_to": prev_to,
-            "wrong": _wrong_tries(date_from, date_to), "actions": _actions(date_from, date_to),
+            "wrong": _wrong_tries(date_from, date_to), "actions": _with_shown(_actions(date_from, date_to),
+                                                                              _shown(date_from, date_to)),
             "pulled": last_pulled()}
 
 
@@ -366,8 +396,8 @@ def workbook(date_from, date_to, lang="ar"):
     sheet(T("x_hours"), [T("x_hour"), T("opens")], [(h, v) for h, v in enumerate(r["hours"])])
     sheet(T("by_kind"), [T("kind"), T("made"), T("opened")],
           [(T("k_" + k), v["made"], v["opened"]) for k, v in r["by_kind"].items()])
-    sheet(T("x_actions"), [T("action"), T("did")] + [T("came")] + [T("avg_time")],
-          [(T("a_" + a["key"]), a["did"],
+    sheet(T("x_actions"), [T("action"), T("shown"), T("did")] + [T("came")] + [T("avg_time")],
+          [(T("a_" + a["key"]), a["shown"] if a["shown"] is not None else "", a["did"],
             "، ".join(f"{T('c_' + k)} {v}" for k, v in a["came"].items()) if lang == "ar"
             else ", ".join(f"{T('c_' + k)} {v}" for k, v in a["came"].items()),
             a["hours"] if a["hours"] is not None else "") for a in rep["actions"]])
