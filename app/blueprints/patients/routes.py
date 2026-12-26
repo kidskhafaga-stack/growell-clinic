@@ -953,6 +953,7 @@ def view(patient_id):
         # only at the till, because "how many are left" is asked on the phone
         # and in the corridor as often as it is asked at the desk.
         packages=_package_card(patient.id),
+        loyalty=_loyalty_card(patient),
         growth_picture=_growth_picture,
         emergency_visits=_emergency,
         sedation_records=_sedation,
@@ -4454,3 +4455,85 @@ def emergency_plan_print(patient_id):
         abort(404)
     return render_template("patients/emergency_plan_print.html",
                            patient=patient, plan=plan)
+
+
+# ------------------------------------------- loyalty points — LOYALTY_PLAN ن-٢ ----
+def _loyalty_card(patient):
+    """The points strip on the file's money tab — ``None`` while the clinic
+    has not turned points on, so nothing is worked out and nothing shows."""
+    from app.models import LoyaltyRedemption
+    from app.utils import loyalty as ly
+
+    if not current_user.is_authenticated or not (current_user.can("cashier") or current_user.can_access("finance")):
+        return None
+    if not ly.cfg()["on"]:
+        return None
+    b = ly.balance(patient)
+    b["history"] = (LoyaltyRedemption.query.filter_by(unit=b["unit"]["unit"])
+                    .order_by(LoyaltyRedemption.id.desc()).limit(20).all())
+    if b["unit"]["kind"] == "family":
+        b["names"] = {p.id: p.display_name(getattr(g, "lang", "ar"))
+                      for p in Patient.query.filter(Patient.id.in_(b["unit"]["pids"])).all()}
+    return b
+
+
+@patients_bp.route("/<int:patient_id>/loyalty/redeem", methods=["POST"])
+@module_required(MODULE)
+def loyalty_redeem(patient_id):
+    """«استبدال»: a reward taken with points, for whoever takes money. The
+    reward must be on, in its dates, under its limit and within the balance —
+    all checked again here, never trusted from the page."""
+    from app.models import ActivityLog, LoyaltyRedemption
+    from app.utils import loyalty as ly
+
+    patient = Patient.query.get_or_404(patient_id)
+    if not current_user.can_collect:
+        abort(403)
+    back = url_for("patients.view", patient_id=patient.id) + "#loyalty"
+    b = ly.balance(patient)
+    if not b["cfg"]["on"]:
+        flash(t("loyalty.err_off"), "error")
+        return redirect(back)
+    rw = next((r for r in b["rewards"] if r["key"] == request.form.get("reward")), None)
+    if rw is None:
+        flash(t("loyalty.err_not_live"), "error")
+    elif rw["maxed"]:
+        flash(t("loyalty.err_maxed", n=rw["taken"]), "error")
+    elif b["balance"] < rw["cost"]:
+        flash(t("loyalty.err_short", have=b["balance"], need=rw["cost"]), "error")
+    else:
+        import re as _re
+        note = _re.sub(r"[<>`]", "", request.form.get("note") or "").strip()[:120] or None
+        title = ((rw.get("icon") or "") + " " + rw.get("ar", "")).strip()[:120]
+        row = LoyaltyRedemption(unit=b["unit"]["unit"], patient_id=patient.id, reward=rw["key"], title=title,
+                                points=rw["cost"], value=rw["value"], note=note, by_user_id=current_user.id)
+        db.session.add(row)
+        db.session.flush()
+        ActivityLog.record("loyalty.redeem", user_id=current_user.id, entity="patient", entity_id=patient.id,
+                           detail=f"#{row.id} {rw['cost']} → {title}"[:400], ip_address=client_ip())
+        db.session.commit()
+        flash(t("loyalty.redeemed_" + (rw["kind"] if rw["kind"] in ("disc", "cert") else "other"),
+                pts=rw["cost"], left=b["balance"] - rw["cost"], value=f"{rw['value']:g}",
+                name=rw.get("ar", "")), "success")
+    return redirect(back)
+
+
+@patients_bp.route("/<int:patient_id>/loyalty/<int:rid>/cancel", methods=["POST"])
+@module_required(MODULE)
+def loyalty_cancel(patient_id, rid):
+    """«إلغاء» for the admin: the points come back; the row stays, crossed out."""
+    from datetime import datetime as _dt
+
+    from app.models import ActivityLog, LoyaltyRedemption
+
+    patient = Patient.query.get_or_404(patient_id)
+    if not current_user.is_admin:
+        abort(403)
+    row = LoyaltyRedemption.query.get_or_404(rid)
+    if row.status == "ok" and row.unit in (f"p:{patient.id}", f"f:{patient.family_id}"):
+        row.status, row.cancelled_by, row.cancelled_at = "cancel", current_user.id, _dt.utcnow()
+        ActivityLog.record("loyalty.cancel", user_id=current_user.id, entity="patient", entity_id=patient.id,
+                           detail=f"#{row.id} {row.points} ← {row.title or row.reward}"[:400], ip_address=client_ip())
+        db.session.commit()
+        flash(t("loyalty.cancelled"), "success")
+    return redirect(url_for("patients.view", patient_id=patient.id) + "#loyalty")
