@@ -134,3 +134,39 @@ def test_the_childs_own_line_and_the_excel_file(clinic, local_worker):  # noqa: 
     pages = list(book["الصفحات"].iter_rows(values_only=True))
     assert len(pages) == 2 and pages[1][3] == 1                # one page, opened once
     assert clinic["sign_in"]("doc").get(URL + "/export.xlsx").status_code in (302, 403)
+
+
+def test_shown_counts_the_pages_that_offered_each_action(clinic, local_worker):  # noqa: F811
+    """أ-٧ «اتعرض»: each action's funnel starts from the pages that offered
+    it. A page records what it offered every time it is sent; a page sent
+    before that was recorded shows «—», never a zero."""
+    from app.extensions import db
+    from app.models import ParentPage, Patient
+    from app.utils import parents_pages as pp
+    from app.utils import parents_requests as pr
+    from app.utils import parents_stats as ps
+    from app.utils.clock import local_today
+
+    _family(clinic)
+    today = local_today()
+    with clinic["app"].app_context():
+        page = pp.publish(db.session.get(Patient, clinic["ids"]["child"]))
+        page.offers = None                     # as if sent before this release
+        db.session.commit()
+        assert all(a["shown"] is None for a in ps.report(today, today)["actions"])
+        pr.save_config("cert", True, "free", None, "later")
+        db.session.commit()
+        page = pp.publish(db.session.get(Patient, clinic["ids"]["child"]), force=True)
+        assert page.offers == "requests"
+        rows = {a["key"]: a for a in ps.report(today, today)["actions"]}
+        page_id = page.id
+    assert rows["requests"]["shown"] == 1 and rows["vax"]["shown"] == 0
+    html = clinic["sign_in"]("boss").get(URL).get_data(as_text=True)
+    assert "data-ps-shown" in html and "اتعرض" in html
+    with clinic["app"].app_context():          # a stopped page drops out after it stopped
+        from datetime import timedelta
+        db.session.get(ParentPage, page_id).stopped_at = datetime.utcnow() - timedelta(days=3)
+        db.session.commit()
+        assert {a["key"]: a for a in ps.report(today, today)["actions"]}["requests"]["shown"] == 0
+    assert pp.offers_of({"asks": [{"t": "vax"}], "kids": [{"vx": [1]}, {"rate": [1]}, {"qa": {"open": True}}]}) \
+        == "vax,questions,ratings"

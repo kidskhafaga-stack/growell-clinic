@@ -20237,7 +20237,10 @@
     "a_vax": "💡 Ask the clinic about a vaccine",
     "c_booked": "Booked",
     "c_vaccinated": "Vaccinated within a month",
-    "vax_top": "Most asked:"
+    "vax_top": "Most asked:",
+    "shown": "Shown",
+    "shown_n": "{n} pages",
+    "shown_none": "These pages were sent before the program started recording what they offered. They are counted from their next update."
   },
   "parents_launch": {
     "title": "Before you start",

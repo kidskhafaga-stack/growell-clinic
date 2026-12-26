@@ -45,6 +45,7 @@ ADDITIONS = [
     ("parent_pages", "family_id", "INTEGER"),
     ("parent_pages", "left_out", "VARCHAR(400)"),
     ("parent_pages", "code", "VARCHAR(6)"),
+    ("parent_pages", "offers", "VARCHAR(80)"),
     # مراقبة التقييد: قراءة عادية متعلّمة بالحدث. عيادة شغّالة بتاخد العمود
     # فاضي على كل صف موجود، وده الصح — مفيش قراية قديمة كانت أثناء تقييد.
     ("observations", "restraint_id", "INTEGER"),
