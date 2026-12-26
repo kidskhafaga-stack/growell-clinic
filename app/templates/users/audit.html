@@ -10,8 +10,26 @@
     <h1 class="page-title" style="margin-bottom:2px;"><i class="bi bi-clock-history"></i> {{ t('audit.title') }}</h1>
     <p class="page-sub" style="margin:0;">{{ t('audit.subtitle') }}</p>
   </div>
-  <a class="btn btn-outline gc-press" href="{{ url_for('users.index') }}">
-    <i class="bi bi-people"></i> {{ t('users.title') }}</a>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn btn-outline gc-press" href="{{ url_for('users.sessions') }}" data-to-sessions>
+      <i class="bi bi-laptop"></i> {{ t('sessions.title') }}</a>
+    <a class="btn btn-outline gc-press" href="{{ url_for('users.index') }}">
+      <i class="bi bi-people"></i> {{ t('users.title') }}</a>
+  </div>
+</div>
+
+{# The login log (SECURITY_PLAN أ-٥ (٣)): one click to each view. #}
+<div class="audit-chips gc-animate" data-audit-chips>
+  {% set here = request.args.to_dict() %}
+  <a class="audit-chip {{ 'on' if not kind and not flag else '' }}" href="{{ url_for('users.audit') }}">{{ t('audit.chip_all') }}</a>
+  <a class="audit-chip {{ 'on' if kind and not flag else '' }}" href="{{ url_for('users.audit', kind='login') }}" data-audit-chip="login">
+    <i class="bi bi-box-arrow-in-left"></i> {{ t('audit.login_log') }}</a>
+  <a class="audit-chip {{ 'on' if flag == 'new_device' else '' }}" href="{{ url_for('users.audit', kind='login', flag='new_device') }}" data-audit-chip="new_device">
+    <i class="bi bi-laptop"></i> {{ t('audit.flag_new_device') }}</a>
+  <a class="audit-chip {{ 'on' if flag == 'after_hours' else '' }}" href="{{ url_for('users.audit', kind='login', flag='after_hours') }}" data-audit-chip="after_hours">
+    <i class="bi bi-moon-stars"></i> {{ t('audit.flag_after_hours') }}</a>
+  <a class="audit-chip {{ 'on' if flag == 'failed' else '' }}" href="{{ url_for('users.audit', kind='login', flag='failed') }}" data-audit-chip="failed">
+    <i class="bi bi-shield-exclamation"></i> {{ t('audit.flag_failed') }}</a>
 </div>
 
 {% if failed_24h %}
@@ -26,7 +44,7 @@
   <form method="get" style="display:flex;gap:12px;flex-wrap:wrap;align-items:end;">
     <div class="form-row" style="margin:0;">
       <label>{{ t('audit.action') }}</label>
-      <select class="select" name="action" onchange="this.form.submit()">
+      <select class="select" style="max-width:220px;" name="action" onchange="this.form.submit()">
         <option value="">{{ t('audit.all_actions') }}</option>
         {% for a in actions %}
         <option value="{{ a }}" {{ 'selected' if action == a else '' }} dir="ltr">{{ a }}</option>
@@ -35,21 +53,32 @@
     </div>
     <div class="form-row" style="margin:0;">
       <label>{{ t('audit.user') }}</label>
-      <select class="select" name="user_id" onchange="this.form.submit()">
+      <select class="select" style="max-width:220px;" name="user_id" onchange="this.form.submit()">
         <option value="">{{ t('audit.all_users') }}</option>
         {% for u in users %}
         <option value="{{ u.id }}" {{ 'selected' if user_id == u.id else '' }}>{{ u.display_name(current_lang) }}</option>
         {% endfor %}
       </select>
     </div>
-    {% if action or user_id %}
-    <a class="btn btn-outline gc-press" href="{{ url_for('users.audit') }}"><i class="bi bi-x-lg"></i> {{ t('common.clear') }}</a>
-    {% endif %}
+    <div class="form-row" style="margin:0;">
+      <label for="audit-start">{{ t('audit.from') }}</label>
+      <input class="input" style="width:160px;" type="date" id="audit-start" name="start" value="{{ start }}" data-audit-start></div>
+    <div class="form-row" style="margin:0;">
+      <label for="audit-end">{{ t('audit.to') }}</label>
+      <input class="input" style="width:160px;" type="date" id="audit-end" name="end" value="{{ end }}"></div>
+    {% if kind %}<input type="hidden" name="kind" value="login">{% endif %}
+    {% if flag %}<input type="hidden" name="flag" value="{{ flag }}">{% endif %}
+    <div style="display:flex;gap:8px;">
+      <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-funnel"></i> {{ t('audit.apply') }}</button>
+      {% if action or user_id or kind or flag or start or end %}
+      <a class="btn btn-outline gc-press" href="{{ url_for('users.audit') }}" title="{{ t('common.clear') }}"><i class="bi bi-x-lg"></i></a>
+      {% endif %}
+    </div>
   </form>
 </div>
 
 <div class="card gc-scale-in" style="padding:0;overflow:hidden;">
-  <table class="table">
+  <table class="table audit-table">
     <thead><tr>
       <th>{{ t('audit.time') }}</th><th>{{ t('audit.user') }}</th>
       <th>{{ t('audit.action') }}</th><th>{{ t('audit.detail') }}</th>
@@ -57,10 +86,10 @@
     </tr></thead>
     <tbody>
       {% for e in entries %}
-      <tr {% if e.action in ('login_failed','login_disabled','login_support_closed','ledger.failed') %}style="background:color-mix(in srgb, var(--danger) 8%, transparent);"{% endif %}>
-        <td style="white-space:nowrap;font-size:0.84rem;" dir="ltr">{{ e.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
-        <td>{% if e.user %}{{ e.user.display_name(current_lang) }}{% else %}<span style="color:var(--muted);">—</span>{% endif %}</td>
-        <td>
+      <tr data-audit-row="{{ e.action }}" {% if e.action in ('login_failed','login_disabled','login_support_closed','ledger.failed','login_2fa_failed','login_locked','login_device_locked') %}style="background:color-mix(in srgb, var(--danger) 8%, transparent);"{% endif %}>
+        <td class="a-time" style="white-space:nowrap;font-size:0.84rem;" dir="ltr">{{ e.created_at|clinic_stamp }}</td>
+        <td class="a-user">{% if e.user %}{{ e.user.display_name(current_lang) }}{% else %}<span style="color:var(--muted);">—</span>{% endif %}</td>
+        <td class="a-act">
           {% if e.action == 'login_failed' %}
           <span class="badge badge--danger">{{ t('audit.act_login_failed') }}</span>
           {% elif e.action == 'login_disabled' %}
@@ -69,16 +98,30 @@
           <span class="badge badge--danger">{{ t('audit.act_login_support_closed') }}</span>
           {% elif e.action == 'login' %}
           <span class="badge badge--green">{{ t('audit.act_login') }}</span>
+          {% for f in flags if e.detail and f in e.detail.split(',') %}
+          <span class="badge badge--warning" data-audit-flag="{{ f }}">{{ t('audit.flag_' ~ f) }}</span>
+          {% endfor %}
+          {% elif e.action == 'login_2fa_failed' %}
+          <span class="badge badge--danger">{{ t('audit.act_login_2fa_failed') }}</span>
+          {% elif e.action == 'login_2fa' %}
+          <span class="badge badge--green">{{ t('audit.act_login_2fa') }}</span>
+          {% elif e.action in ('login_locked', 'login_device_locked') %}
+          <span class="badge badge--danger">{{ t('audit.act_' ~ e.action) }}</span>
           {% elif e.action == 'logout' %}
           <span class="badge badge--muted">{{ t('audit.act_logout') }}</span>
           {% else %}
           <span class="badge badge--muted" dir="ltr">{{ e.action }}</span>
           {% endif %}
         </td>
-        <td style="font-size:0.84rem;color:var(--muted);">
-          {{ e.entity or '' }}{% if e.detail %} · <span dir="auto">{{ e.detail }}</span>{% endif %}
+        <td class="a-detail" style="font-size:0.84rem;color:var(--muted);">
+          {% if e.action == 'login' %}—
+          {% elif e.action in login_actions %}{% if e.detail %}<span dir="auto">{{ e.detail }}</span>{% else %}—{% endif %}
+          {% else %}{{ e.entity or '' }}{% if e.detail %} · <span dir="auto">{{ e.detail }}</span>{% endif %}{% endif %}
         </td>
-        <td style="font-size:0.84rem;" dir="ltr">{{ e.ip_address or '—' }}</td>
+        <td class="a-ip" style="font-size:0.84rem;">
+          <span dir="ltr">{{ e.ip_address or '—' }}</span>
+          {% if e.agent %}<div style="color:var(--muted);font-size:0.78rem;" dir="ltr" data-audit-browser>{{ device(e.agent) }}</div>{% endif %}
+        </td>
       </tr>
       {% else %}
       <tr><td colspan="5" class="placeholder-soft" style="padding:20px;">{{ t('audit.empty') }}</td></tr>
@@ -88,4 +131,25 @@
 </div>
 
 {{ render_pagination(pagination) }}
+<style>
+  .audit-chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .audit-chip { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:999px;
+                border:1px solid var(--border); background:var(--surface); color:var(--text);
+                font-size:0.86rem; text-decoration:none; }
+  .audit-chip.on { background:var(--accent, #1478b4); border-color:var(--accent, #1478b4); color:#fff; }
+  .audit-table .badge { white-space:nowrap; }
+  /* On a phone every row is a small card: who and when, then what, then where from. */
+  @media (max-width: 640px) {
+    .audit-table thead { display:none; }
+    .audit-table tbody, .audit-table tr, .audit-table td { display:block; }
+    .audit-table tr { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px;
+                      padding:12px 16px; border-bottom:1px solid var(--border); }
+    .audit-table td { border:0 !important; padding:0 !important; }
+    .audit-table .a-user { order:1; flex:1; font-weight:600; }
+    .audit-table .a-time { order:2; color:var(--muted); }
+    .audit-table .a-act { order:3; flex-basis:100%; display:flex; flex-wrap:wrap; gap:4px; }
+    .audit-table .a-detail { order:4; }
+    .audit-table .a-ip { order:5; margin-inline-start:auto; text-align:end; }
+  }
+</style>
 {% endblock %}

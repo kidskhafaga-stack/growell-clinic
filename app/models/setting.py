@@ -28,7 +28,12 @@ EVERY_PAGE = ("facility_configured", "clinic_timezone", "update_check",
               # «اسأل الدكتور» (أ-١٣): the bell counts only while it is on.
               "parents_questions",
               # The idle lock (SECURITY_PLAN أ-٥) is checked on every request.
-              "idle_lock_minutes")
+              "idle_lock_minutes",
+              # Read when the bell is rebuilt, so they ride the one query
+              # instead of a round trip each: the security alerts (أ-٥ (٤))
+              # and the update the last launch found (`updates.remembered`).
+              "alert_failed_burst", "alert_device_locked", "alert_new_device", "alert_after_hours",
+              "update_pending")
 _EVERY_PAGE = "settings:every_page"
 
 

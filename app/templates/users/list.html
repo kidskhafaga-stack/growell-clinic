@@ -86,8 +86,11 @@
           {% endif %}
         </td>
         <td style="font-size:0.84rem;color:var(--muted);">
-          {{ user.last_login_at.strftime('%Y-%m-%d %H:%M') if user.last_login_at else t('users.never') }}
-          {% if last_ip.get(user.id) %}<div style="font-size:0.76rem;" dir="ltr">{{ last_ip.get(user.id) }}</div>{% endif %}
+          {{ user.last_login_at|clinic_stamp if user.last_login_at else t('users.never') }}
+          {% set seen = last_ip.get(user.id) %}
+          {% if seen and (seen[0] or seen[1]) %}
+          <div style="font-size:0.76rem;" dir="ltr" data-last-device {% if seen[1] %}title="{{ seen[1] }}"{% endif %}>
+            {{ seen[0] or '' }}{% if seen[1] %} · {{ device(seen[1]) }}{% endif %}</div>{% endif %}
         </td>
         <td style="text-align:end;white-space:nowrap;">
           {% if user.is_vendor %}

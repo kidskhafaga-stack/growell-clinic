@@ -17,6 +17,9 @@ from datetime import datetime, timedelta
 
 from flask import g, has_request_context, request
 
+DEVICE_COOKIE = "gc_device"
+DEVICE_COOKIE_DAYS = 730
+HOURS_FROM, HOURS_TO = "login_hours_from", "login_hours_to"
 IDLE_KEY = "idle_lock_minutes"
 SINGLE_KEY = "single_login"
 IDLE_DEFAULT = 60
@@ -56,12 +59,82 @@ def start(user, ip=None):
     if single_login() and not user.is_admin:
         _end_rows(UserSession.query.filter_by(user_id=user.id, ended_at=None), "new_login", None, now)
         user.session_epoch = (user.session_epoch or 0) + 1   # and any login from before
+    device_id = _device_id()
+    flags = []
+    if device_id and _new_device(user, device_id):
+        flags.append("new_device")
+    if after_hours():
+        flags.append("after_hours")
     row = UserSession(user_id=user.id, token=secrets.token_urlsafe(24), created_at=now,
-                      last_seen_at=now, ip=ip, agent=_agent())
+                      last_seen_at=now, ip=ip, agent=_agent(), device_id=device_id)
     db.session.add(row)
     db.session.flush()
     user._sid = row.token
+    row.flags = flags
     return row
+
+
+def _device_id():
+    """This browser's mark: the cookie it already has, or a new one that is
+    set on the way out. None outside a request."""
+    if not has_request_context():
+        return None
+    from flask import after_this_request
+
+    mark = (request.cookies.get(DEVICE_COOKIE) or "").strip()
+    if 16 <= len(mark) <= 32 and mark.replace("-", "").replace("_", "").isalnum():
+        return mark
+    mark = secrets.token_urlsafe(16)[:22]
+
+    @after_this_request
+    def _remember(response):
+        response.set_cookie(DEVICE_COOKIE, mark, max_age=DEVICE_COOKIE_DAYS * 86400,
+                            httponly=True, samesite="Lax",
+                            secure=request.is_secure)
+        return response
+
+    return mark
+
+
+def _new_device(user, device_id):
+    """Never seen for this person — counted only once the person has a
+    device on record, so the first sign-in after the update flags nobody."""
+    from app.models import UserSession
+
+    known = UserSession.query.filter(UserSession.user_id == user.id,
+                                     UserSession.device_id.isnot(None))
+    if known.first() is None:
+        return False
+    return known.filter(UserSession.device_id == device_id).first() is None
+
+
+def login_hours():
+    """``(from, to)`` as ``datetime.time`` in the clinic's clock, or None
+    when the clinic set none — a hospital is never «after hours»."""
+    from app.models import Setting
+
+    def _t(key):
+        raw = (Setting.get(key, "") or "").strip()
+        try:
+            return datetime.strptime(raw, "%H:%M").time()
+        except ValueError:
+            return None
+    start, end = _t(HOURS_FROM), _t(HOURS_TO)
+    return (start, end) if start and end and start != end else None
+
+
+def after_hours(moment=None):
+    """Outside the clinic's hours now (or at ``moment``, a clinic time).
+    Hours past midnight («16:00 → 02:00») wrap round."""
+    hours = login_hours()
+    if hours is None:
+        return False
+    from app.utils.clock import local_now
+
+    now = (moment or local_now()).time()
+    start, end = hours
+    inside = start <= now < end if start < end else (now >= start or now < end)
+    return not inside
 
 
 def load(user_id):

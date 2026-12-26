@@ -1786,7 +1786,15 @@
     "idle_lock_minutes": "Sign a device out after (minutes with no activity)",
     "idle_lock_hint": "Zero turns it off. Screens that refresh themselves (the bell, the waiting-room board) are not activity; the server signs the device out.",
     "single_login": "An ordinary account signs in on one device only",
-    "single_login_hint": "Off out of the box. When on, signing in on another device signs the first out; administrators are not included. Leave it off where somebody uses one account on two desks, or on a computer and a phone at once."
+    "single_login_hint": "Off out of the box. When on, signing in on another device signs the first out; administrators are not included. Leave it off where somebody uses one account on two desks, or on a computer and a phone at once.",
+    "login_hours_from": "Clinic hours from",
+    "login_hours_to": "to",
+    "login_hours_hint": "With clinic hours set, a sign-in outside them is marked «after hours» in the sign-in log; empty means no hours (as in a hospital).",
+    "security_alerts": "Security alerts in the bell (administrators)",
+    "alert_failed_burst": "3 wrong passwords on one name in a quarter of an hour",
+    "alert_device_locked": "A device locked for too many tries",
+    "alert_new_device": "Somebody signed in from a device they never used",
+    "alert_after_hours": "Somebody signed in outside the clinic's hours (if set)"
   },
   "errors": {
     "403_title": "Forbidden",
@@ -3839,7 +3847,11 @@
     "two_factor_bypassed": "The file that switches off two-step sign-in is on the server — nobody is asked for the code",
     "parents_requests": "{count} parents' request(s) waiting",
     "refund_approved": "{count} refund(s) approved — hand the money to the family",
-    "parents_questions": "{count} parents' question(s) waiting"
+    "parents_questions": "{count} parents' question(s) waiting",
+    "security_failed_burst": "A name took 3 wrong passwords in a quarter of an hour",
+    "security_device_locked": "A device was locked for too many wrong tries",
+    "security_new_device": "A sign-in from a new device",
+    "security_after_hours": "A sign-in outside the clinic's hours"
   },
   "analytics": {
     "title": "Patient analytics",
@@ -4809,7 +4821,19 @@
     "act_logout": "Logout",
     "failed_24h": "{n} failed sign-in attempt(s) in the last 24h.",
     "view_failed": "View them",
-    "act_login_support_closed": "Developer sign-in while the door was shut"
+    "act_login_support_closed": "Developer sign-in while the door was shut",
+    "login_log": "Sign-in log",
+    "chip_all": "All activity",
+    "flag_new_device": "New device",
+    "flag_after_hours": "After hours",
+    "flag_failed": "Failed or locked",
+    "from": "From",
+    "to": "To",
+    "apply": "Show",
+    "act_login_2fa_failed": "Wrong verification code",
+    "act_login_2fa": "Signed in with the code",
+    "act_login_locked": "Name locked for a while",
+    "act_login_device_locked": "Device locked for a while"
   },
   "compliance": {
     "title": "Immunization compliance",
