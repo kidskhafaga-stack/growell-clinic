@@ -33,6 +33,10 @@ class ParentPage(db.Model):
     # the follow-up screen's action keys, comma-separated — requests, vax,
     # questions, readings, uploads, ratings. None on a page sent before this.
     offers = db.Column(db.String(80))
+    # When the page was last sent with something new on it — a dose, a
+    # result — as opposed to made, or re-sent unchanged to keep it alive
+    # (أ-٧ «🔄 فتح تاني بعد التحديث»). UTC; None until it first changes.
+    changed_at = db.Column(db.DateTime)
     # The six-digit code, when the clinic opens pages with a code (أ-٤). It
     # is what the WhatsApp message carries; kept so an update does not
     # change it under the family — a new one only when a person asks.
