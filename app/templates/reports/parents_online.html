@@ -110,6 +110,21 @@
         <td class="ps-num ps-full ps-shown" data-label="{{ t('parents_stats.shown') }}" data-ps-shown>{% if a.shown is not none %}{{ t('parents_stats.shown_n', n='\u2066' ~ a.shown ~ '\u2069') }}{% else %}<span title="{{ t('parents_stats.shown_none') }}">—</span>{% endif %}</td>
         <td class="ps-num ps-side">{{ n(a.did) }}{% if a.stars %} <span class="ps-stars">★ {{ n(a.stars) }}</span>{% endif %}</td>
         <td class="ps-full">{% for ck, cv in a.came.items() %}<span class="ps-chip">{{ t('parents_stats.c_' ~ ck) }} {{ n(cv) }}</span>{% endfor %}
+          {% if a.money %}{% set m = a.money %}
+          <div class="ps-money" id="vax-money" data-ps-vax-money="{{ m.mode }}">
+            <span class="ps-money__sum"><i class="bi bi-cash-coin"></i> {{ t('parents_stats.money_' ~ m.mode) }}
+              <b>{{ m[m.mode]|money }}</b></span>
+            <form method="post" action="{{ url_for('reports.parents_vax_money') }}" class="ps-money__pick no-print">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              {% for k, v in request.args.items() if k in ('date_from', 'date_to', 'from', 'to') %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+              {% for mode in ('dose', 'visit') %}
+              <button type="submit" name="mode" value="{{ mode }}" class="ps-pill {{ 'on' if m.mode == mode else '' }}"
+                      data-ps-money-mode="{{ mode }}" title="{{ m[mode]|money }}">{{ t('parents_stats.money_pick_' ~ mode) }}</button>
+              {% endfor %}
+            </form>
+            {% if m.unbilled %}<div class="ps-money__note" data-ps-unbilled>{{ t('parents_stats.money_unbilled', n='\u2066' ~ m.unbilled ~ '\u2069') }}</div>{% endif %}
+          </div>
+          {% endif %}
           {% if a.top %}<div class="ps-top" data-ps-vax-top>{{ t('parents_stats.vax_top') }} {% for v, k in a.top %}<span class="ps-chip">{{ v.display_name(current_lang) }} {{ n(k) }}</span>{% endfor %}</div>{% endif %}</td>
         <td class="ps-num ps-full" data-label="{{ t('parents_stats.avg_time') }}">{% if a.hours is not none %}{{ t('parents_stats.hours_n', h='\u2066' ~ a.hours ~ '\u2069') }}{% else %}—{% endif %}</td>
       </tr>
@@ -195,5 +210,11 @@
     [data-ps-actions] .ps-table td.ps-shown { order: 1; }
   }
   .ps-top { margin-top: 6px; color: var(--muted, #64748b); font-size: .85rem; }
+  .ps-money { margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .ps-money__sum b { font-size: 1.02rem; }
+  .ps-money__pick { display: inline-flex; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin: 0; }
+  .ps-pill { border: 0; background: transparent; padding: 4px 12px; font-size: .82rem; cursor: pointer; color: inherit; }
+  .ps-pill.on { background: var(--accent, #1478b4); color: #fff; }
+  .ps-money__note { flex-basis: 100%; color: var(--muted, #64748b); font-size: .8rem; }
 </style>
 {% endblock %}

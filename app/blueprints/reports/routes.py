@@ -1177,6 +1177,23 @@ def parents_online():
                            rep=rep, resend=resend, configured=po.configured())
 
 
+@reports_bp.route("/parents-online/vax-money", methods=["POST"])
+@module_required(MODULE)
+@admin_required
+def parents_vax_money():
+    """The money next to «اتطعّم»: the dose alone, or the whole visit. Kept,
+    so the screen and the Excel file both open on the choice."""
+    from app.models import Setting
+    from app.utils import parents_stats as ps
+
+    mode = request.form.get("mode")
+    if mode in ps.MONEY_MODES:
+        Setting.set(ps.MONEY_KEY, mode)
+        db.session.commit()
+    back = {k: v for k, v in request.form.items() if k in ("date_from", "date_to", "from", "to")}
+    return redirect(url_for("reports.parents_online", **back) + "#vax-money")
+
+
 @reports_bp.route("/parents-online/export.xlsx")
 @module_required(MODULE)
 @admin_required
