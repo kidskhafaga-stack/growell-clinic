@@ -70,8 +70,38 @@ def pull():
                                  for f in ParentPageStat.FIELDS}, ensure_ascii=False)
         row.pulled_at = now
         n += 1
+    _pull_app(now)
     db.session.commit()
     return n
+
+
+APP_KEY = "parents_app_stats"
+
+
+def _pull_app(now):
+    """The icon and fingerprint counters (أ-١٥) come along with «حدّث
+    الأرقام», so the follow-up screen shows them without another press. A
+    Worker that does not answer them leaves the last numbers as they were."""
+    from app.models import Setting
+    from app.utils import parents_outside as po
+
+    got = po.app_stats()
+    if got is not None:
+        Setting.set(APP_KEY, json.dumps({**got, "at": now.isoformat(timespec="minutes")}))
+
+
+def app_numbers():
+    """The last counters pulled, totals since the page could be saved — not
+    for the period. None before the first pull that brought them."""
+    from app.models import Setting
+
+    try:
+        d = json.loads(Setting.get(APP_KEY) or "null")
+    except ValueError:
+        return None
+    if not isinstance(d, dict):
+        return None
+    return {k: int(d.get(k) or 0) for k in ("install", "app", "bio")}
 
 
 def last_pulled():
@@ -305,7 +335,7 @@ def report(date_from, date_to):
             "prev_from": prev_from, "prev_to": prev_to,
             "wrong": _wrong_tries(date_from, date_to), "actions": _with_shown(_actions(date_from, date_to) + [_reopen_row(date_from, date_to)],
                                                                               _shown(date_from, date_to)),
-            "pulled": last_pulled()}
+            "pulled": last_pulled(), "app": app_numbers()}
 
 
 def resend(page, lang="ar"):
@@ -406,7 +436,9 @@ def workbook(date_from, date_to, lang="ar"):
         (T("x_rate"), r["rate"], rep["prev"]["rate"]),
         (T("opens"), r["opens"], rep["prev"]["opens"]),
         (T("wrong_pages"), len(rep["wrong"]), ""),
-        (T("x_period"), f"{date_from} → {date_to}", f"{rep['prev_from']} → {rep['prev_to']}")], first=True)
+        (T("x_period"), f"{date_from} → {date_to}", f"{rep['prev_from']} → {rep['prev_to']}")]
+        + ([(t("parents_app.n_" + k) + " (" + T("app_total") + ")", v, "") for k, v in rep["app"].items()]
+           if rep["app"] else []), first=True)
     sheet(T("channels"), [T("channels"), T("opens")], [(label("ch_", k), v) for k, v in r["channels"]])
     sheet(T("devices"), [T("devices"), T("opens")], [(label("dv_", k), v) for k, v in r["devices"]])
     sheet(T("countries"), [T("countries"), T("opens")], r["countries"])

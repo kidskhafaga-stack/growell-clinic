@@ -213,3 +213,34 @@ def test_opened_again_after_the_page_changed(clinic, local_worker):  # noqa: F81
         assert ParentPage.query.count() == 1
     html = clinic["sign_in"]("boss").get(URL).get_data(as_text=True)
     assert 'data-ps-action="reopen"' in html
+
+
+def test_the_icon_and_fingerprint_counters_come_with_the_pull(clinic, local_worker):  # noqa: F811
+    """أ-١٥'s counters (saved as an icon, opened from it, fingerprint on) were
+    only behind a button on the settings card. «حدّث الأرقام» brings them to
+    the follow-up screen too, as totals since the start, and into Excel."""
+    import io
+
+    from openpyxl import load_workbook
+
+    po, _ = local_worker
+    _family(clinic)
+    clinic["sign_in"]("doc").post(_url(clinic), data={"action": "publish"})
+    from app.models import ParentPage
+    from app.utils import parents_stats as ps
+
+    boss = clinic["sign_in"]("boss")
+    assert "data-ps-app" not in boss.get(URL).get_data(as_text=True)   # nothing pulled yet
+    with clinic["app"].app_context():
+        page_id = ParentPage.query.one().page_id
+        for e in ("install", "app", "bio"):
+            assert po._call("POST", "/api/appstat", {"e": e, "k": "p", "i": page_id}, auth=False)[0] == 200
+        assert po._call("POST", "/api/appstat", {"e": "app", "k": "p", "i": page_id}, auth=False)[0] == 200  # once a day
+    boss.post(URL)
+    with clinic["app"].app_context():
+        assert ps.app_numbers() == {"install": 1, "app": 1, "bio": 1}
+    html = boss.get(URL).get_data(as_text=True)
+    assert 'data-ps-app-n="install"' in html and "على موبايلات الأهل" in html and "موبايل حافظ الصفحة" in html
+    wb = load_workbook(io.BytesIO(boss.get(URL + "/export.xlsx").data))
+    first = [str(c.value) for row in wb.worksheets[0].iter_rows() for c in row]
+    assert any("موبايل حافظ الصفحة" in v for v in first)

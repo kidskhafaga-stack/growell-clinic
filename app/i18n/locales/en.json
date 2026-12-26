@@ -20243,7 +20243,10 @@
     "shown_none": "These pages were sent before the program started recording what they offered. They are counted from their next update.",
     "a_reopen": "🔄 Opened again after an update",
     "c_not_opened": "Not opened yet",
-    "reopen_note": "Pages sent again with something new (a dose or a result), and how many the family opened after that. As of the last «Update the numbers»."
+    "reopen_note": "Pages sent again with something new (a dose or a result), and how many the family opened after that. As of the last «Update the numbers».",
+    "app_title": "On families' phones",
+    "app_note": "Counted since families could first save the page, not just this period, and nothing about anybody. Updated with «Update the numbers».",
+    "app_total": "since the start"
   },
   "parents_launch": {
     "title": "Before you start",
