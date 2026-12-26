@@ -848,6 +848,7 @@ function viewerMain() {
       fd_tap: 'دوس عشان تشوف التفاصيل', fd_rate: 'دقيقة واحدة بتساعدنا نخدمكم أحسن', fd_ch: '📈 منحنى النمو',
       fd_ask: 'من غير ما تتصلوا', fd_qa: 'السؤال بيوصل للدكتور', fd_hm: 'القياس بيوصل للعيادة', fd_up: 'صوّروا النتيجة وابعتوها من هنا',
       guide: 'المواعيد استرشادية حسب سجل العيادة، والدكتور بيأكدها في الزيارة.',
+      sp_range: (a, b) => 'أي يوم من ' + a + ' لحد ' + b, sp_tests: 'الفحوص المطلوبة: ', sp_wait: 'العيادة هتبلّغكم بالميعاد', k_spec: (d) => 'المراجعة: ' + d,
       months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
     },
     en: {
@@ -906,6 +907,7 @@ function viewerMain() {
       fd_tap: 'Tap to see details', fd_rate: 'One minute helps us serve you better', fd_ch: '📈 Growth chart',
       fd_ask: 'Without a phone call', fd_qa: 'The question goes to the doctor', fd_hm: 'The reading goes to the clinic', fd_up: 'Photograph the result and send it here',
       guide: "Dates are a guide from the clinic's records; the doctor confirms them at the visit.",
+      sp_range: (a, b) => 'Any day from ' + a + ' to ' + b, sp_tests: 'Tests: ', sp_wait: 'The clinic will tell you the day', k_spec: (d) => 'Review: ' + d,
       months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
     }
   }
@@ -1276,9 +1278,45 @@ function viewerMain() {
     d.addEventListener('toggle', () => { if (d.open && typeof parent !== 'undefined' && parent !== window) try { parent.postMessage('pp-size', '*') } catch (e) {} })
     return d
   }
+  // ط-٦: a child the clinic follows for a specialty (heart, diabetes,
+  // seizures): that follow-up is what the family needs most, so it leads —
+  // the review day as a card, the doctor's warning signs open, never folded.
+  const specs = k => (Array.isArray(k.sections) ? k.sections : []).filter(x => x && x.spec && !x.vx_old)
+  const SPEC_READS = t => !['w', 'h', 'hc'].includes(t)
+  function specBlock(k) {
+    const list = specs(k); if (!list.length) return null
+    const box = el('div', 'spb')
+    list.filter(x => !x.warn).forEach(sec => {
+      const ic = (/^(\p{Extended_Pictographic}\uFE0F?)/u.exec(pick(sec, 'title')) || [])[1] || '🩺'
+      if (sec.nx && sec.nx.at && !isNaN(dayOf(sec.nx.at))) {
+        const x = sec.nx, n = Math.round((dayOf(x.at) - today0()) / DAY)
+        const c = el('div', 'nxh sp'); c.appendChild(el('div', 'nxl', pick(sec, 'title')))
+        const v = el('div', 'nxv'); v.appendChild(el('span', 'nxi', ic))
+        const m = el('div'); m.appendChild(el('b', '', pick(x, 'label')))
+        const ts = pick(x, 'tests'); if (ts) m.appendChild(el('small', '', t('sp_tests') + ts))
+        v.appendChild(m); c.appendChild(v)
+        const d = el('div', 'nxd'); const b = d.appendChild(el('b'))
+        if (x.to && !isNaN(dayOf(x.to))) b.textContent = T[L].sp_range(dmy(x.at), dmy(x.to)); else b.appendChild(ltr(dmy(x.at)))
+        if (n >= 0) d.appendChild(el('span', '', T[L].rel(n)))
+        c.appendChild(d)
+        // the table would say the same day again: only its note, in the card
+        const nt = pick(sec, 'note'); if (nt) c.appendChild(el('p', 'spnote', nt))
+        box.appendChild(c)
+      } else {
+        const s2 = section(sec); s2.classList.add('spsec'); box.appendChild(s2)
+      }
+    })
+    list.filter(x => x.warn).forEach(sec => { const s2 = section(sec); s2.classList.add('warn'); box.appendChild(s2) })
+    return box
+  }
   function kidPanel(k, many) {
     const box = el('div', 'kpan')
     const add = n => { if (n) box.appendChild(n) }
+    // A specialty child: the follow-up first, and the readings the doctor
+    // asked for open right under it (sending them is the family's job).
+    const sp = specBlock(k), spReads = sp && k.reads && Array.isArray(k.reads.kinds) && k.reads.kinds.some(x => x && SPEC_READS(x.t)) && (KIND === 'p' || KIND === 'f')
+    add(sp)
+    if (spReads) { const r = reads(k); r.classList.add('spread'); add(r) }
     // The next appointment is the other «when»: right under the next dose,
     // before what was missed.
     const nx = nextCard(k), rest = (Array.isArray(k.cards) ? k.cards : []).filter(c => !c.vx_old)
@@ -1288,13 +1326,13 @@ function viewerMain() {
     if (Array.isArray(k.rate) && k.rate.length && (KIND === 'p' || KIND === 'f')) add(fold('fbw', rate(k), '', t('fd_rate')))
     if (k.ups && Array.isArray(k.ups.orders) && k.ups.orders.length && (KIND === 'p' || KIND === 'f')) add(fold('upw np', ups(k), '', t('fd_up')))
     add(givenBox(k))
-    ;(Array.isArray(k.sections) ? k.sections : []).filter(sec => !sec.vx_old).forEach(sec => add(fold('spw', section(sec), '', pick(sec, 'sub'))))
+    ;(Array.isArray(k.sections) ? k.sections : []).filter(sec => !sec.vx_old && !sec.spec).forEach(sec => add(fold('spw', section(sec), '', pick(sec, 'sub'))))
     const ch = (Array.isArray(k.charts) ? k.charts : []).slice(0, 4)
     if (ch.length) {
       const wrap = el('div'); ch.forEach(c => wrap.appendChild(chart(c)))
       add(fold('chw', wrap, t('fd_ch'), ch.map(c => pick(c, 'title')).filter(Boolean).join(' · ')))
     }
-    if (k.reads && Array.isArray(k.reads.kinds) && k.reads.kinds.length && (KIND === 'p' || KIND === 'f')) add(fold('np', reads(k), '', t('fd_hm')))
+    if (!spReads && k.reads && Array.isArray(k.reads.kinds) && k.reads.kinds.length && (KIND === 'p' || KIND === 'f')) add(fold('np', reads(k), '', t('fd_hm')))
     if (typeof k.doc === 'string' && k.doc) {
       const f = el('iframe', 'doc'); f.setAttribute('sandbox', 'allow-scripts allow-modals')
       f.setAttribute('title', k.name || ''); f.srcdoc = (L === 'en' && typeof k.doc_en === 'string' && k.doc_en) ? k.doc_en : k.doc
@@ -1308,6 +1346,9 @@ function viewerMain() {
   function kidStatus(k) {
     const { late, up } = split(k)
     if (late.length) return ['lt', T[L].k_late(late.length)]
+    // the nearer of the next dose and the specialty's review
+    const rv = specs(k).map(x => x.nx && x.nx.at).filter(a => a && dayOf(a) >= today0()).sort()[0]
+    if (rv && (!up.length || rv < up[0].at)) return ['nx', T[L].k_spec(dayMonth(rv))]
     if (up.length) return ['nx', T[L].k_next(dayMonth(up[0].at))]
     if (k.vax && k.vax.given && k.vax.given.length) return ['ok', t('k_ok')]
     return null
@@ -1322,6 +1363,7 @@ function viewerMain() {
         const nm = String(pick(k, 'name') || '')
         b.appendChild(el('span', 'av', nm.slice(0, 1) || '•'))
         const kn = el('span', 'kn'); kn.appendChild(el('b', '', (L === 'en' ? '' : k.short) || nm)); const ag = pick(k, 'age'); if (ag) kn.appendChild(el('small', '', ag))
+        specs(k).filter(x => !x.warn).forEach(x => kn.appendChild(el('span', 'kspec', pick(x, 'title'))))
         b.appendChild(kn)
         const st = kidStatus(k); if (st) b.appendChild(el('span', 'ks ' + st[0], st[1]))
         b.onclick = () => { curKid = i; [...tabs.children].forEach((x, j) => x.setAttribute('aria-selected', String(j === i))); pans.forEach((p, j) => { p.hidden = j !== i }); if (parent !== window) try { parent.postMessage('pp-size', '*') } catch (e) {} }
@@ -1990,6 +2032,9 @@ footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px}
 .kn{flex:1;min-width:0}.kn b{display:block;font-size:15px;line-height:1.35}.kn small{display:block;font-size:12px;color:#64748b}
 .ks{flex:0 0 auto;max-width:44%;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;text-align:center;line-height:1.5}
 .ks.nx{background:#e0f2fe;color:#0a5e78}.ks.lt{background:#ffedd5;color:#c2410c}.ks.ok{background:#dcfce7;color:#15803d}
+.nxh.sp{background:linear-gradient(135deg,#fff1f2,#fff);border-color:#fda4af}.nxh.sp .nxl{color:#be123c}.nxh.sp .nxi{background:#fff;border:1.5px solid #fda4af}.nxh.sp .nxd{border-top-color:#fecdd3}.nxh.sp .nxd b{color:#9f1239}.nxh.sp .nxd span{background:#e11d48}
+.spnote{margin:8px 0 0;font-size:12.5px;color:#9f1239}.spb .sec.spsec{border-inline-start:4px solid #fda4af}.sec.warn{border:1.5px solid #fecaca;background:#fef2f2}.sec.warn h2{color:#b91c1c}.sec.warn td{border-top-color:#fecaca;font-weight:600}
+.sec.spread{border-inline-start:4px solid #7dd3fc}.kspec{display:inline-block;margin-top:2px;margin-inline-end:6px;font-size:11.5px;font-weight:700;color:#be123c;background:#fff1f2;border-radius:999px;padding:0 8px}
 .kpan{animation:fdIn .35s ease both}.guide{font-size:12px;color:var(--muted);text-align:center;margin:14px 6px}
 @keyframes fdIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.nxh,.kpan,.fold[open]>.fbd{animation:none!important}.fold>summary .cv,.kt{transition:none}}

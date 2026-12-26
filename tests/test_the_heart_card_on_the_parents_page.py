@@ -130,6 +130,11 @@ def test_an_accepted_suggestion_shows_with_the_rules_tests(heart):
     assert sec["rows"][0][0] == "ميعاد مراجعة القلب الجاية"
     assert sec["rows"][1] == ["الفحوص المطلوبة", "إيكو على القلب، رسم قلب (لو احتاج)"]
     assert sec["rows_en"][1] == ["Tests to bring or do", "Echocardiogram, ECG (if needed)"]
+    # ط-٦: the same day as data, for the page to lead with (pp-16)
+    assert sec["spec"] == "cardiology" and not sec.get("warn")
+    assert sec["nx"]["at"] and sec["nx"]["label"] == "ميعاد مراجعة القلب الجاية"
+    assert sec["nx"]["tests"] == "إيكو على القلب، رسم قلب (لو احتاج)"
+    assert sec["nx"]["tests_en"] == "Echocardiogram, ECG (if needed)"
 
 
 # ------------------------------------------------------------ the warning signs
@@ -179,6 +184,8 @@ def test_a_draft_is_approved_by_the_heart_doctor_with_the_tick(heart):
     assert _texts(heart)[0][2] == "approved"
     date_sec, warn = _sections(heart)
     assert warn["rows"] == [["نهجان وقت الرضاعة"], ["عرق كتير"]]
+    assert warn["spec"] == "cardiology" and warn["warn"] == 1
+    assert date_sec["spec"] == "cardiology" and date_sec["nx"] is None  # no day given yet
     assert warn["rows_en"] == [["Breathless while feeding"], ["عرق كتير"]]
     assert warn["note"].startswith("اعتمدها ") and f"\u2066{_today(heart).isoformat()}\u2069" in warn["note"]
 

@@ -8,7 +8,11 @@ Held here:
 * the old vaccine parts stay on the payload for an older Worker, marked
   ``vx_old`` so pp-16 leaves them out;
 * the Worker draws the answer first and folds the rest, keeps the old layout
-  for a payload without ``vax``, and the program asks for pp-16.
+  for a payload without ``vax``, and the program asks for pp-16;
+* ط-٦ (the owner: «هنا في كذا تخصصات بتبقي محتاجه متابعة اكثر وتفاصيل
+  اكثر»): a child followed for a specialty gets it first and open — the
+  review day as a card, the doctor's warning signs, the readings asked for —
+  never folded; the family card names the specialty.
 """
 import os
 import re
@@ -62,7 +66,7 @@ def test_the_worker_draws_the_answer_first_and_folds_the_rest():
     # the new layout only for a payload that carries ``vax``
     assert "if (kids.some(k => k && k.vax && Array.isArray(k.vax.left))) { renderNew(v, kids)" in src
     # the old vaccine parts left out, the rest folded
-    assert "filter(c => !c.vx_old)" in src and "filter(sec => !sec.vx_old)" in src
+    assert "filter(c => !c.vx_old)" in src and "filter(sec => !sec.vx_old && !sec.spec)" in src
     for part in ("fold('fbw', rate(k)", "fold('opw np', vaxBox(k)", "fold('akw np', asks(k)", "fold('np', qa(k)",
                  "fold('np', reads(k)", "fold('upw np', ups(k)"):
         assert part in src, part
@@ -76,3 +80,20 @@ def test_the_worker_draws_the_answer_first_and_folds_the_rest():
 def test_the_program_asks_for_pp16():
     from app.utils import parents_outside as po
     assert po.WORKER_VERSION == "pp-16"
+
+
+def test_a_specialty_child_gets_the_follow_up_first_and_open():
+    src = open(WORKER, encoding="utf-8").read()
+    body = src[src.index("function kidPanel(k, many) {"):src.index("function kidStatus(k) {")]
+    # the specialty block and its readings come before the vaccines
+    assert body.index("add(sp)") < body.index("add(nx)")
+    assert "if (spReads) { const r = reads(k); r.classList.add('spread'); add(r) }" in body
+    # specialty sections are not folded; the other sections still are
+    assert "filter(sec => !sec.vx_old && !sec.spec)" in body
+    assert "if (!spReads && k.reads" in body
+    spec = src[src.index("function specBlock(k) {"):src.index("function kidPanel(k, many) {")]
+    assert "list.filter(x => x.warn).forEach(sec => { const s2 = section(sec); s2.classList.add('warn')" in spec
+    assert "T[L].sp_range(dmy(x.at), dmy(x.to))" in spec and "T[L].rel(n)" in spec
+    # the family card names the specialty, and its review can be the status
+    assert "el('span', 'kspec', pick(x, 'title'))" in src
+    assert "T[L].k_spec(dayMonth(rv))" in src
