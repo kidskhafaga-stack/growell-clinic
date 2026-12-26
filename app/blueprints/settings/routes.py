@@ -2417,3 +2417,50 @@ def parents_online_files():
     db.session.commit()
     return Response(po.files_zip(), mimetype="application/zip",
                     headers={"Content-Disposition": "attachment; filename=clinic-parents.zip"})
+
+
+@settings_bp.route("/loyalty", methods=["GET", "POST"])
+@admin_required
+def loyalty():
+    """🎁 نقاط الولاء — LOYALTY_PLAN.md ن-١.
+
+    Off out of the box. The admin turns it on, says whether the parents see
+    it, sets how points are earned and how long they last, and keeps the
+    reward list. A reward taken before is stopped, never deleted.
+    """
+    from app.utils import loyalty as ly
+
+    if request.method == "POST":
+        n = min(request.form.get("n", type=int) or 0, ly.MAX_REWARDS + 1)
+        rows = []
+        for i in range(n):
+            f = lambda k: request.form.get(f"r{i}_{k}", "")  # noqa: E731
+            if request.form.get(f"r{i}_remove"):
+                continue
+            if not f("ar").strip() and not f("en").strip() and not f("key"):
+                continue   # the empty row left for a new reward
+            rows.append((request.form.get(f"r{i}_order", type=float) or i,
+                         {"key": f("key"), "kind": f("kind"), "icon": f("icon"), "ar": f("ar"),
+                          "en": f("en"), "cost": f("cost"), "value": f("value"),
+                          "limit": f("limit") or 0, "on": bool(request.form.get(f"r{i}_on")),
+                          "from": f("from"), "to": f("to")}))
+        rows = [r for _, r in sorted(rows, key=lambda x: x[0])]
+        try:
+            ly.save_settings(bool(request.form.get("on")), bool(request.form.get("show")),
+                             request.form.get("money_unit"), request.form.get("pts_money"),
+                             request.form.get("pts_vax"), request.form.get("days"), rows,
+                             user_id=current_user.id, ip=client_ip())
+        except ly.RewardError as e:
+            db.session.rollback()
+            flash(t(e.key, n=e.n), "error")
+            return redirect(url_for("settings.loyalty"))
+        flash(t("loyalty.saved"), "success")
+        return redirect(url_for("settings.loyalty"))
+
+    from app.utils.clock import local_today
+    today = local_today()
+    rewards = ly.rewards_all()
+    return render_template("settings/loyalty.html", c=ly.cfg(), rewards=rewards,
+                           used=ly.used_counts(), kinds=ly.KINDS, today=today,
+                           live={r.get("key"): ly.live(r, today) for r in rewards},
+                           max_rewards=ly.MAX_REWARDS)

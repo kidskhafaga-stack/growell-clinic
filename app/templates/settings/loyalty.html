@@ -1,0 +1,126 @@
+{% extends "shell.html" %}
+{% set active_module = 'settings' %}
+{% block title %}{{ t('loyalty.title') }}{% endblock %}
+{% block page_heading %}{{ t('loyalty.title') }}{% endblock %}
+
+{% block content %}
+<div class="gc-animate ly-head">
+  <h1 class="page-title"><i class="bi bi-gift"></i> {{ t('loyalty.title') }}
+    <span class="badge {{ 'badge--green' if c.on else 'badge--muted' }}" data-loyalty-state="{{ 'on' if c.on else 'off' }}">
+      {{ t('loyalty.state_on') if c.on else t('loyalty.state_off') }}</span></h1>
+  <p class="page-sub">{{ t('loyalty.sub') }}</p>
+  <a class="btn btn-outline btn-sm" href="{{ url_for('settings.index') }}"><i class="bi bi-arrow-right"></i> {{ t('loyalty.back') }}</a>
+</div>
+
+<form method="post" data-loyalty-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="n" value="{{ rewards|length + 1 }}">
+
+  <div class="card ly-card">
+    <h3 class="ly-h">{{ t('loyalty.rules') }}</h3>
+    <div class="ly-switches">
+      <label class="ly-switch"><input type="checkbox" name="on" value="1" {{ 'checked' if c.on }} data-loyalty-on>
+        <span><b>{{ t('loyalty.on') }}</b><small>{{ t('loyalty.on_hint') }}</small></span></label>
+      <label class="ly-switch"><input type="checkbox" name="show" value="1" {{ 'checked' if c.show }} data-loyalty-show>
+        <span><b>{{ t('loyalty.show') }}</b><small>{{ t('loyalty.show_hint') }}</small></span></label>
+    </div>
+    <div class="ly-rules">
+      <label>{{ t('loyalty.earn_money') }}
+        <span class="ly-inline"><input type="number" name="pts_money" min="0" step="0.5" value="{{ '%g'|format(c.pts_money) }}">
+          {{ t('loyalty.pts_per') }}
+          <input type="number" name="money_unit" min="1" step="1" value="{{ '%g'|format(c.money_unit) }}"> {{ t('loyalty.egp') }}</span></label>
+      <label>{{ t('loyalty.earn_vax') }}
+        <span class="ly-inline"><input type="number" name="pts_vax" min="0" step="1" value="{{ '%g'|format(c.pts_vax) }}"> {{ t('loyalty.pts_each_dose') }}</span></label>
+      <label>{{ t('loyalty.days') }}
+        <span class="ly-inline"><input type="number" name="days" min="30" max="1095" step="1" value="{{ c.days }}"> {{ t('loyalty.days_unit') }}</span></label>
+    </div>
+    <p class="hint ly-note">{{ t('loyalty.rules_hint') }}</p>
+  </div>
+
+  <div class="card ly-card">
+    <h3 class="ly-h">{{ t('loyalty.rewards') }} <span class="hint">{{ t('loyalty.rewards_hint', n=max_rewards) }}</span></h3>
+    {% for r in rewards + [{}] %}{% set i = loop.index0 %}{% set new = not r %}
+    {% set k = r.get('key', '') %}{% set n_used = used.get(k, 0) if k else 0 %}
+    <div class="ly-row {{ 'ly-row--live' if live.get(k) else '' }} {{ 'ly-row--new' if new else '' }}" data-loyalty-reward="{{ k or 'new' }}">
+      {% if new %}<div class="ly-new-title"><i class="bi bi-plus-circle"></i> {{ t('loyalty.new_reward') }}</div>{% endif %}
+      <input type="hidden" name="r{{ i }}_key" value="{{ k }}">
+      <div class="ly-line">
+        <label class="ly-on"><input type="checkbox" name="r{{ i }}_on" value="1" {{ 'checked' if new or r.get('on', True) }}> {{ t('loyalty.r_on') }}</label>
+        <input class="ly-icon" name="r{{ i }}_icon" maxlength="4" value="{{ r.get('icon', '🎁' if new else '') }}" title="{{ t('loyalty.r_icon') }}" aria-label="{{ t('loyalty.r_icon') }}">
+        <select name="r{{ i }}_kind" aria-label="{{ t('loyalty.r_kind') }}">
+          {% for kd in kinds %}<option value="{{ kd }}" {{ 'selected' if r.get('kind', 'gift') == kd }}>{{ t('loyalty.kind_' ~ kd) }}</option>{% endfor %}
+        </select>
+        <label class="ly-num">{{ t('loyalty.r_cost') }} <input type="number" min="1" name="r{{ i }}_cost" value="{{ r.get('cost', '') }}"></label>
+        <label class="ly-num">{{ t('loyalty.r_value') }} <input type="number" min="0" step="0.5" name="r{{ i }}_value" value="{{ r.get('value', '') }}"></label>
+        <label class="ly-num" title="{{ t('loyalty.r_limit_hint') }}">{{ t('loyalty.r_limit') }} <input type="number" min="0" name="r{{ i }}_limit" value="{{ r.get('limit', 0) }}"></label>
+        <label class="ly-num">{{ t('loyalty.r_order') }} <input type="number" step="1" name="r{{ i }}_order" value="{{ i + 1 }}"></label>
+        {% if not new %}
+        <span class="ly-status" data-loyalty-status>
+          {% if live.get(k) %}<span class="ly-dot ly-dot--on"></span>{{ t('loyalty.st_live') }}
+          {% elif not r.get('on', True) %}{{ t('loyalty.st_off') }}
+          {% elif r.get('to') and r.get('to') < today.isoformat() %}{{ t('loyalty.st_past') }}
+          {% else %}{{ t('loyalty.st_later') }}{% endif %}
+          {% if n_used %} · {{ t('loyalty.st_used', n='\u2066' ~ n_used ~ '\u2069') }}{% endif %}</span>
+        {% endif %}
+      </div>
+      <div class="ly-names">
+        <input name="r{{ i }}_ar" maxlength="80" value="{{ r.get('ar', '') }}" placeholder="{{ t('loyalty.r_ar') }}" aria-label="{{ t('loyalty.r_ar') }}">
+        <input name="r{{ i }}_en" maxlength="80" dir="ltr" value="{{ r.get('en', '') }}" placeholder="{{ t('loyalty.r_en') }}" aria-label="{{ t('loyalty.r_en') }}">
+      </div>
+      <div class="ly-line ly-dates">
+        <label>{{ t('loyalty.r_from') }} <input type="date" name="r{{ i }}_from" value="{{ r.get('from', '') }}"></label>
+        <label>{{ t('loyalty.r_to') }} <input type="date" name="r{{ i }}_to" value="{{ r.get('to', '') }}"></label>
+        <small class="hint">{{ t('loyalty.r_dates_hint') }}</small>
+        {% if not new %}
+        <label class="ly-remove {{ 'ly-remove--locked' if n_used }}" {% if n_used %}title="{{ t('loyalty.r_used_lock') }}"{% endif %}>
+          <input type="checkbox" name="r{{ i }}_remove" value="1" {{ 'disabled' if n_used }} data-loyalty-remove>
+          {{ t('loyalty.r_remove') }}</label>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="ly-save"><button type="submit" class="btn btn-primary gc-press"><i class="bi bi-check2"></i> {{ t('loyalty.save') }}</button></div>
+</form>
+
+<style>
+  .ly-head { margin-bottom: 14px; }
+  .ly-head .page-sub { margin: 4px 0 10px; }
+  .ly-card { padding: 16px 18px; margin-bottom: 14px; }
+  .ly-h { margin: 0 0 12px; font-size: 1.02rem; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .ly-h .hint { font-weight: 400; font-size: .82rem; }
+  .ly-switches { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .ly-switch { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; cursor: pointer; }
+  .ly-switch input { margin-top: 4px; }
+  .ly-switch span { display: flex; flex-direction: column; gap: 2px; }
+  .ly-switch small { color: var(--muted, #64748b); font-size: .8rem; }
+  .ly-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px 16px; }
+  .ly-rules > label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: .9rem; }
+  .ly-inline { display: flex; align-items: center; gap: 6px; font-weight: 400; flex-wrap: wrap; }
+  .ly-inline input { width: 84px; }
+  .ly-row { border: 1px solid var(--line, #e2e8f0); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .ly-row--live { border-color: #86efac; background: #f0fdf4; }
+  .ly-row--new { border-style: dashed; }
+  .ly-new-title { font-weight: 700; color: var(--accent, #1478b4); margin-bottom: 8px; font-size: .9rem; }
+  .ly-line { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .ly-on { display: flex; gap: 4px; align-items: center; font-weight: 700; }
+  .ly-icon { width: 48px; text-align: center; font-size: 1.05rem; }
+  .ly-num { display: flex; gap: 6px; align-items: center; font-size: .85rem; }
+  .ly-num input { width: 76px; }
+  .ly-status { margin-inline-start: auto; font-size: .82rem; font-weight: 700; color: var(--muted, #64748b); }
+  .ly-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 4px; vertical-align: middle; }
+  .ly-dot--on { background: #16a34a; }
+  .ly-row--live .ly-status { color: #15803d; }
+  .ly-names { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; margin: 8px 0; }
+  .ly-dates { font-size: .85rem; }
+  .ly-remove { margin-inline-start: auto; color: var(--danger, #b91c1c); display: flex; gap: 4px; align-items: center; }
+  .ly-remove--locked { color: var(--muted, #94a3b8); cursor: not-allowed; }
+  .ly-note { font-size: .84rem; margin: 12px 0 0; color: var(--muted, #64748b); line-height: 1.7; }
+  .ly-save { display: flex; justify-content: flex-end; margin-bottom: 30px; }
+  @media (max-width: 560px) {
+    .ly-status, .ly-remove { margin-inline-start: 0; flex-basis: 100%; }
+    .ly-num input { width: 64px; }
+  }
+</style>
+{% endblock %}
