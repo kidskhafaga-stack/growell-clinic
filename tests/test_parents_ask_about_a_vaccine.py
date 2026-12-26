@@ -212,3 +212,52 @@ def test_the_follow_up_screen_counts_asked_booked_and_vaccinated(clinic):
     page = clinic["sign_in"]("boss").get("/reports/parents-online").get_data(as_text=True)
     assert 'data-ps-action="vax"' in page and "data-ps-vax-top" in page
     assert "اتحجز" in page and "الروتا" in page
+
+
+def test_the_flu_season_rides_the_same_button_while_the_season_message_is_on(clinic):
+    """أ-٩: «ونفس الزرار لموسم الأنفلونزا لو العيادة مفعّلة دعوة الموسم».
+    A child who had the seasonal vaccine here last winter gets it at the top
+    of «💡 تطعيمات مناسبة» with a seasonal line and the same «اسأل العيادة»
+    — only while the clinic keeps the seasonal-vaccine message switched on."""
+    from datetime import date
+
+    from app.extensions import db
+    from app.models import MessageTemplate, Patient, PatientVaccine, Vaccine, VaccineBrand, VaccineBrandDose
+    from app.utils import parents_requests as pr
+    from app.utils.clock import local_today
+    from app.utils.whatsapp import seed_system_templates
+
+    _family(clinic)
+    _rota(clinic)
+    kid_id = clinic["ids"]["child"]
+    with clinic["app"].app_context():
+        pr.save_config("vax", True, "free", None, "later")
+        flu = Vaccine(code="FLUX", name_ar="الإنفلونزا الموسمية", name_en="Seasonal influenza",
+                      is_mandatory=False, is_seasonal=True)
+        db.session.add(flu)
+        db.session.flush()
+        brand = VaccineBrand(vaccine_id=flu.id, name="فاكسيجريب", name_en="Vaxigrip", price=500)
+        db.session.add(brand)
+        db.session.flush()
+        db.session.add(VaccineBrandDose(brand_id=brand.id, dose_number=1, age_months=6))
+        kid = db.session.get(Patient, kid_id)
+        kid.date_of_birth = date(local_today().year - 4, 1, 15)
+        db.session.add(PatientVaccine(patient_id=kid_id, vaccine_id=flu.id, brand_id=brand.id, dose_number=1,
+                                      given_date=local_today() - timedelta(days=400)))
+        seed_system_templates()
+        db.session.commit()
+        flu_id = flu.id
+        assert pr.season_on()
+        assert [v.id for v in pr.season_due(kid)] == [flu_id]
+    body = _payload(clinic)
+    first = body["vx"][0]
+    assert first["v"] == flu_id and first["n"] == "الإنفلونزا الموسمية"
+    assert first["line"].startswith("🍂 تذكير موسمي") and f"\u2066{local_today().year}\u2069" in first["line"]
+    assert first["brands"] == ["فاكسيجريب"]
+    assert flu_id not in [x["v"] for x in body["vx"][1:]]       # once, not twice
+
+    with clinic["app"].app_context():                            # «دعوة الموسم» off
+        MessageTemplate.query.filter_by(is_system=True, occasion="vaccine_seasonal").update({"is_active": False})
+        db.session.commit()
+        assert not pr.season_on()
+    assert all(not x["line"].startswith("🍂") for x in _payload(clinic).get("vx", []))
