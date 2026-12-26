@@ -20428,6 +20428,15 @@
     "redeemed_disc": "{pts} points taken, {left} left. Apply EGP {value} off on the invoice.",
     "redeemed_cert": "{pts} points taken, {left} left. Issue the certificate free.",
     "redeemed_other": "{pts} points taken, {left} left. Hand over the reward: {name}.",
-    "cancelled": "The redemption was cancelled and the points are back"
+    "cancelled": "The redemption was cancelled and the points are back",
+    "till_label": "Use points on this bill",
+    "till_balance": "Balance {n} pts",
+    "till_none": "No points",
+    "till_small": "The bill is smaller than the discount: nothing will be taken off and no points used.",
+    "err_bill_small": "The bill is smaller than the points discount: not applied, no points used.",
+    "err_disc_at_till": "A points discount is taken at the till, on the bill itself.",
+    "at_till": "At the till",
+    "on_invoice": "on bill {n}",
+    "returned": "returned with the bill's refund"
   }
 }

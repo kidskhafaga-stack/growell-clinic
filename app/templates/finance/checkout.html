@@ -55,6 +55,13 @@
   .co-owed-table td:nth-child(3) { width: 18%; } .co-owed-table td:nth-child(4) { width: 16%; }
   .co-credit { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; padding: 8px 10px;
     border: 1px dashed var(--green-700, #15803d); border-radius: 10px; cursor: pointer; }
+  /* the bill's lines scroll inside their card on a phone, never the page */
+  .co-lines-scroll { overflow-x: auto; }
+  .co-lines-scroll > table { min-width: 540px; }
+  .co-pts { margin: 12px 0 0; padding: 10px 12px; border: 1px dashed #d97706; border-radius: 10px; background: #fffbeb; }
+  .co-pts label { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 0 0 6px; flex-wrap: wrap; }
+  .co-pts-bal { margin-inline-start: auto; font-weight: 600; font-size: .85rem; color: #92400e; }
+  .co-pts-warn { color: #b45309; margin-top: 6px; }
   .co-credit .co-credit-use { margin-inline-start: auto; color: var(--green-700, #15803d); font-weight: 700; }
   @media (max-width: 1100px) {
     .co-grid { grid-template-columns: 1fr; }
@@ -198,7 +205,7 @@
       {% if lines|selectattr('dose_id', 'defined')|list %}
       <p class="hint" style="margin-top:-6px;"><i class="bi bi-info-circle"></i> {{ t('checkout.includes_carryover') }}</p>
       {% endif %}
-      <table class="table"><thead><tr>
+      <div class="co-lines-scroll" data-lines-scroll><table class="table"><thead><tr>
         <th>{{ t('invoices.description') }}</th><th style="width:110px;">{{ t('services.price') }}</th>
         {# 70px left no room for the digits once the browser drew its own
            up/down arrows inside the box: the number itself was invisible. #}
@@ -246,7 +253,7 @@
             <td><button type="button" class="btn btn-outline btn-sm" @click="lines.splice(i,1); recalc()"><i class="bi bi-x-lg"></i></button></td>
           </tr>
         </template>
-      </tbody></table>
+      </tbody></table></div>
       <div style="display:flex;gap:8px;align-items:center;margin-top:8px;">
         <select class="select" x-model.number="addId" style="max-width:280px;">
           <option value="">{{ t('checkout.add_service') }}…</option>
@@ -339,6 +346,19 @@
           {{ t('discounts.best_hint').replace('{name}', suggested.display_name(current_lang)).replace('{amount}', suggested_amount|money) }}</div>
         {% endif %}
         <div class="hint">{{ t('discounts.no_stack_hint') }}</div></div>
+      {# LOYALTY_PLAN.md ن-٣ — points taken as a discount on this very bill. #}
+      {% if points %}
+      <div class="co-pts" data-points-till>
+        <label for="points_reward"><i class="bi bi-gift"></i> {{ t('loyalty.till_label') }}
+          <span class="co-pts-bal">{{ t('loyalty.till_balance', n='\u2066' ~ points.balance ~ '\u2069') }}</span></label>
+        <select class="select" id="points_reward" name="points_reward" x-model="pointsKey" @change="recalc()">
+          <option value="">— {{ t('loyalty.till_none') }} —</option>
+          {% for r in points.rewards %}<option value="{{ r.key }}" data-value="{{ r.value }}">{{ r.icon }} {{ r.ar if current_lang == 'ar' else (r.en or r.ar) }} · {{ r.cost }} {{ t('loyalty.pts') }}</option>{% endfor %}
+        </select>
+        <div class="hint co-pts-warn" x-show="pointsKey && pointsShort" x-cloak data-points-short>
+          <i class="bi bi-exclamation-triangle"></i> {{ t('loyalty.till_small') }}</div>
+      </div>
+      {% endif %}
     </div>
 
     {# Nothing left to charge. The screen used to look identical to a normal
@@ -547,6 +567,7 @@
       // ح-٢ — the family's credit, used only when the cashier ticks it; «due» is
       // what is left for cash and cards.
       creditHeld: Number(creditHeld) || 0, useCredit: false, creditUse: 0, due: 0,
+      pointsKey: '', pointsShort: false,
       // Whether this confirm is going to take money. Read off the amounts
       // rather than off which button opened the screen: the cashier can
       // change their mind after arriving, and the label has to follow what
@@ -580,7 +601,15 @@
           var o = document.querySelector('select[name="discount_id"] option[value="'+this.discountId+'"]');
           if (o) { var v=Number(o.dataset.value)||0; d = o.dataset.percent==='true' ? this.subtotal*v/100 : v; }
         }
-        this.discountAmt = Math.min(d, this.subtotal);
+        // ن-٣ — the points reward comes off after the rule's discount; a bill
+        // smaller than it is refused on the server, so it is not counted here.
+        var pv = 0;
+        if (this.pointsKey) {
+          var po = document.querySelector('select[name="points_reward"] option[value="'+this.pointsKey+'"]');
+          pv = po ? Number(po.dataset.value) || 0 : 0;
+        }
+        this.pointsShort = pv > 0 && pv > this.subtotal - Math.min(d, this.subtotal) + 0.001;
+        this.discountAmt = Math.min(d + (this.pointsShort ? 0 : pv), this.subtotal);
         this.total = Math.max(0, this.subtotal - this.discountAmt);
         // What the patient put on the counter vs. what the invoice can take:
         // the surplus is change the cashier must hand back, not "paid".

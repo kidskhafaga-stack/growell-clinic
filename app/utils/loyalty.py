@@ -319,3 +319,82 @@ def save_settings(form_on, form_show, unit_v, money_v, vax_v, days_v, rows, user
 
 def dmy(d):
     return d.strftime("%d/%m/%Y") if isinstance(d, date) else ""
+
+
+# ------------------------------------------------- ن-٣: the discount on the bill
+def till_offers(patient):
+    """The «disc» rewards this family can take on the bill being collected —
+    on, in their dates, under their limit and within the balance. ``None``
+    while points are off; an empty list when nothing is in reach."""
+    c = cfg()
+    if not c["on"]:
+        return None
+    b = balance(patient)
+    return {"balance": b["balance"],
+            "rewards": [r for r in b["rewards"] if r["kind"] == "disc" and r["value"] > 0 and r["can"]]}
+
+
+def _room(item):
+    """What a fixed discount can still take off this line."""
+    if item.discount_is_percent and (item.discount_value or 0) > 0:
+        return 0.0
+    return max(0.0, round(item.net, 2))
+
+
+def apply_to_invoice(invoice, patient, key, user_id=None):
+    """Take the reward ``key`` off ``invoice`` as a discount, and write the
+    redemption against the bill so the points and the money move together.
+
+    Everything is checked again here — the page is never trusted. A bill
+    smaller than the reward is refused rather than eating the points for a
+    part of it. Returns the :class:`LoyaltyRedemption`; raises
+    :class:`RewardError` with the reason."""
+    from app.extensions import db
+    from app.models import LoyaltyRedemption
+
+    c = cfg()
+    if not c["on"]:
+        raise RewardError("loyalty.err_off")
+    b = balance(patient)
+    rw = next((r for r in b["rewards"] if r["key"] == key), None)
+    if rw is None or rw["kind"] != "disc" or rw["value"] <= 0:
+        raise RewardError("loyalty.err_not_live")
+    if rw["maxed"]:
+        raise RewardError("loyalty.err_maxed")
+    if b["balance"] < rw["cost"]:
+        raise RewardError("loyalty.err_short")
+    value = round(rw["value"], 2)
+    lines = [i for i in invoice.items if _room(i) > 0]
+    if round(sum(_room(i) for i in lines), 2) < value:
+        raise RewardError("loyalty.err_bill_small")
+    left = value
+    for item in lines:
+        take = round(min(left, _room(item)), 2)
+        if take <= 0:
+            break
+        item.discount_value = round((item.discount_value or 0) + take, 2)
+        item.discount_is_percent = False
+        if (item.commission_amount or 0) > 0 and item.service is not None:
+            item.commission_amount = item.service.doctor_share(item.net, item.doctor or invoice.doctor)
+        left = round(left - take, 2)
+    title = ((rw.get("icon") or "") + " " + rw.get("ar", "")).strip()[:120]
+    if not invoice.discount_name:
+        invoice.discount_name = title
+    row = LoyaltyRedemption(unit=b["unit"]["unit"], patient_id=patient.id, reward=rw["key"], title=title,
+                            points=rw["cost"], value=value, invoice_id=invoice.id, by_user_id=user_id)
+    db.session.add(row)
+    db.session.flush()
+    return row
+
+
+def return_for_invoice(invoice, user_id=None):
+    """The whole bill went back: the points it spent come back too. The row
+    stays, crossed out, like an admin's cancel. Returns the rows returned."""
+    from app.models import LoyaltyRedemption
+
+    rows = LoyaltyRedemption.query.filter_by(invoice_id=invoice.id, status="ok").all()
+    now = datetime.utcnow()
+    for r in rows:
+        r.status, r.cancelled_by, r.cancelled_at = "cancel", user_id, now
+        r.note = (r.note or "")[:80] + (" · " if r.note else "") + "↩ " + (invoice.invoice_number or "")
+    return rows

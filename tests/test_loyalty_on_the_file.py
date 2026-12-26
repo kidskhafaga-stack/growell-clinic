@@ -23,7 +23,7 @@ def _rewards(clinic, rows):
         db.session.commit()
 
 
-R = [{"key": "disc", "kind": "disc", "icon": "💸", "ar": "خصم ٥٠", "en": "50 off", "cost": 10, "value": 50,
+R = [{"key": "disc", "kind": "cert", "icon": "💸", "ar": "خصم ٥٠", "en": "50 off", "cost": 10, "value": 50,
       "on": True, "from": "", "to": "", "limit": 1},
      {"key": "big", "kind": "gift", "icon": "🎁", "ar": "هدية كبيرة", "en": "Big gift", "cost": 500, "value": 0,
       "on": True, "from": "", "to": "", "limit": 0},

@@ -327,6 +327,14 @@ def close_if_emptied(invoice):
         return False
     invoice.refunded_at = datetime.utcnow()
     invoice.recalc_status()
+    # LOYALTY_PLAN.md ن-٣ — a bill that went back whole gives back the
+    # points its discount spent; the row stays, crossed out.
+    from app.utils import loyalty
+
+    for row in loyalty.return_for_invoice(invoice):
+        from app.models import ActivityLog
+        ActivityLog.record("loyalty.returned", entity="patient", entity_id=row.patient_id,
+                           detail=f"#{row.id} {row.points} ← {invoice.invoice_number}"[:400])
     return True
 
 
