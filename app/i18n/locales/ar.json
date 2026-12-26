@@ -3849,7 +3849,7 @@
     "refund_approved": "{count} استرداد اتوافق عليه — سلّم الفلوس للأهل",
     "parents_questions": "{count} سؤال من الأهل مستني رد",
     "security_failed_burst": "اسم دخلوا عليه ٣ باسوردات غلط في ربع ساعة",
-    "security_device_locked": "جهاز اتقفل مؤقتاً من كتر المحاولات الغلط",
+    "security_device_locked": "جهاز اتقفل من المحاولات الغلط",
     "security_new_device": "دخول من جهاز جديد",
     "security_after_hours": "دخول برّه مواعيد العيادة"
   },
