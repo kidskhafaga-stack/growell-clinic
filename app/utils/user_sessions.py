@@ -1,7 +1,7 @@
 """The devices signed in right now (SECURITY_PLAN.md أ-٥ «المراقبة»).
 
-* ``start`` at sign-in: a row and a token. On a single-login account (not
-  an administrator) every other device of the person is signed out.
+* ``start`` at sign-in: a row and a token. Where the clinic turned single
+  login on, an ordinary account's other devices are signed out.
 * ``load`` is Flask-Login's loader. The login's id is ``"<user>:<token>"``;
   a row that ended, or that sat idle past the lock, means nobody is signed
   in — on this request, and from the «remember me» cookie too. An id with no
@@ -35,7 +35,10 @@ def idle_minutes():
 def single_login():
     from app.models import Setting
 
-    return (Setting.get(SINGLE_KEY, "1") or "1") == "1"
+    # Off unless the clinic turns it on: a doctor on the ward PC and on their
+    # phone at once is how clinics already work, and an update must not end
+    # one of them unasked.
+    return (Setting.get(SINGLE_KEY, "0") or "0") == "1"
 
 
 def _agent():

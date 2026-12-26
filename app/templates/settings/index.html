@@ -958,7 +958,7 @@
     </div>
     <p class="hint">{{ t('settings.two_factor_hint') }}</p>
     {# The devices signed in (SECURITY_PLAN أ-٥). #}
-    {% set one_device = values.get('single_login') or '1' %}
+    {% set one_device = values.get('single_login') or '0' %}
     <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;" data-device-rules>
       <div class="form-row" style="max-width:260px;">
         <label for="idle_lock_minutes">{{ t('settings.idle_lock_minutes') }}</label>

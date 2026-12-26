@@ -93,6 +93,14 @@ def test_the_idle_lock_and_screens_that_ask_on_their_own(clinic):
 
 
 def test_one_device_for_an_ordinary_account_but_not_for_administrators(clinic):
+    from app.extensions import db
+    from app.models import Setting
+
+    a0, b0 = clinic["sign_in"]("desk"), clinic["sign_in"]("desk")
+    assert _in(a0) and _in(b0)                                            # off out of the box
+    with clinic["app"].app_context():
+        Setting.set("single_login", "1")
+        db.session.commit()
     first = clinic["sign_in"]("desk")
     second = clinic["sign_in"]("desk")
     assert _in(second) and not _in(first)
@@ -100,8 +108,6 @@ def test_one_device_for_an_ordinary_account_but_not_for_administrators(clinic):
     assert _live(clinic, "desk") == 1
     a, b = clinic["sign_in"]("boss"), clinic["sign_in"]("boss")
     assert _in(a) and _in(b) and _live(clinic, "boss") == 2
-    from app.extensions import db
-    from app.models import Setting
 
     with clinic["app"].app_context():
         Setting.set("single_login", "0")

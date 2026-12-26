@@ -1786,7 +1786,7 @@
     "idle_lock_minutes": "Sign a device out after (minutes with no activity)",
     "idle_lock_hint": "Zero turns it off. Screens that refresh themselves (the bell, the waiting-room board) are not activity; the server signs the device out.",
     "single_login": "An ordinary account signs in on one device only",
-    "single_login_hint": "Signing in on another device signs the first out. Administrators are not included. If several people share one account on two desks, turn it off."
+    "single_login_hint": "Off out of the box. When on, signing in on another device signs the first out; administrators are not included. Leave it off where somebody uses one account on two desks, or on a computer and a phone at once."
   },
   "errors": {
     "403_title": "Forbidden",
