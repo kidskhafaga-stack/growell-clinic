@@ -2320,6 +2320,9 @@ def parents_online():
                     request.form.get(f"req_{k}_when"))
                 if pr.config(k) != before:
                     changes.append(f"{k}: {after}")
+            # §3-ي «ادفع أونلاين»
+            changes += pr.save_pay_config(request.form.get("pay_on") == "1", request.form.get("pay_instapay"),
+                                          request.form.get("pay_wallet"), request.form.get("pay_name"))
             if changes:
                 ActivityLog.record("parents_online.requests", user_id=current_user.id,
                                    entity="setting", detail="; ".join(changes)[:1000],
@@ -2399,6 +2402,7 @@ def parents_online():
     return render_template("settings/parents_online.html", st=po.status(), tried=tried,
                            keep=po.keep_days(), form=form, po=po, brand=po.brand(),
                            req_kinds=pr.KINDS, req_cfg={k: pr.config(k) for k in pr.KINDS},
+                           pay_cfg=pr.pay_config(),
                            req_module={k: pr._module_on(k) for k in pr.KINDS}, services=services,
                            read_kinds=prd.KINDS, read_cfg=prd.config(), read_module=prd.module_on(),
                            read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on(), qa_on=_qa_on(), qa_module=_qa_module(),

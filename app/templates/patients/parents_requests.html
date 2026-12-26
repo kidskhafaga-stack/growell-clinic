@@ -48,6 +48,13 @@
     background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 12px;
     box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 10px; width: 260px; }
   .pr-cancel .pr-pop form { flex-direction: column; align-items: stretch; }
+  .pr-payrow td { background: #fffbeb; border-top: 0; }
+  .pr-pay { display: flex; gap: 10px 14px; align-items: center; flex-wrap: wrap; }
+  .pr-pay .sub { display: inline; margin: 0; }
+  .pr-pay-acts { display: flex; gap: 8px; margin: 0; margin-inline-start: auto; }
+  /* the table scrolls sideways on a phone: the line stays where the eye is */
+  .pr-payrow td > * { position: sticky; inset-inline-start: 0; max-width: min(100%, calc(100vw - 116px)); }
+  .pr-pay-what { min-width: 0; overflow-wrap: anywhere; }
 </style>
 <div class="card gc-scale-in">
   {% if rows %}
@@ -68,7 +75,10 @@
         <td><span class="one" dir="ltr" style="display:block;text-align:start;">{{ r.asked_at.strftime('%Y-%m-%d') }}</span>
           <span class="sub" dir="ltr" style="text-align:start;">{{ r.asked_at.strftime('%H:%M') }}</span></td>
         <td>
-          {% if r.invoice %}
+          {% if r.pay_state == 'claimed' %}
+            <span class="badge badge--warn" data-pay-wait>{{ t('parents_pay.badge_wait') }}</span>
+            <span class="sub">{{ t('payment_methods.' ~ r.pay_method) }}</span>
+          {% elif r.invoice %}
             <a href="{{ url_for('finance.invoice_view', invoice_id=r.invoice.id) }}" class="badge {{ 'badge--green' if r.invoice.status == 'paid' else 'badge--warn' }}" data-invoice>{{ t('parents_req.inv_' ~ ('paid' if r.invoice.status == 'paid' else 'unpaid')) }}</a>
             <span class="sub" dir="ltr" style="text-align:start;">{{ r.invoice.invoice_number }}</span>
           {% elif cfg.pay == 'paid' %}
@@ -110,6 +120,29 @@
           </div>
         </td>
       </tr>
+      {# §3-ي «ادفع أونلاين» — the family says it paid; a person checks the
+         bank or wallet app and says whether the money is there. #}
+      {% if r.status == 'new' and r.pay_state == 'claimed' %}
+      <tr class="pr-payrow" data-pay-claim="{{ r.id }}">
+        <td colspan="6">
+          <div class="pr-pay">
+            <span class="pr-pay-what"><i class="bi bi-phone"></i> <b>{{ t('parents_pay.claim') }}</b>
+              {{ t('payment_methods.' ~ r.pay_method) }} · {{ t('parents_pay.ref') }} <bdi dir="ltr" class="num">{{ r.pay_ref }}</bdi>
+              · <b class="num">{{ (r.pay_amount or 0)|money }}</b> · {{ t('parents_pay.code') }} <bdi dir="ltr">{{ pr.pay_code(r) }}</bdi></span>
+            <span class="sub" dir="ltr">{{ r.pay_at|clinic_stamp if r.pay_at else '' }}</span>
+            {% if current_user.can_collect %}
+            <form method="post" class="pr-pay-acts">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="req_id" value="{{ r.id }}">
+              <button class="btn btn-sm btn-success gc-press" name="action" value="pay_ok" data-pay-ok
+                      onclick="return confirm('{{ t('parents_pay.ok_confirm') }}')"><i class="bi bi-check2-circle"></i> {{ t('parents_pay.ok') }}</button>
+              <button class="btn btn-sm btn-outline gc-press" name="action" value="pay_no" data-pay-no><i class="bi bi-x-circle"></i> {{ t('parents_pay.no') }}</button>
+            </form>
+            {% else %}<span class="sub">{{ t('parents_pay.for_cashier') }}</span>{% endif %}
+          </div>
+          <p class="hint" style="margin:6px 0 0;">{{ t('parents_pay.check_hint') }}</p>
+        </td>
+      </tr>
+      {% endif %}
     {% endfor %}
     </tbody>
   </table>

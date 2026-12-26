@@ -241,6 +241,16 @@ def parents_requests():
             elif action == "cancel":
                 pr.cancel(req, current_user, request.form.get("reason", ""))
                 flash(t("parents_req.cancelled"), "success")
+            elif action in ("pay_ok", "pay_no"):
+                # §3-ي — only whoever takes money says whether it arrived.
+                if not current_user.can_collect:
+                    abort(403)
+                if action == "pay_ok":
+                    inv = pr.confirm_pay(req, current_user)
+                    flash(t("parents_pay.done_ok", number=inv.invoice_number), "success")
+                else:
+                    pr.reject_pay(req, current_user)
+                    flash(t("parents_pay.done_no"), "info")
         except pr.RequestError as err:
             flash(t(f"parents_req.err_{err}"), "warning")
         return redirect(url_for("patients.parents_requests"))

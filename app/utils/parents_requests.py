@@ -86,6 +86,84 @@ def save_config(kind, on, pay, service_id, when):
     return value
 
 
+# ------------------------------------------- §3-ي «ادفع أونلاين» (إنستاباي ومحفظة)
+PAY_ON_KEY = "parents_pay_on"
+PAY_INSTAPAY_KEY = "parents_pay_instapay"
+PAY_WALLET_KEY = "parents_pay_wallet"
+PAY_NAME_KEY = "parents_pay_name"
+PAY_METHODS = ("instapay", "wallet")
+PAY_STATES = ("claimed", "ok", "no")
+
+
+def _clean_line(raw, n):
+    return " ".join(str(raw or "").replace("<", "").replace(">", "").split())[:n]
+
+
+def pay_config():
+    """Where the clinic takes money online: ``{"on", "instapay", "wallet",
+    "name", "methods"}``. Off until the clinic turns it on and writes at least
+    one of the two, and never without the finance part — the payment is
+    recorded on a bill."""
+    from app.models import Setting
+    from app.utils.facility import module_enabled
+
+    insta = _clean_line(Setting.get(PAY_INSTAPAY_KEY), 80)
+    wallet = _clean_line(Setting.get(PAY_WALLET_KEY), 40)
+    methods = [m for m, v in (("instapay", insta), ("wallet", wallet)) if v]
+    on = Setting.get(PAY_ON_KEY) == "1" and bool(methods) and module_enabled("finance")
+    return {"on": on, "instapay": insta, "wallet": wallet,
+            "name": _clean_line(Setting.get(PAY_NAME_KEY), 60), "methods": methods,
+            "wanted": Setting.get(PAY_ON_KEY) == "1"}
+
+
+def save_pay_config(on, instapay, wallet, name):
+    """Keep the four settings; returns the list of what changed."""
+    from app.models import Setting
+
+    fields = {PAY_ON_KEY: "1" if on else "0", PAY_INSTAPAY_KEY: _clean_line(instapay, 80),
+              PAY_WALLET_KEY: _clean_line(wallet, 40), PAY_NAME_KEY: _clean_line(name, 60)}
+    changed = []
+    for k, v in fields.items():
+        if (Setting.get(k) or "") != v:
+            changed.append(f"{k}: {(Setting.get(k) or '')[:40]!r} → {v[:40]!r}")
+            Setting.set(k, v)
+    return changed
+
+
+def pay_info():
+    """What a family's page carries when the clinic takes money online —
+    ``None`` otherwise."""
+    c = pay_config()
+    if not c["on"]:
+        return None
+    return {"instapay": c["instapay"], "wallet": c["wallet"], "name": c["name"], "methods": c["methods"]}
+
+
+def req_token(req_id):
+    """A request on the family's page, as the Worker sees it: twelve hex
+    characters, never the row's number."""
+    from flask import current_app
+
+    secret = (current_app.config.get("SECRET_KEY") or "pediapro").encode()
+    return hmac.new(secret, f"pp-req:{req_id}".encode(), hashlib.sha256).hexdigest()[:12]
+
+
+def pay_code(req):
+    """What the family writes in the transfer's note, so the desk can find
+    it in the bank app: short, and the same on the page and the screen."""
+    return f"R{req.id}"
+
+
+def price_of(req):
+    """The request's price, from its bill when there is one, else from the
+    service it is tied to; 0 when it is free."""
+    inv = req.invoice
+    if inv is not None:
+        return inv.balance if inv.status != "paid" else inv.total
+    svc = _service(config(req.kind))
+    return float(svc.price or 0) if svc is not None else 0.0
+
+
 def _module_on(kind):
     from app.utils.facility import module_enabled
 
@@ -164,7 +242,23 @@ def _row(r):
         out.update(_appt_state(r))
     elif r.kind == "vax":
         out.update(_vax_state(r))
+    elif r.status == "new" and r.kind in PAPERS:
+        out.update(_pay_state(r))
     return out
+
+
+def _pay_state(r):
+    """§3-ي — a paid request still open: its price, its code, and whether it
+    can be paid online, waits for the desk, or was not found."""
+    price = price_of(r)
+    if price <= 0:
+        return {}
+    if paid(r) or r.pay_state == "ok":
+        return {"pay": "ok", "price": round(price, 2)}
+    if pay_info() is None:
+        return {}
+    return {"pay": {"claimed": "wait", "no": "no"}.get(r.pay_state, ""), "price": round(price, 2),
+            "rq": req_token(r.id), "code": pay_code(r)}
 
 
 def _vax_state(r):
@@ -331,12 +425,16 @@ def pull():
     if status != 200:
         raise po.OutsideError(f"pull_refused ({status})")
     taken, new, dropped = [], 0, 0
+    claims, touched = [], []
     for r in data.get("reqs") or []:
         key = str(r.get("key") or "")
         if not key.startswith("q:"):
             continue
         taken.append(key)
         kind = r.get("t")
+        if kind == "pay":          # §3-ي — after the requests it may name
+            claims.append(r)
+            continue
         page = ParentPage.query.filter_by(kind=r.get("kind"), page_id=r.get("id")).first()
         vaccine = None
         if kind == "vax":
@@ -379,12 +477,69 @@ def pull():
             row.lead_id = lead.id if lead is not None else None
         db.session.add(row)
         new += 1
+        if kind in PAPERS:
+            touched.append(row)
+    db.session.flush()
+    paid_claims = 0
+    for r in claims:
+        got = _take_claim(r)
+        if got is not None:
+            paid_claims += 1
+            touched.append(got)
+        else:
+            dropped += 1
     db.session.commit()
     if taken:
         po._call("DELETE", "/api/reqs", {"keys": taken})
-    if new:
+    if new or paid_claims:
         notifications.invalidate()
-    return {"new": new, "dropped": dropped}
+    # §3-ي — a paid request just in, or a «دفعت» just taken: the page is
+    # sealed again so it offers the payment, or says it waits for the desk.
+    if pay_info() is not None:
+        seen = set()
+        for req in touched:
+            if req.patient_id not in seen and (req.pay_state == "claimed" or price_of(req) > 0):
+                seen.add(req.patient_id)
+                republish(req)
+    out = {"new": new, "dropped": dropped}
+    if paid_claims:
+        out["pay"] = paid_claims
+    return out
+
+
+def _take_claim(r):
+    """«دفعت» from the page: kept on the request it names, waiting for a
+    person; returns that request, or ``None`` when refused — the request is
+    not this page's, is closed, is already paid, or the method is not one the
+    clinic takes."""
+    from app.models import Family, ParentPage, ParentRequest, Payment
+
+    page = ParentPage.query.filter_by(kind=r.get("kind"), page_id=r.get("id")).first()
+    cfg = pay_config()
+    method = r.get("m")
+    ref = Payment.clean_reference(method, r.get("ref")) if method in cfg["methods"] else None
+    if page is None or not cfg["on"] or not ref or len(ref) < 3:
+        return None
+    if page.kind == "p":
+        kids = [page.patient] if page.patient is not None else []
+    else:
+        family = db.session.get(Family, page.family_id) if page.family_id else None
+        kids = [k for k in (family.patients if family else []) if kid_token(k.id) == r.get("k")]
+    rq = str(r.get("rq") or "")
+    for kid in kids:
+        for req in ParentRequest.query.filter_by(patient_id=kid.id, status="new").all():
+            if req.kind not in PAPERS or req_token(req.id) != rq:
+                continue
+            if paid(req) or req.pay_state in ("claimed", "ok") or price_of(req) <= 0:
+                return None
+            try:
+                at = datetime.utcfromtimestamp(int(r.get("at")))
+            except (TypeError, ValueError, OverflowError):
+                at = datetime.utcnow()
+            req.pay_state, req.pay_method, req.pay_ref, req.pay_at = "claimed", method, ref, at
+            req.pay_amount, req.pay_by, req.pay_decided_at = round(price_of(req), 2), None, None
+            return req
+    return None
 
 
 def _booking_for(patient):
@@ -480,6 +635,62 @@ def bill(req, user):
 def paid(req):
     inv = req.invoice
     return inv is not None and inv.status == "paid"
+
+
+def confirm_pay(req, user):
+    """«وصل»: somebody looked in the bank or wallet app and saw the money.
+    The request's bill is made if it is not yet, and the payment recorded on
+    it with the method and the transaction number — the same way the till
+    records one. Raises :class:`RequestError`."""
+    from app.models import ActivityLog, CashAccount, CashierShift, Payment
+    from app.utils import money
+
+    if req.status != "new":
+        raise RequestError("not_open")
+    if req.pay_state != "claimed":
+        raise RequestError("no_claim")
+    invoice = bill(req, user)
+    if invoice is None:
+        raise RequestError("no_bill")
+    invoice.recalc_status()
+    owed = invoice.balance
+    if owed > 0:
+        till = CashAccount.for_method(req.pay_method)
+        shift = CashierShift.open_for(user.id) or CashierShift.any_open()
+        invoice.payments.append(Payment(
+            amount=money.pounds(money.piastres(owed)), method=req.pay_method,
+            reference=Payment.clean_reference(req.pay_method, req.pay_ref),
+            notes=f"أونلاين من صفحة الأهل · {pay_code(req)}"[:200],
+            received_by=user.id, shift_id=shift.id if shift else None,
+            account_id=till.id if till else None))
+        invoice.recalc_status()
+    req.pay_state, req.pay_by, req.pay_decided_at = "ok", user.id, datetime.utcnow()
+    ActivityLog.record("parents_request.pay_ok", user_id=user.id, entity="patient",
+                       entity_id=req.patient_id,
+                       detail=f"{req.kind}:{req.id} {req.pay_method} {req.pay_ref} {owed:g} → {invoice.invoice_number}")
+    db.session.commit()
+    republish(req)
+    return invoice
+
+
+def reject_pay(req, user):
+    """«ماوصلش»: the money is not in the app. The page says so and offers
+    the payment again; nothing is recorded on any bill."""
+    from app.models import ActivityLog
+
+    if req.pay_state != "claimed":
+        raise RequestError("no_claim")
+    req.pay_state, req.pay_by, req.pay_decided_at = "no", user.id, datetime.utcnow()
+    ActivityLog.record("parents_request.pay_no", user_id=user.id, entity="patient",
+                       entity_id=req.patient_id, detail=f"{req.kind}:{req.id} {req.pay_method} {req.pay_ref}")
+    db.session.commit()
+    republish(req)
+
+
+def pay_waiting_count():
+    from app.models import ParentRequest
+
+    return ParentRequest.query.filter_by(status="new", pay_state="claimed").count()
 
 
 def issue(req, user):

@@ -132,6 +132,15 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
   </form>
 </div>
 
+<style>
+  .pp-pay { border: 1px solid var(--border, #e2e8f0); border-radius: 12px; padding: 10px 14px 12px; margin: 4px 0 0; display: grid; gap: 10px; }
+  .pp-pay legend { font-weight: 700; padding: 0 6px; }
+  .pp-pay-on { display: flex; gap: 8px; align-items: center; font-weight: 700; margin: 0; }
+  .pp-pay-grid { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pp-pay-grid label { display: grid; gap: 4px; margin: 0; font-size: .85rem; color: var(--muted); }
+  .pp-pay-off { color: #b45309; }
+  @media (max-width: 760px) { .pp-pay-grid { grid-template-columns: 1fr; } }
+</style>
 <div class="card gc-scale-in" style="margin-bottom:14px;" id="requests" data-parents-requests-settings>
   <h3 style="margin:0 0 4px;"><i class="bi bi-envelope-paper"></i> {{ t('parents_req.settings_title') }}</h3>
   <p class="hint" style="margin:0 0 10px;">{{ t('parents_req.settings_hint') }}
@@ -167,6 +176,23 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
     </div>
     {% endfor %}
     <p class="hint" style="margin:0;">{{ t('parents_req.money_hint') }}</p>
+    {# §3-ي «ادفع أونلاين» — إنستاباي ومحفظة. Off until the clinic turns it on. #}
+    <fieldset class="pp-pay" data-parents-pay-settings>
+      <legend><i class="bi bi-phone"></i> {{ t('parents_pay.title') }}</legend>
+      <label class="pp-pay-on"><input type="checkbox" name="pay_on" value="1" {{ 'checked' if pay_cfg.wanted }}
+        {{ '' if module_enabled('finance') else 'disabled' }}> {{ t('parents_pay.on') }}
+        {% if not module_enabled('finance') %}<span class="badge badge--muted">{{ t('parents_pay.needs_finance') }}</span>{% endif %}</label>
+      <div class="pp-pay-grid">
+        <label><span>{{ t('parents_pay.instapay') }}</span>
+          <input class="input" name="pay_instapay" maxlength="80" dir="ltr" value="{{ pay_cfg.instapay }}" placeholder="clinic@instapay"></label>
+        <label><span>{{ t('parents_pay.wallet') }}</span>
+          <input class="input" name="pay_wallet" maxlength="40" dir="ltr" inputmode="tel" value="{{ pay_cfg.wallet }}" placeholder="01xxxxxxxxx"></label>
+        <label><span>{{ t('parents_pay.name') }}</span>
+          <input class="input" name="pay_name" maxlength="60" value="{{ pay_cfg.name }}"></label>
+      </div>
+      <p class="hint" style="margin:0;">{{ t('parents_pay.hint') }}</p>
+      {% if pay_cfg.wanted and not pay_cfg.on %}<p class="hint pp-pay-off" data-parents-pay-off>{{ t('parents_pay.not_live') }}</p>{% endif %}
+    </fieldset>
     <div><button class="btn btn-primary gc-press" name="action" value="requests"><i class="bi bi-check2"></i> {{ t('parents_online.save') }}</button></div>
   </form>
 </div>

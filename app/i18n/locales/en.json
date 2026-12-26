@@ -19833,7 +19833,9 @@
     "k_vax": "💬 Question about a vaccine",
     "k_vax_sub": "From «Vaccines suited to the age» on the child's page",
     "vax_hint": "The child's page shows up to 4 vaccines from the program's own suggestions (suited to the age and not yet taken), each with «Ask the clinic». The question goes to «Leads» in Messages, with a WhatsApp reply button and a ready message. No message goes to the family on its own.",
-    "vax_reply": "Reply on WhatsApp (ready message)"
+    "vax_reply": "Reply on WhatsApp (ready message)",
+    "err_no_claim": "No online payment is waiting on this request.",
+    "err_no_bill": "This request has no bill (free, or finance is off)."
   },
   "receipt": {
     "file_no": "File no.",
@@ -20429,5 +20431,26 @@
     "redeemed_cert": "{pts} points taken, {left} left. Issue the certificate free.",
     "redeemed_other": "{pts} points taken, {left} left. Hand over the reward: {name}.",
     "cancelled": "The redemption was cancelled and the points are back"
+  },
+  "parents_pay": {
+    "title": "Online payment from the parents' page (InstaPay and wallet)",
+    "on": "Families can pay paid requests online",
+    "needs_finance": "Needs finance",
+    "instapay": "InstaPay address or number",
+    "wallet": "Wallet number",
+    "name": "Name shown to the family",
+    "hint": "These are details you receive money on, not secrets. The family transfers and writes the transaction number; someone at the clinic looks in the bank or wallet app and presses «Arrived» or «Not arrived» in «Parents' requests». The program never confirms a payment on its own. Needs Worker pp-17.",
+    "not_live": "Not working yet: write an InstaPay address or a wallet number.",
+    "claim": "Online payment waiting:",
+    "ref": "Transaction",
+    "code": "Code",
+    "ok": "Arrived",
+    "no": "Not arrived",
+    "ok_confirm": "Did you check in the bank or wallet app that this amount arrived with this transaction number?",
+    "for_cashier": "Whoever takes money confirms it.",
+    "check_hint": "Look up the transaction number or the code in the InstaPay or wallet app before pressing «Arrived».",
+    "badge_wait": "Payment waiting",
+    "done_ok": "The payment is recorded on bill {number}; the request can be issued.",
+    "done_no": "Recorded as not arrived; the page will ask the family to pay again."
   }
 }
