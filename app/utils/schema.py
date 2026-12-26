@@ -167,6 +167,7 @@ ADDITIONS = [
     # has switched anything off yet, which is exactly true of one that has
     # never seen a pop-up.
     ("users", "muted_popups", "VARCHAR(200)"),
+    ("users", "session_epoch", "INTEGER DEFAULT 0"),
     # The sidebar's look (glass or the clinic's gradient). Empty on every
     # existing user means the look they had yesterday.
     ("users", "sidebar_look", "VARCHAR(10)"),

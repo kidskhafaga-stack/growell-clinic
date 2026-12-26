@@ -1,0 +1,88 @@
+{% extends "shell.html" %}
+{% set active_module = 'users' %}
+{% block title %}{{ t('sessions.title') }}{% endblock %}
+{% block page_heading %}{{ t('sessions.title') }}{% endblock %}
+
+{% block content %}
+<div class="gc-animate ss-head">
+  <div>
+    <h1 class="page-title" style="margin-bottom:2px;"><i class="bi bi-laptop"></i> {{ t('sessions.title') }}</h1>
+    <p class="page-sub" style="margin:0;">{{ t('sessions.subtitle') }}</p>
+  </div>
+  <div class="ss-actions">
+    <a class="btn btn-outline gc-press" href="{{ url_for('users.index') }}"><i class="bi bi-people"></i> {{ t('users.title') }}</a>
+    {% if people %}
+    <form method="post" action="{{ url_for('users.session_end_everyone') }}" onsubmit="return confirm('{{ t('sessions.end_all_confirm') }}')" data-sessions-end-all>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-danger gc-press"><i class="bi bi-box-arrow-right"></i> {{ t('sessions.end_all') }}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<p class="hint ss-rules" data-sessions-rules>
+  {% if idle %}{{ t('sessions.rule_idle', n='\u2066' ~ idle ~ '\u2069') }}{% else %}{{ t('sessions.rule_idle_off') }}{% endif %}
+  {{ t('sessions.rule_single_on') if single else t('sessions.rule_single_off') }}
+  <a href="{{ url_for('settings.index') }}#login-security">{{ t('sessions.rules_where') }}</a>
+</p>
+
+{% if not people %}
+<div class="card gc-scale-in"><p class="hint" style="margin:0;">{{ t('sessions.none') }}</p></div>
+{% endif %}
+
+{% for p in people %}
+<div class="card gc-scale-in ss-person" data-sessions-user="{{ p.user.id }}">
+  <div class="ss-person-head">
+    <h3 class="ss-name">{{ p.user.display_name(current_lang) }}
+      <span class="badge badge--role">{{ p.user.role_label(current_lang) }}</span>
+      {% if p.user.is_owner_in_person %}<span aria-hidden="true">👑</span>{% endif %}
+    </h3>
+    {% if p.user.id != current_user.id and (current_user.is_owner or not p.user.is_admin) %}
+    <form method="post" action="{{ url_for('users.session_end_user', user_id=p.user.id) }}" onsubmit="return confirm('{{ t('sessions.end_user_confirm') }}')">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-sm gc-press" data-sessions-end-user><i class="bi bi-door-closed"></i> {{ t('sessions.end_user') }}</button>
+    </form>
+    {% endif %}
+  </div>
+  <div class="table-wrap"><table class="table ss-table">
+    <thead><tr><th>{{ t('sessions.device') }}</th><th>{{ t('sessions.ip') }}</th><th>{{ t('sessions.since') }}</th><th>{{ t('sessions.last') }}</th><th></th></tr></thead>
+    <tbody>{% for r in p.rows %}
+      <tr data-sessions-row="{{ r.id }}">
+        <td class="ss-main" title="{{ r.agent or '' }}"><span dir="ltr">{{ device(r.agent) }}</span>{% if r.token == mine %} <span class="badge badge--green" data-sessions-mine>{{ t('sessions.this_one') }}</span>{% endif %}</td>
+        <td data-label="{{ t('sessions.ip') }}"><span dir="ltr">{{ r.ip or '—' }}</span></td>
+        <td data-label="{{ t('sessions.since') }}"><span dir="ltr">{{ r.created_at|clinic_stamp }}</span></td>
+        <td data-label="{{ t('sessions.last') }}"><span dir="ltr">{{ r.last_seen_at|clinic_stamp }}</span></td>
+        <td class="ss-go">{% if may_end(r) %}
+          <form method="post" action="{{ url_for('users.session_end', row_id=r.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm gc-press" data-sessions-end><i class="bi bi-box-arrow-right"></i> {{ t('sessions.end') }}</button>
+          </form>{% endif %}</td>
+      </tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endfor %}
+
+<style>
+  .ss-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+  .ss-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ss-actions form { margin: 0; }
+  .ss-rules { margin: 0 0 14px; }
+  .ss-person { margin-bottom: 14px; }
+  .ss-person-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+  .ss-person-head form { margin: 0; }
+  .ss-name { margin: 0; font-size: 1rem; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .ss-table td { vertical-align: middle; }
+  .ss-go { text-align: end; white-space: nowrap; }
+  .ss-go form { margin: 0; display: inline; }
+  .table-wrap { overflow-x: auto; }
+  @media (max-width: 640px) {
+    .ss-table thead { display: none; }
+    .ss-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line, #e2e8f0); }
+    .ss-table td { display: block; border: 0; padding: 0; }
+    .ss-table td.ss-main { grid-column: 1; font-weight: 600; }
+    .ss-table td.ss-go { grid-column: 2; grid-row: 1; }
+    .ss-table td[data-label] { grid-column: 1 / -1; font-size: .88rem; color: var(--muted, #64748b); }
+    .ss-table td[data-label]::before { content: attr(data-label) ": "; }
+  }
+</style>
+{% endblock %}

@@ -6,6 +6,7 @@ here ensures SQLAlchemy registers every table when ``db.create_all()`` runs.
 """
 from app.models.about_person import AboutPerson
 from app.models.activity_log import ActivityLog
+from app.models.user_session import UserSession
 from app.models.ai_usage import AiUsage
 from app.models.appointment import (
     ACTIVE_STATUSES,
@@ -490,6 +491,7 @@ __all__ = [
     "SavedReport",
     "AboutPerson",
     "ActivityLog",
+    "UserSession",
     "AiUsage",
     "Family",
     "ClinicRoom",

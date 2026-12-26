@@ -199,6 +199,10 @@ class User(UserMixin, db.Model):
     # and a pop-up that appears on every refund is one a busy clinic clicks
     # through blindly within a week anyway.
     muted_popups = db.Column(db.String(200))
+    # Bumped when every device is signed out at once (SECURITY_PLAN أ-٥): a
+    # login from before devices were kept carries no token, and is good only
+    # while this is still 0.
+    session_epoch = db.Column(db.Integer, default=0, nullable=False)
 
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     last_login_at = db.Column(db.DateTime)
@@ -584,10 +588,18 @@ class User(UserMixin, db.Model):
             pass
         return role in ROLES
 
+    def get_id(self):
+        """The login's identity: the user and the device's token (أ-٥), so
+        the «remember me» cookie ends when the device does."""
+        sid = getattr(self, "_sid", None)
+        return f"{self.id}:{sid}" if sid else str(self.id)
+
     def __repr__(self):
         return f"<User {self.username} ({self.role})>"
 
 
 @login_manager.user_loader
 def load_user(user_id):
-    return db.session.get(User, int(user_id))
+    from app.utils import user_sessions
+
+    return user_sessions.load(user_id)

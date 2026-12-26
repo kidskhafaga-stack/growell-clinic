@@ -263,6 +263,9 @@ def first_password():
         else:
             current_user.set_password(new)
             two_factor.mark_temporary(current_user, False)
+            from app.utils import user_sessions
+
+            user_sessions.end_all(current_user, "password", by=current_user.id, keep_current=True)
             ActivityLog.record(
                 "profile.password", user_id=current_user.id, entity="user",
                 entity_id=current_user.id,

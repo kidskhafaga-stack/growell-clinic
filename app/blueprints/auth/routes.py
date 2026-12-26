@@ -164,6 +164,11 @@ def finish_login(user, remember, next_page=None):
     from app.utils.two_factor import drop_gate
 
     drop_gate()
+    # The device's own row and token (SECURITY_PLAN أ-٥), before the login,
+    # so the token is inside it — and inside the «remember me» cookie.
+    from app.utils import user_sessions
+
+    user_sessions.start(user, client_ip())
     login_user(user, remember=remember)
     # Apply the user's preferred UI language (doctors default to English).
     if user.language:
@@ -209,6 +214,9 @@ def logout():
         "logout", user_id=current_user.id, entity="user",
         entity_id=current_user.id, ip_address=client_ip(),
     )
+    from app.utils import user_sessions
+
+    user_sessions.end_current("logout")
     db.session.commit()
     logout_user()
     flash(t("auth.logged_out"), "info")

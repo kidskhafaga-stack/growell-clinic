@@ -793,6 +793,34 @@ def create_app(config_name="default"):
         return None
 
     @app.before_request
+    def _the_device():
+        """SECURITY_PLAN أ-٥: a device signed out — «اطرده», the idle lock, a
+        new password — lands on the sign-in page told why, once; a device in
+        moves its «last seen» when the person did something."""
+        from flask import flash, g, redirect, request, url_for
+        from flask_login import current_user, logout_user
+
+        if (request.endpoint or "") == "static":
+            return None
+        from app.utils import user_sessions
+
+        if current_user.is_authenticated:
+            user_sessions.touch(current_user)
+            return None
+        reason = getattr(g, "session_ended", None)
+        if reason is None:
+            return None
+        logout_user()
+        from app.i18n import t as _t
+
+        key = "sessions.out_" + reason
+        msg = _t(key)
+        flash(msg if msg != key else _t("sessions.out_kicked"), "warning")
+        if user_sessions.is_activity() and request.endpoint != "auth.login":
+            return redirect(url_for("auth.login", next=request.full_path if request.method == "GET" else None))
+        return None
+
+    @app.before_request
     def _auto_backup():
         """Daily automatic DB snapshot (throttled, silent, never breaks a request)."""
         from app.utils.backups import auto_backup_if_due

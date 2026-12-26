@@ -1782,7 +1782,11 @@
     "two_factor_hint": "The code comes from Google Authenticator or Microsoft Authenticator on the phone and changes every 30 seconds. For someone who lost their phone, the owner clears their code from the users list.",
     "thermal_logo": "Black-and-white logo for the thermal printer",
     "thermal_logo_hint": "Optional. If uploaded, it is printed on the thermal receipt instead. If not, the program prints the clinic's usual logo turned black and white at high contrast — what this box shows.",
-    "upload_thermal_logo": "Upload the black-and-white logo"
+    "upload_thermal_logo": "Upload the black-and-white logo",
+    "idle_lock_minutes": "Sign a device out after (minutes with no activity)",
+    "idle_lock_hint": "Zero turns it off. Screens that refresh themselves (the bell, the waiting-room board) are not activity; the server signs the device out.",
+    "single_login": "An ordinary account signs in on one device only",
+    "single_login_hint": "Off out of the box. When on, signing in on another device signs the first out; administrators are not included. Leave it off where somebody uses one account on two desks, or on a computer and a phone at once."
   },
   "errors": {
     "403_title": "Forbidden",
@@ -20278,5 +20282,35 @@
     "card_off_choice": "The «{what}» card is off. Only a doctor of its panel can turn it on.",
     "card_unapproved_todo": "The «{what}» card is on, and its warning signs wait for the panel doctor's approval.",
     "card_ready_ok": "The «{what}» card is on and its warning signs are approved."
+  },
+  "sessions": {
+    "title": "Devices signed in now",
+    "subtitle": "Every device signed in to an account right now: who, from which browser and address, and their last activity. «Sign out» ends that device on its next request, even with «Remember me» ticked.",
+    "device": "Device",
+    "ip": "Address",
+    "since": "Signed in",
+    "last": "Last activity",
+    "this_one": "This device",
+    "end": "Sign out",
+    "end_user": "Sign out all their devices",
+    "end_user_confirm": "Sign out every device of this person? They will need to sign in again.",
+    "end_all": "Sign out everyone",
+    "end_all_confirm": "Sign out every device you may, except the one you are on?",
+    "ended": "{n} device(s) signed out.",
+    "none": "Nobody but you is signed in now.",
+    "not_yourself": "Sign out your other devices one by one from the list.",
+    "rule_idle": "A device signs out by itself after {n} minutes with no activity; screens that refresh themselves are not activity.",
+    "rule_idle_off": "Signing out after a time with no activity is off.",
+    "rule_single_on": "An ordinary account is signed in on one device: signing in on another signs the first out. Administrators may use several.",
+    "rule_single_off": "An account may be signed in on several devices at once.",
+    "rules_where": "Change it in Settings",
+    "out_idle": "This device was signed out after a time with no activity. Sign in again.",
+    "out_kicked": "An administrator signed this device out. Sign in again.",
+    "out_kicked_all": "An administrator signed out every device of this account. Sign in again.",
+    "out_password": "The password changed, so the other devices were signed out. Sign in with the new one.",
+    "out_role": "This account's role changed. Sign in again for your new permissions.",
+    "out_disabled": "This account was switched off.",
+    "out_new_login": "This account signed in on another device, so this one was signed out.",
+    "out_logout": "You signed out of this device."
   }
 }

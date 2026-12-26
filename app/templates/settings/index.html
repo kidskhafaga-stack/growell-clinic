@@ -899,7 +899,7 @@
     </div>
     <p class="hint">{{ t('er_paper.setting_hint') }}</p>
     <hr style="border:none;border-top:1px solid var(--line);margin:16px 0;">
-    <h3 class="section-title" style="font-size:1rem;"><i class="bi bi-lock"></i> {{ t('settings.login_security') }}</h3>
+    <h3 class="section-title" style="font-size:1rem;" id="login-security"><i class="bi bi-lock"></i> {{ t('settings.login_security') }}</h3>
     <p class="hint" style="margin-top:-6px;">{{ t('settings.login_security_hint') }}</p>
     <div class="form-grid">
       <div class="form-row" style="max-width:200px;">
@@ -957,6 +957,22 @@
         </select></div>
     </div>
     <p class="hint">{{ t('settings.two_factor_hint') }}</p>
+    {# The devices signed in (SECURITY_PLAN أ-٥). #}
+    {% set one_device = values.get('single_login') or '0' %}
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;" data-device-rules>
+      <div class="form-row" style="max-width:260px;">
+        <label for="idle_lock_minutes">{{ t('settings.idle_lock_minutes') }}</label>
+        <input class="input" type="number" min="0" max="1440" id="idle_lock_minutes" name="idle_lock_minutes"
+               value="{{ values.get('idle_lock_minutes','60') }}"></div>
+      <div class="form-row" style="min-width:260px;">
+        <label for="single_login">{{ t('settings.single_login') }}</label>
+        <select class="select" id="single_login" name="single_login">
+          <option value="1" {{ 'selected' if one_device == '1' else '' }}>{{ t('common.yes') }}</option>
+          <option value="0" {{ 'selected' if one_device == '0' else '' }}>{{ t('common.no') }}</option>
+        </select></div>
+    </div>
+    <p class="hint">{{ t('settings.idle_lock_hint') }} {{ t('settings.single_login_hint') }}
+      <a href="{{ url_for('users.sessions') }}">{{ t('sessions.title') }}</a></p>
   </div>
 
   <!-- ETA e-invoicing -->
