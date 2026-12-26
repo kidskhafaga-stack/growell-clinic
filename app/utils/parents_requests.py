@@ -191,24 +191,62 @@ def vax_for_page(patient):
     from app.models import VaccineBrand
     from app.models.vaccine_plan import VaccinePlanItem
     from app.utils import vaccine_suggest
+    from app.utils.clock import local_today
     from app.utils.vaccines import patient_plan
 
     if patient.date_of_birth is None:
         return []
     plan = patient_plan(patient, "ar")
     on_plan = {row.vaccine_id for row in VaccinePlanItem.query.filter_by(patient_id=patient.id)}
+    picks = [(v, True) for v in season_due(patient)]
+    seen = {v.id for v, _ in picks}
+    picks += [(s["vaccine"], False) for s in vaccine_suggest.for_patient(patient, plan, on_plan)
+              if s["vaccine"].id not in seen]
+    year = local_today().year
     out = []
-    for s in vaccine_suggest.for_patient(patient, plan, on_plan)[:VAX_MAX]:
-        v = s["vaccine"]
+    for v, season in picks[:VAX_MAX]:
         brands = [b for b in VaccineBrand.query.filter_by(vaccine_id=v.id)
                   .order_by(VaccineBrand.is_default.desc(), VaccineBrand.name)
                   if not b.is_discontinued][:3]
         covers = (v.diseases_covered or "").strip()
+        if season:
+            line = f"🍂 تذكير موسمي: جه وقت {v.name_ar} لموسم \u2066{year}\u2069، وبيتكرر كل سنة."
+            line_en = f"🍂 Seasonal reminder: time for {v.name_en or v.name_ar} for the {year} season; it is repeated every year."
+        else:
+            line = f"بيحمي من: {covers}" if covers else ""
+            line_en = f"Protects against: {covers}" if covers else ""
         out.append({"v": v.id, "n": v.name_ar, "n_en": v.name_en or v.name_ar,
-                    "line": f"بيحمي من: {covers}" if covers else "",
-                    "line_en": f"Protects against: {covers}" if covers else "",
+                    "line": line, "line_en": line_en,
                     "brands": [b.name for b in brands],
                     "brands_en": [b.name_en or b.name for b in brands]})
+    return out
+
+
+def season_on():
+    """«دعوة الموسم»: the clinic keeps the seasonal-vaccine message switched
+    on (الرسائل ← المناسبات ← «تطعيم موسمي»). The parents' page asks about
+    the season only while it is."""
+    from app.models import MessageTemplate
+
+    return MessageTemplate.query.filter_by(is_system=True, occasion="vaccine_seasonal",
+                                           is_active=True).first() is not None
+
+
+def season_due(patient):
+    """The seasonal vaccines this child is owed this season, from the same
+    reminders the clinic sends (``patient_due_reminders``): a course the
+    clinic took on whose annual recall came round, or whose second dose this
+    season is due. Nothing for a child who never had it — the suggestions
+    already speak for those — and nothing while «دعوة الموسم» is off."""
+    from app.utils.vaccines import patient_due_reminders
+
+    if patient.date_of_birth is None or not season_on():
+        return []
+    out = []
+    for r in patient_due_reminders(patient, "ar"):
+        v = r["vaccine"]
+        if v.is_seasonal and r["status"] in ("seasonal", "due", "overdue") and v not in out:
+            out.append(v)
     return out
 
 
