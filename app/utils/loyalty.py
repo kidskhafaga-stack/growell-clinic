@@ -398,3 +398,147 @@ def return_for_invoice(invoice, user_id=None):
         r.status, r.cancelled_by, r.cancelled_at = "cancel", user_id, now
         r.note = (r.note or "")[:80] + (" · " if r.note else "") + "↩ " + (invoice.invoice_number or "")
     return rows
+
+
+# ------------------------------------------------------------- ن-٥ التقارير
+def _unit_of(pid, fam):
+    return f"f:{fam}" if fam else f"p:{pid}"
+
+
+def _units_points(start, end=None):
+    """{unit: (pounds paid less refunded, clinic doses)} on bills and doses
+    from the clinic day ``start`` up to ``end`` (both included)."""
+    from sqlalchemy import func
+
+    from app.extensions import db
+    from app.models import Invoice, Patient, Payment, PatientVaccine
+    from app.utils import money
+
+    fam = dict(Patient.query.with_entities(Patient.id, Patient.family_id).all())
+    q = (Payment.query.join(Invoice, Payment.invoice_id == Invoice.id)
+         .filter(Payment.paid_at >= _utc(start), Payment.kind.in_(("payment", "refund")))
+         .with_entities(Invoice.patient_id, Payment.amount, Payment.kind))
+    if end is not None:
+        q = q.filter(Payment.paid_at < _utc(end + timedelta(days=1)))
+    paid = {}
+    for pid, amount, kind in q.all():
+        if pid is None:
+            continue
+        u = _unit_of(pid, fam.get(pid))
+        p = money.piastres(amount or 0)
+        paid[u] = paid.get(u, 0) + (p if kind == "payment" else -p)
+    dq = (db.session.query(PatientVaccine.patient_id, func.count(PatientVaccine.id))
+          .filter(PatientVaccine.event_type == "given", PatientVaccine.given_outside.is_(False),
+                  PatientVaccine.given_date.isnot(None), PatientVaccine.given_date >= start))
+    if end is not None:
+        dq = dq.filter(PatientVaccine.given_date <= end)
+    doses = {}
+    for pid, n in dq.group_by(PatientVaccine.patient_id).all():
+        u = _unit_of(pid, fam.get(pid))
+        doses[u] = doses.get(u, 0) + n
+    return {u: (money.pounds(paid.get(u, 0)), doses.get(u, 0)) for u in set(paid) | set(doses)}
+
+
+def report(date_from, date_to, today=None):
+    """«🎁 تقرير نقاط الولاء» (LOYALTY_PLAN.md ن-٥).
+
+    * **in the period:** points earned (each family's or child's money in the
+      period, whole steps only, plus the doses), points taken, and what the
+      discounts taken were worth — on the bill or not, returned ones apart;
+    * **today:** the points families hold inside the validity, and what they
+      would cost the clinic if all of it went on the best discount on offer,
+      within each reward's limit.
+
+    The money a step left over in the period is not carried into the next
+    one, so the earned total can read a little under the sum of the balances
+    the children's screens show; it never reads over."""
+    from app.models import LoyaltyRedemption, Patient
+
+    c = cfg()
+    today = today or _today()
+    allr = {r["key"]: r for r in rewards_all()}
+
+    earned_money = earned_vax = 0
+    families = 0
+    for paid, doses in _units_points(date_from, date_to).values():
+        pm = int(max(0.0, paid) // c["money_unit"] * c["pts_money"])
+        pv = int(doses * c["pts_vax"])
+        if pm + pv > 0:
+            families += 1
+        earned_money += pm
+        earned_vax += pv
+
+    took = (LoyaltyRedemption.query
+            .filter(LoyaltyRedemption.created_at >= _utc(date_from),
+                    LoyaltyRedemption.created_at < _utc(date_to + timedelta(days=1)))
+            .order_by(LoyaltyRedemption.created_at.desc()).all())
+    ok = [r for r in took if r.status == "ok"]
+    back = [r for r in took if r.status != "ok"]
+    by_reward = {}
+    for r in ok:
+        known = allr.get(r.reward) or {}
+        slot = by_reward.setdefault(r.reward, {"key": r.reward, "icon": known.get("icon", "🎁"),
+                                               "ar": known.get("ar") or r.title or r.reward,
+                                               "en": known.get("en") or r.title or r.reward,
+                                               "kind": known.get("kind", ""), "n": 0, "points": 0, "value": 0.0})
+        slot["n"] += 1
+        slot["points"] += r.points
+        slot["value"] += float(r.value or 0)
+    disc = [r for r in ok if float(r.value or 0) > 0]
+    on_bill = sum(float(r.value or 0) for r in disc if r.invoice_id)
+
+    # What the clinic owes today: every balance inside the validity.
+    since = today - timedelta(days=c["days"])
+    held = {}
+    for u, (paid, doses) in _units_points(since).items():
+        held[u] = _earned(c, paid, doses)
+    taken = {}
+    times = {}
+    for r in LoyaltyRedemption.query.filter(LoyaltyRedemption.status == "ok",
+                                            LoyaltyRedemption.created_at >= _utc(since)).all():
+        taken[r.unit] = taken.get(r.unit, 0) + r.points
+        times[(r.unit, r.reward)] = times.get((r.unit, r.reward), 0) + 1
+    discs = [r for r in rewards_all() if r.get("kind") == "disc" and float(r.get("value") or 0) > 0
+             and live(r, today)]
+    owed_pts = owed_value = 0
+    holders = 0
+    top = []
+    for u, pts in held.items():
+        bal = max(0, pts - taken.get(u, 0))
+        if bal <= 0:
+            continue
+        holders += 1
+        owed_pts += bal
+        worth = 0.0
+        for r in discs:
+            cost = int(r.get("cost") or 1)
+            k = bal // cost
+            limit = int(r.get("limit") or 0)
+            if limit:
+                k = min(k, max(0, limit - times.get((u, r["key"]), 0)))
+            worth = max(worth, k * float(r["value"]))
+        owed_value += worth
+        top.append({"unit": u, "balance": bal, "worth": round(worth, 2)})
+    top.sort(key=lambda x: -x["balance"])
+    top = top[:10]
+    # A name a person recognises for each of the ten.
+    from app.models import Family
+    for row in top:
+        kind, _, num = row["unit"].partition(":")
+        if kind == "f":
+            fam = Family.query.get(int(num))
+            kid = Patient.query.filter_by(family_id=int(num)).order_by(Patient.id).first()
+            row.update(name=(fam.family_name if fam else "") or "", kind="family",
+                       patient_id=kid.id if kid else None)
+        else:
+            kid = Patient.query.get(int(num))
+            row.update(name=kid.full_name if kid else "", kind="child", patient_id=kid.id if kid else None)
+
+    return {"on": c["on"], "cfg": c, "earned": earned_money + earned_vax, "earned_money": earned_money,
+            "earned_vax": earned_vax, "families": families,
+            "used": sum(r.points for r in ok), "used_n": len(ok), "returned_n": len(back),
+            "returned": sum(r.points for r in back),
+            "rewards": sorted(by_reward.values(), key=lambda x: -x["points"]),
+            "disc_value": round(sum(float(r.value or 0) for r in disc), 2), "disc_on_bill": round(on_bill, 2),
+            "owed": owed_pts, "owed_value": round(owed_value, 2), "holders": holders, "since": since,
+            "top": top, "rows": ok[:50]}
