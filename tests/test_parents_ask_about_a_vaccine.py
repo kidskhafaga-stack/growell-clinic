@@ -152,3 +152,63 @@ def test_a_vaccine_not_on_file_is_dropped_and_no_lead_without_messages(clinic, l
     with clinic["app"].app_context():
         assert pr.pull() == {"new": 1, "dropped": 0}
         assert ParentRequest.query.one().lead_id is None and Lead.query.count() == 0
+
+
+def test_the_follow_up_screen_counts_asked_booked_and_vaccinated(clinic):
+    """أ-٩ الجزء التاني: «اتسأل ← اتردّ ← اتحجز ← اتطعّم» على شاشة المتابعة.
+    «اتطعّم» is a dose of the same vaccine, given here, within 30 days of the
+    question — a dose given elsewhere, or of another vaccine, is not."""
+    from datetime import datetime
+
+    from app.extensions import db
+    from app.models import Patient, PatientVaccine, ParentRequest, Vaccine, VaccineBrand
+    from app.utils import parents_requests as pr
+    from app.utils import parents_stats as ps
+    from app.utils.clock import local_today
+
+    _family(clinic)
+    vid, _ = _rota(clinic)
+    kid_id = clinic["ids"]["child"]
+    now = datetime.utcnow()
+    with clinic["app"].app_context():
+        kid = db.session.get(Patient, kid_id)
+        rota = db.session.get(Vaccine, vid)
+        brand = VaccineBrand.query.filter_by(vaccine_id=vid).first()
+        lead = pr._vax_lead(kid, rota)
+        db.session.add_all([
+            ParentRequest(patient_id=kid_id, kind="vax", status="new", asked_at=now, vaccine_id=vid,
+                          lead_id=lead.id),
+            # without the messages screen there is no lead: still asked, still waiting
+            ParentRequest(patient_id=kid_id, kind="vax", status="new", asked_at=now, vaccine_id=vid),
+            ParentRequest(patient_id=kid_id, kind="cert", status="done", asked_at=now, done_at=now)])
+        db.session.commit()
+        today = local_today()
+
+        def vax():
+            return {a["key"]: a for a in ps.report(today, today)["actions"]}["vax"]
+
+        assert vax()["came"] == {"answered": 0, "booked": 0, "vaccinated": 0, "waiting": 2}
+        lead.stage = "contacted"
+        db.session.commit()
+        assert vax()["came"] == {"answered": 1, "booked": 0, "vaccinated": 0, "waiting": 1}
+        lead.stage = "converted"
+        db.session.add(PatientVaccine(patient_id=kid_id, vaccine_id=vid, brand_id=brand.id, dose_number=1,
+                                      given_date=today))
+        db.session.commit()
+        got = {a["key"]: a for a in ps.report(today, today)["actions"]}
+        child = ps.for_child(kid)
+    assert got["vax"]["did"] == 2
+    # both questions were for the vaccine the child then had here
+    assert got["vax"]["came"] == {"answered": 1, "booked": 1, "vaccinated": 2, "waiting": 1}
+    assert [(v.id, k) for v, k in got["vax"]["top"]] == [(vid, 2)]
+    assert got["requests"]["did"] == 1                 # the questions are not counted twice
+    assert child["did"]["vax"] == 2 and child["did"]["requests"] == 1
+
+    with clinic["app"].app_context():                  # given elsewhere: not «اتطعّم»
+        PatientVaccine.query.filter_by(patient_id=kid_id, vaccine_id=vid).update({"given_outside": True})
+        db.session.commit()
+        assert {a["key"]: a for a in ps.report(today, today)["actions"]}["vax"]["came"]["vaccinated"] == 0
+
+    page = clinic["sign_in"]("boss").get("/reports/parents-online").get_data(as_text=True)
+    assert 'data-ps-action="vax"' in page and "data-ps-vax-top" in page
+    assert "اتحجز" in page and "الروتا" in page
