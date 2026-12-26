@@ -422,6 +422,8 @@ def _send(page, body, dob_list, phones, user=None, force=False, days=None, log_i
         raise po.OutsideError("key_mismatch")
     if status != 200:
         raise po.OutsideError(f"upload_refused ({status} {data.get('error', '')})")
+    if page.digest is not None and page.digest != digest:
+        page.changed_at = now          # sent again with something new on it
     page.digest, page.uploaded_at, page.expires_at = digest, now, exp
     page.offers = offers_of(body) if page.kind in ("p", "f") else None
     ActivityLog.record("parents_page.publish", user_id=getattr(user, "id", None),

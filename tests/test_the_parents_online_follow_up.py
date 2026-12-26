@@ -153,7 +153,7 @@ def test_shown_counts_the_pages_that_offered_each_action(clinic, local_worker): 
         page = pp.publish(db.session.get(Patient, clinic["ids"]["child"]))
         page.offers = None                     # as if sent before this release
         db.session.commit()
-        assert all(a["shown"] is None for a in ps.report(today, today)["actions"])
+        assert all(a["shown"] is None for a in ps.report(today, today)["actions"] if a["key"] != "reopen")
         pr.save_config("cert", True, "free", None, "later")
         db.session.commit()
         page = pp.publish(db.session.get(Patient, clinic["ids"]["child"]), force=True)
@@ -170,3 +170,46 @@ def test_shown_counts_the_pages_that_offered_each_action(clinic, local_worker): 
         assert {a["key"]: a for a in ps.report(today, today)["actions"]}["requests"]["shown"] == 0
     assert pp.offers_of({"asks": [{"t": "vax"}], "kids": [{"vx": [1]}, {"rate": [1]}, {"qa": {"open": True}}]}) \
         == "vax,questions,ratings"
+
+
+def test_opened_again_after_the_page_changed(clinic, local_worker):  # noqa: F811
+    """أ-٧ «🔄 فتح تاني بعد التحديث»: a page sent again with something new
+    on it is «updated»; it counts as opened again once the Worker's last open
+    is after that. Re-sending it unchanged is not an update."""
+    from datetime import timedelta
+
+    from app.extensions import db
+    from app.models import ParentPage, ParentPageStat, Patient
+    from app.utils import parents_pages as pp
+    from app.utils import parents_requests as pr
+    from app.utils import parents_stats as ps
+    from app.utils.clock import local_today
+
+    _family(clinic)
+    today = local_today()
+    with clinic["app"].app_context():
+        kid = db.session.get(Patient, clinic["ids"]["child"])
+        page = pp.publish(kid)
+        assert page.changed_at is None                       # made, not updated
+        page = pp.publish(kid, force=True)
+        assert page.changed_at is None                       # sent again, nothing new
+        pr.save_config("cert", True, "free", None, "later")  # something new on the page
+        db.session.commit()
+        page = pp.publish(kid)
+        changed = page.changed_at
+        assert changed is not None
+
+        def row():
+            return {a["key"]: a for a in ps.report(today, today)["actions"]}["reopen"]
+
+        assert (row()["shown"], row()["did"]) == (1, 0)
+        db.session.add(ParentPageStat(kind="p", page_id=page.page_id, opens=3,
+                                      last_at=changed - timedelta(minutes=5)))
+        db.session.commit()
+        assert row()["did"] == 0                             # opened before the change
+        ParentPageStat.query.filter_by(page_id=page.page_id).update({"last_at": changed + timedelta(minutes=5)})
+        db.session.commit()
+        assert row()["did"] == 1 and row()["came"] == {"not_opened": 0}
+        assert ParentPage.query.count() == 1
+    html = clinic["sign_in"]("boss").get(URL).get_data(as_text=True)
+    assert 'data-ps-action="reopen"' in html

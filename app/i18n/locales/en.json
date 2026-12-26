@@ -20240,7 +20240,10 @@
     "vax_top": "Most asked:",
     "shown": "Shown",
     "shown_n": "{n} pages",
-    "shown_none": "These pages were sent before the program started recording what they offered. They are counted from their next update."
+    "shown_none": "These pages were sent before the program started recording what they offered. They are counted from their next update.",
+    "a_reopen": "🔄 Opened again after an update",
+    "c_not_opened": "Not opened yet",
+    "reopen_note": "Pages sent again with something new (a dose or a result), and how many the family opened after that. As of the last «Update the numbers»."
   },
   "parents_launch": {
     "title": "Before you start",

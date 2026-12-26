@@ -249,8 +249,26 @@ def _vax_row(rows):
 
 def _with_shown(actions, shown):
     for a in actions:
-        a["shown"] = shown.get(a["key"], 0) if shown else None
+        if "shown" not in a:
+            a["shown"] = shown.get(a["key"], 0) if shown else None
     return actions
+
+
+def _reopen_row(date_from, date_to):
+    """أ-٧ «🔄 فتح تاني بعد التحديث»: of the pages sent again with something
+    new on them during the period (a dose, a result), how many the family
+    opened after that. From the last open the Worker reported at the last
+    «حدّث الأرقام» — so a page opened since then is not counted yet."""
+    from app.models import ParentPage, ParentPageStat
+
+    start, end = _window(date_from, date_to)
+    pages = ParentPage.query.filter(ParentPage.kind.in_(("p", "f")), ParentPage.changed_at.isnot(None),
+                                    ParentPage.changed_at >= start, ParentPage.changed_at <= end).all()
+    last = {s.page_id: s.last_at for s in
+            ParentPageStat.query.filter(ParentPageStat.page_id.in_([p.page_id for p in pages]))} if pages else {}
+    back = sum(1 for p in pages if last.get(p.page_id) and last[p.page_id] > p.changed_at)
+    return {"key": "reopen", "did": back, "shown": len(pages),
+            "came": {"not_opened": len(pages) - back}, "hours": None}
 
 
 def _shown(date_from, date_to):
@@ -285,7 +303,7 @@ def report(date_from, date_to):
     now, before = _reach(date_from, date_to), _reach(prev_from, prev_to)
     return {"reach": now, "prev": {k: before[k] for k in ("made", "opened", "opens", "rate")},
             "prev_from": prev_from, "prev_to": prev_to,
-            "wrong": _wrong_tries(date_from, date_to), "actions": _with_shown(_actions(date_from, date_to),
+            "wrong": _wrong_tries(date_from, date_to), "actions": _with_shown(_actions(date_from, date_to) + [_reopen_row(date_from, date_to)],
                                                                               _shown(date_from, date_to)),
             "pulled": last_pulled()}
 

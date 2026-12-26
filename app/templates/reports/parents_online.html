@@ -96,7 +96,7 @@
     <tbody>
     {% for a in rep.actions %}
       <tr data-ps-action="{{ a.key }}">
-        <td class="ps-main">{{ t('parents_stats.a_' ~ a.key) }}</td>
+        <td class="ps-main"{% if a.key == 'reopen' %} title="{{ t('parents_stats.reopen_note') }}"{% endif %}>{{ t('parents_stats.a_' ~ a.key) }}</td>
         <td class="ps-num ps-full ps-shown" data-label="{{ t('parents_stats.shown') }}" data-ps-shown>{% if a.shown is not none %}{{ t('parents_stats.shown_n', n='\u2066' ~ a.shown ~ '\u2069') }}{% else %}<span title="{{ t('parents_stats.shown_none') }}">—</span>{% endif %}</td>
         <td class="ps-num ps-side">{{ n(a.did) }}{% if a.stars %} <span class="ps-stars">★ {{ n(a.stars) }}</span>{% endif %}</td>
         <td class="ps-full">{% for ck, cv in a.came.items() %}<span class="ps-chip">{{ t('parents_stats.c_' ~ ck) }} {{ n(cv) }}</span>{% endfor %}
