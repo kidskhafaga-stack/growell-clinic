@@ -5766,14 +5766,22 @@ SECTIONS = [
              "بتحدد كل كام جنيه بكام نقطة، وكام نقطة للجرعة، والنقطة صالحة كام يوم (من ٣٠ لـ ١٠٩٥). "
              "والمكافآت: النوع (شهادة، خصم بمبلغ، خدمة مجانية، هدية)، والأيقونة، والاسم بالعربي والإنجليزي، "
              "والنقاط، والقيمة، وأقصى عدد مرات، وتاريخ من ولحد، والترتيب. المكافأة اللي اتاخدت قبل كده مابتتمسحش: بتتوقف بس. "
-             "و«اعرض النقاط للأهل» بيحط كارت النقاط في صفحتهم. كل تغيير بيتسجّل في سجل النشاط.",
+             "و«اعرض النقاط للأهل» بيحط كارت النقاط في صفحتهم. كل تغيير بيتسجّل في سجل النشاط. "
+             "<b>وفي ملف الطفل</b> ← تبويب الحسابات، كارت «🎁 نقاط الطفل» أو «نقاط العيلة» (وأسماء الإخوات): الرصيد، "
+             "وجاي منين (مدفوع آخر كام يوم، وكام جرعة)، واللي هيخلص قريب، والمكافآت. اللي بياخد فلوس بيدوس «استبدال» "
+             "ويكتب ملاحظة لو عايز، والبرنامج بيقوله يعمل إيه (يطبّق الخصم، أو يطلّع الشهادة، أو يسلّم الهدية). "
+             "وسجل آخر ٢٠ استبدال، والمدير بس اللي يلغي استبدال وترجع النقاط.",
              "<b>🎁 Loyalty points (26 Dec):</b> Settings → «Loyalty points», for the admin. <b>Off until you turn it on</b>. "
              "Families earn points from what they actually paid on their children's bills (less refunds) and from doses "
              "recorded as given at the clinic (not outside). The points belong to the whole family when the child is in one, "
              "otherwise to the child. You set how many pounds make how many points, the points per dose, and how many days "
              "a point lasts (30 to 1095). Rewards: kind (certificate, money off, free service, gift), icon, Arabic and English "
              "name, points, value, most times, from/until dates, and order. A reward taken before cannot be deleted, only stopped. "
-             "«Show the points to the parents» puts the points card on their page. Every change is logged."),
+             "«Show the points to the parents» puts the points card on their page. Every change is logged. "
+             "<b>On the child's file</b> → the money tab, a «🎁 Child's points» or «Family points» card (with the brothers' names): "
+             "the balance, where it came from (paid in the last days, doses), what expires soon, and the rewards. Whoever takes "
+             "money presses «Redeem», adds a note if wanted, and is told what to do (apply the discount, issue the certificate, "
+             "hand over the gift). The last 20 redemptions are listed, and only the admin cancels one and gives the points back."),
             ("<b>تبويبات شاشة الإعدادات متجمّعة بأبوابها:</b> فوق الشاشة «الإعدادات "
              "الطبية» (إكلينيكي ونص الموافقة)، و«التشغيلية والإدارية» (العيادة "
              "والشعار والترقيم واللوحة والقوايم والسياسات والفاتورة الإلكترونية)، "

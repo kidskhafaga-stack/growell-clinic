@@ -38,7 +38,7 @@
 <div x-data="{
         inside: { meds: 'prescriptions', consent: 'overview',
                   problems: 'overview', coverage: 'family',
-                  needs: 'overview' },
+                  needs: 'overview', loyalty: 'finance' },
         known: [],
         tab: 'overview',
         showParent: false,
@@ -3288,6 +3288,7 @@
           <div class="value">{{ fin.held }}</div><div class="label"><i class="bi bi-piggy-bank"></i> {{ t('credit.held') }}</div></a>
         {% endif %}
       </div>
+      {% if loyalty %}{% include "patients/_loyalty.html" %}{% endif %}
       {% if packages %}
       {# Courses paid for up front. A balance in *sessions*, not in money —
          the money is on the invoice that sold it, like every other charge. #}
@@ -3308,6 +3309,9 @@
       </table>
       {% endif %}
       {% if invoices %}
+      {# On a phone the six columns are wider than the screen; the table scrolls
+         in its own box instead of pushing the whole file sideways. #}
+      <div style="overflow-x:auto;" data-invoices-scroll>
       <table class="table">
         <thead><tr><th>{{ t('invoices.date') }}</th><th>{{ t('invoices.total') }}</th><th>{{ t('invoices.paid') }}</th><th>{{ t('invoices.balance') }}</th><th>{{ t('invoices.status') }}</th><th style="text-align:end;"></th></tr></thead>
         <tbody>
@@ -3323,6 +3327,7 @@
           {% endfor %}
         </tbody>
       </table>
+      </div>
       {% else %}
       <p style="color:var(--muted);">{{ t('patients.no_invoices') }}</p>
       {% endif %}

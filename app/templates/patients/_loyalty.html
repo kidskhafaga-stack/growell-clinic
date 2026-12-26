@@ -1,0 +1,120 @@
+{# 🎁 Loyalty points on the file's money tab — LOYALTY_PLAN.md ن-٢.
+   Drawn only while the clinic has points on (``loyalty`` is None otherwise). #}
+{% set b = loyalty %}
+<div class="card lyc gc-scale-in" id="loyalty" data-loyalty-card style="scroll-margin-top:80px;">
+  <div class="lyc-top">
+    <div class="lyc-bal">
+      <span class="lyc-label"><i class="bi bi-gift"></i>
+        {{ t('loyalty.family_points') if b.unit.kind == 'family' else t('loyalty.child_points') }}</span>
+      <b data-loyalty-balance="{{ b.balance }}">{{ b.balance }}</b> <small>{{ t('loyalty.pts') }}</small>
+    </div>
+    <div class="lyc-from">
+      <div><i class="bi bi-cash-coin"></i> {{ t('loyalty.paid_in', days='\u2066' ~ b.cfg.days ~ '\u2069') }}
+        <b>{{ b.paid|money }}</b> ← {{ b.p_money }} {{ t('loyalty.pts') }}</div>
+      <div><i class="bi bi-shield-plus"></i> {{ t('loyalty.doses_here', n='\u2066' ~ b.doses ~ '\u2069') }} ← {{ b.p_vax }} {{ t('loyalty.pts') }}
+        {% if b.used %} · {{ t('loyalty.used', n='\u2066' ~ b.used ~ '\u2069') }}{% endif %}</div>
+      {% if b.soon %}<div class="lyc-soon" data-loyalty-soon>⏳ {{ t('loyalty.soon', n='\u2066' ~ b.soon ~ '\u2069', day=b.soon_by.strftime('%d/%m/%Y')) }}</div>{% endif %}
+    </div>
+  </div>
+  {% if b.unit.kind == 'family' %}
+  <div class="lyc-fam" data-loyalty-family>
+    <i class="bi bi-people"></i> {{ t('loyalty.shared', name=b.unit.name) }}:
+    {% for pid, nm in (b.names or {}).items() %}<span class="lyc-kid">{{ nm }}</span>{% endfor %}
+  </div>
+  {% endif %}
+
+  {% if b.rewards %}
+  <div class="lyc-rewards">
+    {% for r in b.rewards %}
+    <div class="lyc-r {{ 'lyc-r--can' if r.can }}" data-loyalty-r="{{ r.key }}">
+      <span class="lyc-rn">{{ r.icon }} {{ r.ar if current_lang == 'ar' else (r.en or r.ar) }}
+        <small><span class="lyc-nw">· {{ r.cost }} {{ t('loyalty.pts') }}</span>{% if r.limit %} <span class="lyc-nw">· <bdi>{{ r.taken }}/{{ r.limit }}</bdi></span>{% endif %}{% if r.to %} <span class="lyc-nw">· {{ t('loyalty.until', day=r.to.split('-')|reverse|join('/')) }}</span>{% endif %}</small></span>
+      {% if r.maxed %}
+        <small class="lyc-max" data-loyalty-maxed>{{ t('loyalty.maxed') }}</small>
+      {% elif r.can and current_user.can_collect %}
+        <form method="post" action="{{ url_for('patients.loyalty_redeem', patient_id=patient.id) }}" class="lyc-form"
+              x-data="{ open: false }">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="reward" value="{{ r.key }}">
+          <button type="button" class="btn btn-success btn-sm gc-press" x-show="!open" @click="open = true" data-loyalty-redeem>
+            {{ t('loyalty.redeem') }}</button>
+          <template x-if="open">
+            <span class="lyc-confirm">
+              <input name="note" maxlength="120" placeholder="{{ t('loyalty.note_ph') }}" aria-label="{{ t('loyalty.note_ph') }}">
+              <button type="submit" class="btn btn-success btn-sm">{{ t('loyalty.confirm', n=r.cost) }}</button>
+              <button type="button" class="btn btn-outline btn-sm" @click="open = false">{{ t('loyalty.cancel_btn') }}</button>
+            </span>
+          </template>
+        </form>
+      {% elif not r.can %}
+        <small class="lyc-left">{{ t('loyalty.left', n='\u2066' ~ (r.cost - b.balance) ~ '\u2069') }}</small>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if b.history %}
+  <details class="lyc-hist" data-loyalty-history>
+    <summary>{{ t('loyalty.history') }} ({{ b.history|length }})</summary>
+    <ul>
+      {% for h in b.history %}
+      <li class="{{ 'lyc-h--off' if h.status != 'ok' }}" data-loyalty-h="{{ h.id }}">
+        <span dir="ltr">{{ h.created_at|clinic_stamp }}</span>
+        <b>{{ h.title or h.reward }}</b>
+        <em dir="ltr">−{{ h.points }}</em>
+        {% if h.note %}<small>{{ h.note }}</small>{% endif %}
+        {% if h.status == 'ok' and current_user.is_admin %}
+        <form method="post" action="{{ url_for('patients.loyalty_cancel', patient_id=patient.id, rid=h.id) }}"
+              onsubmit="return confirm('{{ t('loyalty.cancel_confirm') }}')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn-link" data-loyalty-undo>{{ t('loyalty.undo') }}</button>
+        </form>
+        {% elif h.status != 'ok' %}<small>{{ t('loyalty.was_cancelled') }}</small>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </details>
+  {% endif %}
+
+  {% if not b.cfg.show %}
+  <p class="lyc-note" data-loyalty-hidden>{{ t('loyalty.not_shown') }}
+    {% if current_user.is_admin %}<a href="{{ url_for('settings.loyalty') }}">{{ t('loyalty.title') }}</a>{% endif %}</p>
+  {% endif %}
+</div>
+
+<style>
+  .lyc { padding: 14px 16px; margin-bottom: 14px; border-inline-start: 4px solid #ea580c; }
+  .lyc-top { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
+  .lyc-bal b { font-size: 1.9rem; font-weight: 800; color: #ea580c; line-height: 1; }
+  .lyc-bal small { color: var(--muted, #64748b); }
+  .lyc-label { display: block; font-size: .82rem; font-weight: 700; color: var(--muted, #64748b); margin-bottom: 2px; }
+  .lyc-from { font-size: .86rem; line-height: 1.8; flex: 1; min-width: 220px; }
+  .lyc-soon { color: #b45309; font-weight: 700; }
+  .lyc-fam { margin-top: 8px; font-size: .85rem; color: #7c3aed; font-weight: 700; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .lyc-kid { background: #f3e8ff; border-radius: 999px; padding: 1px 10px; font-weight: 600; }
+  .lyc-rewards { margin-top: 10px; display: grid; gap: 6px; }
+  .lyc-r { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line, #e2e8f0); border-radius: 10px; }
+  .lyc-r--can { border-color: #86efac; background: #f0fdf4; }
+  .lyc-rn { flex: 1; min-width: 180px; font-weight: 700; font-size: .9rem; }
+  .lyc-rn small { color: var(--muted, #64748b); font-weight: 500; }
+  .lyc-max { color: #b45309; font-weight: 700; }
+  .lyc-left { color: var(--muted, #64748b); }
+  .lyc-form { margin: 0; }
+  .lyc-confirm { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .lyc-confirm input { width: 200px; max-width: 100%; }
+  .lyc-hist { margin-top: 10px; border-top: 1px dashed var(--line, #e2e8f0); padding-top: 6px; }
+  .lyc-hist summary { cursor: pointer; font-weight: 700; font-size: .88rem; }
+  .lyc-hist ul { list-style: none; margin: 6px 0 0; padding: 0; }
+  .lyc-hist li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: .84rem; padding: 5px 0; border-bottom: 1px dashed var(--line, #eef2f7); }
+  .lyc-hist li span { color: var(--muted, #64748b); }
+  .lyc-hist li em { font-style: normal; font-weight: 800; color: #b91c1c; }
+  .lyc-hist li small { color: var(--muted, #64748b); }
+  .lyc-hist li form { margin: 0 0 0 auto; margin-inline-start: auto; }
+  .lyc-h--off { color: var(--muted, #94a3b8); }
+  .lyc-h--off > span, .lyc-h--off > b, .lyc-h--off > em { text-decoration: line-through; }
+  .lyc-hist li.lyc-h--off > em { color: var(--muted, #94a3b8); }
+  .lyc-nw { white-space: nowrap; }
+  .btn-link { background: none; border: 0; color: var(--danger, #b91c1c); cursor: pointer; padding: 0; font-size: .82rem; text-decoration: underline; }
+  .lyc-note { margin: 8px 0 0; font-size: .8rem; color: #b45309; }
+</style>
