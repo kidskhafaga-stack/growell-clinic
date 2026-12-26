@@ -245,6 +245,57 @@ def _actions(date_from, date_to):
 
 #: How long after the question a dose of that vaccine still counts as «اتطعّم».
 VAX_DAYS = 30
+#: The money next to «اتطعّم»: the dose alone, or the whole visit with every
+#: service on its bill — the owner's choice, kept (صاحب العيادة ٢٦ ديسمبر:
+#: «فى المستشفيات ممكن يعمل كذا خدمة وانا اختار ايه الي يظهر»).
+MONEY_KEY = "parents_vax_money"
+MONEY_MODES = ("dose", "visit")
+
+
+def money_mode():
+    from app.models import Setting
+
+    mode = Setting.get(MONEY_KEY, "dose") or "dose"
+    return mode if mode in MONEY_MODES else "dose"
+
+
+def _vax_money(doses):
+    """``{"dose", "visit", "unbilled"}`` in pounds for the doses counted as
+    «اتطعّم». The dose is its own line on its bill (the brand given, or else a
+    brand of the same vaccine); the visit is the whole bill less what went
+    back. A bill counts once however many of its doses are here, a bill
+    refunded whole counts nothing, and a dose with no bill is counted apart —
+    never priced from the list."""
+    from app.models import Invoice, VaccineBrand
+    from app.utils import money
+
+    dose = visit = 0
+    unbilled = 0
+    seen_items, seen_bills = set(), set()
+    brands = {}
+    for pv in doses:
+        inv = Invoice.query.get(pv.invoice_id) if pv.invoice_id else None
+        if inv is None:
+            unbilled += 1
+            continue
+        if inv.status == "refunded":
+            continue
+        lines = [i for i in inv.items if i.vaccine_brand_id == pv.brand_id and i.id not in seen_items]
+        if not lines:
+            for i in inv.items:
+                if i.vaccine_brand_id and i.id not in seen_items:
+                    if i.vaccine_brand_id not in brands:
+                        b = VaccineBrand.query.get(i.vaccine_brand_id)
+                        brands[i.vaccine_brand_id] = b.vaccine_id if b else None
+                    if brands[i.vaccine_brand_id] == pv.vaccine_id:
+                        lines.append(i)
+        for i in lines[:1]:
+            seen_items.add(i.id)
+            dose += i.net_piastres
+        if inv.id not in seen_bills:
+            seen_bills.add(inv.id)
+            visit += max(0, inv.total_piastres - inv.refunded_piastres)
+    return {"dose": money.pounds(dose), "visit": money.pounds(visit), "unbilled": unbilled}
 
 
 def _vax_row(rows):
@@ -255,16 +306,21 @@ def _vax_row(rows):
     from app.models import PatientVaccine
 
     vaccinated = 0
+    doses = []
     for r in rows:
         if r.vaccine_id is None:
             continue
         day = r.asked_at.date()
-        if PatientVaccine.query.filter(
+        pv = PatientVaccine.query.filter(
                 PatientVaccine.patient_id == r.patient_id, PatientVaccine.vaccine_id == r.vaccine_id,
                 PatientVaccine.event_type == "given", PatientVaccine.given_outside.is_(False),
                 PatientVaccine.given_date >= day,
-                PatientVaccine.given_date <= day + timedelta(days=VAX_DAYS)).first():
+                PatientVaccine.given_date <= day + timedelta(days=VAX_DAYS)
+            ).order_by(PatientVaccine.given_date).first()
+        if pv is not None:
             vaccinated += 1
+            if pv not in doses:
+                doses.append(pv)
     leads = [r.lead for r in rows if r.lead is not None]
     top = Counter(r.vaccine for r in rows if r.vaccine is not None).most_common(3)
     contacted = [x for x in leads if x.first_contact_at]
@@ -274,6 +330,7 @@ def _vax_row(rows):
                      "vaccinated": vaccinated,
                      "waiting": sum(1 for r in rows if r.lead is None or r.lead.stage == "new")},
             "top": [(v, k) for v, k in top],
+            "money": dict(_vax_money(doses), mode=money_mode()) if doses else None,
             "hours": _avg_hours(contacted, "created_at", "first_contact_at")}
 
 
@@ -448,8 +505,10 @@ def workbook(date_from, date_to, lang="ar"):
           [(T("k_" + k), v["made"], v["opened"]) for k, v in r["by_kind"].items()])
     sheet(T("x_actions"), [T("action"), T("shown"), T("did")] + [T("came")] + [T("avg_time")],
           [(T("a_" + a["key"]), a["shown"] if a["shown"] is not None else "", a["did"],
-            "، ".join(f"{T('c_' + k)} {v}" for k, v in a["came"].items()) if lang == "ar"
-            else ", ".join(f"{T('c_' + k)} {v}" for k, v in a["came"].items()),
+            ("، " if lang == "ar" else ", ").join(
+                [f"{T('c_' + k)} {v}" for k, v in a["came"].items()]
+                + ([f"{T('money_' + a['money']['mode'])} {a['money'][a['money']['mode']]:.2f}"]
+                   if a.get("money") else [])),
             a["hours"] if a["hours"] is not None else "") for a in rep["actions"]])
     sheet(T("x_wrong"), [T("child"), T("kind"), T("tries"), T("last")],
           [(w["page"].patient.display_name(lang) if w["page"].patient else "", T("k_" + w["page"].kind), w["stat"].bad,

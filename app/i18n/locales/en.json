@@ -20246,7 +20246,12 @@
     "reopen_note": "Pages sent again with something new (a dose or a result), and how many the family opened after that. As of the last «Update the numbers».",
     "app_title": "On families' phones",
     "app_note": "Counted since families could first save the page, not just this period, and nothing about anybody. Updated with «Update the numbers».",
-    "app_total": "since the start"
+    "app_total": "since the start",
+    "money_dose": "From the doses:",
+    "money_visit": "From the whole visits:",
+    "money_pick_dose": "The dose only",
+    "money_pick_visit": "The whole visit",
+    "money_unbilled": "{n} dose(s) with no bill, not counted"
   },
   "parents_launch": {
     "title": "Before you start",
