@@ -26,7 +26,9 @@ EVERY_PAGE = ("facility_configured", "clinic_timezone", "update_check",
               # requests, so a clinic that offers none pays no query for it.
               "parents_req_cert", "parents_req_vrep", "parents_req_med", "parents_req_appt", "parents_req_vax",
               # «اسأل الدكتور» (أ-١٣): the bell counts only while it is on.
-              "parents_questions")
+              "parents_questions",
+              # The idle lock (SECURITY_PLAN أ-٥) is checked on every request.
+              "idle_lock_minutes")
 _EVERY_PAGE = "settings:every_page"
 
 

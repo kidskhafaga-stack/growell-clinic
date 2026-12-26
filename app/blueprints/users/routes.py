@@ -329,6 +329,82 @@ def audit():
         failed_24h=failed_24h)
 
 
+# ------------------------------------------- the devices in now (أ-٥) ----
+def _may_end(row):
+    """Anybody's devices an administrator may sign out, and their own other
+    devices — but another administrator's are the owner's alone."""
+    if row.user_id == current_user.id:
+        return row.token != getattr(current_user, "_sid", None)
+    return current_user.is_owner or not row.user.is_admin
+
+
+@users_bp.route("/sessions")
+@admin_required
+def sessions():
+    """«الأجهزة الداخلة دلوقتي» (SECURITY_PLAN أ-٥): every device signed in,
+    with its person, browser, address and last activity, and «اطرده» beside
+    each one the viewer may end."""
+    from app.utils import user_sessions
+
+    rows = user_sessions.live()
+    people = {}
+    for r in rows:
+        people.setdefault(r.user_id, {"user": r.user, "rows": []})["rows"].append(r)
+    return render_template("users/sessions.html", people=list(people.values()),
+                           may_end=_may_end, device=user_sessions.device,
+                           mine=getattr(current_user, "_sid", None),
+                           idle=user_sessions.idle_minutes(), single=user_sessions.single_login())
+
+
+def _ended(n, who):
+    ActivityLog.record("session.end", user_id=current_user.id, entity="user",
+                       detail=f"{who} — {n} device(s) signed out", ip_address=client_ip())
+    db.session.commit()
+    flash(t("sessions.ended", n=n), "success" if n else "info")
+    return redirect(url_for("users.sessions"))
+
+
+@users_bp.route("/sessions/<int:row_id>/end", methods=["POST"])
+@admin_required
+def session_end(row_id):
+    from app.models import UserSession
+    from app.utils import user_sessions
+
+    row = db.get_or_404(UserSession, row_id)
+    if row.ended_at is not None:
+        return _ended(0, row.user.username)
+    if not _may_end(row):
+        abort(403, description=t("owner.only_owner"))
+    return _ended(user_sessions.end(row, "kicked", by=current_user.id), row.user.username)
+
+
+@users_bp.route("/sessions/user/<int:user_id>/end", methods=["POST"])
+@admin_required
+def session_end_user(user_id):
+    """Every device of one person — and any login from before devices were kept."""
+    from app.utils import user_sessions
+
+    user = db.get_or_404(User, user_id)
+    if user.id == current_user.id:
+        abort(403, description=t("sessions.not_yourself"))
+    if user.is_admin:
+        _owner_only()
+    return _ended(user_sessions.end_all(user, "kicked_all", by=current_user.id), user.username)
+
+
+@users_bp.route("/sessions/end-all", methods=["POST"])
+@admin_required
+def session_end_everyone():
+    """«اطرد الكل»: every device the viewer may end, all but the one they are on."""
+    from app.utils import user_sessions
+
+    n = 0
+    for row in user_sessions.live():
+        if _may_end(row):
+            n += user_sessions.end(row, "kicked_all", by=current_user.id)
+    return _ended(n, "*")
+
+
 # ----------------------------------------------------------- roles ---------
 @users_bp.route("/roles")
 @admin_required
@@ -641,6 +717,7 @@ def edit(user_id):
 
         before = user_snapshot(user)
         old_username = user.username
+        was = (user.role, bool(user.is_active))
         user.username = form["username"]
         user.full_name = form["full_name"]
         user.full_name_en = form["full_name_en"]
@@ -669,6 +746,15 @@ def edit(user_id):
             user.photo = photo
 
         owner_lock.follow_rename(user, old_username)
+        # A new password, another role, switched off: every device of the
+        # person out (أ-٥). One's own new password keeps this screen.
+        from app.utils import user_sessions
+
+        why = ("disabled" if was[1] and not user.is_active else
+               "role" if was[0] != user.role else
+               "password" if form["password"] else None)
+        if why:
+            user_sessions.end_all(user, why, by=current_user.id, keep_current=True)
         ActivityLog.record(
             "user.update", user_id=current_user.id, entity="user",
             entity_id=user.id,
@@ -747,6 +833,9 @@ def delete(user_id):
         # wrote still says who wrote it.
         before = user_snapshot(user)
         user.is_active = False
+        from app.utils import user_sessions
+
+        user_sessions.end_all(user, "disabled", by=current_user.id)
         ActivityLog.record(
             "user.update", user_id=current_user.id, entity="user",
             entity_id=user.id,

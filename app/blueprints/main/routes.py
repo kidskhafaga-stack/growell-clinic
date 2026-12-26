@@ -859,6 +859,9 @@ def profile():
             # One's own password is never a temporary one (أ-٤).
             from app.utils import two_factor
             two_factor.mark_temporary(u, False)
+            # …and the person's other devices are signed out; this one stays (أ-٥).
+            from app.utils import user_sessions
+            user_sessions.end_all(u, "password", by=u.id, keep_current=True)
             ActivityLog.record("profile.password", user_id=u.id, entity="user",
                                entity_id=u.id,
                                detail=f"{u.username} — password: changed",
