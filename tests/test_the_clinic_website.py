@@ -272,6 +272,41 @@ def test_a_wrong_key_says_so_calmly(clinic, monkeypatch):
     assert "المفتاح اللي في clinic.env مش هو اللي على الموقع" in page
 
 
+def test_the_program_calls_the_worker_by_a_name_of_its_own(clinic, monkeypatch):
+    """Cloudflare turns away Python's default name («Python-urllib/3.x») with
+    «error code: 1010» before the Worker runs: on Dr. Ahmed's copy, 27 Dec,
+    «انشر على الموقع» said "the site does not answer" for that alone."""
+    import json
+    import urllib.request
+
+    from app.utils import site_outside
+
+    monkeypatch.setenv("SITE_URL", "https://site.example.workers.dev")
+    monkeypatch.setenv("SITE_SYNC_KEY", KEY)
+    seen = {}
+
+    class Reply:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b'{"ok": true}'
+
+    def opened(req, timeout=None):
+        seen.update(url=req.full_url, ua=req.get_header("User-agent"),
+                    auth=req.get_header("Authorization"), body=json.loads(req.data))
+        return Reply()
+
+    monkeypatch.setattr(urllib.request, "urlopen", opened)
+    assert site_outside._call("PUT", "/api/site", {"a": 1}) == {"ok": True}
+    assert seen == {"url": "https://site.example.workers.dev/api/site", "ua": "PediaPro",
+                    "auth": "Bearer " + KEY, "body": {"a": 1}}
+    assert "python" not in seen["ua"].lower()
+
+
 # -------------------------------------------------------------- the Worker
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 def test_the_worker_with_an_in_memory_store():
