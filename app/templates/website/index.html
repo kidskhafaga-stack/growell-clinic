@@ -310,6 +310,11 @@
     <input type="hidden" name="action" value="hours"><input type="hidden" name="tab" value="hours">
     <h2 class="section-title" style="margin-top:0;"><i class="bi bi-clock"></i> {{ t('site.hours_title') }}</h2>
     <p class="hint" style="margin-top:-4px;">{{ t('site.hours_hint') }}</p>
+    <div class="st-acts" style="margin-bottom:8px;">
+      <a class="btn btn-outline gc-press" href="{{ url_for('website.index', tab='hours', fill='program') }}" data-hours-from-program><i class="bi bi-calendar-week"></i> {{ t('site.h_from_program') }}</a>
+    </div>
+    {% if hours_filled == 'ok' %}<div class="notice" data-hours-filled><i class="bi bi-info-circle"></i> {{ t('site.h_filled') }}</div>
+    {% elif hours_filled == 'none' %}<div class="notice" data-hours-no-schedule><i class="bi bi-exclamation-circle"></i> {{ t('site.h_no_schedule') }} <a href="{{ url_for('appointments.schedules') }}">{{ t('appointments.schedules') }}</a></div>{% endif %}
     <table class="hr-table">
       <thead><tr><th>{{ t('site.h_day') }}</th><th>{{ t('site.h_open') }}</th><th>{{ t('site.h_times') }}</th></tr></thead>
       <tbody>

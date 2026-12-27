@@ -5609,6 +5609,16 @@ SECTIONS = [
              "that closes at midday); «Saturday's for every day» fills the rest. The website shows the table "
              "and tells parents «Open now» or «Closed now». All of it reaches the website when you press "
              "«Publish to the website»."),
+            ("<b>هات مواعيد الطبيب من البرنامج:</b> في «إدارة موقعك» ← «مواعيد العمل» الزرار ده بيملا "
+             "الجدول من «المواعيد» ← «جداول عمل الأطباء» — كل الدكاترة الشغالين، والفترات اللي بتلمس "
+             "بعض بتبقى فترة واحدة، ومن غير مواعيد رمضان — علشان ماتكتبش المواعيد مرتين. بيملا بس: "
+             "راجع واضغط «احفظ المواعيد». والعنوان على الموقع بييجي لوحده من بيانات العيادة في "
+             "الإعدادات.",
+             "<b>Get the doctor's hours from the program:</b> under «Your website» → «Opening hours» this "
+             "button fills the table from «Appointments» → «Doctor schedules» — every working doctor, spans "
+             "that touch joined into one, Ramadan windows left out — so the hours are not typed twice. It "
+             "only fills: check and press «Save the hours». The address on the website already comes from "
+             "the clinic's details in the settings."),
             ("<b>المقالات على موقعك (٢٧ ديسمبر):</b> في «إدارة موقعك» ← «المحتوى» ← «المقالات» دوس "
              "«زوّد مقال»: اكتب العنوان والكلام (عربي وإنجليزي)، واختار <b>صورة للمقال</b> لو حابب. "
              "تحت الخانات بيظهر <b>شكل المقال على موقعك</b> وهو بيتكتب — بالصورة والتاريخ وعلامة "

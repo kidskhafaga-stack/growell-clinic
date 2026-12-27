@@ -210,6 +210,45 @@ def hours_table():
     return out
 
 
+#: The program's weekday numbers (Monday is 0), by the site's day names.
+_WEEKDAY = {"mon": 0, "tue": 1, "wed": 2, "thu": 3, "fri": 4, "sat": 5, "sun": 6}
+
+
+def hours_from_program():
+    """The week as the doctors' schedules in the program have it — the same
+    table ``hours_table`` returns, for «هات مواعيد الطبيب من البرنامج» (صاحب
+    العيادة، ٢٧ ديسمبر: «هو مدخل انى ادخل المواعيد تانى»). Every active
+    doctor's always-on windows, joined where they meet; a seasonal window
+    (Ramadan) is left out, as the site's own Ramadan hours are. A day with
+    three windows or more shows the first, then the rest as one span. Empty
+    when no doctor has a schedule. Nothing is saved: the screen fills the
+    table and the clinic presses «احفظ»."""
+    from app.models import DoctorSchedule, User
+
+    rows = (DoctorSchedule.query.join(User, User.id == DoctorSchedule.doctor_id)
+            .filter(DoctorSchedule.is_active.is_(True), User.is_active.is_(True)).all())
+    rows = [r for r in rows if not r.is_seasonal]
+    if not rows:
+        return {}
+    hhmm = lambda v: v.strftime("%H:%M")  # noqa: E731
+    out = {}
+    for d in DAYS:
+        joined = []
+        for start, end in sorted((r.start_time, r.end_time) for r in rows
+                                 if r.weekday == _WEEKDAY[d]):
+            if joined and start <= joined[-1][1]:
+                joined[-1][1] = max(joined[-1][1], end)
+            else:
+                joined.append([start, end])
+        row = {"open": bool(joined), "from": "", "to": "", "from2": "", "to2": ""}
+        if joined:
+            row["from"], row["to"] = hhmm(joined[0][0]), hhmm(joined[0][1])
+        if len(joined) > 1:
+            row["from2"], row["to2"] = hhmm(joined[1][0]), hhmm(joined[-1][1])
+        out[d] = row
+    return out
+
+
 def save_hours(form):
     from app.models import Setting
 

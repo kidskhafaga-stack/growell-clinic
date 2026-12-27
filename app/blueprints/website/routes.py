@@ -125,6 +125,14 @@ def index():
             abort(400)
         return _back()
 
+    # «هات مواعيد الطبيب من البرنامج»: the table filled from the doctors'
+    # schedules, shown for the clinic to check and save — nothing saved yet.
+    hours, hours_filled = site.hours_table(), None
+    if request.args.get("fill") == "program":
+        from_program = site.hours_from_program()
+        hours_filled = "ok" if from_program else "none"
+        if from_program:
+            hours = from_program
     items = SiteItem.query.order_by(SiteItem.kind, SiteItem.sort, SiteItem.id).all()
     by_kind = {k: [i for i in items if i.kind == k] for k in SITE_KINDS}
     reviews = site.consented_reviews()
@@ -137,7 +145,7 @@ def index():
         clinic_colour=(Setting.get("clinic_accent") or "").strip(),
         seasons=[(x, site.season_state(x)) for x in site.seasons()],
         season_kinds=site.SEASON_KINDS, max_seasons=site.MAX_SEASONS,
-        hours=site.hours_table(), days=site.DAYS,
+        hours=hours, hours_filled=hours_filled, days=site.DAYS,
         now_utc=datetime.utcnow(), new_days=site.NEW_DAYS,
         tab=request.args.get("tab") if request.args.get("tab") in TABS else "content")
 

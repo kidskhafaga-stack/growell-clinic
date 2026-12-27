@@ -315,3 +315,42 @@ def test_the_programs_credit_and_rights_line_is_on_the_website_and_the_parents_p
         assert "تطوير Eng. Mohamed Khafaga" in src and "Developed by Eng. Mohamed Khafaga" in src
     worker = open(os.path.join(here, "outside/parents/worker.js"), encoding="utf-8").read()
     assert '<footer><div data-t="credit1"' in worker
+
+
+# ------------------------------------------- the hours from the program
+def _schedule(clinic, weekday, start, end, doctor="doctor", **extra):
+    from datetime import time as _t
+
+    from app.models import DoctorSchedule
+    with clinic["app"].app_context():
+        clinic["db"].session.add(DoctorSchedule(
+            doctor_id=clinic["ids"][doctor], weekday=weekday,
+            start_time=_t(*start), end_time=_t(*end), **extra))
+        clinic["db"].session.commit()
+
+
+def test_the_hours_come_from_the_doctors_schedule(clinic, boss):
+    """«هو مدخل انى ادخل المواعيد تانى ممكن نجيب هات مواعيد الطبيب من البرنامج
+    زرار علشان يملا» — the table is filled from the schedule, not saved."""
+    from app.utils import site_outside
+    _schedule(clinic, 5, (15, 0), (18, 0))              # Saturday
+    _schedule(clinic, 5, (17, 30), (19, 0))             # meets it: joined
+    _schedule(clinic, 6, (10, 0), (13, 0))              # Sunday, two spans
+    _schedule(clinic, 6, (17, 0), (21, 0))
+    _schedule(clinic, 0, (14, 0), (17, 0), start_date=date(2027, 2, 7),
+              end_date=date(2027, 3, 8))                 # Ramadan: left out
+    with clinic["app"].app_context():
+        week = site_outside.hours_from_program()
+    assert week["sat"] == {"open": True, "from": "15:00", "to": "19:00", "from2": "", "to2": ""}
+    assert week["sun"] == {"open": True, "from": "10:00", "to": "13:00", "from2": "17:00", "to2": "21:00"}
+    assert week["mon"]["open"] is False and week["fri"]["open"] is False
+    page = boss.get("/website/?tab=hours&fill=program").get_data(as_text=True)
+    assert "data-hours-filled" in page and 'value="19:00"' in page
+    with clinic["app"].app_context():
+        assert site_outside.hours_table() == {}           # nothing saved yet
+    assert "data-hours-from-program" in boss.get("/website/?tab=hours").get_data(as_text=True)
+
+
+def test_no_schedule_says_where_to_write_it(clinic, boss):
+    page = boss.get("/website/?tab=hours&fill=program").get_data(as_text=True)
+    assert "data-hours-no-schedule" in page and "/appointments/schedules" in page
