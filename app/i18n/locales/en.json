@@ -19566,7 +19566,8 @@
     "live_f_name": "Name",
     "live_f_phone": "Phone number",
     "live_f_msg": "Your message (optional)",
-    "live_f_send": "Send the request"
+    "live_f_send": "Send the request",
+    "s_logo": "With the logo"
   },
   "twofa": {
     "title": "Verification code",

@@ -135,7 +135,8 @@ def _season(x):
     return {"kind": kind, "on": bool(x.get("on", True)),
             "from": day(x.get("from")), "to": day(x.get("to")),
             "ar": str(x.get("ar") or "").strip()[:200],
-            "en": str(x.get("en") or "").strip()[:200], "fx": fx}
+            "en": str(x.get("en") or "").strip()[:200], "fx": fx,
+            "logo": bool(x.get("logo", True))}
 
 
 def save_seasons(form):
@@ -149,7 +150,7 @@ def save_seasons(form):
         row = _season({"kind": form.get(f"s-{i}-kind"), "on": form.get(f"s-{i}-on") == "1",
                        "from": form.get(f"s-{i}-from"), "to": form.get(f"s-{i}-to"),
                        "ar": form.get(f"s-{i}-ar"), "en": form.get(f"s-{i}-en"),
-                       "fx": form.get(f"s-{i}-fx")})
+                       "fx": form.get(f"s-{i}-fx"), "logo": form.get(f"s-{i}-logo") == "1"})
         if row["ar"] or row["en"]:
             rows.append(row)
     if form.get("s-new-kind") and (form.get("s-new-ar") or form.get("s-new-en")) \
@@ -157,7 +158,9 @@ def save_seasons(form):
         rows.append(_season({"kind": form.get("s-new-kind"), "on": True,
                              "from": form.get("s-new-from"), "to": form.get("s-new-to"),
                              "ar": form.get("s-new-ar"), "en": form.get("s-new-en"),
-                             "fx": form.get("s-new-fx")}))
+                             "fx": form.get("s-new-fx"),
+                             "logo": ("s-new-logo" not in form
+                                      or "1" in form.getlist("s-new-logo"))}))
     Setting.set("site_seasons", json.dumps(rows, ensure_ascii=False))
     return rows
 
@@ -397,6 +400,14 @@ def bundle():
     if dep:
         out["deposit"] = dep
     out["look"] = look()
+    # The clinic's logo, for the season greeting (as on the vaccination
+    # program's parents' page). The same size limit as the parents' page.
+    from app.utils.parents_outside import _logo_path
+    path = _logo_path()
+    if path:
+        with open(path, "rb") as fh:
+            out["logo"] = (f"data:{mimetypes.guess_type(path)[0]};base64,"
+                           + base64.b64encode(fh.read()).decode())
     # A season that is over stays on the screen, not on the website.
     today = datetime.utcnow().date()
     out["seasons"] = [dict(x, fx=SEASON_FX[x["kind"]] if x["fx"] == "auto" else "none")

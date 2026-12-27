@@ -234,3 +234,26 @@ console.log(JSON.stringify({
     got = json.loads(out.stdout.strip().splitlines()[-1])
     assert got == {"season": True, "stars": True, "title": True, "open": True,
                    "today": True, "theme": True, "css": True}, got
+
+
+def test_the_greeting_carries_the_clinics_logo_unless_untick(clinic, boss, tmp_path):
+    from PIL import Image
+
+    from app.data_home import upload_dir
+    from app.models import Setting
+
+    with clinic["app"].app_context():
+        folder = upload_dir("clinic"); os.makedirs(folder, exist_ok=True)
+        Image.new("RGB", (64, 64), (20, 110, 140)).save(os.path.join(folder, "logo.png"))
+        Setting.set("clinic_logo", "logo.png"); clinic["db"].session.commit()
+    boss.post("/website/", data={"action": "seasons", "s-new-kind": "eid_fitr",
+                                 "s-new-ar": "عيد سعيد", "s-new-logo": ["0", "1"]})
+    out = _bundle(clinic)
+    assert out["logo"].startswith("data:image/png;base64,")
+    assert out["seasons"][0]["logo"] is True and out["seasons"][0]["fx"] == "confetti"
+    boss.post("/website/", data={"action": "seasons", "s-0-kind": "eid_fitr", "s-0-on": "1",
+                                 "s-0-ar": "عيد سعيد"})
+    assert _bundle(clinic)["seasons"][0]["logo"] is False
+    boss.post("/website/", data={"action": "seasons", "s-new-kind": "other",
+                                 "s-new-ar": "تهنئة", "s-new-logo": "0"})
+    assert _bundle(clinic)["seasons"][-1]["logo"] is False

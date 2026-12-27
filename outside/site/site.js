@@ -153,20 +153,33 @@
     '.pp-m-fade{--pp-anim:pp-fade}.pp-m-slide{--pp-anim:pp-slide}.pp-m-pop{--pp-anim:pp-pop}' +
     '@media (prefers-reduced-motion:reduce){.pp-a{opacity:1!important;animation:none!important}}' +
     // the season greeting
-    '.pp-season{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:var(--pp-r,16px);color:#fff;margin:0 0 12px;animation:pp-slide .6s ease-out both}' +
-    '.pp-season-top{border-radius:0;margin:0;justify-content:center;text-align:center}' +
-    '.pp-season .pp-s-ico{font-size:1.8em;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}' +
-    '.pp-season .pp-s-t{font-weight:800;font-size:1.08em}.pp-season .pp-s-sub{opacity:.9;font-size:.9em}' +
-    '.pp-season .pp-s-x{margin-inline-start:auto;background:rgba(255,255,255,.18);border:0;color:inherit;border-radius:999px;width:2em;height:2em;cursor:pointer;font:inherit;flex:none}' +
+    '.pp-season{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:var(--pp-r,18px);color:#fff;margin:0 0 12px;animation:pp-slide .6s ease-out both;isolation:isolate}' +
+    '.pp-season-top{border-radius:0;margin:0;justify-content:center}' +
+    '.pp-season>*{position:relative;z-index:1}.pp-season>.pp-fx{z-index:0}' +
+    '.pp-s-logo{width:58px;height:58px;border-radius:50%;object-fit:cover;background:#fff;border:3px solid #fff;box-shadow:0 4px 14px rgba(0,0,0,.28);flex:none}' +
+    '.pp-s-ico{font-size:2em;line-height:1;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25));animation:pp-bob 2.4s ease-in-out infinite}' +
+    '@keyframes pp-bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}' +
+    '.pp-s-words{min-width:0}.pp-s-t{font-weight:800;font-size:1.1em;line-height:1.5}.pp-s-sub{opacity:.92;font-size:.92em}' +
+    '.pp-s-sig{margin-top:3px;font-size:.78em;font-weight:600;opacity:.8}' +
+    '.pp-s-x{margin-inline-start:auto;background:rgba(255,255,255,.18);border:0;color:inherit;border-radius:999px;width:2em;height:2em;cursor:pointer;font:inherit;flex:none}' +
     '.pp-s-ramadan{background:linear-gradient(135deg,#1e1b4b,#4c1d95);color:#fde68a}.pp-s-eid_fitr,.pp-s-eid_adha{background:linear-gradient(135deg,#047857,#0d9488)}' +
     '.pp-s-newyear{background:linear-gradient(135deg,#0f172a,#1e3a8a)}.pp-s-winter{background:linear-gradient(135deg,#0369a1,#38bdf8)}' +
     '.pp-s-mothers{background:linear-gradient(135deg,#db2777,#f472b6)}.pp-s-back_to_school{background:linear-gradient(135deg,#ca8a04,#f59e0b)}.pp-s-other{background:linear-gradient(135deg,var(--pp-c,#0ea5e9),color-mix(in srgb,var(--pp-c,#0ea5e9) 60%,#000))}' +
-    '.pp-fx{position:absolute;inset:0;pointer-events:none}.pp-fx i{position:absolute;top:-12%;font-style:normal;opacity:.9}' +
-    '@keyframes pp-fall{to{transform:translateY(160px) rotate(var(--pp-rot,0deg))}}@keyframes pp-rise{from{transform:translateY(80px);opacity:0}50%{opacity:.9}to{transform:translateY(-40px);opacity:0}}' +
-    '@keyframes pp-twinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}' +
-    '.pp-fx-snow i{animation:pp-fall linear infinite}.pp-fx-confetti i{animation:pp-fall linear infinite;width:7px;height:11px;border-radius:2px}' +
-    '.pp-fx-hearts i{top:auto;bottom:-20%;animation:pp-rise ease-in infinite}.pp-fx-stars i,.pp-fx-sparkle i{animation:pp-twinkle ease-in-out infinite}' +
-    '@media (prefers-reduced-motion:reduce){.pp-fx{display:none}.pp-season{animation:none}}';
+    '.pp-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;transition:opacity 1.5s}.pp-fx-off{opacity:0}' +
+    '.pp-fx i{position:absolute;top:-24px;font-style:normal;opacity:.9;will-change:transform}' +
+    '@keyframes pp-fall{to{transform:translate3d(var(--dx,0),220px,0) rotate(200deg)}}' +
+    '@keyframes pp-rise{from{transform:translate3d(0,40px,0);opacity:0}30%{opacity:.9}to{transform:translate3d(var(--dx,0),-160px,0);opacity:0}}' +
+    '@keyframes pp-twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}' +
+    '.pp-fx-snow i{color:#fff;animation:pp-fall linear infinite}' +
+    '.pp-fx-hearts i{top:auto;bottom:-20px;color:#fff;animation:pp-rise ease-in infinite}' +
+    '.pp-fx-stars i{color:#fcd34d;animation:pp-twinkle ease-in-out infinite}.pp-fx-sparkle i{color:#fff;animation:pp-twinkle ease-in-out infinite}' +
+    '.pp-fx b{position:absolute;bottom:-60px;width:var(--w,24px);height:calc(var(--w,24px)*1.22);border-radius:50% 50% 48% 52%/58% 58% 42% 42%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.75) 0 9%,transparent 10%),var(--c,#f43f5e);box-shadow:inset -4px -6px 0 rgba(0,0,0,.12);animation:pp-up linear infinite}' +
+    '.pp-fx b::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:26px;background:rgba(255,255,255,.55)}' +
+    '@keyframes pp-up{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(var(--dx,12px),-110px,0)}100%{transform:translate3d(0,-240px,0)}}' +
+    '.pp-burst{z-index:2}.pp-burst u{position:absolute;left:50%;top:50%;width:7px;height:11px;background:var(--c);border-radius:2px;opacity:0;animation:pp-pop-c 1.3s cubic-bezier(.15,.7,.3,1) var(--d,0s) 1 forwards}' +
+    '@keyframes pp-pop-c{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}' +
+    '@media (max-width:520px){.pp-season{gap:10px;padding:14px}.pp-s-logo{width:46px;height:46px}.pp-s-ico{font-size:1.6em}}' +
+    '@media (prefers-reduced-motion:reduce){.pp-fx{display:none}.pp-season,.pp-s-ico{animation:none}}';
   function css() {
     if (document.getElementById('pp-look-css')) return;
     var st = el('style'); st.id = 'pp-look-css'; st.textContent = LOOK_CSS; document.head.appendChild(st);
@@ -193,7 +206,7 @@
   }
 
   // م-١٤ — the season greeting, only between its dates, with its movement.
-  var SEASON_ICON = { ramadan: '🌙', eid_fitr: '🎉', eid_adha: '🐑', newyear: '✨', winter: '❄️', mothers: '💐', back_to_school: '🎒', other: '🎊' };
+  var SEASON_ICON = { ramadan: '🌙', eid_fitr: '🎈', eid_adha: '🐑', newyear: '✨', winter: '🎄', mothers: '💐', back_to_school: '🎒', other: '🎊' };
   function localDay() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function liveSeason(list) {
     var force = window.PP_PREVIEW_SEASON;
@@ -207,22 +220,52 @@
     }
     return null;
   }
+  // Like the vaccination program's parents' page: snow and stars drift,
+  // balloons rise for the Eids with one burst of confetti, hearts float up —
+  // and all of it fades by itself after 20 seconds, so it greets, not tires.
+  var FX_COLOURS = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ec4899', '#14b8a6', '#facc15'];
+  function rnd(a, b) { return a + Math.random() * (b - a); }
   function particles(fx) {
-    var box = el('div', 'pp-fx pp-fx-' + fx), n = fx === 'confetti' ? 22 : 16;
-    var colours = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#fff'];
-    for (var i = 0; i < n; i++) {
-      var p = el('i', '', fx === 'snow' ? '❄' : fx === 'hearts' ? '♥' : fx === 'stars' ? '✦' : fx === 'sparkle' ? '✧' : '');
-      p.style.left = (Math.random() * 100).toFixed(1) + '%';
-      if (fx === 'stars' || fx === 'sparkle') p.style.top = (Math.random() * 80).toFixed(1) + '%';
-      p.style.animationDuration = (fx === 'stars' || fx === 'sparkle' ? 1.6 + Math.random() * 2 : 3 + Math.random() * 3).toFixed(2) + 's';
-      p.style.animationDelay = (-Math.random() * 4).toFixed(2) + 's';
-      p.style.fontSize = (8 + Math.random() * 10).toFixed(0) + 'px';
-      if (fx === 'confetti') { p.style.background = colours[i % colours.length]; p.style.setProperty('--pp-rot', (Math.random() * 720 - 360).toFixed(0) + 'deg'); }
-      if (fx === 'stars') p.style.color = '#fde68a';
-      if (fx === 'hearts') p.style.color = '#fff';
+    var box = el('div', 'pp-fx pp-fx-' + fx), k, p;
+    if (fx === 'confetti') {          // balloons
+      for (k = 0; k < 9; k++) {
+        p = el('b');
+        p.style.left = rnd(4, 94).toFixed(1) + '%';
+        p.style.setProperty('--c', FX_COLOURS[k % FX_COLOURS.length]);
+        p.style.setProperty('--w', rnd(18, 30).toFixed(0) + 'px');
+        p.style.setProperty('--dx', rnd(-20, 20).toFixed(0) + 'px');
+        p.style.animationDuration = rnd(7, 12).toFixed(1) + 's';
+        p.style.animationDelay = (-rnd(0, 7)).toFixed(1) + 's';
+        box.appendChild(p);
+      }
+      return box;
+    }
+    var n = fx === 'snow' ? 18 : 14;
+    for (k = 0; k < n; k++) {
+      p = el('i', '', fx === 'snow' ? (k % 3 ? '❄' : '•') : fx === 'hearts' ? '♥' : fx === 'stars' ? (k % 4 ? '✦' : '✧') : '✧');
+      p.style.left = rnd(0, 100).toFixed(1) + '%';
+      if (fx === 'stars' || fx === 'sparkle') p.style.top = rnd(0, 85).toFixed(0) + '%';
+      p.style.fontSize = rnd(8, 18).toFixed(0) + 'px';
+      p.style.setProperty('--dx', rnd(-30, 30).toFixed(0) + 'px');
+      p.style.animationDuration = (fx === 'stars' || fx === 'sparkle' ? rnd(2, 5) : rnd(5, 10)).toFixed(1) + 's';
+      p.style.animationDelay = (-rnd(0, 6)).toFixed(1) + 's';
       box.appendChild(p);
     }
     return box;
+  }
+  function burst(card) {              // one pop of confetti from the greeting
+    var cf = el('div', 'pp-fx pp-burst'), k, u, an, ds;
+    for (k = 0; k < 36; k++) {
+      u = el('u'); an = Math.random() * Math.PI * 2; ds = rnd(60, 190);
+      u.style.setProperty('--c', FX_COLOURS[k % FX_COLOURS.length]);
+      u.style.setProperty('--x', (Math.cos(an) * ds).toFixed(0) + 'px');
+      u.style.setProperty('--y', (Math.sin(an) * ds * 0.6).toFixed(0) + 'px');
+      u.style.setProperty('--r', rnd(-360, 360).toFixed(0) + 'deg');
+      u.style.setProperty('--d', rnd(0.5, 0.8).toFixed(2) + 's');
+      cf.appendChild(u);
+    }
+    card.appendChild(cf);
+    setTimeout(function () { cf.remove(); }, 3000);
   }
   function season(site) {
     var x = liveSeason(site.seasons || []);
@@ -233,17 +276,27 @@
     try { if (!PREVIEW && window.localStorage && localStorage.getItem(key) === '1') return; } catch (e) { /* private mode */ }
     var words = (EN ? (x.en || x.ar) : (x.ar || x.en)) || '';
     var parts = words.split('|');
+    var c = site.clinic || {}, name = pick(c, 'name');
+    var logo = /^data:image\/(png|jpeg|webp|gif);base64,/.test(site.logo || '') && x.logo !== false ? site.logo : '';
+    var quiet = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var make = function (top) {
       var b = el('div', 'pp-season pp-s-' + x.kind + (top ? ' pp-season-top' : ''));
       b.setAttribute('role', 'status');
-      if (x.fx && x.fx !== 'none') b.appendChild(particles(x.fx));
+      var fx = (!quiet && x.fx && x.fx !== 'none') ? particles(x.fx) : null;
+      if (fx) b.appendChild(fx);
+      if (logo) { var im = el('img', 'pp-s-logo'); im.src = logo; im.alt = name; b.appendChild(im); }
       b.appendChild(el('span', 'pp-s-ico', SEASON_ICON[x.kind] || '🎊'));
-      var t = el('div', ''); t.appendChild(el('div', 'pp-s-t', parts[0].trim()));
+      var t = el('div', 'pp-s-words'); t.appendChild(el('div', 'pp-s-t', parts[0].trim()));
       if (parts[1]) t.appendChild(el('div', 'pp-s-sub', parts.slice(1).join('|').trim()));
+      if (name) t.appendChild(el('div', 'pp-s-sig', '— ' + name));
       b.appendChild(t);
-      var c = el('button', 'pp-s-x', '×'); c.type = 'button'; c.setAttribute('aria-label', T.hide);
-      c.addEventListener('click', function () { b.remove(); try { localStorage.setItem(key, '1'); } catch (e) { /* private mode */ } });
-      b.appendChild(c);
+      var cl = el('button', 'pp-s-x', '×'); cl.type = 'button'; cl.setAttribute('aria-label', T.hide);
+      cl.addEventListener('click', function () { b.remove(); try { localStorage.setItem(key, '1'); } catch (e) { /* private mode */ } });
+      b.appendChild(cl);
+      if (fx) {
+        if (x.fx === 'confetti') setTimeout(function () { burst(b); }, 700);
+        setTimeout(function () { fx.classList.add('pp-fx-off'); setTimeout(function () { fx.remove(); }, 1600); }, 20000);
+      }
       return b;
     };
     if (boxes.length) boxes.forEach(function (box) { box.textContent = ''; box.appendChild(make(false)); });

@@ -226,6 +226,7 @@
         <label class="hint" style="margin:0;">{{ t('site.s_from') }} <input class="input" type="date" name="s-{{ i }}-from" value="{{ x['from'] }}"></label>
         <label class="hint" style="margin:0;">{{ t('site.s_to') }} <input class="input" type="date" name="s-{{ i }}-to" value="{{ x.to }}"></label>
         <select class="select" name="s-{{ i }}-fx" aria-label="{{ t('site.s_fx') }}"><option value="auto" {{ 'selected' if x.fx == 'auto' }}>{{ t('site.fx_auto') }}</option><option value="none" {{ 'selected' if x.fx == 'none' }}>{{ t('site.fx_none') }}</option></select>
+        <label class="hint" style="margin:0;display:flex;gap:4px;align-items:center;cursor:pointer;"><input type="checkbox" name="s-{{ i }}-logo" value="1" {{ 'checked' if x.logo }}> {{ t('site.s_logo') }}</label>
         <span class="badge {{ 'badge--green' if state == 'live' else 'badge--muted' }}" data-season-badge>{{ t('site.ss_' ~ state) }}</span>
         <span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn btn-outline btn-sm gc-press" @click="showSeason({{ i }})" data-season-show><i class="bi bi-eye"></i> {{ t('site.s_show_now') }}</button>
@@ -254,6 +255,8 @@
         <select class="select" name="s-new-kind" x-model="nk">{% for k in season_kinds %}<option value="{{ k }}">{{ t('site.sk_' ~ k) }}</option>{% endfor %}</select>
         <label class="hint" style="margin:0;">{{ t('site.s_from') }} <input class="input" type="date" name="s-new-from"></label>
         <label class="hint" style="margin:0;">{{ t('site.s_to') }} <input class="input" type="date" name="s-new-to"></label>
+        <input type="hidden" name="s-new-logo" value="0">
+        <label class="hint" style="margin:0;display:flex;gap:4px;align-items:center;cursor:pointer;"><input type="checkbox" name="s-new-logo" value="1" checked> {{ t('site.s_logo') }}</label>
         <select class="select" name="s-new-fx"><option value="auto">{{ t('site.fx_auto') }}</option><option value="none">{{ t('site.fx_none') }}</option></select>
       </div>
       <div class="ss-words">
