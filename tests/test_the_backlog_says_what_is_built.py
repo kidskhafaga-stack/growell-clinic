@@ -58,7 +58,7 @@ def test_the_templates_it_names_exist():
 def test_every_done_item_in_the_file_says_where():
     """A ✅ heading with nothing to check it against is how this file went
     stale; each one is followed by a line naming the thing."""
-    text = open(os.path.join(ROOT, "IMPROVEMENTS_BACKLOG.md"),
+    text = open(os.path.join(ROOT, "docs", "plans", "IMPROVEMENTS_BACKLOG.md"),
                 encoding="utf-8").read()
     for number in ("2", "3", "4", "5", "7", "14"):
         head = next(line for line in text.splitlines()
