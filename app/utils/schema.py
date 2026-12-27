@@ -913,6 +913,10 @@ ADDITIONS = [
     # The clinic's own survey questions' answers. Empty on every survey sent
     # before there were any — which is what they are.
     ("feedback", "answers", "TEXT"),
+    # «الاستبيان حسب الخدمة» (WEBSITE_PLAN م-٢٢): which kinds of service a
+    # question of the clinic's own is asked after. Empty on every question
+    # already there — asked after every visit, as it was.
+    ("survey_questions", "service_keys", "VARCHAR(255)"),
     ("feedback", "outside_state", "VARCHAR(12)"),
     ("feedback", "admission_id", "INTEGER"),
     ("feedback", "emergency_visit_id", "INTEGER"),
