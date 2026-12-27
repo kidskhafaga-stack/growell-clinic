@@ -145,7 +145,7 @@ goto done
 echo.
 flask --app run --help
 echo.
-echo Full reference with explanations: COMMANDS.md
+echo Full reference with explanations: docs\COMMANDS.md
 goto done
 
 :done

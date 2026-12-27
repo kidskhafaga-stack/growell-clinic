@@ -2,9 +2,13 @@
 
 ## The plans — start here
 
-* **`MASTER_PLAN.md`** is the one list of what is done and what is left, across
-  every plan file. Read it before choosing work; the detailed plan files
-  (`*_PLAN.md`) say how.
+* **`docs/plans/MASTER_PLAN.md`** is the one list of what is done and what is
+  left, across every plan file. Read it before choosing work; the detailed plan
+  files (`docs/plans/*_PLAN.md`) say how.
+* Every plan, roadmap and review lives in `docs/plans/`; guides live in `docs/`.
+  Only `README.md`, `CLAUDE.md`, `SECURITY.md` and `WHATS_NEW.md` (the program
+  reads it) stay at the top of the project — a test fails if another `.md`
+  appears there.
 * **A part is marked done only after it is pushed and tested:** its PR is
   open, CI is green, and it was tried (tests, plus a screenshot when there is
   a screen). Mark it «✅ اتعمل (PR #n)» in `MASTER_PLAN.md` **and** in its own
