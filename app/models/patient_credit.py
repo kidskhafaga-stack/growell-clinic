@@ -51,6 +51,10 @@ class PatientCredit(db.Model):
     # show what the family put down against what the stay has come to.
     admission_id = db.Column(db.Integer, db.ForeignKey("admissions.id"),
                              nullable=True, index=True)
+    # PARENTS_ONLINE_PLAN ي-٤ — a booking's deposit says which booking, so
+    # «طلبات المواعيد» can show it was paid and send it back if it is cancelled.
+    booking_request_id = db.Column(db.Integer, db.ForeignKey("booking_requests.id"),
+                                   nullable=True, index=True)
     # For ``applied``: the bill and the payment on it.
     invoice_id = db.Column(db.Integer, db.ForeignKey("invoices.id"),
                            nullable=True, index=True)

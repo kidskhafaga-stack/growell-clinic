@@ -2317,7 +2317,7 @@ def parents_online():
                 after = pr.save_config(
                     k, request.form.get(f"req_{k}_on") == "1",
                     request.form.get(f"req_{k}_pay"), request.form.get(f"req_{k}_service"),
-                    request.form.get(f"req_{k}_when"))
+                    request.form.get(f"req_{k}_when"), request.form.get(f"req_{k}_deposit"))
                 if pr.config(k) != before:
                     changes.append(f"{k}: {after}")
             # §3-ي «ادفع أونلاين»

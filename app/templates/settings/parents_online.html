@@ -158,7 +158,18 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
         <input type="checkbox" name="req_{{ k }}_on" value="1" {{ 'checked' if c.on }} {{ '' if req_module[k] else 'disabled' }}> {{ t('parents_req.k_' ~ k) }}
         {% if not req_module[k] %}<span class="badge badge--muted">{{ t('parents_req.module_off') }}</span>{% endif %}</label>
       {% if k == 'appt' %}
-      <p class="hint" style="margin:0;grid-column:2 / -1;" data-req-appt-hint>{{ t('parents_req.appt_hint') }} <a href="{{ url_for('appointments.requests_page') }}">{{ t('booking_requests.open_requests') }}</a></p>
+      {# ي-٤ — the deposit: the consultation's price, or a smaller amount #}
+      <select class="input" name="req_appt_pay" aria-label="{{ t('parents_req.pay') }}" data-appt-deposit-pay>
+        <option value="free" {{ 'selected' if c.pay == 'free' }}>{{ t('parents_req.appt_no_deposit') }}</option>
+        <option value="paid" {{ 'selected' if c.pay == 'paid' }}>{{ t('parents_req.appt_deposit') }}</option></select>
+      <select class="input" name="req_appt_service" aria-label="{{ t('parents_req.service') }}">
+        <option value="">—</option>
+        {% for s in services %}<option value="{{ s.id }}" {{ 'selected' if c.service_id == s.id }}>{{ s.name }} · {{ '%g'|format(s.price or 0) }}</option>{% endfor %}
+      </select>
+      <input class="input num" name="req_appt_deposit" type="number" min="0" step="any" inputmode="decimal" dir="ltr"
+             value="{{ '%g'|format(c.deposit) if c.deposit else '' }}" placeholder="{{ t('parents_req.appt_deposit_all') }}"
+             aria-label="{{ t('parents_req.appt_deposit_amount') }}" title="{{ t('parents_req.appt_deposit_amount') }}" data-appt-deposit-amount>
+      <p class="hint" style="margin:0;grid-column:1 / -1;" data-req-appt-hint>{{ t('parents_req.appt_hint') }} {{ t('parents_req.appt_deposit_hint') }} <a href="{{ url_for('appointments.requests_page') }}">{{ t('booking_requests.open_requests') }}</a></p>
       {% elif k == 'vax' %}
       <p class="hint" style="margin:0;grid-column:2 / -1;" data-req-vax-hint>{{ t('parents_req.vax_hint') }}{% if module_enabled('messages') %} <a href="{{ url_for('messages.leads_board') }}">{{ t('parents_req.k_vax') }}</a>{% endif %}</p>
       {% else %}

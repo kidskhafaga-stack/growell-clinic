@@ -1109,6 +1109,21 @@ def requests_page():
     doctor_approves = {r.id: r.doctor_id is not None
                        and booking_requests.policy_for(r.doctor) == "both"
                        for r in waiting}
+    # PARENTS_ONLINE_PLAN ي-٤ — the booking's deposit, from any source.
+    from app.utils import booking_deposit
+    from app.utils.facility import module_enabled
+    decided = booking_requests.recent_decisions()
+    lang = getattr(g, "lang", "ar")
+    deposit_on = module_enabled("finance") and booking_deposit.on()
+    deposit = {"on": deposit_on, "amount": booking_deposit.amount() if deposit_on else 0,
+               "methods": booking_deposit.METHODS,
+               "paid": booking_deposit.paid_for([r.id for r in waiting] + [r.id for r in decided])
+               if module_enabled("finance") else {},
+               "give_back": booking_deposit.to_give_back(decided) if module_enabled("finance") else {},
+               "wa": {r.id: booking_deposit.whatsapp(r, lang) for r in waiting} if deposit_on else {},
+               # «دفعت» from the parents' page, waiting for «وصل» there — not
+               # recorded a second time here.
+               "claimed": booking_deposit.claimed_online([r.id for r in waiting])}
     return render_template(
         "appointments/requests.html",
         pending=waiting,
@@ -1127,7 +1142,7 @@ def requests_page():
         doctor_names={d.id: d.display_name(getattr(g, "lang", "ar"))
                       for d in doctors},
         lookahead_days=LOOKAHEAD_DAYS,
-        decided=booking_requests.recent_decisions(),
+        decided=decided, deposit=deposit,
         # What the desk has sent *this* user to approve, when they are a
         # doctor — the same screen, with their part at the top.
         mine=booking_requests.awaiting(current_user.id),
@@ -1242,6 +1257,38 @@ def request_book(request_id):
         sug=(f"{found.doctor_id}|{found.date}|{found.time}" if found
              else "none"),
         from_request=row.id))
+
+
+@appointments_bp.route("/requests/<int:request_id>/deposit", methods=["POST"])
+@module_required(MODULE)
+@cashier_access
+def request_deposit(request_id):
+    """ي-٤ «سجّل العربون»: a deposit that arrived — by InstaPay, a wallet, or
+    at the desk — for a booking asked on WhatsApp, the phone or the website.
+    Into the family's account; the visit is paid from it at the till."""
+    from app.models import CashAccount, CashierShift
+    from app.utils import booking_deposit, patient_credit
+
+    row = db.get_or_404(BookingRequest, request_id)
+    method = request.form.get("method", "")
+    till = CashAccount.for_method(method) if method in booking_deposit.METHODS else None
+    shift = CashierShift.open_for(current_user.id) or CashierShift.any_open()
+    if method == "cash" and shift is None:
+        flash(t("shifts.gate_blocked"), "warning")
+        return redirect(url_for("appointments.requests_page") + f"#request-{row.id}")
+    try:
+        credit = booking_deposit.take(row, request.form.get("amount"), method,
+                                      request.form.get("ref"), current_user,
+                                      shift_id=shift.id if shift else None,
+                                      account_id=till.id if till else None)
+    except booking_deposit.DepositError as err:
+        db.session.rollback()
+        flash(t(f"booking_deposit.err_{err}"), "warning")
+        return redirect(url_for("appointments.requests_page") + f"#request-{row.id}")
+    db.session.commit()
+    patient_credit.post(credit, user_id=current_user.id)
+    flash(t("booking_deposit.done", amount=format_money(credit.amount)), "success")
+    return redirect(url_for("appointments.requests_page") + f"#request-{row.id}")
 
 
 @appointments_bp.route("/requests/<int:request_id>/decline", methods=["POST"])

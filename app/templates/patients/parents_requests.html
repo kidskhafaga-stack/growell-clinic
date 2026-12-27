@@ -78,6 +78,10 @@
           {% if r.pay_state == 'claimed' %}
             <span class="badge badge--warn" data-pay-wait>{{ t('parents_pay.badge_wait') }}</span>
             <span class="sub">{{ t('payment_methods.' ~ r.pay_method) }}</span>
+          {% elif r.kind == 'appt' and r.pay_state == 'ok' %}
+            {# ي-٤ — a booking's deposit is in the family's account, not a bill #}
+            <a href="{{ url_for('finance.patient_account', patient_id=r.patient_id) }}" class="badge badge--green" data-deposit-ok>{{ t('parents_pay.deposit_ok') }}</a>
+            <span class="sub num">{{ (r.pay_amount or 0)|money }}</span>
           {% elif r.invoice %}
             <a href="{{ url_for('finance.invoice_view', invoice_id=r.invoice.id) }}" class="badge {{ 'badge--green' if r.invoice.status == 'paid' else 'badge--warn' }}" data-invoice>{{ t('parents_req.inv_' ~ ('paid' if r.invoice.status == 'paid' else 'unpaid')) }}</a>
             <span class="sub" dir="ltr" style="text-align:start;">{{ r.invoice.invoice_number }}</span>
@@ -87,7 +91,9 @@
           {% else %}<span class="badge badge--muted">{{ t('parents_req.free') }}</span><span class="sub">&nbsp;</span>{% endif %}
         </td>
         <td>
-          {% if r.status == 'new' %}<span class="badge badge--warn">{{ t('parents_req.st_new') }}</span><span class="sub">&nbsp;</span>
+          {% if r.kind == 'appt' %}{% set b = r.booking_request %}
+            <span class="badge {{ 'badge--green' if b and b.status == 'booked' else 'badge--muted' if b and b.status == 'declined' else 'badge--warn' }}">{{ t('booking_requests.status_booked') if b and b.status == 'booked' else t('booking_requests.status_declined') if b and b.status == 'declined' else t('parents_req.st_new') }}</span><span class="sub">&nbsp;</span>
+          {% elif r.status == 'new' %}<span class="badge badge--warn">{{ t('parents_req.st_new') }}</span><span class="sub">&nbsp;</span>
           {% elif r.status == 'done' %}<span class="badge badge--green">{{ t('parents_req.st_done') }}</span>
             <span class="sub">{{ r.doer.display_name(current_lang) if r.doer else '' }} · <span dir="ltr">{{ r.done_at.strftime('%m-%d') }}</span></span>
           {% else %}<span class="badge badge--muted">{{ t('parents_req.st_cancelled') }}</span>
@@ -95,7 +101,10 @@
         </td>
         <td>
           <div class="pr-acts">
-          {% if r.status == 'new' %}
+          {% if r.kind == 'appt' %}
+            <a class="btn btn-sm btn-outline gc-press pr-main" data-to-booking
+               href="{{ url_for('appointments.requests_page') }}{{ '#request-' ~ r.booking_request_id if r.booking_request_id else '' }}"><i class="bi bi-calendar-check"></i> {{ t('booking_requests.open_requests') }}</a>
+          {% elif r.status == 'new' %}
             <form method="post">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="req_id" value="{{ r.id }}">
               {% if cfg.pay == 'paid' and not r.invoice %}<button class="btn btn-sm btn-outline gc-press pr-side" name="action" value="bill" data-bill title="{{ t('parents_req.bill') }}"><i class="bi bi-receipt"></i> {{ t('parents_req.bill_short') }}</button>{% endif %}
