@@ -36,5 +36,6 @@ the App Secret. See `docs/plans/CONNECTHUB_PLAN.md` §13.
 | `POST /api/events/done` | program (key) | `{ids}` — kept there, so deleted here |
 | `PUT /api/config` | program (key) | `{verify_token}` |
 | `GET /api/ping` | program (key) | alive, and how many wait |
+| `GET /connect?app=&config=` | the owner | Meta's Embedded Signup for a number already on the WhatsApp Business app; shows the account and number ids to copy (both ids in the address are public) |
 
 Tests: `node test/worker.test.mjs`.

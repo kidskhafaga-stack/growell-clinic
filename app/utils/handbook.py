@@ -5175,7 +5175,14 @@ SECTIONS = [
              "رسالة عادية لحد ما كتبش للعيادة آخر ٢٤ ساعة، فكل نوع بيتربط بقالبه المعتمد في «الرسايل "
              "الأوتوماتيك على القوالب المعتمدة» (سطر لكل نوع: النوع | اسم القالب | المتغيرات بالترتيب) "
              "وبيطلع بيه في أي وقت. نصوص القوالب الجاهزة للتقديم لـ Meta في <code>docs/WHATSAPP_TEMPLATES.md</code>. "
-             "السطر الغلط بيظهر بالأحمر وسببه، والنوع اللي مش مربوط بيطلع رسالة عادية زي الأول.",
+             "السطر الغلط بيظهر بالأحمر وسببه، والنوع اللي مش مربوط بيطلع رسالة عادية زي الأول. "
+             "<b>رقم العيادة على الموبايل وعلى البرنامج مع بعض</b>: الرقم بيفضل على تطبيق WhatsApp Business "
+             "على موبايل العيادة، و«اربط رقم العيادة» في «الربط» بيفتح شباك Meta للربط (محتاج App ID "
+             "وConfiguration ID). بعد الربط اكتب رقم حساب الواتساب والـ Phone Number ID، ودوس «اربط التطبيق "
+             "بحساب الواتساب». اللي الاستقبال بيبعته من الموبايل بيظهر في محادثات البرنامج كرسالة من العيادة. "
+             "«اسحب جهات الاتصال» و«اسحب المحادثات القديمة» (آخر ١٨٠ يوم) — كل واحدة مرة واحدة بس في خلال "
+             "٢٤ ساعة من الربط؛ المحادثات القديمة بتدخل من غير رد تلقائي ومن غير ما تتكرر، وجهات الاتصال "
+             "مابتتعملش مرضى. افتح التطبيق على الموبايل كل فترة: لو اتقفل حوالي ١٤ يوم Meta بتفصل الربط.",
              "<b>Official WhatsApp without a public address</b> (the Cloudflare relay): Meta cannot reach the "
              "program inside the clinic, so it delivers to a relay on Cloudflare that keeps each message as it "
              "came, and the program collects them every minute while it runs: families' replies and new "
@@ -5190,7 +5197,16 @@ SECTIONS = [
              "is tied to its approved template under «Automatic messages on approved templates» (one line per "
              "type: type | template name | the variables in order) and leaves as it at any time. The template "
              "texts ready to submit to Meta are in <code>docs/WHATSAPP_TEMPLATES.md</code>. A wrong line shows in "
-             "red with its reason, and a type not tied leaves as a plain message, as before."),
+             "red with its reason, and a type not tied leaves as a plain message, as before. "
+             "<b>The clinic's number on the phone and in the program at once</b>: the number stays on the "
+             "WhatsApp Business app on the clinic's phone, and «Link the clinic's number» under «Connection» "
+             "opens Meta's linking window (it needs the App ID and the Configuration ID). After linking, enter "
+             "the WhatsApp account ID and the Phone Number ID and press «Tie the app to the WhatsApp account». "
+             "What reception sends from the phone shows in the program's conversations as the clinic's own "
+             "message. «Bring in the contacts» and «Bring in the old chats» (the last 180 days) work once each, "
+             "within 24 hours of linking; old chats arrive with no automatic reply and never twice, and "
+             "contacts are not made patients. Open the app on the phone now and then: after about 14 days "
+             "closed, Meta disconnects it."),
             ("<b>الأهل أونلاين</b> (الإعدادات ← كل الإعدادات في أبوابها ← التقنية ← «الأهل أونلاين»، للمدير): "
              "صفحة الطفل بتتحط برّه العيادة على Cloudflare متشفّرة، والأهل بيفتحوها بتاريخ ميلاد الطفل وآخر ٤ أرقام "
              "من الموبايل، ومفيش حاجة من برّه بتدخل البرنامج. «جهّز ملفات Cloudflare» بينزّل الملفات والشرح للـ IT، "

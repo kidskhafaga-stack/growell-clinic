@@ -20,6 +20,7 @@ Nothing here invents a patient: a number nobody on file has is filed with no
 patient, exactly as an ordinary incoming message is. The same Meta id twice
 is one message, whichever way it came.
 """
+import urllib.error
 from datetime import datetime
 
 from app.extensions import db
@@ -144,6 +145,8 @@ def sync(kind):
         status, raw = wa._post_json(url, {"messaging_product": "whatsapp", "sync_type": kind},
                                     {"Authorization": f"Bearer {token}",
                                      "Content-Type": "application/json"})
+    except urllib.error.HTTPError as exc:  # Meta says why in the body
+        status, raw = exc.code, exc.read().decode("utf-8", "replace")
     except Exception as exc:  # noqa: BLE001 — network
         return False, str(exc)[:120]
     if not 200 <= status < 300:
@@ -174,6 +177,8 @@ def subscribe_app(waba_id):
     try:
         status, _raw = wa._post_json(url, {}, {"Authorization": f"Bearer {cfg['cloud_token']}",
                                               "Content-Type": "application/json"})
+    except urllib.error.HTTPError as exc:
+        status = exc.code
     except Exception as exc:  # noqa: BLE001
         return False, str(exc)[:120]
     return (True, None) if 200 <= status < 300 else (False, f"http_{status}")
