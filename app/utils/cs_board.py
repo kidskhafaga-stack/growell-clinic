@@ -14,6 +14,12 @@ board can be wrong only where those are.
 :data:`MIN_TO_COLOUR` answers is shown uncoloured, and a doctor with fewer
 than :data:`MIN_FOR_DOCTOR` has no average at all: two unhappy families are
 not a verdict on a department or a person.
+
+**By service** (WEBSITE_PLAN م-٢٢): the whole board can be narrowed to the
+surveys after one kind of service — vaccination, check-up, follow-up — read
+from what the visit was billed for (``utils/survey_services``), and the units
+tab has the same figures side by side per service. The filter lives for the
+request only (:func:`only_service`).
 """
 from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
@@ -70,12 +76,32 @@ def previous(start, end):
 
 
 # ------------------------------------------------------------- the rows ---
+def only_service(key):
+    """Narrow every figure of this request to the surveys after service
+    type ``key`` (``None``: all of them)."""
+    from flask import g
+    g.cs_service = key or None
+
+
+def _service():
+    from flask import g
+    return getattr(g, "cs_service", None)
+
+
+def _keep_service(rows, key):
+    from app.utils import survey_services
+    if not key or not rows:
+        return rows
+    had = survey_services.of_many(r.id for r in rows)
+    return [r for r in rows if key in had.get(r.id, ())]
+
+
 def _outpatient_id():
     from app.utils import cost_centres
     return cost_centres.centre_id("outpatient")
 
 
-def _rows(start, end, centre_id=None):
+def _rows(start, end, centre_id=None, service=False):
     """The surveys sent in the period, as light tuples. A visit survey
     carries no centre and belongs to the outpatient clinics."""
     from app.models import Feedback
@@ -89,6 +115,7 @@ def _rows(start, end, centre_id=None):
     rows = q.all()
     if centre_id is not None:
         rows = [r for r in rows if (r.cost_centre_id or outpatient) == centre_id]
+    rows = _keep_service(rows, _service() if service is False else service)
     return rows, outpatient
 
 
@@ -257,6 +284,37 @@ def by_centre(start, end):
     return out
 
 
+def by_service(start, end, centre_id=None, lang="ar"):
+    """One row per kind of service the surveyed visits had in the period:
+    the same figures as a unit, and the clinic's own questions' averages
+    (stars and scores) — "how clean" after a vaccine beside "how clean"
+    after a check-up. A visit with two services counts under both; a stay
+    under none."""
+    from app.models import Feedback
+    from app.utils import service_types, survey_flow, survey_services
+
+    rows, _ = _rows(start, end, centre_id, service=None)
+    had = survey_services.of_many(r.id for r in rows)
+    grouped = defaultdict(list)
+    for r in rows:
+        for key in had.get(r.id, ()):
+            grouped[key].append(r)
+    out = []
+    for key, group in grouped.items():
+        fig = _figures(group)
+        ids = [r.id for r in group if r.status == "submitted"]
+        own = []
+        if ids:
+            answered = Feedback.query.filter(Feedback.id.in_(ids),
+                                             Feedback.answers.isnot(None)).all()
+            own = [q for q in survey_flow.summary(answered, lang)
+                   if q.get("avg") is not None or q["kind"] == "yesno"]
+        out.append({"key": key, "label": service_types.label(key, lang), **fig,
+                    "judged": fig["answered"] >= MIN_TO_COLOUR, "own": own})
+    out.sort(key=lambda r: (-(r["answered"] or 0), r["label"]))
+    return out
+
+
 def by_doctor(start, end, centre_id=None):
     """Each doctor's medical score — only once there are enough answers to
     mean something — and how often a family said they were not told enough."""
@@ -386,7 +444,7 @@ def _summary_of(rows):
 
 # ---------------------------------------------------------- the people ---
 def responses(start, end, centre_id=None, side=None, low=False, concern=None,
-              doctor_id=None):
+              doctor_id=None, service=None):
     """The answers behind a number on the board, as a query — so the list
     pages and exports like every other list."""
     from app.models import Feedback
@@ -406,4 +464,10 @@ def responses(start, end, centre_id=None, side=None, low=False, concern=None,
         q = q.filter(Feedback.concerns.like(f"%{concern}%"))
     if doctor_id:
         q = q.filter(Feedback.doctor_id == doctor_id)
+    if service:
+        from app.utils import survey_services
+        ids = [fid for (fid,) in q.with_entities(Feedback.id).all()]
+        had = survey_services.of_many(ids)
+        keep = [fid for fid in ids if service in had.get(fid, ())]
+        q = q.filter(Feedback.id.in_(keep or [-1]))
     return q.order_by(Feedback.submitted_at.desc())
