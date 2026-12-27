@@ -68,7 +68,9 @@ def test_delete_then_restore_brings_it_back_whole(clinic):
     with clinic["app"].app_context():
         assert db.session.get(Prescription, rx_id) is None
 
-    boss.post(f"/users/record-trail/{batch}/restore")
+    r = boss.post(f"/users/record-trail/{batch}/restore", data={"kind": "delete"},
+                  headers={"Referer": "https://evil.example/"})
+    assert r.headers["Location"].endswith("/users/record-trail?kind=delete")
     with clinic["app"].app_context():
         rx = db.session.get(Prescription, rx_id)
         assert (rx.diagnosis, rx.notes, rx.patient_id, rx.visit_id) == (

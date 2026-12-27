@@ -423,18 +423,23 @@ def record_trail():
 def record_trail_restore(batch):
     from app.utils import record_trail as rt
 
+    # Back to the same view, built here — never a URL the browser sent.
+    kind = request.form.get("kind")
+    back = url_for("users.record_trail",
+                   kind=kind if kind in ("edit", "delete", "restore") else None,
+                   patient_id=request.form.get("patient_id", type=int) or None)
     try:
         n = rt.restore(batch, current_user.id)
     except LookupError:
         abort(404)
     except rt.RestoreError as err:
         flash(t(f"mtrail.cant_{err.args[0]}"), "error")
-        return redirect(request.referrer or url_for("users.record_trail"))
+        return redirect(back)
     ActivityLog.record("record.restore", user_id=current_user.id, entity="record_trail",
                        detail=batch, ip_address=client_ip())
     db.session.commit()
     flash(t("mtrail.restored", n=n), "success")
-    return redirect(request.referrer or url_for("users.record_trail"))
+    return redirect(back)
 
 
 # ------------------------------------------- the devices in now (أ-٥) ----

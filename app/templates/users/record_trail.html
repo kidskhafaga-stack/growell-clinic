@@ -64,6 +64,8 @@
       {% else %}
       <form method="post" action="{{ url_for('users.record_trail_restore', batch=r.batch) }}" data-trail-restore onsubmit="return confirm('{{ t('mtrail.restore_confirm') }}');">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+        {% if patient %}<input type="hidden" name="patient_id" value="{{ patient.id }}">{% endif %}
         <button class="btn btn-primary btn-sm gc-press" type="submit"><i class="bi bi-arrow-counterclockwise"></i> {{ t('mtrail.restore') }}</button>
       </form>
       {% endif %}
