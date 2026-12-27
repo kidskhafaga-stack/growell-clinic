@@ -1,0 +1,109 @@
+{% extends "shell.html" %}
+{% from "_print_header.html" import print_header with context %}
+{% set active_module = 'reports' %}
+{% block title %}{{ t('ly_rep.title') }}{% endblock %}
+{% block page_heading %}{{ t('ly_rep.title') }}{% endblock %}
+
+{% block content %}
+{# LOYALTY_PLAN.md ن-٥ — the period, then what the clinic owes today. #}
+<style>
+  .lyr-grid { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+  .lyr-grid .stat-card .sub { color: var(--muted); font-size: .78rem; margin-top: 2px; }
+  .lyr-owed { border: 1px solid var(--border, #e2e8f0); border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; background: var(--green-050, #f0fdf4); }
+  .lyr-owed h3 { margin: 0 0 10px; font-size: 1rem; }
+  .lyr-owed .lyr-grid { margin-bottom: 8px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lyr-two { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); margin-bottom: 18px; }
+  .lyr-scroll { overflow-x: auto; }
+  .lyr-scroll table { min-width: 0; }
+  .lyr-scroll .lyr-rows { min-width: 640px; }
+  .lyr-scroll .lyr-rows td, .lyr-scroll .lyr-rows th, .lyr-two td.num, .lyr-two th.num { white-space: nowrap; }
+  @media (max-width: 900px) { .lyr-grid, .lyr-owed .lyr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lyr-two { grid-template-columns: minmax(0, 1fr); }
+    .lyr-owed .lyr-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .lyr-two td, .lyr-two th { white-space: nowrap; } }
+</style>
+<div class="no-print gc-animate" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn btn-outline gc-press" href="{{ url_for('reports.index') }}"><i class="bi bi-arrow-{{ 'right' if direction=='rtl' else 'left' }}"></i> {{ t('reports.back') }}</a>
+    {% if current_user.is_admin %}<a class="btn btn-outline gc-press" href="{{ url_for('settings.loyalty') }}"><i class="bi bi-gear"></i> {{ t('ly_rep.settings') }}</a>{% endif %}
+  </div>
+  <form method="get" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;">
+    <div class="form-row" style="margin:0;"><label>{{ t('reports.from') }}</label><input class="input" type="date" name="date_from" value="{{ date_from }}"></div>
+    <div class="form-row" style="margin:0;"><label>{{ t('reports.to') }}</label><input class="input" type="date" name="date_to" value="{{ date_to }}"></div>
+    <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-search"></i> {{ t('reports.show') }}</button>
+    <button class="btn btn-outline gc-press" type="button" onclick="window.print()"><i class="bi bi-printer"></i> {{ t('reports.print') }}</button>
+  </form>
+</div>
+
+{% if not rep.on %}<div class="alert alert--info no-print" data-ly-off>{{ t('ly_rep.off') }}</div>{% endif %}
+
+<div class="card gc-scale-in print-area" data-loyalty-report>
+  {{ print_header(t('ly_rep.title'), t('reports.period') ~ ': <strong>' ~ (date_from|string) ~ ' → ' ~ (date_to|string) ~ '</strong>') }}
+
+  <div class="lyr-grid">
+    <div class="stat-card edge-green" data-ly-earned="{{ rep.earned }}"><i class="bi bi-plus-circle ico"></i>
+      <div class="value num">{{ rep.earned }}</div><div class="label">{{ t('ly_rep.earned') }}</div>
+      <div class="sub">{{ t('ly_rep.earned_sub', m=rep.earned_money, v=rep.earned_vax) }}</div></div>
+    <div class="stat-card edge-blue" data-ly-used="{{ rep.used }}"><i class="bi bi-gift ico"></i>
+      <div class="value num">{{ rep.used }}</div><div class="label">{{ t('ly_rep.used') }}</div>
+      <div class="sub">{{ t('ly_rep.used_sub', n=rep.used_n) }}</div></div>
+    <div class="stat-card edge-red" data-ly-disc="{{ rep.disc_value }}"><i class="bi bi-tags ico"></i>
+      <div class="value num">{{ rep.disc_value|money }}</div><div class="label">{{ t('ly_rep.disc') }}</div>
+      <div class="sub">{{ t('ly_rep.disc_sub', b=rep.disc_on_bill|money) }}</div></div>
+    <div class="stat-card edge-yellow" data-ly-returned="{{ rep.returned }}"><i class="bi bi-arrow-counterclockwise ico"></i>
+      <div class="value num">{{ rep.returned }}</div><div class="label">{{ t('ly_rep.returned') }}</div>
+      <div class="sub">{{ t('ly_rep.returned_sub', n=rep.returned_n) }}</div></div>
+  </div>
+
+  <div class="lyr-owed" data-ly-owed="{{ rep.owed }}">
+    <h3><i class="bi bi-safe"></i> {{ t('ly_rep.owed_h') }}</h3>
+    <div class="lyr-grid">
+      <div class="stat-card"><div class="value num">{{ rep.owed }}</div><div class="label">{{ t('ly_rep.owed') }}</div></div>
+      <div class="stat-card" data-ly-owed-value="{{ rep.owed_value }}"><div class="value num">{{ rep.owed_value|money }}</div><div class="label">{{ t('ly_rep.owed_value') }}</div></div>
+      <div class="stat-card"><div class="value num">{{ rep.holders }}</div><div class="label">{{ t('ly_rep.holders') }}</div></div>
+    </div>
+    <p class="hint" style="margin:0;">{{ t('ly_rep.owed_hint', days=rep.cfg.days, since=rep.since) }}</p>
+  </div>
+
+  <div class="lyr-two">
+    <div>
+      <h3 class="section-title"><i class="bi bi-gift"></i> {{ t('ly_rep.by_reward') }}</h3>
+      {% if rep.rewards %}
+      <div class="lyr-scroll"><table class="table">
+        <thead><tr><th>{{ t('ly_rep.reward') }}</th><th class="num">{{ t('ly_rep.times') }}</th><th class="num">{{ t('ly_rep.points') }}</th><th class="num">{{ t('ly_rep.value') }}</th></tr></thead>
+        <tbody>{% for r in rep.rewards %}
+          <tr data-ly-reward="{{ r.key }}"><td>{{ r.icon }} {{ r.ar if current_lang == 'ar' else r.en }}</td>
+            <td class="num" dir="ltr">{{ r.n }}</td><td class="num" dir="ltr">{{ r.points }}</td>
+            <td class="num" dir="ltr">{{ r.value|money if r.value else '—' }}</td></tr>
+        {% endfor %}</tbody></table></div>
+      {% else %}<p class="hint" data-ly-none>{{ t('ly_rep.none') }}</p>{% endif %}
+    </div>
+    <div>
+      <h3 class="section-title"><i class="bi bi-trophy"></i> {{ t('ly_rep.top') }}</h3>
+      {% if rep.top %}
+      <div class="lyr-scroll"><table class="table">
+        <thead><tr><th>{{ t('ly_rep.who') }}</th><th class="num">{{ t('ly_rep.balance') }}</th><th class="num">{{ t('ly_rep.worth') }}</th></tr></thead>
+        <tbody>{% for r in rep.top %}
+          <tr data-ly-top="{{ r.unit }}"><td>
+            {% if r.patient_id %}<a href="{{ url_for('patients.view', patient_id=r.patient_id) }}#loyalty">{{ r.name or '—' }}</a>{% else %}{{ r.name or '—' }}{% endif %}
+            <span class="badge badge--muted">{{ t('ly_rep.' ~ r.kind) }}</span></td>
+            <td class="num" dir="ltr"><b>{{ r.balance }}</b></td><td class="num" dir="ltr">{{ r.worth|money if r.worth else '—' }}</td></tr>
+        {% endfor %}</tbody></table></div>
+      {% else %}<p class="hint">—</p>{% endif %}
+    </div>
+  </div>
+
+  {% if rep.rows %}
+  <h3 class="section-title"><i class="bi bi-clock-history"></i> {{ t('ly_rep.rows') }}</h3>
+  <div class="lyr-scroll"><table class="table lyr-rows">
+    <thead><tr><th>{{ t('ly_rep.day') }}</th><th>{{ t('ly_rep.reward') }}</th><th>{{ t('ly_rep.for') }}</th>
+      <th class="num">{{ t('ly_rep.points') }}</th><th class="num">{{ t('ly_rep.value') }}</th><th>{{ t('ly_rep.bill') }}</th></tr></thead>
+    <tbody>{% for r in rep.rows %}
+      <tr data-ly-row="{{ r.id }}"><td dir="ltr" class="num">{{ r.created_at|clinic_stamp }}</td><td>{{ r.title }}</td>
+        <td><a href="{{ url_for('patients.view', patient_id=r.patient_id) }}">{{ r.patient.display_name(current_lang) if r.patient else '—' }}</a></td>
+        <td class="num" dir="ltr">{{ r.points }}</td><td class="num" dir="ltr">{{ r.value|money if r.value else '—' }}</td>
+        <td>{% if r.invoice %}<a dir="ltr" href="{{ url_for('finance.invoice_view', invoice_id=r.invoice.id) }}">{{ r.invoice.invoice_number }}</a>{% else %}—{% endif %}</td></tr>
+    {% endfor %}</tbody></table></div>
+  {% endif %}
+  <p class="hint" style="margin:12px 0 0;">{{ t('ly_rep.note') }}</p>
+</div>
+{% endblock %}
