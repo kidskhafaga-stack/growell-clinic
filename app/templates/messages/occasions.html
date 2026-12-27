@@ -165,7 +165,7 @@ function crmTabs(){
     // panel nobody is looking at. `templates` is here too so that a reload
     // after the watcher has rewritten the hash still lands where it says.
     inside: { types:'types', custom:'templates', templates:'templates',
-              connection:'connection', sms:'connection' },
+              connection:'connection', sms:'connection', coexist:'connection' },
     init(){
       const asked = (window.location.hash || '').slice(1);
       if (this.inside[asked]) this.tab = this.inside[asked];

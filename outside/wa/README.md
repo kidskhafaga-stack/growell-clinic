@@ -9,8 +9,10 @@ the App Secret. See `docs/plans/CONNECTHUB_PLAN.md` §13.
 
 ## Setting it up (the clinic's owner, once)
 
-1. `npx wrangler kv namespace create WA` and put the id in `wrangler.toml`
-   (copy of `wrangler.toml.template`).
+1. Copy `wrangler.toml.template` to `wrangler.toml`. The queue is the
+   Worker's own Durable Object (SQLite) — nothing to create first. (Not KV:
+   the free plan's daily KV «list» and write allowance is shared by the
+   whole account and runs out.)
 2. `npx wrangler deploy`.
 3. Put the key yourself — nobody else types or sees it:
    `npx wrangler secret put WA_RELAY_KEY` (24+ characters), or the Worker's

@@ -1,23 +1,26 @@
-// node outside/wa/test/worker.test.mjs — the relay against an in-memory KV.
+// node outside/wa/test/worker.test.mjs — the relay against a real SQLite
+// (node:sqlite) behind the few D1 calls the Worker makes.
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
 import worker from '../worker.js';
 
 const KEY = 'k'.repeat(40);
-function kv() {
-  const m = new Map();
+function d1() {
+  const raw = new DatabaseSync(':memory:');
+  const stmt = (sql, args = []) => ({
+    bind: (...a) => stmt(sql, a),
+    async run() { raw.prepare(sql).run(...args); return { success: true }; },
+    async all() { return { results: raw.prepare(sql).all(...args) }; },
+    async first() { return raw.prepare(sql).get(...args) || null; },
+  });
   return {
-    m,
-    async get(k) { return m.has(k) ? m.get(k) : null; },
-    async put(k, v) { m.set(k, v); },
-    async delete(k) { m.delete(k); },
-    async list({ prefix, limit = 1000 }) {
-      const keys = [...m.keys()].filter((k) => k.startsWith(prefix)).sort();
-      return { keys: keys.slice(0, limit).map((name) => ({ name })), list_complete: keys.length <= limit };
-    },
+    raw,
+    prepare: (sql) => stmt(sql),
+    async batch(list) { const out = []; for (const x of list) out.push(await x.run()); return out; },
   };
 }
-const env = { WA: kv(), WA_RELAY_KEY: KEY };
+const env = { DB: d1(), WA_RELAY_KEY: KEY };
 const call = (path, init = {}) => worker.fetch(new Request('https://wa.example' + path, init), env);
 const auth = { Authorization: 'Bearer ' + KEY };
 
@@ -55,11 +58,12 @@ assert.equal(got.events.length, 0);
 for (let i = 0; i < 3; i++) await call('/meta', { method: 'POST', headers: { 'X-Hub-Signature-256': sig }, body: String(i) });
 got = await (await call('/api/events', { headers: auth })).json();
 assert.deepEqual(got.events.map((e) => Buffer.from(e.body, 'base64').toString()), ['0', '1', '2']);
-for (let i = 0; i < 1000; i++) env.WA.m.set('ev:zz' + String(i).padStart(8, '0') + 'aaaaaaaaaaaa', '{}');
+const fill = env.DB.raw.prepare("INSERT INTO events (id, at, sig, body) VALUES (?, ?, 'x', 'x')");
+for (let i = 0; i < 1000; i++) fill.run('zz' + String(i).padStart(8, '0') + 'aaaaaaaaaaaa', new Date().toISOString());
 assert.equal((await call('/meta', { method: 'POST', headers: { 'X-Hub-Signature-256': sig }, body })).status, 503);
 
 // No key set on the Worker: nothing opens.
-const bare = { WA: kv() };
+const bare = { DB: d1() };
 assert.equal((await worker.fetch(new Request('https://wa.example/api/events', { headers: { Authorization: 'Bearer ' } }), bare)).status, 401);
 // The linking page: only with two numeric ids, which it carries and nothing else.
 assert.equal((await call('/connect')).status, 400);
@@ -70,4 +74,17 @@ const html = await page.text();
 assert.ok(html.includes("appId: '123456789'") && html.includes("config_id: '987654321'"));
 assert.ok(html.includes("featureType: 'whatsapp_business_app_onboarding'"));
 assert.ok(!html.includes(KEY));
+// A week-old delivery (the program off that long) is dropped when collecting.
+env.DB.raw.exec('DELETE FROM events');
+env.DB.raw.prepare("INSERT INTO events (id, at, sig, body) VALUES ('aaaaaaaaaa000000000000', '2020-01-01T00:00:00Z', 's', 'b')").run();
+got = await (await call('/api/events', { headers: auth })).json();
+assert.equal(got.events.length, 0);
+// More than a page waits: one page, and «more».
+const many = env.DB.raw.prepare("INSERT INTO events (id, at, sig, body) VALUES (?, ?, 's', 'b')");
+for (let i = 0; i < 205; i++) many.run('bb' + String(i).padStart(8, '0') + 'aaaaaaaaaaaa', new Date().toISOString());
+got = await (await call('/api/events', { headers: auth })).json();
+assert.equal(got.events.length, 200);
+assert.equal(got.more, true);
+await call('/api/events/done', { method: 'POST', headers: auth, body: JSON.stringify({ ids: got.events.map((e) => e.id) }) });
+assert.equal((await (await call('/api/ping', { headers: auth })).json()).waiting, 5);
 console.log('wa relay: ok');
