@@ -20,6 +20,7 @@ import io
 import json
 import mimetypes
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -212,9 +213,14 @@ def brand():
            "whatsapp": get(WHATSAPP_KEY) or get("clinic_phone"),
            "hours": _lines(Setting.get(HOURS_KEY)), "hours_en": _lines(Setting.get(HOURS_EN_KEY)),
            "announce": get(ANNOUNCE_KEY), "announce_en": get(ANNOUNCE_EN_KEY)}
-    colour = get("clinic_accent")
-    if len(colour) == 7 and colour.startswith("#"):
-        out["color"] = colour
+    # The website's own colour first (صاحب العيادة، ٢٧ ديسمبر: «مش عايز صفحة
+    # الأهل تبقى الناس حاسه انها داخله موقع مختلف»), then the clinic's accent;
+    # with neither, the page keeps its own default.
+    for key in ("site_look_colour", "clinic_accent"):
+        colour = get(key)
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", colour):
+            out["color"] = colour
+            break
     map_url = get(MAP_KEY)
     if map_url.startswith("https://"):
         out["map"] = map_url

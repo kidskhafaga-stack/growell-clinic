@@ -213,3 +213,24 @@ def test_the_worker_says_pp_8():
     from app.utils import parents_outside as po
     src = open(WORKER, encoding="utf-8").read()
     assert int(po.WORKER_VERSION.split("-")[1]) >= 8 and f"export const VERSION = '{po.WORKER_VERSION}'" in src
+
+
+# ------------------------------------------------------------ the colour
+def test_the_parents_page_wears_the_websites_colour_first(clinic):
+    """صاحب العيادة، ٢٧ ديسمبر: «ليه طالع بلون ازرق هو مش الوان الموقع زي
+    اللوجو» — the website's colour, then the clinic's accent, then none (the
+    page's own default). Anything that is not a colour is never sent."""
+    from app.models import Setting
+    from app.utils import parents_outside as po
+    with clinic["app"].app_context():
+        Setting.set("site_look_colour", "")
+        Setting.set("clinic_accent", "")
+        assert "color" not in po.brand()
+        Setting.set("clinic_accent", "#118855")
+        assert po.brand()["color"] == "#118855"
+        Setting.set("site_look_colour", "#07afc5")
+        assert po.brand()["color"] == "#07afc5"
+        Setting.set("site_look_colour", "red;}body{x")
+        assert po.brand()["color"] == "#118855"
+        Setting.set("clinic_accent", "#12345")
+        assert "color" not in po.brand()
