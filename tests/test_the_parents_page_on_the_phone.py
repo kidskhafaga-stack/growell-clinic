@@ -287,3 +287,24 @@ def test_a_bad_or_tiny_icon_is_refused(clinic):
         assert "مش صورة تنفع أيقونة" in r.get_data(as_text=True)
         with clinic["app"].app_context():
             assert not Setting.get(po.ICON_KEY)
+
+
+def test_the_icons_kind_comes_from_the_picture_not_its_name(clinic):
+    """The stored name never carries anything from the uploaded file's name."""
+    from PIL import Image
+    boss = clinic["sign_in"]("boss")
+    from app.models import Setting
+    from app.utils import parents_outside as po
+    gif = io.BytesIO()
+    Image.new("RGB", (300, 300), (1, 2, 3)).save(gif, "GIF")
+    gif.seek(0)
+    r = boss.post("/settings/parents-online", data={"action": "app", "app_icon": (gif, "icon.png")},
+                  content_type="multipart/form-data", follow_redirects=True)
+    assert "مش صورة تنفع أيقونة" in r.get_data(as_text=True)
+    jpg = io.BytesIO()
+    Image.new("RGB", (300, 300), (1, 2, 3)).save(jpg, "JPEG")
+    jpg.seek(0)
+    boss.post("/settings/parents-online", data={"action": "app", "app_icon": (jpg, "../../evil.png")},
+              content_type="multipart/form-data")
+    with clinic["app"].app_context():
+        assert re.fullmatch(r"icon_[0-9a-f]{32}\.jpg", Setting.get(po.ICON_KEY))

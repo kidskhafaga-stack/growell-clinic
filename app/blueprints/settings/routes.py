@@ -2331,15 +2331,16 @@ def _save_app_icon(file, po):
 
     from app.data_home import upload_dir
 
-    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
-    if ext not in po.ICON_TYPES:
-        return None
+    # The kind is read from the picture itself, never from the file's name:
+    # the stored name is built only from this table and a random id.
+    kinds = {"PNG": "png", "JPEG": "jpg", "WEBP": "webp"}
     data = file.read()
     try:
         with Image.open(io.BytesIO(data)) as im:
             im.verify()
         with Image.open(io.BytesIO(data)) as im:
-            if min(im.size) < po.ICON_MIN:
+            ext = kinds.get(im.format or "")
+            if ext is None or min(im.size) < po.ICON_MIN:
                 return None
     except Exception:  # noqa: BLE001 — not a picture
         return None
