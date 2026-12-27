@@ -9,6 +9,7 @@
 
 {% set q = {'from': start.isoformat(), 'to': last.isoformat()} %}
 {% if centre_id %}{% set _ = q.update({'centre': centre_id}) %}{% endif %}
+{% if service %}{% set _ = q.update({'service': service}) %}{% endif %}
 
 {% macro pill(value, judged=True) -%}
   {%- set c = colour(value, judged) -%}
@@ -49,6 +50,11 @@
     <select class="input" name="centre">
       <option value="">{{ t('board_cs.all_units') }}</option>
       {% for c in centres %}<option value="{{ c.id }}" {{ 'selected' if centre_id == c.id }}>{{ c.display_name(current_lang) }}</option>{% endfor %}
+    </select></label>
+  <label>{{ t('board_cs.service_kind') }}
+    <select class="input" name="service" data-service-filter>
+      <option value="">{{ t('board_cs.all_services') }}</option>
+      {% for k in service_kinds %}<option value="{{ k.key }}" {{ 'selected' if service == k.key }}>{{ k.display_name(current_lang) }}</option>{% endfor %}
     </select></label>
   <button class="btn btn-primary btn-sm gc-press" type="submit">{{ t('board_cs.show') }}</button>
   <span style="flex:1;"></span>
@@ -218,6 +224,31 @@
     </tbody>
   </table>
   <p class="hint" style="margin:10px 14px;">{{ t('board_cs.colours_hint', n=min_colour) }}</p>
+</div>
+
+<div class="card gc-scale-in" style="padding:0;overflow-x:auto;margin-bottom:14px;">
+  <h2 class="section-title" style="margin:14px 16px 4px;">{{ t('board_cs.by_service') }}</h2>
+  <table class="table" data-services-table>
+    <thead><tr><th>{{ t('board_cs.service_kind') }}</th><th>{{ t('board_cs.answered') }}</th><th>{{ t('board_cs.rate') }}</th>
+      <th>{{ t('board_cs.medical') }}</th><th>{{ t('board_cs.service') }}</th><th>{{ t('board_cs.finance') }}</th>
+      <th>{{ t('board_cs.nps') }}</th><th>{{ t('board_cs.own_by_service') }}</th></tr></thead>
+    <tbody>
+      {% for v in services %}
+      <tr data-service-row="{{ v.key }}" data-judged="{{ '1' if v.judged else '0' }}">
+        <td><a href="{{ url_for('messages.satisfaction', tab='all', service=v.key, **{'from': q['from'], 'to': q['to']}) }}"><strong>{{ v.label }}</strong></a></td>
+        <td class="num">{{ v.answered }}</td>
+        <td class="num">{{ (v.rate ~ '%') if v.rate is not none else '—' }}</td>
+        <td>{{ pill(v.medical, v.judged) }}</td><td>{{ pill(v.service, v.judged) }}</td><td>{{ pill(v.finance, v.judged) }}</td>
+        <td class="num"><bdi dir="ltr">{{ ((('+' if v.nps > 0 else '') ~ v.nps) if v.nps is not none else '—') if v.judged else '—' }}</bdi></td>
+        <td style="font-size:.85rem;">{% for o in v.own %}<div data-own="{{ o.question.key }}">{{ o.label }}:
+          {% if o.kind == 'yesno' %}<span class="num">{{ t('common.yes') }} {{ o.yes }} · {{ t('common.no') }} {{ o.no }}</span>{% else %}<span class="num">{{ '%.1f'|format(o.avg) }}</span>{% endif %}</div>{% else %}—{% endfor %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="hint">{{ t('board_cs.no_answers') }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint" style="margin:10px 14px;">{{ t('board_cs.by_service_hint') }}</p>
 </div>
 
 <div class="card gc-scale-in" style="padding:0;overflow-x:auto;">
