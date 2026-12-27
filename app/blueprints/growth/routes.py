@@ -20,7 +20,7 @@ from app.blueprints.growth import growth_bp
 from app.extensions import db
 from app.i18n import t
 from app.models import ActivityLog, GrowthRecord, Patient
-from app.utils.decorators import admin_required, client_ip, module_required
+from app.utils.decorators import admin_required, client_ip, module_required, medical_settings_required
 from app.utils.paging import paginate
 from app.utils.patients import apply_patient_search
 from app.utils import fenton, growth_series, rcpch
@@ -245,7 +245,7 @@ def _fenton_data(patient, chart, indicator, field):
 
 @growth_bp.route("/fenton", methods=["GET", "POST"])
 @module_required(MODULE)
-@admin_required
+@medical_settings_required
 def fenton_file():
     """«جداول Fenton» — the clinic's own copy of the official LMS file.
 

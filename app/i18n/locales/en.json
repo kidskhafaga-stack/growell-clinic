@@ -4895,7 +4895,8 @@
     "assessments": "Writing assessments (specialists)",
     "severity_scores": "Severity scores",
     "service_change": "Change a service on a bill (and the difference)",
-    "forms_design": "Design the clinic's forms"
+    "forms_design": "Design the clinic's forms",
+    "medical_settings": "Medical settings (medical director)"
   },
   "survey": {
     "title": "Survey builder",
@@ -19173,7 +19174,11 @@
     "c_parents_online": "Parents online",
     "h_parents_online": "The child's encrypted page on Cloudflare, the IT files, and a connection test",
     "c_loyalty": "Loyalty points",
-    "h_loyalty": "Families earn points from payments and vaccines, and the rewards. Off until turned on."
+    "h_loyalty": "Families earn points from payments and vaccines, and the rewards. Off until turned on.",
+    "who_medical": "Admin or medical director",
+    "shut_medical": "Admin or medical director only",
+    "c_medical_page": "Medical settings page",
+    "h_medical_page": "The alert thresholds and the consent wording on a page of their own, for the medical director, without the money or IT settings."
   },
   "apgar": {
     "title": "Apgar score",
@@ -20530,6 +20535,12 @@
     "bill": "Bill",
     "none": "Nothing taken in this period.",
     "note": "Points earned are counted from each family's money in the period alone (whole steps only), so the total can read a little under the balances on the children's files; never over."
+  },
+  "med_settings": {
+    "nav": "Medical settings",
+    "title": "Medical settings",
+    "sub": "Alert thresholds and consent wording. Every change is written to the activity log with the old and new value.",
+    "more": "Other medical screens"
   },
   "mtrail": {
     "title": "Medical record edits and deletions",

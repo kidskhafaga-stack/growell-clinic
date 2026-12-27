@@ -23,6 +23,9 @@ def test_every_tab_on_the_screen_is_in_the_list_and_back():
     from app.blueprints.settings.routes import SETTINGS_TABS
 
     html = open("app/templates/settings/index.html", encoding="utf-8").read()
+    # The medical tabs' cards are partials the medical page shares (إ-٣).
+    for part in re.findall(r"\{% include '(settings/_[a-z_]+\.html)' %\}", html):
+        html += open("app/templates/" + part, encoding="utf-8").read()
     drawn = set(re.findall(r"x-show=\"tab==='([a-z_0-9]+)'", html))
     assert drawn == set(SETTINGS_TABS)
 

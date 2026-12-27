@@ -126,6 +126,12 @@
     {% set _ = doors.append({'key': 'my_patients', 'href': url_for('visits.mine'),
                              'icon': 'person-lines-fill', 'label': t('board_med.tab_mine'), 'mark': 'data-nav-mine'}) %}
     {% endif %}
+    {# «الإعدادات الطبية» (SETTINGS_PLAN.md إ-٣) for the medical director the
+       clinic granted them to — the settings module stays the administrator's. #}
+    {% if current_user.can('medical_settings') and not current_user.can_access('settings') %}
+    {% set _ = doors.append({'key': 'medical_settings', 'href': url_for('settings.medical'),
+                             'icon': 'heart-pulse', 'label': t('med_settings.nav'), 'mark': 'data-nav-medical-settings'}) %}
+    {% endif %}
     {# Till operator (reception) without full finance access: a direct link to
        the cashier, so collecting money never needs the whole finance module. #}
     {% if current_user.can('cashier') and not current_user.can_access('finance') and module_enabled('finance') %}

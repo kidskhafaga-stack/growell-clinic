@@ -5908,6 +5908,23 @@ SECTIONS = [
              "on top. Each card links to the screen as it is and says who opens "
              "it; a card you may not open shows grey with the reason. Settings of "
              "parts that are switched off (beds, theatres, the lab…) do not show."),
+            ("<b>الإعدادات الطبية للمدير الطبي 🩺:</b> المدير يدّي المدير الطبي صلاحية "
+             "«الإعدادات الطبية» من شاشة المستخدم ← «استثناءات المستخدم». بعدها بيلاقي "
+             "«الإعدادات الطبية» في القايمة الجانبية: حدود التنبيهات ونص الموافقة "
+             "في صفحة لوحدها، ومنها لينكات لأرقام تنبيهات اللوحات وقايمة G6PD ودليل "
+             "الأدوية والتحاليل وجداول Fenton والاختصارات والمخاطر. ما بيشوفش إعدادات "
+             "الفلوس ولا النسخ الاحتياطي ولا مفاتيح الذكاء الاصطناعي. أي حفظ بيغيّر "
+             "رقم أو نص بيتكتب في سجل النشاط بالقيمة القديمة والجديدة. والمدير بيفتح "
+             "كل ده زي ما كان.",
+             "<b>Medical settings for the medical director 🩺:</b> the administrator "
+             "grants the medical director «Medical settings» from the user's screen → "
+             "«Exceptions for this user». They then find «Medical settings» in the side menu: "
+             "the alert thresholds and the consent wording on a page of their own, "
+             "with links to the panels' alert numbers, the G6PD list, the drug and "
+             "test guides, the Fenton tables, the abbreviations and the risks. They do "
+             "not see the money settings, the backups or the AI keys. Every save that "
+             "changes a number or a text is written to the activity log with the old "
+             "and new value. The administrator opens all of it as before."),
             ("<b>هوية المنشأة</b> والشعار والعملة، و<b>معالج أول تشغيل</b> "
              "بيجهّز التخصص والخدمات وأنواع الزيارات من أول مرة.",
              "<b>Facility identity</b>, logo and currency, plus a <b>first-run "
@@ -6114,6 +6131,8 @@ CAPABILITY_LABELS = {
                           "Infection control: alert organisms and their answer, and hand-hygiene reports"),
     "antimicrobial_stewardship": ("ترشيد المضادات الحيوية: الموافقة على المقيّد والمراجعة بعد المزرعة",
                                   "Antimicrobial stewardship: restricted approvals and post-culture review"),
+    "medical_settings": ("الإعدادات الطبية: حدود التنبيهات ونص الموافقة ودليل الأدوية والتحاليل",
+                         "Medical settings: alert thresholds, consent wording, drug and test guides"),
 }
 
 

@@ -1,0 +1,212 @@
+  {# The clinical thresholds, in one place a doctor can find.
+
+     They were already overridable — `red_flags.bands()` has read them from the
+     settings since it was written — and **no screen ever wrote them**. The
+     mechanism existed and the door did not, which is the fourth time that
+     pattern has turned up in this program.
+
+     Every row carries what a person needs to change it responsibly: the
+     reading, the age it applies to, what it triggers, the number in force,
+     the program's default, and where the default came from. Clearing a box
+     restores the default — editable, and not losable.
+
+     The warning is the part that matters. A *higher* fever threshold and a
+     *lower* oxygen threshold both mean fewer children flagged, and
+     `red_flags` says in its own words why that must not happen quietly: *a
+     threshold set high enough not to cry wolf over toddlers is a threshold
+     that silently ignores the infants who need it most.* So the screen says
+     so and asks; it never refuses. #}
+  <div class="card gc-scale-in" x-show="tab==='clinical'" x-cloak id="clinical">
+    <h2 class="section-title"><i class="bi bi-heart-pulse"></i> {{ t('settings.clinical_title') }}</h2>
+    <p class="hint">{{ t('settings.clinical_hint') }}</p>
+
+    {# On a phone the six columns do not fit side by side, and a threshold box
+       scrolled out of sight is one nobody sets: each row becomes a small card,
+       its label beside each value. #}
+    <style>
+      @media (max-width: 640px) {
+        .cr-table thead { display: none; }
+        .cr-table, .cr-table tbody, .cr-table tr, .cr-table td { display: block; width: 100%; }
+        .cr-table tr { border: 1px solid var(--border, #e2e8f0); border-radius: 12px;
+                       padding: 8px 12px; margin-bottom: 10px; }
+        .cr-table td { border: 0 !important; padding: 4px 0 !important; max-width: none !important;
+                       display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+        .cr-table td::before { content: attr(data-label); flex: 0 0 96px;
+                               font-size: .78rem; font-weight: 600; color: var(--muted); }
+        .cr-table td > * { min-width: 0; }
+      }
+    </style>
+    <div style="overflow-x:auto;">
+    <table class="table cr-table">
+      <thead><tr>
+        <th>{{ t('settings.cr_reading') }}</th>
+        <th>{{ t('settings.cr_context') }}</th>
+        <th>{{ t('settings.cr_action') }}</th>
+        <th>{{ t('settings.cr_value') }}</th>
+        <th>{{ t('settings.cr_default') }}</th>
+        <th>{{ t('settings.cr_source') }}</th>
+      </tr></thead>
+      <tbody>
+      {% for rule in clinical_rules if rule.owner != 'vital_bands' %}
+      <tr>
+        <td data-label="{{ t('settings.cr_reading') }}">{{ t('settings.cr_p_' ~ rule.parameter) }}</td>
+        <td data-label="{{ t('settings.cr_context') }}"><span dir="ltr">{{ rule.context }}</span></td>
+        <td data-label="{{ t('settings.cr_action') }}">
+          <span class="badge badge--{{ 'red' if rule.action == 'urgent' else 'muted' }}">
+            {{ t('redflags.level_' ~ rule.action) }}</span></td>
+        <td data-label="{{ t('settings.cr_value') }}">
+          <input class="input" name="{{ rule.key }}" dir="ltr"
+                 style="max-width:100px;"
+                 inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*"
+                 placeholder="{{ rule.default }}"
+                 value="{{ rule.value if rule.overridden else '' }}">
+          <span dir="ltr" style="font-size:.78rem;color:var(--muted);">{{ rule.unit }}</span>
+          {% if rule.weaker %}
+          <div class="hint" style="color:var(--danger);margin-top:4px;">
+            <i class="bi bi-exclamation-triangle"></i> {{ t('settings.cr_weaker') }}</div>
+          {% endif %}
+        </td>
+        <td data-label="{{ t('settings.cr_default') }}"><span dir="ltr">{{ rule.default }}</span>
+          {% if rule.overridden %}
+          <div class="hint" style="margin:2px 0 0;">{{ t('settings.cr_clear') }}</div>
+          {% endif %}
+        </td>
+        <td class="hint" style="max-width:260px;" data-label="{{ t('settings.cr_source') }}">{{ rule.source }}</td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+
+    {# The heart and breathing rate bands by age — what colours every reading
+       in the program (GAHAR ICD.22 أ, evidence 3: *age specific criteria*,
+       *as per the hospital policy*). The hospital's approved criteria go in
+       the boxes; a blank box keeps this program's number, shown as the
+       placeholder, and a box that lets more readings pass as usual says so. #}
+    <h3 style="margin:18px 0 6px;font-size:0.95rem;" id="vital-bands">
+      <i class="bi bi-activity"></i> {{ t('settings.vb_title') }}</h3>
+    <p class="hint" style="margin:0 0 8px;">{{ t('settings.vb_hint') }}</p>
+    {% for group in ('vital_hr', 'vital_rr') %}
+    {% set rows = clinical_rules | selectattr('group', 'defined') | selectattr('group', 'equalto', group) | list %}
+    <div style="overflow-x:auto;margin-bottom:10px;" data-vital-bands="{{ group }}">
+    <table class="table" style="min-width:560px;font-variant-numeric:tabular-nums;">
+      <thead><tr><th>{{ t('settings.cr_p_' ~ rows[0].parameter) }} · {{ t('settings.cr_context') }}</th>
+        <th>{{ t('settings.vb_ok_low') }}</th><th>{{ t('settings.vb_ok_high') }}</th>
+        <th>{{ t('settings.vb_warn_low') }}</th><th>{{ t('settings.vb_warn_high') }}</th></tr></thead>
+      <tbody>
+      {% for band in rows | map(attribute='band') | unique %}
+      <tr>
+        <td dir="ltr">{{ (rows | selectattr('band', 'equalto', band) | first).context }}</td>
+        {% for rule in rows if rule.band == band %}
+        <td>
+          <input class="input" name="{{ rule.key }}" dir="ltr" style="max-width:80px;"
+                 inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*"
+                 placeholder="{{ rule.default }}" aria-label="{{ rule.key }}"
+                 value="{{ rule.value if rule.overridden else '' }}">
+          {% if rule.weaker %}<div class="hint" style="color:var(--danger);margin-top:2px;font-size:.75rem;"><i class="bi bi-exclamation-triangle"></i> {{ t('settings.cr_weaker') }}</div>{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% endfor %}
+
+    <p class="hint" style="margin-top:10px;">
+      <i class="bi bi-info-circle"></i> {{ t('settings.clinical_note') }}</p>
+
+    {# Only where the clinic sees newborns. An hour-by-hour bilirubin table on
+       the settings screen of a practice whose youngest patient is three is
+       clutter that implies they ought to be using it — the same argument that
+       keeps dentistry off until somebody asks for it. #}
+    {% if offers_newborn %}
+    {# The jaundice table, and the reason it has a box in front of it.
+
+       The numbers were transcribed by hand rather than read from a
+       machine-readable source, and a transcribed clinical table that a
+       program presents as authoritative is the thing this whole screen exists
+       to prevent. So it ships, it is shown here in full, and the calculator
+       answers nothing until a clinician has read it and said yes.
+
+       The same shape as the ICD-11 picker, which does not offer a
+       classification it has not loaded. #}
+    <h3 style="margin:22px 0 6px;font-size:0.95rem;" id="jaundice">
+      <i class="bi bi-droplet-half"></i> {{ t('settings.jaundice_title') }}</h3>
+    <p class="hint" style="margin:0 0 8px;">{{ t('settings.jaundice_hint') }}</p>
+    <p class="hint" style="margin:0 0 8px;">
+      <i class="bi bi-journal-text"></i> {{ jaundice_table.source }}
+      · <span dir="ltr">{{ jaundice_table.unit }}</span></p>
+
+    <div style="overflow-x:auto;margin-bottom:10px;">
+    <table class="table">
+      <thead><tr>
+        <th>{{ t('settings.j_weeks') }}</th>
+        {% for hours, _v in jaundice_table.phototherapy.no_risk['38'] %}
+        <th dir="ltr">{{ hours }}h</th>
+        {% endfor %}
+      </tr></thead>
+      <tbody>
+      {% for band, label in (('no_risk', t('settings.j_no_risk')),
+                             ('risk', t('settings.j_risk'))) %}
+      <tr><td colspan="7" class="hint"
+              style="background:var(--surface-2,transparent);">{{ label }}</td></tr>
+      {% for weeks in ('35', '36', '37', '38') %}
+      <tr>
+        <td dir="ltr">{{ weeks }}{{ '+' if weeks == '38' else '' }}w</td>
+        {% for hours, value in jaundice_table.phototherapy[band][weeks] %}
+        <td dir="ltr">{{ value }}
+          <span class="hint" style="display:block;margin:0;">
+            {{ jaundice_table.exchange[band][weeks][loop.index0][1] }}</span></td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <p class="hint" style="margin:0 0 8px;">{{ t('settings.j_legend') }}</p>
+
+    {# Why there is nothing to type here, said out loud.
+
+       Reported as a question: *"هو فى الجدول تحت العيادة مش المفروض تعدل او
+       تعمل اجراء ؟ انا شايف مفيش تعديل"*. Fair — the table directly above it
+       has a box on every row, so a table with none reads like a screen
+       somebody forgot to finish.
+
+       It is not unfinished. A fever threshold is one number with an obvious
+       meaning and a clinic sets its own; this is ninety-six numbers from one
+       published guideline, and a cell edited in the middle of it produces a
+       table that is no longer that guideline and is not any other one either.
+       So the action here is to read it and accept it — which is the only
+       thing a person can honestly do to a transcribed table — and the screen
+       now says that instead of leaving it to be discovered. #}
+    <div class="alert-pill warn" style="display:block;margin:0 0 10px;">
+      <i class="bi bi-lock"></i> {{ t('settings.j_not_editable') }}</div>
+
+    <label class="checkbox" style="font-weight:400;display:block;">
+      <input type="checkbox" id="jaundice_table_confirmed"
+             name="jaundice_table_confirmed" value="1"
+             {{ 'checked' if values.get('jaundice_table_confirmed')=='1' else '' }}>
+      {{ t('settings.jaundice_confirm') }}</label>
+    {# A tick names nobody. If a decision taken on these numbers is ever
+       looked at again, the first question is who accepted them. #}
+    {% if jaundice_approval %}
+    <p class="hint" style="margin:6px 0 0;" data-jaundice-approval>
+      <i class="bi bi-person-check"></i>
+      {% if jaundice_approval.name %}
+        {{ t('settings.j_approved_by', name=jaundice_approval.name) }}
+        {% if jaundice_approval.at %}
+        · <span dir="ltr">{{ jaundice_approval.at|replace('T', ' ') }}</span>
+        {% endif %}
+      {% else %}
+        {{ t('settings.j_approved_unknown') }}
+      {% endif %}
+    </p>
+    {% endif %}
+    <p class="hint" style="margin:6px 0 0;">
+      <i class="bi bi-exclamation-triangle"></i> {{ t('settings.jaundice_until') }}</p>
+    {% endif %}
+    <button class="btn btn-primary gc-press" type="submit">
+      <i class="bi bi-check-lg"></i> {{ t('common.save') }}</button>
+  </div>
