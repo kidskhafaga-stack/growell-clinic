@@ -191,6 +191,9 @@ def create_app(config_name="default"):
     # of this program's screens write on a plain GET.
     from app.utils import read_only as _read_only
     _read_only.install(app, db)
+    # SECURITY_PLAN أ-٥ (٥): every edit and deletion of a medical record.
+    from app.utils import record_trail as _record_trail
+    _record_trail.install(db)
 
     # Make sure models are imported so tables are registered.
     with app.app_context():

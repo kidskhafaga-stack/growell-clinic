@@ -474,6 +474,7 @@ from app.models.parent_card import CARD_TEXT_STATUSES, ParentCardText
 from app.models.parent_question import QUESTION_STATUSES, ParentQuestion
 from app.models.sugar_report import SugarReport
 from app.models.two_factor import BackupCode, UserSecurity
+from app.models.record_trail import TRAIL_ACTIONS, RecordTrail
 
 __all__ = [
     "KMC_CARERS", "KangarooSession",
@@ -1069,4 +1070,5 @@ __all__ = [
     "QUESTION_STATUSES", "ParentQuestion", "SugarReport",
     "BackupCode",
     "UserSecurity",
+    "TRAIL_ACTIONS", "RecordTrail",
 ]

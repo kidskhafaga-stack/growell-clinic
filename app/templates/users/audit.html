@@ -11,6 +11,8 @@
     <p class="page-sub" style="margin:0;">{{ t('audit.subtitle') }}</p>
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn btn-outline gc-press" href="{{ url_for('users.record_trail') }}" data-to-record-trail>
+      <i class="bi bi-journal-medical"></i> {{ t('mtrail.door') }}</a>
     <a class="btn btn-outline gc-press" href="{{ url_for('users.sessions') }}" data-to-sessions>
       <i class="bi bi-laptop"></i> {{ t('sessions.title') }}</a>
     <a class="btn btn-outline gc-press" href="{{ url_for('users.index') }}">

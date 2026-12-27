@@ -47,7 +47,7 @@ from app.utils.paging import paginate
 from app.utils import vital_bands
 from app.utils.icd import available_versions
 from app.utils import phrases
-from app.utils.uploads import ATTACHMENT_KINDS, remove_document, save_document
+from app.utils.uploads import ATTACHMENT_KINDS, save_document
 from app.utils.clock import local_today
 from app.utils import order_check as _order_check
 from app.models.visit import SIDES as _SIDES
@@ -2399,7 +2399,7 @@ def upload_attachment(visit_id):
 def delete_attachment(att_id):
     att = db.get_or_404(PatientAttachment, att_id)
     visit_id = att.visit_id
-    remove_document(att.filename)
+    # The file stays, so «رجّعه» in the record trail brings it back (أ-٥ (٥)).
     db.session.delete(att)
     db.session.commit()
     flash(t("visits.att_removed"), "info")
