@@ -134,9 +134,16 @@ def live():
     them, with the look being chosen (``?theme=…&colour=…``) before it is
     saved, and ``?season=<n>`` to see a greeting before its dates."""
     lang = request.args.get("lang") if request.args.get("lang") in ("ar", "en") else "ar"
-    overrides = {k: request.args.get(k) or "" for k in site.LOOKS}
+    # Only the named choices and a #rrggbb colour reach the page: each value
+    # is taken from the allowed list, never copied from the address.
+    overrides = {}
+    for k, allowed in site.LOOKS.items():
+        wanted = request.args.get(k) or ""
+        overrides[k] = next((a for a in allowed if a == wanted), "")
     if "colour" in request.args:
-        overrides["colour"] = request.args.get("colour") or ""
+        wanted = request.args.get("colour") or ""
+        overrides["colour"] = ("#" + "".join(c for c in wanted[1:7] if c in "0123456789abcdefABCDEF")
+                               if site._COLOUR.match(wanted) else "")
     season = request.args.get("season", type=int)
     try:
         html = site.live_page(lang, overrides, season_index=season)

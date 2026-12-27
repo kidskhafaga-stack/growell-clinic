@@ -257,3 +257,12 @@ def test_the_greeting_carries_the_clinics_logo_unless_untick(clinic, boss, tmp_p
     boss.post("/website/", data={"action": "seasons", "s-new-kind": "other",
                                  "s-new-ar": "تهنئة", "s-new-logo": "0"})
     assert _bundle(clinic)["seasons"][-1]["logo"] is False
+
+
+def test_the_live_preview_takes_only_the_allowed_look_values(clinic, boss):
+    page = boss.get('/website/live?theme="><script>alert(1)</script>'
+                    '&motion=pop&corners=x&colour=%23aabbcc<b>').get_data(as_text=True)
+    assert "alert(1)" not in page and "<b>" not in page
+    assert '"theme": "site"' in page and '"motion": "pop"' in page
+    page = boss.get("/website/live?colour=%23AaBb09").get_data(as_text=True)
+    assert '"colour": "#AaBb09"' in page
