@@ -1039,6 +1039,19 @@ def discounts():
         date_from=date_from, date_to=date_to)
 
 
+@reports_bp.route("/loyalty")
+@module_required(MODULE)
+def loyalty():
+    """«🎁 تقرير نقاط الولاء» (LOYALTY_PLAN.md ن-٥): points earned and taken
+    in the period, what the discounts taken were worth, and what the clinic
+    owes families today if every point went on the best discount."""
+    from app.utils import loyalty as ly
+
+    date_from, date_to = _range()
+    return render_template("reports/loyalty.html", rep=ly.report(date_from, date_to),
+                           date_from=date_from, date_to=date_to)
+
+
 @reports_bp.route("/staff")
 @module_required(MODULE)
 def staff():

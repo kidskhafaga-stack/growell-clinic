@@ -62,6 +62,8 @@ CATALOG = [
     ("reports.vat_summary", FINANCE, "percent", "vat.title", "vat.desc", _reports_and()),
     ("reports.ar_aging", FINANCE, "hourglass-split", "reports.ar_aging", "reports.ar_aging_desc", _reports_and()),
     ("reports.discounts", FINANCE, "tags", "reports.discounts", "reports.discounts_desc", _reports_and()),
+    # LOYALTY_PLAN.md ن-٥ — points earned and taken, and what the clinic owes.
+    ("reports.loyalty", FINANCE, "gift", "ly_rep.title", "ly_rep.desc", _reports_and()),
     ("reports.staff", FINANCE, "people", "reports.staff", "reports.staff_desc", _reports_and()),
     ("finance.statements", FINANCE, "journal-text", "allrep.statements", "allrep.statements_d", _opens("finance")),
     ("finance.payer_record", FINANCE, "award", "payer_record.title", "payer_record.desc", _opens("finance")),

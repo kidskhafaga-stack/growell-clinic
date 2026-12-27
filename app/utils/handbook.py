@@ -5794,7 +5794,11 @@ SECTIONS = [
              "<b>ومكافأة «خصم بمبلغ» بتتاخد من شاشة التحصيل</b>، على الفاتورة نفسها: تحت الخصم فيه «استبدال نقاط على الفاتورة دي» "
              "بالرصيد والمكافآت اللي الرصيد يكفيها، تختار واحدة فينزل خصمها من الإجمالي قبل ما تحصّل. الاستبدال بيتسجّل على الفاتورة، "
              "ونصيب الدكتور بيتحسب على السعر بعد الخصم. لو الفاتورة أقل من قيمة الخصم، مابيتخصمش ومابتتاخدش نقاط. "
-             "والاستبدال اللي على فاتورة مابيتلغيش من الملف: لو الفاتورة اترجعت كلها، النقاط بترجع لوحدها.",
+             "والاستبدال اللي على فاتورة مابيتلغيش من الملف: لو الفاتورة اترجعت كلها، النقاط بترجع لوحدها. "
+             "<b>و«تقرير نقاط الولاء»</b> (التقارير ← الفلوس، أو الزرار في إعدادات النقاط): النقاط اللي اتكسبت في الفترة "
+             "(من الفلوس ومن التطعيمات)، واللي اتستبدلت وكام مرة، وقيمة الخصومات وكام منها على الفاتورة، واللي اتلغت أو رجعت. "
+             "وتحتهم الرصيد اللي على العيادة النهارده: النقاط اللي في إيد الأهل جوه الصلاحية، وقيمتها لو كلها اتستبدلت على أحسن "
+             "خصم شغال (في حدود كل مكافأة)، وأكبر ١٠ أرصدة بلينك لملف الطفل.",
              "<b>🎁 Loyalty points (26 Dec):</b> Settings → «Loyalty points», for the admin. <b>Off until you turn it on</b>. "
              "Families earn points from what they actually paid on their children's bills (less refunds) and from doses "
              "recorded as given at the clinic (not outside). The points belong to the whole family when the child is in one, "
@@ -5810,7 +5814,12 @@ SECTIONS = [
              "shows the balance and the rewards it can buy; pick one and its amount comes off the total before you collect. The "
              "redemption is written on the bill, and the doctor's share is worked out on the lower price. A bill smaller than the "
              "reward is refused and no points are used. A redemption on a bill is not undone from the file: when the whole bill "
-             "is refunded, its points come back by themselves."),
+             "is refunded, its points come back by themselves. "
+             "<b>The «Loyalty points report»</b> (Reports → money, or the button on the points settings): points earned in the "
+             "period (from money and from doses), points taken and how many times, what the discounts were worth and how much of "
+             "it was on the bill, and those cancelled or returned. Under it, what the clinic owes today: the points families hold "
+             "inside the validity, what they would cost if all of it went on the best discount on offer (within each reward's "
+             "limit), and the ten largest balances with a link to the child's file."),
             ("<b>تبويبات شاشة الإعدادات متجمّعة بأبوابها:</b> فوق الشاشة «الإعدادات "
              "الطبية» (إكلينيكي ونص الموافقة)، و«التشغيلية والإدارية» (العيادة "
              "والشعار والترقيم واللوحة والقوايم والسياسات والفاتورة الإلكترونية)، "
