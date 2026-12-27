@@ -2,7 +2,10 @@
 // growellclinic.com): reads what the
 // clinic published and fills the places marked for it. Put on a page:
 //
-//   <script src="/site.js" data-api="https://<the Worker's address>" defer></script>
+//   <script src="https://<the Worker's address>/site.js" defer></script>
+//
+// Loaded from the Worker, it talks to the Worker it came from; a copy kept
+// on the site itself says where with data-api="https://<the Worker>".
 //   <div data-pp="services"></div>   services | articles | videos | photos
 //                                    | reviews | about | hours
 //   <form data-pp-booking>…name, phone, wanted_date, message…</form>
@@ -12,7 +15,11 @@
 (function () {
   'use strict';
   var me = document.currentScript;
-  var API = ((me && me.getAttribute('data-api')) || '').replace(/\/+$/, '');
+  // data-api where the page says it; otherwise the Worker this script was
+  // loaded from (`<script src="https://<Worker>/site.js">`).
+  var FROM = '';
+  try { FROM = me && me.src ? new URL(me.src).origin : ''; } catch (e) { FROM = ''; }
+  var API = ((me && me.getAttribute('data-api')) || FROM).replace(/\/+$/, '');
   var EN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
   var L = EN ? { sent: 'Your request arrived — the clinic will call you.', failed: 'It did not go through. Please call the clinic.', later: 'Too many requests — please try again later.', watch: 'Watch',
                  dep_h: 'To confirm the booking, pay a deposit of', dep_off: 'It comes off the visit.', insta: 'InstaPay', wallet: 'Wallet', to: 'In the name of',

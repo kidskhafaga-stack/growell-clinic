@@ -1,4 +1,5 @@
 import RATE_PAGE from './rate_page.js';
+import SITE_JS from './site_js.js';
 
 // The clinic's website side (WEBSITE_PLAN.md م-٤): a Cloudflare Worker with
 // one KV namespace (binding SITE) and one secret (SITE_SYNC_KEY).
@@ -14,6 +15,7 @@ import RATE_PAGE from './rate_page.js';
 // the program talks to either the same way:
 //
 //   GET  /rate/?t=<code>      → the family's page (rate_page.js)
+//   GET  /site.js             → the script the clinic's pages load (site_js.js)
 //   GET  /api/survey?t=<code> → the clinic's name and logo, the questions
 //   POST /api/survey          → {t, answers}; once per code (public)
 //   POST /api/survey/sync     → {action: push | pull | done} (key)
@@ -176,6 +178,17 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
 
     if (path === '/api/ping') return json({ ok: true, version: VERSION });
+
+    // The script the clinic's own pages load (WEBSITE_PLAN.md م-٦). Served
+    // from here, so a page loads it once by this address and every later
+    // version arrives with the Worker — nobody copies a new file onto the
+    // website again. Five minutes in a browser's cache, so an update shows
+    // the same day.
+    if (path === '/site.js' && req.method === 'GET') {
+      return new Response(SITE_JS, { headers: {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': 'public, max-age=300', ...CORS } });
+    }
 
     // The family's survey page — on the same address as the site's Worker,
     // so a clinic that routes it under its own domain has it on its site.

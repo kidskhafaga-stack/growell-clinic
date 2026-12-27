@@ -1,6 +1,8 @@
 // node outside/site/test/worker.test.mjs — the Worker against an in-memory KV.
 import assert from 'node:assert/strict';
 import worker from '../worker.js';
+import { readFileSync } from 'node:fs';
+import { buildSiteJs } from '../build-rate.mjs';
 
 const KEY = 'k'.repeat(40);
 function kv() {
@@ -51,4 +53,16 @@ const ids = list.bookings.map((b) => b.id);
 assert.equal((await call('/api/bookings/done', { method: 'POST', headers: auth, body: JSON.stringify({ ids }) })).status, 200);
 list = await (await call('/api/bookings', { headers: auth })).json();
 assert.equal(list.bookings.length, 0);
+// The script the clinic's pages load comes from the Worker itself (م-٦):
+// the very site.js, as JavaScript, readable from any site.
+const sj = await call('/site.js');
+assert.equal(sj.status, 200);
+assert.match(sj.headers.get('Content-Type'), /javascript/);
+assert.equal(sj.headers.get('Access-Control-Allow-Origin'), '*');
+assert.equal(await sj.text(), readFileSync(new URL('../site.js', import.meta.url), 'utf8'));
+assert.equal(readFileSync(new URL('../site_js.js', import.meta.url), 'utf8'), buildSiteJs(),
+  'site_js.js is old: run node outside/site/build-rate.mjs');
+// Loaded from the Worker, it talks to the Worker it came from.
+const js = readFileSync(new URL('../site.js', import.meta.url), 'utf8');
+assert.ok(js.includes("me.getAttribute('data-api')) || FROM"));
 console.log('site worker: ok');
