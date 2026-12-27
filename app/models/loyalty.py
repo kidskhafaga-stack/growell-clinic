@@ -30,3 +30,4 @@ class LoyaltyRedemption(db.Model):
     cancelled_at = db.Column(db.DateTime)
 
     invoice = db.relationship("Invoice")
+    patient = db.relationship("Patient")

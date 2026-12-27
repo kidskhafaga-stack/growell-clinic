@@ -10,6 +10,7 @@
       {{ t('loyalty.state_on') if c.on else t('loyalty.state_off') }}</span></h1>
   <p class="page-sub">{{ t('loyalty.sub') }}</p>
   <a class="btn btn-outline btn-sm" href="{{ url_for('settings.index') }}"><i class="bi bi-arrow-right"></i> {{ t('loyalty.back') }}</a>
+  {% if current_user.can_open('reports') %}<a class="btn btn-outline btn-sm" href="{{ url_for('reports.loyalty') }}" data-loyalty-report-door><i class="bi bi-graph-up"></i> {{ t('ly_rep.title') }}</a>{% endif %}
 </div>
 
 <form method="post" data-loyalty-form>
