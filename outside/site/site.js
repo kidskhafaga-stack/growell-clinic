@@ -377,31 +377,6 @@
     ':where(.pp-dep-lab){opacity:.75;font-size:.9em}:where(.pp-dep-val){font-weight:700;text-align:start;overflow-wrap:break-word;min-width:0}' +
     ':where(.pp-dep-copy){font:inherit;cursor:pointer;padding:6px 14px;border-radius:10px;border:1.5px solid currentColor;background:transparent;color:inherit}' +
     '@media (max-width:559px){:where(.pp-dep-line){grid-template-columns:minmax(0,1fr) auto;row-gap:2px}:where(.pp-dep-lab){grid-column:1/-1}}';
-  function depositBox(form) {
-    var d = SITE && SITE.deposit, n = d ? Number(d.amount) : 0;
-    if (!document.getElementById('pp-dep-css')) { var st = el('style'); st.id = 'pp-dep-css'; st.textContent = DEP_CSS; document.head.appendChild(st); }
-    var old = form.querySelector('.pp-deposit'); if (old) old.remove();
-    if (!d || !(n > 0) || !(d.instapay || d.wallet)) return;
-    var box = el('div', 'pp-deposit');
-    box.appendChild(el('h4', '', L.dep_h + ' ' + n.toLocaleString(EN ? 'en-GB' : 'ar-EG-u-nu-latn') + (EN ? ' EGP' : ' ج.م')));
-    box.appendChild(el('p', 'pp-dep-off', L.dep_off));
-    [['instapay', L.insta], ['wallet', L.wallet]].forEach(function (m) {
-      var v = String(d[m[0]] || '').trim(); if (!v) return;
-      var line = el('div', 'pp-dep-line'), b = el('button', 'pp-dep-copy', L.copy);
-      line.appendChild(el('span', 'pp-dep-lab', m[1]));
-      var val = el('span', 'pp-dep-val'), bd = el('bdi', '', v); bd.dir = 'ltr'; val.appendChild(bd); line.appendChild(val);
-      b.type = 'button';
-      b.addEventListener('click', function () {
-        var done = function () { b.textContent = L.copied; setTimeout(function () { b.textContent = L.copy; }, 1800); };
-        if (navigator.clipboard) navigator.clipboard.writeText(v).then(done, function () {}); else done();
-      });
-      line.appendChild(b); box.appendChild(line);
-    });
-    if (d.name) { var nm = el('div', 'pp-dep-line'); nm.appendChild(el('span', 'pp-dep-lab', L.to)); nm.appendChild(el('span', 'pp-dep-val', String(d.name))); box.appendChild(nm); }
-    box.appendChild(el('p', 'pp-dep-note', L.dep_note));
-    form.appendChild(box);
-  }
-
   // م-١٧ — with the clinic's «المواعيد الفاضية بس» on, the date box becomes
   // the free days, then the free times (booking by time) or the places left
   // (booking by turn); a full day shows, crossed out. Off, nothing changes.
@@ -455,6 +430,31 @@
   function loadFree(form) {
     return fetch(API + '/api/availability').then(function (r) { return r.ok ? r.json() : null; })
       .then(function (live) { freePlaces(form, live); }).catch(function () {});
+  }
+
+  function depositBox(form) {
+    var d = SITE && SITE.deposit, n = d ? Number(d.amount) : 0;
+    if (!document.getElementById('pp-dep-css')) { var st = el('style'); st.id = 'pp-dep-css'; st.textContent = DEP_CSS; document.head.appendChild(st); }
+    var old = form.querySelector('.pp-deposit'); if (old) old.remove();
+    if (!d || !(n > 0) || !(d.instapay || d.wallet)) return;
+    var box = el('div', 'pp-deposit');
+    box.appendChild(el('h4', '', L.dep_h + ' ' + n.toLocaleString(EN ? 'en-GB' : 'ar-EG-u-nu-latn') + (EN ? ' EGP' : ' ج.م')));
+    box.appendChild(el('p', 'pp-dep-off', L.dep_off));
+    [['instapay', L.insta], ['wallet', L.wallet]].forEach(function (m) {
+      var v = String(d[m[0]] || '').trim(); if (!v) return;
+      var line = el('div', 'pp-dep-line'), b = el('button', 'pp-dep-copy', L.copy);
+      line.appendChild(el('span', 'pp-dep-lab', m[1]));
+      var val = el('span', 'pp-dep-val'), bd = el('bdi', '', v); bd.dir = 'ltr'; val.appendChild(bd); line.appendChild(val);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        var done = function () { b.textContent = L.copied; setTimeout(function () { b.textContent = L.copy; }, 1800); };
+        if (navigator.clipboard) navigator.clipboard.writeText(v).then(done, function () {}); else done();
+      });
+      line.appendChild(b); box.appendChild(line);
+    });
+    if (d.name) { var nm = el('div', 'pp-dep-line'); nm.appendChild(el('span', 'pp-dep-lab', L.to)); nm.appendChild(el('span', 'pp-dep-val', String(d.name))); box.appendChild(nm); }
+    box.appendChild(el('p', 'pp-dep-note', L.dep_note));
+    form.appendChild(box);
   }
 
   function booking(form) {
