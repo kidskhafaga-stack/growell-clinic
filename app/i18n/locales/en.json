@@ -19992,7 +19992,7 @@
   },
   "parents_app": {
     "title": "The icon on the phone",
-    "hint": "Families can save their child's page on the phone like an app, and open it with a fingerprint or face instead of the birth date. The icon is the clinic's logo on a white square.",
+    "hint": "Families can save their child's page on the phone like an app, and open it with a fingerprint or face instead of the birth date. The icon is the clinic's logo on a white square, or a ready icon you upload below.",
     "short": "Name under the icon (Arabic)",
     "short_en": "Name under the icon (English)",
     "short_hint": "Up to 20 letters. Empty shows the clinic's name. The phone picks by its language.",
@@ -20009,7 +20009,13 @@
     "light": "Light",
     "dark": "Dark",
     "saved": "Saved. Press «Update the clinic's page» above so the name and icon reach it.",
-    "send_note": "The icon and name go with «Update the clinic's page». A phone that saved the page before may take a day to show the new icon."
+    "send_note": "The icon and name go with «Update the clinic's page». A phone that saved the page before may take a day to show the new icon.",
+    "icon_file": "Phone icon (optional)",
+    "icon_hint": "A ready square picture (PNG, JPG or WEBP, at least {min} px) instead of the icon the program makes from the logo. If it isn't square, the middle is used.",
+    "icon_own": "This is the clinic's uploaded icon, not one made from the logo.",
+    "icon_reset": "Go back to the icon from the logo",
+    "icon_reset_done": "The icon is made from the logo again. Press «Update the clinic page» above to send it.",
+    "icon_bad": "That file can't be an icon: it must be PNG, JPG or WEBP, with its shorter side at least {min} px."
   },
   "parents_card": {
     "title": "What the family sees",

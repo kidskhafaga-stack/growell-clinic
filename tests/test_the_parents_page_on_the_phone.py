@@ -234,3 +234,56 @@ def test_the_parents_page_wears_the_websites_colour_first(clinic):
         assert po.brand()["color"] == "#118855"
         Setting.set("clinic_accent", "#12345")
         assert "color" not in po.brand()
+
+
+# ------------------------------------------------------------ an icon of its own
+def _png_bytes(size, colour=(20, 90, 92)):
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", size, colour).save(buf, "PNG")
+    buf.seek(0)
+    return buf
+
+
+def test_an_uploaded_icon_replaces_the_one_made_from_the_logo(clinic):
+    """صاحب العيادة، ٢٧ ديسمبر: the wide logo shrinks to nothing in a square,
+    so the clinic can upload a ready icon. Not square → the middle; logged;
+    «رجّع الأيقونة من اللوجو» puts the logo's icon back and deletes the file."""
+    _logo(clinic)
+    boss = clinic["sign_in"]("boss")
+    boss.post("/settings/parents-online", data={
+        "action": "app", "app_icon": (_png_bytes((600, 500)), "icon.png")},
+        content_type="multipart/form-data")
+    from app.data_home import upload_dir
+    from app.models import ActivityLog, Setting
+    from app.utils import parents_outside as po
+    with clinic["app"].app_context():
+        name = Setting.get(po.ICON_KEY)
+        assert name.startswith("icon_") and os.path.isfile(os.path.join(upload_dir("clinic"), name))
+        im = _png(po.brand()["icon"])
+        assert im.size == (po.ICON_SIZE, po.ICON_SIZE)
+        # The whole square is the uploaded teal — no white margin from the logo tile.
+        assert im.getpixel((2, 2)) == (20, 90, 92) and im.getpixel((192, 192)) == (20, 90, 92)
+        assert ActivityLog.query.filter_by(action="parents_online.app").count() == 1
+    page = boss.get("/settings/parents-online").get_data(as_text=True)
+    assert "data-app-icon-own" in page and "data-app-icon-reset" in page
+    boss.post("/settings/parents-online", data={"action": "app_icon_reset"})
+    with clinic["app"].app_context():
+        assert not Setting.get(po.ICON_KEY)
+        assert not os.path.exists(os.path.join(upload_dir("clinic"), name))
+        corner = _png(po.brand()["icon"]).getpixel((2, 2))
+        assert corner == (255, 255, 255)        # the logo on white again
+
+
+def test_a_bad_or_tiny_icon_is_refused(clinic):
+    boss = clinic["sign_in"]("boss")
+    from app.models import Setting
+    from app.utils import parents_outside as po
+    for upload in ((_png_bytes((100, 100)), "small.png"),
+                   (io.BytesIO(b"<svg></svg>"), "icon.svg"),
+                   (io.BytesIO(b"not a picture"), "fake.png")):
+        r = boss.post("/settings/parents-online", data={"action": "app", "app_icon": upload},
+                      content_type="multipart/form-data", follow_redirects=True)
+        assert "مش صورة تنفع أيقونة" in r.get_data(as_text=True)
+        with clinic["app"].app_context():
+            assert not Setting.get(po.ICON_KEY)

@@ -1,4 +1,5 @@
 """System settings (admin): clinic identity, logo and printout options."""
+import io
 import os
 import uuid
 
@@ -2323,6 +2324,40 @@ def _launch_checklist():
     return out
 
 
+def _save_app_icon(file, po):
+    """Keep an uploaded phone icon next to the logo. Returns the stored name,
+    or None when it is not a picture of the allowed kinds, or too small."""
+    from PIL import Image
+
+    from app.data_home import upload_dir
+
+    ext = file.filename.rsplit(".", 1)[-1].lower() if "." in file.filename else ""
+    if ext not in po.ICON_TYPES:
+        return None
+    data = file.read()
+    try:
+        with Image.open(io.BytesIO(data)) as im:
+            im.verify()
+        with Image.open(io.BytesIO(data)) as im:
+            if min(im.size) < po.ICON_MIN:
+                return None
+    except Exception:  # noqa: BLE001 — not a picture
+        return None
+    name = f"icon_{uuid.uuid4().hex}.{ext}"
+    folder = upload_dir("clinic")
+    os.makedirs(folder, exist_ok=True)
+    with open(os.path.join(folder, name), "wb") as fh:
+        fh.write(data)
+    old = os.path.basename(Setting.get(po.ICON_KEY) or "")
+    if old and old != name:
+        try:
+            os.remove(os.path.join(folder, old))
+        except OSError:
+            pass
+    Setting.set(po.ICON_KEY, name)
+    return name
+
+
 @settings_bp.route("/parents-online", methods=["GET", "POST"])
 @admin_required
 def parents_online():
@@ -2349,12 +2384,36 @@ def parents_online():
                 if (Setting.get(k) or "") != v:
                     changes.append(f"{k}: {(Setting.get(k) or '')!r} → {v!r}")
                     Setting.set(k, v)
+            # «أيقونة الموبايل»: a ready square icon instead of the logo.
+            icon_file = request.files.get("app_icon")
+            if icon_file and icon_file.filename:
+                saved = _save_app_icon(icon_file, po)
+                if not saved:
+                    flash(t("parents_app.icon_bad", min=po.ICON_MIN), "warning")
+                    return redirect(url_for("settings.parents_online") + "#app")
+                changes.append(f"{po.ICON_KEY}: → {saved}")
             if changes:
                 ActivityLog.record("parents_online.app", user_id=current_user.id,
                                    entity="setting", detail="; ".join(changes)[:1000],
                                    ip_address=client_ip())
             db.session.commit()
             flash(t("parents_app.saved"), "success")
+            return redirect(url_for("settings.parents_online") + "#app")
+        if action == "app_icon_reset":
+            from app.data_home import upload_dir
+
+            old = os.path.basename(Setting.get(po.ICON_KEY) or "")
+            if old:
+                try:
+                    os.remove(os.path.join(upload_dir("clinic"), old))
+                except OSError:
+                    pass
+                Setting.set(po.ICON_KEY, "")
+                ActivityLog.record("parents_online.app", user_id=current_user.id,
+                                   entity="setting", detail=f"{po.ICON_KEY}: {old} → (logo)",
+                                   ip_address=client_ip())
+                db.session.commit()
+            flash(t("parents_app.icon_reset_done"), "success")
             return redirect(url_for("settings.parents_online") + "#app")
         if action == "app_stats":
             app_numbers = po.app_stats()
@@ -2494,6 +2553,7 @@ def parents_online():
                            read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on(), qa_on=_qa_on(), qa_module=_qa_module(),
                            app_form={k: Setting.get(k) or "" for k in (po.SHORT_KEY, po.SHORT_EN_KEY)},
                            logo_size=po.logo_size(), app_numbers=app_numbers,
+                           custom_icon=bool(po.custom_icon_path()),
                            heart_card_door=_heart_card_door(), other_card_doors=_other_card_doors(),
                            launch=_launch_checklist())
 
