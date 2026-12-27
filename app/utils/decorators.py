@@ -88,6 +88,22 @@ def admin_required(view):
     return wrapped
 
 
+def medical_settings_required(view):
+    """The medical settings (SETTINGS_PLAN.md إ-٣): the administrator, or
+    whoever the clinic granted ``medical_settings`` — its medical director.
+    For an administrator this is exactly ``admin_required``."""
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not current_user.is_authenticated:
+            return current_app.login_manager.unauthorized()
+        if not (current_user.is_admin or current_user.can("medical_settings")):
+            abort(403, description=t("auth.no_permission"))
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
 def owner_required(view):
     """Restrict a view to the institution owner (super-admin) — the
     institution/clinic-level settings a plain admin must not reshape

@@ -28,7 +28,7 @@ from app.models import (
     RxPrintTemplate,
     User,
 )
-from app.utils.decorators import admin_required, client_ip, module_required
+from app.utils.decorators import admin_required, client_ip, module_required, medical_settings_required
 from app.utils.paging import paginate
 from app.utils import rx_complete
 from app.utils.rx_shorthand import FREQUENCIES, expand_line
@@ -253,7 +253,7 @@ def _backup_first(reason):
 
 
 @prescriptions_bp.route("/drugbook/import", methods=["GET", "POST"])
-@admin_required
+@medical_settings_required
 def drugbook_import():
     """Bring in a real drug list (EDA export, supplier or pharmacy file).
 
@@ -313,7 +313,7 @@ def drugbook_import():
 
 
 @prescriptions_bp.route("/drugbook/import/template")
-@admin_required
+@medical_settings_required
 def drugbook_template():
     """The blank CSV to fill in (UTF-8 with a BOM so Excel opens it right)."""
     from flask import Response
@@ -433,7 +433,7 @@ def _offer_mapping(file, raw):
 
 
 @prescriptions_bp.route("/drugbook/import/map", methods=["POST"])
-@admin_required
+@medical_settings_required
 def drugbook_import_map():
     """Read the file again through the columns the user just named."""
     import json as _json
@@ -650,7 +650,7 @@ def _may_edit_preset(preset):
 
 # ----------------------------------------------------- drug catalogue ------
 @prescriptions_bp.route("/drugs")
-@admin_required
+@medical_settings_required
 def drugs():
     q = (request.args.get("q") or "").strip()
     query = Drug.query
@@ -688,7 +688,7 @@ def drugs():
 
 
 @prescriptions_bp.route("/drugs/milk-protein-review")
-@admin_required
+@medical_settings_required
 def milk_protein_review():
     """«أدوية محتاجة مراجعة بروتين اللبن» (the owner, 10 Dec 2026): products
     prescribed to a child with cow's milk protein allergy whose milk protein
@@ -700,7 +700,7 @@ def milk_protein_review():
 
 
 @prescriptions_bp.route("/drugs/new", methods=["POST"])
-@admin_required
+@medical_settings_required
 def drug_new():
     trade = (request.form.get("trade_name") or "").strip()
     if not trade:
@@ -725,7 +725,7 @@ def drug_new():
 
 
 @prescriptions_bp.route("/drugs/<int:drug_id>/edit", methods=["POST"])
-@admin_required
+@medical_settings_required
 def drug_edit(drug_id):
     d = db.get_or_404(Drug, drug_id)
     d.trade_name = (request.form.get("trade_name") or d.trade_name).strip()
@@ -759,7 +759,7 @@ def drug_edit(drug_id):
 
 
 @prescriptions_bp.route("/drugs/<int:drug_id>/delete", methods=["POST"])
-@admin_required
+@medical_settings_required
 def drug_delete(drug_id):
     d = db.get_or_404(Drug, drug_id)
     db.session.delete(d)
@@ -1859,7 +1859,7 @@ def _qr_svg(url, scale=3):
 # (`labs.tests`) as well; this one is for everybody.
 
 @prescriptions_bp.route("/investigations")
-@admin_required
+@medical_settings_required
 def investigations():
     from app.models import Investigation
     from app.models.prescription import INVESTIGATION_KINDS
@@ -1923,7 +1923,7 @@ def _investigation_fields(row):
 
 
 @prescriptions_bp.route("/investigations/new", methods=["POST"])
-@admin_required
+@medical_settings_required
 def investigation_new():
     from app.models import Investigation
 
@@ -1938,7 +1938,7 @@ def investigation_new():
 
 
 @prescriptions_bp.route("/investigations/<int:inv_id>/edit", methods=["POST"])
-@admin_required
+@medical_settings_required
 def investigation_edit(inv_id):
     from app.models import Investigation
 
@@ -1956,7 +1956,7 @@ def investigation_edit(inv_id):
 
 
 @prescriptions_bp.route("/investigations/<int:inv_id>/delete", methods=["POST"])
-@admin_required
+@medical_settings_required
 def investigation_delete(inv_id):
     """Removed only if nothing was ever ordered under it; otherwise hidden,
     and said so."""

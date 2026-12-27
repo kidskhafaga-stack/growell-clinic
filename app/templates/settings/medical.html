@@ -1,0 +1,55 @@
+{% extends "shell.html" %}
+{% set active_module = 'settings' %}
+{% block title %}{{ t('med_settings.title') }}{% endblock %}
+{% block page_heading %}{{ t('med_settings.title') }}{% endblock %}
+
+{% block head %}
+<style>
+  .ms-links{display:flex;gap:8px;flex-wrap:wrap;}
+  .ms-links a{min-width:0;}
+  [x-cloak]{display:none!important;}
+</style>
+{% endblock %}
+
+{% block content %}
+{# «الإعدادات الطبية» — SETTINGS_PLAN.md إ-٣. The same two cards as the
+   settings screen's medical tabs (`_clinical_card`, `_consent_card`), on a
+   page of their own, so the medical director the clinic granted them to
+   edits the medical settings and sees nothing of the money, the backups or
+   the AI keys. The administrator reaches it too. #}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;" data-medical-settings>
+  <div style="min-width:0;">
+    <h1 class="page-title">{{ t('med_settings.title') }}</h1>
+    <p class="page-sub" style="margin:0;">{{ t('med_settings.sub') }}</p>
+  </div>
+  {% if current_user.can_access('settings') %}
+  <a class="btn btn-outline gc-press" href="{{ url_for('settings.doors') }}"><i class="bi bi-grid"></i> {{ t('settings_doors.title') }}</a>
+  {% endif %}
+</div>
+
+{% if screens %}
+<div class="card gc-scale-in" style="margin-bottom:16px;" data-medical-screens>
+  <h2 class="section-title"><i class="bi bi-journal-medical"></i> {{ t('med_settings.more') }}</h2>
+  <div class="ms-links">
+    {% for s in screens %}
+    <a class="btn btn-outline btn-sm gc-press" href="{{ url_for(s.endpoint) }}" data-medical-screen="{{ s.key }}">{{ t('settings_doors.c_' ~ s.key) }}</a>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<form method="post" x-data="{ tab: '{{ tab }}' }">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="active_tab" :value="tab">
+  <div class="gc-animate" style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;">
+    <button type="button" class="btn btn-sm gc-press" data-tab="clinical"
+            :class="tab==='clinical' ? 'btn-primary' : 'btn-outline'"
+            x-on:click="tab='clinical'"><i class="bi bi-heart-pulse"></i> {{ t('settings.clinical_title') }}</button>
+    <button type="button" class="btn btn-sm gc-press" data-tab="consent"
+            :class="tab==='consent' ? 'btn-primary' : 'btn-outline'"
+            x-on:click="tab='consent'"><i class="bi bi-file-earmark-check"></i> {{ t('settings.consent_title') }}</button>
+  </div>
+  {% include 'settings/_clinical_card.html' %}
+  {% include 'settings/_consent_card.html' %}
+</form>
+{% endblock %}

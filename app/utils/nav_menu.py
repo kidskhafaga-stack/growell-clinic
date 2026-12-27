@@ -47,7 +47,7 @@ SECTION_OF = {
     "reports": "reports", "ai": "reports", "messages": "reports",
     # running the program
     "duty": "admin", "teaching": "admin", "panels": "admin",
-    "users": "admin", "settings": "admin", "guide": "admin",
+    "users": "admin", "settings": "admin", "medical_settings": "admin", "guide": "admin",
 }
 
 SECTION_ICONS = {

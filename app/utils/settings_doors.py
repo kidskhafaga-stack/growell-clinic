@@ -20,9 +20,9 @@ theatres, lab or imaging cards (``utils/facility.py``). A card the person
 cannot open is still shown, grey, with the reason beside it — rather than
 vanishing, so nobody wonders where a setting went.
 
-``who`` is what the screen asks **today** (``admin`` / ``owner`` /
-``module``). Who *should* edit each door is إ-٣'s job; this page only says the
-truth about now.
+``who`` is what the screen asks (``admin`` / ``owner`` / ``medical`` /
+``module``). Since إ-٣ the medical screens ask ``medical``: the administrator,
+or the medical director the clinic granted ``medical_settings``.
 
 ``tests/test_the_settings_doors.py`` walks every route in the program and
 fails when a settings screen is in no door — a new settings screen gets its
@@ -38,37 +38,41 @@ DOORS = (
 )
 
 #: ``(door, card key, endpoint, url args, who, module)``. ``who`` is
-#: ``"admin"``, ``"owner"``, ``"module"`` (the module's permission is
+#: ``"admin"``, ``"owner"``, ``"medical"`` (the administrator or whoever
+#: holds ``medical_settings`` — إ-٣), ``"module"`` (the module's permission is
 #: enough) or ``"login"`` (anyone signed in opens it; the screen itself says
 #: who may change what). ``module`` hides the card while that part is
 #: switched off.
 CARDS = (
     # ── ١. الطبية ──────────────────────────────────────────────────────
+    # The thresholds and the consent wording on their own page, for the
+    # medical director the clinic granted them to (إ-٣).
+    ("medical", "medical_page", "settings.medical", {}, "medical", None),
     ("medical", "clinical", "settings.index", {"tab": "clinical"}, "admin", None),
     ("medical", "consent", "settings.index", {"tab": "consent"}, "admin", None),
-    ("medical", "panels", "panels.index", {}, "admin", "panels"),
-    ("medical", "panel_alerts", "panels.alerts", {}, "admin", "panels"),
-    ("medical", "g6pd", "panels.g6pd_list", {}, "admin", "panels"),
-    ("medical", "eye_schedule", "panels.eye_schedule", {}, "admin", "panels"),
+    ("medical", "panels", "panels.index", {}, "medical", "panels"),
+    ("medical", "panel_alerts", "panels.alerts", {}, "medical", "panels"),
+    ("medical", "g6pd", "panels.g6pd_list", {}, "medical", "panels"),
+    ("medical", "eye_schedule", "panels.eye_schedule", {}, "medical", "panels"),
     # مدة القساطر حسب سياسة المستشفى (CSS.03 وحزم IPC) — موديول الأسرّة.
     ("medical", "line_policy", "beds.line_policy", {}, "admin", "beds"),
-    ("medical", "dev_progress", "panels.dev_progress", {}, "admin", "panels"),
+    ("medical", "dev_progress", "panels.dev_progress", {}, "medical", "panels"),
     ("medical", "cardio_followup", "panels.cardio_followup", {}, "admin", "panels"),
     ("medical", "score_bands", "visits.score_bands", {}, "module", "visits"),
     ("medical", "licensed_tools", "visits.licensed_tools", {}, "module", "visits"),
-    ("medical", "drugs", "prescriptions.drugs", {}, "admin", "prescriptions"),
-    ("medical", "investigations", "prescriptions.investigations", {}, "admin", "prescriptions"),
+    ("medical", "drugs", "prescriptions.drugs", {}, "medical", "prescriptions"),
+    ("medical", "investigations", "prescriptions.investigations", {}, "medical", "prescriptions"),
     ("medical", "rx_templates", "prescriptions.templates", {}, "module", "prescriptions"),
     ("medical", "vaccines", "vaccinations.manage", {}, "module", "vaccinations"),
-    ("medical", "fenton", "growth.fenton_file", {}, "admin", "growth"),
+    ("medical", "fenton", "growth.fenton_file", {}, "medical", "growth"),
     ("medical", "phrases", "visits.phrases_screen", {}, "module", "visits"),
     ("medical", "visit_templates", "visits.visit_templates_screen", {}, "module", "visits"),
     ("medical", "panel_templates", "visits.panel_templates_screen", {}, "module", "visits"),
     ("medical", "cert_texts", "visits.cert_texts", {}, "module", "visits"),
     ("medical", "studies", "visits.study_catalogue", {}, "module", "visits"),
     ("medical", "imaging_catalogue", "imaging.catalogue_page", {}, "module", "imaging"),
-    ("medical", "abbreviations", "settings.abbreviations", {}, "admin", None),
-    ("medical", "risks", "settings.risks", {}, "admin", None),
+    ("medical", "abbreviations", "settings.abbreviations", {}, "medical", None),
+    ("medical", "risks", "settings.risks", {}, "medical", None),
     ("medical", "guidelines", "quality.guideline_library", {}, "login", "quality"),
     ("medical", "autoverify", "labs.autoverify_rules", {}, "module", "labs"),
     ("medical", "micro", "labs.micro_lists", {}, "module", "labs"),
@@ -162,6 +166,8 @@ def _can(user, who, module):
         return bool(user.is_admin)
     if who == "login":
         return True
+    if who == "medical":
+        return bool(user.is_admin or user.can("medical_settings"))
     return bool(module) and user.can_access(module)
 
 

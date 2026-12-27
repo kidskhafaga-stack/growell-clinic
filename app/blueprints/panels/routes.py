@@ -20,15 +20,35 @@ from flask_login import login_required
 
 from app.blueprints.panels import panels_bp
 from app.extensions import db
-from app.utils.decorators import admin_required, module_required
+from app.utils.decorators import admin_required, module_required, medical_settings_required
 
 MODULE = "panels"
 
 
+def _panels_on(view):
+    """The panels part is switched on — 404 otherwise, as ``module_required``
+    answers. Who may come in is ``medical_settings_required``'s question: the
+    panels module is the administrator's, and the medical director who sets
+    the panels' alerts (SETTINGS_PLAN.md إ-٣) is not one."""
+    from functools import wraps
+
+    from flask import abort
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        from app.utils.facility import module_enabled
+
+        if not module_enabled(MODULE):
+            abort(404)
+        return view(*args, **kwargs)
+
+    return wrapped
+
+
 @panels_bp.route("/")
 @login_required
-@module_required(MODULE)
-@admin_required
+@_panels_on
+@medical_settings_required
 def index():
     """The panels this clinic has, with their doctors and their use.
 
@@ -72,8 +92,8 @@ def index():
 
 @panels_bp.route("/alerts")
 @login_required
-@module_required(MODULE)
-@admin_required
+@_panels_on
+@medical_settings_required
 def alerts():
     """The numbers this clinic wants to be warned at.
 
@@ -119,8 +139,8 @@ def alerts():
 
 @panels_bp.route("/alerts/set", methods=["POST"])
 @login_required
-@module_required(MODULE)
-@admin_required
+@_panels_on
+@medical_settings_required
 def set_alert():
     """Write one number down — or clear it, which disarms the alert."""
     from flask import flash, redirect, request, url_for
@@ -180,8 +200,8 @@ def set_alert():
 # ------------------------------------------------ the clinic's own panel ---
 @panels_bp.route("/<key>/edit", methods=["GET", "POST"])
 @login_required
-@module_required(MODULE)
-@admin_required
+@_panels_on
+@medical_settings_required
 def edit(key):
     """«عدّل التخصص» (ASSESSMENTS_PLAN.md ق-١): add a field, hide one, rename
     it, move it, say what is measured and how — the clinic's own copy laid
@@ -238,8 +258,8 @@ def edit(key):
 # ------------------------------------------ the clinic's G6PD list (1 Dec) --
 @panels_bp.route("/g6pd", methods=["GET", "POST"])
 @login_required
-@module_required(MODULE)
-@admin_required
+@_panels_on
+@medical_settings_required
 def g6pd_list():
     """«أدوية تتجنب مع نقص G6PD» — the clinic's own list, nothing shipped.
     An ingredient here raises the blood panel's alert when it is written for
@@ -515,8 +535,8 @@ def cardio_rules_action(set_id, action):
 # --------------------- the clinic's sessions-progress table (10 Dec) --
 @panels_bp.route("/dev-progress", methods=["GET", "POST"])
 @login_required
-@module_required(MODULE)
-@admin_required
+@_panels_on
+@medical_settings_required
 def dev_progress():
     """«جدول متابعة الجلسات» — the scale, which way is better, the smallest
     change that means something, after how many sessions, and for which
@@ -552,8 +572,8 @@ def dev_progress():
 # --------------------------- the clinic's JIA eye-check table (9 Dec) --
 @panels_bp.route("/eye-schedule", methods=["GET", "POST"])
 @login_required
-@module_required(MODULE)
-@admin_required
+@_panels_on
+@medical_settings_required
 def eye_schedule():
     """«جدول فحص العين» — the clinic's own rows; the program ships none
     (utils/eye_schedule). The first matching row sets how many months the

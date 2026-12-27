@@ -378,6 +378,16 @@ CAPABILITIES = [
     # follows the form's own audience. A form is the clinic's paperwork, so
     # the administrator holds this and grants it to whoever keeps the paper.
     "forms_design",
+    # «الإعدادات الطبية» — SETTINGS_PLAN.md إ-٣. The medical door: the
+    # thresholds the program warns on, the consent wording, the panels'
+    # alerts, the drug and test guides, the abbreviations and the risks.
+    # The owner's words: «المدير الطبي أو مدير النظام أو صاحب النظام». The
+    # administrator holds it as they hold everything; the clinic grants it
+    # to its medical director, who then edits the medical settings without
+    # the keys to the money, the backups or the AI accounts. Held by no
+    # other role by default, so nothing changes for a clinic that does not
+    # grant it.
+    "medical_settings",
 ]
 
 ROLE_CAPABILITIES = {

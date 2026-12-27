@@ -18,7 +18,7 @@ from app.utils import patient_basics as _basics
 from app.utils import consent as _consent
 from app.utils import facility as _facility
 from app.utils import jaundice as _jaundice
-from app.utils.decorators import admin_required, client_ip, module_required, owner_required
+from app.utils.decorators import admin_required, client_ip, module_required, owner_required, medical_settings_required
 
 ALLOWED_LOGO = {"png", "jpg", "jpeg", "webp", "svg", "gif"}
 
@@ -577,6 +577,45 @@ SETTINGS_TAB_DOORS = (
 SETTINGS_TABS = [tab for _door, tabs in SETTINGS_TAB_DOORS for tab in tabs]
 
 
+def _medical_keys():
+    """Every setting the medical part of the form writes: the thresholds,
+    the consent wording, and the jaundice table's acceptance."""
+    keys = [rule["key"] for rule in _clinical.registry()]
+    keys += [_consent.setting_key(kind, lang)
+             for kind in _consent.kinds_offered() for lang in ("ar", "en")]
+    return keys + [_jaundice.CONFIRMED_KEY]
+
+
+def _save_clinical_and_consent():
+    """The thresholds and the consent wording, from the posted form."""
+    # The consent wording, one key per kind per language. Not in
+    # `TEXT_KEYS` because that list is fixed and this one is the seven
+    # consent kinds times two languages — and because blank has to mean
+    # *use the default*, not "store an empty consent". Clearing the box is
+    # how a clinic puts the program's own wording back.
+    # The clinical thresholds. Saved with the same rule the consent
+    # wording follows — blank means "use the default", so clearing a box
+    # is how somebody puts the program's own number back. Anything that is
+    # not a number is dropped rather than stored: a threshold that cannot
+    # be parsed would be silently ignored by the rule that reads it, which
+    # is the worst of both, so it never gets written in the first place.
+    for rule in _clinical.registry():
+        raw = (request.form.get(rule["key"]) or "").strip()
+        if not raw:
+            Setting.set(rule["key"], "")
+            continue
+        try:
+            float(raw.replace(",", "."))
+        except ValueError:
+            continue
+        Setting.set(rule["key"], raw.replace(",", "."))
+
+    for kind in _consent.kinds_offered():
+        for lang in ("ar", "en"):
+            key = _consent.setting_key(kind, lang)
+            Setting.set(key, (request.form.get(key) or "").strip())
+
+
 def _saved_tab():
     tab = (request.form.get("active_tab") or "").strip()
     return tab if tab in SETTINGS_TABS else "clinic"
@@ -631,32 +670,9 @@ def index():
                 "settings.security", user_id=current_user.id, entity="setting",
                 detail=describe(security_before, security_after)[:1000],
                 ip_address=client_ip())
-        # The consent wording, one key per kind per language. Not in
-        # `TEXT_KEYS` because that list is fixed and this one is the seven
-        # consent kinds times two languages — and because blank has to mean
-        # *use the default*, not "store an empty consent". Clearing the box is
-        # how a clinic puts the program's own wording back.
-        # The clinical thresholds. Saved with the same rule the consent
-        # wording follows — blank means "use the default", so clearing a box
-        # is how somebody puts the program's own number back. Anything that is
-        # not a number is dropped rather than stored: a threshold that cannot
-        # be parsed would be silently ignored by the rule that reads it, which
-        # is the worst of both, so it never gets written in the first place.
-        for rule in _clinical.registry():
-            raw = (request.form.get(rule["key"]) or "").strip()
-            if not raw:
-                Setting.set(rule["key"], "")
-                continue
-            try:
-                float(raw.replace(",", "."))
-            except ValueError:
-                continue
-            Setting.set(rule["key"], raw.replace(",", "."))
-
-        for kind in _consent.kinds_offered():
-            for lang in ("ar", "en"):
-                key = _consent.setting_key(kind, lang)
-                Setting.set(key, (request.form.get(key) or "").strip())
+        # The thresholds and the consent wording — the medical door's part
+        # of this form, saved the same way from `settings.medical`.
+        _save_clinical_and_consent()
 
         for key in TOGGLE_KEYS:
             Setting.set(key, "1" if request.form.get(key) else "0")
@@ -961,7 +977,7 @@ def visit_types():
 
 
 @settings_bp.route("/abbreviations", methods=["GET", "POST"])
-@admin_required
+@medical_settings_required
 def abbreviations():
     """قايمتي الاختصارات، والمخالفات اللي اتلاقت — `IMT.04`.
 
@@ -1016,7 +1032,7 @@ def abbreviations():
 
 
 @settings_bp.route("/risks", methods=["GET", "POST"])
-@admin_required
+@medical_settings_required
 def risks():
     """Which risks this place looks for, on what timeframe, with which tool.
 
@@ -2172,6 +2188,76 @@ def doors():
 
     return render_template("settings/doors.html",
                            doors=settings_doors.doors(current_user))
+
+
+# ------------------------------------------- «الإعدادات الطبية» — إ-٣
+#: The medical door's screens a medical director reaches from this page,
+#: ``(key, endpoint, module)`` — each still guarded by its own route.
+MEDICAL_SCREENS = (
+    ("panels", "panels.index", "panels"),
+    ("panel_alerts", "panels.alerts", "panels"),
+    ("g6pd", "panels.g6pd_list", "panels"),
+    ("drugs", "prescriptions.drugs", "prescriptions"),
+    ("investigations", "prescriptions.investigations", "prescriptions"),
+    ("fenton", "growth.fenton_file", "growth"),
+    ("abbreviations", "settings.abbreviations", None),
+    ("risks", "settings.risks", None),
+)
+
+
+@settings_bp.route("/medical", methods=["GET", "POST"])
+@login_required
+@medical_settings_required
+def medical():
+    """«الإعدادات الطبية» (SETTINGS_PLAN.md إ-٣): the thresholds and the
+    consent wording on their own page, for the medical director the clinic
+    granted ``medical_settings`` — the same two cards as the settings
+    screen's medical tabs, saved the same way, and nothing of the money,
+    the backups or the AI keys beside them. Every save that changes a value
+    is in the activity log with what it was and what it became (إ-٤)."""
+    from app.utils.access_audit import describe
+
+    if request.method == "POST":
+        keys = _medical_keys()
+        before = {k: Setting.get(k, "") or "" for k in keys}
+        _save_clinical_and_consent()
+        _jaundice.note_approval(
+            bool(request.form.get(_jaundice.CONFIRMED_KEY)), current_user)
+        after = {k: Setting.get(k, "") or "" for k in keys}
+        if after != before:
+            ActivityLog.record(
+                "settings.medical", user_id=current_user.id, entity="setting",
+                detail=describe(before, after)[:1000], ip_address=client_ip())
+        db.session.commit()
+        flash(t("settings.saved"), "success")
+        tab = request.form.get("active_tab")
+        return redirect(url_for("settings.medical",
+                                tab=tab if tab in ("clinical", "consent") else "clinical"))
+
+    from app.utils.facility import module_enabled
+
+    tab = request.args.get("tab")
+    screens = [{"key": key, "endpoint": ep} for key, ep, mod in MEDICAL_SCREENS
+               if (mod is None or module_enabled(mod))
+               and ep in current_app.view_functions]
+    return render_template(
+        "settings/medical.html",
+        tab=tab if tab in ("clinical", "consent") else "clinical",
+        screens=screens,
+        # Only what the two cards read — never the whole settings table, whose
+        # secrets this page's holder is precisely the person not to hand.
+        values={_jaundice.CONFIRMED_KEY: Setting.get(_jaundice.CONFIRMED_KEY, "") or ""},
+        clinical_rules=_clinical.for_screen(),
+        jaundice_table=_jaundice.table(),
+        jaundice_approval=_jaundice.approval(),
+        offers_newborn=_facility.offers("newborn_care"),
+        consent_types=_consent.kinds_offered(),
+        consent_defaults={kind: {lang: _consent.default_statement(kind, lang)
+                                 for lang in ("ar", "en")}
+                          for kind in _CONSENT_TYPES},
+        consent_own={kind: {lang: _consent.clinic_statement(kind, lang)
+                            for lang in ("ar", "en")}
+                     for kind in _CONSENT_TYPES})
 
 
 # ------------------------------------------------ «🌐 الأهل أونلاين» — أ-١
