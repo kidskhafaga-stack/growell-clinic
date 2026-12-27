@@ -48,6 +48,18 @@ class ParentRequest(db.Model):
     # lead it opened (``utils/leads``) — a person answers it there.
     vaccine_id = db.Column(db.Integer, db.ForeignKey("vaccines.id"))
     lead_id = db.Column(db.Integer, db.ForeignKey("crm_leads.id"))
+    # §3-ي «ادفع أونلاين»: the family says it paid by InstaPay or a wallet
+    # and gives the transaction number. ``pay_state`` is ``claimed`` until a
+    # person at the clinic looks in the bank or wallet app and says ``ok``
+    # (the payment is then recorded on the bill) or ``no``. The program
+    # never decides it on its own.
+    pay_method = db.Column(db.String(10))
+    pay_ref = db.Column(db.String(40))
+    pay_amount = db.Column(db.Float)
+    pay_state = db.Column(db.String(8), index=True)
+    pay_at = db.Column(db.DateTime)
+    pay_by = db.Column(db.Integer, db.ForeignKey("users.id"))
+    pay_decided_at = db.Column(db.DateTime)
 
     patient = db.relationship("Patient")
     booking_request = db.relationship("BookingRequest")
@@ -55,3 +67,4 @@ class ParentRequest(db.Model):
     lead = db.relationship("Lead")
     invoice = db.relationship("Invoice")
     doer = db.relationship("User", foreign_keys=[done_by])
+    pay_checker = db.relationship("User", foreign_keys=[pay_by])

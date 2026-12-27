@@ -22,6 +22,8 @@
 //     GET  /api/<kind>/<id>/meta     طريقة الدخول + التلميح + الـ salt
 //     POST /api/<kind>/<id>/open     { check } ← المحتوى المتشفّر. ٥ غلطات = ربع ساعة، و٢٠ في اليوم
 //     POST /api/(p|f)/<id>/req       { check, t, k } طلب من العيادة (أ-٥): نفس الـ check، ٦ مستنيين بالكتير، ٣٠ يوم
+//     POST /api/(p|f)/<id>/pay       { check, k, rq, m, ref } «دفعت» (§3-ي): إنستاباي أو محفظة ورقم العملية.
+//                                    بيتخزن مع الطلبات وبيستنى حد في العيادة يأكد — مفيش حاجة بتتأكد لوحدها.
 //   والبرنامج بيسحب الطلبات:  GET /api/reqs  ·  DELETE /api/reqs { keys }
 //     POST /api/(p|f)/<id>/read      { check, k, d, w, h, hc } قياس من البيت (أ-١١): نفس الـ check،
 //                                    ٤ في اليوم و١٢ مستنيين بالكتير، ٣٠ يوم. العيادة هي اللي بتأكده.
@@ -37,7 +39,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-16'
+export const VERSION = 'pp-17'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -158,7 +160,9 @@ export function cleanRecord(b, now) {
   const ups = [...new Set((Array.isArray(b.ups) ? b.ups : []).filter(x => typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)))].slice(0, 40)
   // أ-١٣: رموز الأطفال اللي خانة السؤال مفتوحة لهم دلوقتي.
   const qa = [...new Set((Array.isArray(b.qa) ? b.qa : []).filter(x => typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)))].slice(0, 40)
-  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks, reads, ups, qa }
+  // §3-ي: الصفحة اللي العيادة بتاخد فيها فلوس أونلاين بس هي اللي تقبل «دفعت».
+  const pay = b.pay === 1 || b.pay === true ? 1 : 0
+  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks, reads, ups, qa, pay }
 }
 
 // سؤال زي ما الصفحة بعتته (أ-١٣): لطفل خانته مفتوحة، ومتشفّر في الحدود. أي حاجة تانية ← null.
@@ -585,13 +589,56 @@ export default {
       if (t === 'vax' && !vx) return json({ error: 'bad vaccine' }, 400)
       const l = await env.CERTS.list({ prefix: 'q:' + K + ':' + id + ':' })
       const waiting = []
-      for (const k of l.keys) { const v = await env.CERTS.get(k.name); if (v) waiting.push(JSON.parse(v)) }
+      for (const k of l.keys) { const v = await env.CERTS.get(k.name); if (v) { const x = JSON.parse(v); if (x.t !== 'pay') waiting.push(x) } }
       if (waiting.some(x => x.t === t && (x.k || '') === kid && (x.v || 0) === vx)) return json({ ok: true, dup: 1 })
       if (waiting.length >= MAX_REQS) return json({ error: 'too_many' }, 429)
       const key = 'q:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
       const item = { t, k: kid, at: now }
       if (vx) item.v = vx
       await env.CERTS.put(key, JSON.stringify(item), { expirationTtl: REQ_TTL })
+      return json({ ok: true })
+    }
+    if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/pay$/)) && req.method === 'POST') {
+      // §3-ي «دفعت»: نفس الـ check اللي فتح الصفحة. بيتخزن النوع والرمز والطريقة ورقم
+      // العملية بس، ومستني حد في العيادة يبص في التطبيق ويأكد.
+      const K = m[1], id = m[2]
+      if (!ID_RE.test(id)) return json({ error: 'bad id' }, 400)
+      const fk = 'f:' + K + ':' + id
+      const dk = 'd:' + K + ':' + id + ':' + new Date().toISOString().slice(0, 10)
+      const fails = parseInt(await env.CERTS.get(fk) || '0', 10)
+      const dayFails = parseInt(await env.CERTS.get(dk) || '0', 10)
+      if (dayFails >= DAY_TRIES) return json({ error: 'locked', minutes: 0, day: 1 }, 429)
+      if (fails >= MAX_TRIES) return json({ error: 'locked', minutes: Math.ceil(LOCK_SECONDS / 60) }, 429)
+      const raw = await env.CERTS.get(K + ':' + id)
+      if (!raw) return json({ error: 'gone' }, 404)
+      const rec = JSON.parse(raw)
+      const b = await req.json().catch(() => ({}))
+      const check = b && typeof b.check === 'string' ? b.check : ''
+      if (!(/^[0-9a-f]{64}$/.test(check) && rec.wraps.some(w => w.check === check))) {
+        await env.CERTS.put(fk, String(fails + 1), { expirationTtl: LOCK_SECONDS })
+        await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
+        return json({ error: 'wrong' }, 401)
+      }
+      if (!rec.pay) return json({ error: 'not offered' }, 400)
+      const kid = typeof b.k === 'string' && /^[0-9a-f]{16}$/.test(b.k) ? b.k : ''
+      if (K === 'f' && !kid) return json({ error: 'bad kid' }, 400)
+      const rq = typeof b.rq === 'string' && /^[0-9a-f]{12}$/.test(b.rq) ? b.rq : ''
+      const mth = b.m === 'instapay' || b.m === 'wallet' ? b.m : ''
+      const ref = typeof b.ref === 'string' ? b.ref.replace(/\s+/g, ' ').trim() : ''
+      if (!rq || !mth) return json({ error: 'bad pay' }, 400)
+      if (!/^[A-Za-z0-9 #._\/-]{3,40}$/.test(ref)) return json({ error: 'bad ref' }, 400)
+      const l = await env.CERTS.list({ prefix: 'q:' + K + ':' + id + ':' })
+      let pays = 0
+      for (const k of l.keys) {
+        const v = await env.CERTS.get(k.name); if (!v) continue
+        const x = JSON.parse(v)
+        if (x.t !== 'pay') continue
+        if (x.rq === rq) await env.CERTS.delete(k.name)    // the newest number wins
+        else pays++
+      }
+      if (pays >= MAX_REQS) return json({ error: 'too_many' }, 429)
+      const key = 'q:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+      await env.CERTS.put(key, JSON.stringify({ t: 'pay', k: kid, rq, m: mth, ref, at: now }), { expirationTtl: REQ_TTL })
       return json({ ok: true })
     }
     if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/read$/)) && req.method === 'POST') {
@@ -818,6 +865,14 @@ function viewerMain() {
       hm_note_heart: 'القراءة بتوصل للعيادة، وحد فيها بيأكدها قبل ما تتكتب في ملف الطفل.', hm_sent_sugar: 'اتبعت ✅ — مستني تأكيد العيادة، والدكتور هيشوفه في الزيارة.', hm_sent_sz: 'اتسجّلت ✅ — مستنية تأكيد العيادة، والدكتور هيشوفها في الزيارة.', hm_note_sz: 'سجّلوا يوم النوبة، وعدد النوبات في اليوم ده، وأطول واحدة كانت كام دقيقة لو قستوها (أقل من دقيقة؟ اكتبوا 0.5)، ولو اديتوا دوا الإنقاذ. بتوصل للعيادة وحد فيها بيأكدها، والدكتور بيشوفها في الزيارة. ده مش للطوارئ: لو النوبة شغالة دلوقتي، اتصرفوا زي ما الدكتور قالكم.', hm_note_sugar: 'اكتبوا قراية جهاز السكر زي ما ظهرت، في خانة الوقت اللي اتقاست فيه، وسيبوا الباقي فاضي. القراية بتوصل للعيادة وحد فيها بيأكدها، والدكتور بيشوفها في الزيارة. ده مش للطوارئ: لو السكر واطي أو عالي وفيه أعراض اتصرفوا زي ما الدكتور قالكم وكلّموا العيادة.', hm_sx_warn: 'اتبعت ✅. لو العلامات دي بتحصل دلوقتي، شوفوا «كلّموا الدكتور على طول» فوق.',
       ask_many: 'فيه طلبات كتير مستنية. كلّم العيادة.', ask_fail: 'ماتبعتش. جرّب تاني.', ask_again: 'افتح الصفحة تاني وجرّب.',
       st_new: 'مستني', st_done: 'جاهز ✅', st_pick: 'استلمه من العيادة',
+      pay_btn: '💳 ادفع أونلاين', pay_h: 'ادفع بإنستاباي أو محفظة', pay_amount: 'المبلغ: {n} ج.م',
+      pay_insta: 'إنستاباي', pay_wallet: 'المحفظة', pay_to: 'باسم: {n}', pay_code: 'اكتب الكود ده في ملاحظة التحويل:',
+      pay_copy: 'نسخ', pay_code_l: 'الكود', pay_copied: 'اتنسخ ✓', pay_how: 'دفعت بـ', pay_ref: 'رقم العملية',
+      pay_ref_ph: 'الرقم اللي في رسالة التحويل', pay_send: 'دفعت، ابعت رقم العملية',
+      pay_sent: 'اتبعت ✅ — العيادة هتتأكد إن الفلوس وصلت وهتظهر هنا.',
+      pay_note: 'العيادة بتأكد الدفع بنفسها بعد ما تشوف الفلوس وصلت.',
+      pay_wait: 'مستني تأكيد الدفع', pay_ok: 'اتدفع ✅', pay_no: 'التحويل ماوصلناش — ادفع تاني أو كلّمونا',
+      pay_bad_ref: 'اكتب رقم العملية زي ما هو في الرسالة (حروف إنجليزي وأرقام).', pay_fail: 'ماتبعتش. جرّب تاني بعد شوية.',
       ask_sent_appt: 'اتبعت ✅ — الاستقبال هيكلمكم يأكد الميعاد.', st_booked: 'اتحجز ✅', st_call: 'كلّموا العيادة',
       vx_h: '💡 تطعيمات مناسبة لسن {n}', vx_note: 'ده اقتراح من العيادة حسب السن. القرار بعد ما تتكلموا مع الدكتور.', vx_ask: '💬 اسأل العيادة عن التطعيم ده', vx_brands: 'المتاح في العيادة:', vx_sent: 'اتبعت ✅ — حد من العيادة هيكلمكم.', vx_waiting: 'اتبعت — مستنيين نكلمكم', st_answered: 'اتردّ عليكم ✅',
       ch_note: ref => 'كل خط معناه نسبة الأطفال اللي في نفس السن وتحته: ٣٪ و١٥٪ و٥٠٪ (النص) و٨٥٪ و٩٧٪، حسب مرجع ' + ref + '. النقط هي قياسات طفلك في العيادة. لو عندك سؤال عن المنحنى اسأل الدكتور.',
@@ -879,6 +934,14 @@ function viewerMain() {
       hm_note_heart: 'The reading reaches the clinic, and someone there confirms it before it goes into the child\'s file.', hm_sent_sugar: 'Sent ✅ — waiting for the clinic to confirm; the doctor sees it at the visit.', hm_sent_sz: 'Recorded ✅ — waiting for the clinic to confirm; the doctor sees it at the visit.', hm_note_sz: 'Record the day of the seizure, how many there were that day, how many minutes the longest lasted if you timed it (under a minute? type 0.5), and whether you gave the rescue medicine. It reaches the clinic, someone there confirms it, and the doctor sees it at the visit. This is not for emergencies: if a seizure is happening now, do what the doctor told you.', hm_note_sugar: 'Type the meter\'s reading as it showed, in the box for the time it was taken, and leave the rest empty. It reaches the clinic, someone there confirms it, and the doctor sees it at the visit. This is not for emergencies: if the sugar is low or high with symptoms, do what the doctor told you and call the clinic.', hm_sx_warn: 'Sent ✅. If these signs are happening now, see «Call the doctor straight away» above.',
       ask_many: 'Too many requests are waiting. Please call the clinic.', ask_fail: "It wasn't sent. Try again.", ask_again: 'Open the page again and retry.',
       st_new: 'Waiting', st_done: 'Ready ✅', st_pick: 'Collect it from the clinic',
+      pay_btn: '💳 Pay online', pay_h: 'Pay by InstaPay or wallet', pay_amount: 'Amount: {n} EGP',
+      pay_insta: 'InstaPay', pay_wallet: 'Wallet', pay_to: 'Name: {n}', pay_code: 'Write this code in the transfer note:',
+      pay_copy: 'Copy', pay_code_l: 'Code', pay_copied: 'Copied ✓', pay_how: 'Paid by', pay_ref: 'Transaction number',
+      pay_ref_ph: 'The number in the transfer message', pay_send: 'I paid, send the number',
+      pay_sent: 'Sent ✅ — the clinic will check the money arrived and it will show here.',
+      pay_note: 'The clinic confirms the payment itself once it sees the money.',
+      pay_wait: 'Payment waiting to be confirmed', pay_ok: 'Paid ✅', pay_no: 'We did not receive the transfer — pay again or call us',
+      pay_bad_ref: 'Write the transaction number as in the message (English letters and digits).', pay_fail: 'Not sent. Try again in a while.',
       ask_sent_appt: 'Sent ✅ — the reception will call you to confirm the time.', st_booked: 'Booked ✅', st_call: 'Please call the clinic',
       vx_h: '💡 Vaccines suited to {n}\'s age', vx_note: 'A suggestion from the clinic by age. The decision comes after you talk to the doctor.', vx_ask: '💬 Ask the clinic about this vaccine', vx_brands: 'Available at the clinic:', vx_sent: 'Sent ✅ — someone from the clinic will call you.', vx_waiting: 'Sent — we will call you', st_answered: 'Answered ✅',
       ch_note: ref => 'Each line is the share of children of the same age at or below it: 3%, 15%, 50% (the middle), 85% and 97%, by the ' + ref + ' reference. The dots are your child\'s measurements at the clinic. Ask the doctor about anything on the chart.',
@@ -1398,7 +1461,22 @@ function viewerMain() {
         const rn = pick(r, 'note')
         if (rn) st.appendChild(el('small', 'note', ' ' + rn))
         else if (r.state === 'done') st.appendChild(el('small', 'note', ' ' + t('st_pick')))
+        // §3-ي «ادفع أونلاين»: a paid request still open.
+        const ps = r.rq && asked['pay' + r.rq] ? 'wait' : r.pay
+        let pb = null
+        if (ps === 'ok' || ps === 'wait') st.appendChild(el('small', 'payst ' + ps, ' ' + t('pay_' + ps)))
+        else if (r.rq && (ps === '' || ps === 'no') && (payload.pay || k.pay)) {
+          if (ps === 'no') st.appendChild(el('small', 'payst no', ' ' + t('pay_no')))
+          // its own row under the request, so the button is never squeezed into a column
+          pb = el('tr', 'payrow')
+          const td = el('td'); td.colSpan = 3
+          const btn = el('button', 'btn small paybtn', t('pay_btn')); btn.type = 'button'
+          const box = payBox(k, r); box.hidden = true
+          btn.onclick = () => { box.hidden = !box.hidden; btn.setAttribute('aria-expanded', String(!box.hidden)) }
+          td.appendChild(btn); td.appendChild(box); pb.appendChild(td)
+        }
         tr.appendChild(st); body.appendChild(tr)
+        if (pb) body.appendChild(pb)
       })
       tb.appendChild(body); s.appendChild(tb)
     }
@@ -1428,6 +1506,57 @@ function viewerMain() {
     if (row.children.length) { s.appendChild(row); s.appendChild(msg) }
     if (notes.children.length) s.appendChild(notes)
     return s
+  }
+  // §3-ي: المبلغ، وعنوان إنستاباي/رقم المحفظة بزرار نسخ، والكود، ورقم العملية.
+  // البرنامج عمره ما بيأكد الدفع لوحده: «دفعت» بيستنى حد في العيادة.
+  function payBox(k, r) {
+    const P = payload.pay || k.pay || {}
+    const box = el('div', 'paybox')
+    box.appendChild(el('h3', '', t('pay_h')))
+    box.appendChild(el('p', 'payamt', t('pay_amount').replace('{n}', String(r.price))))
+    const copyLine = (label, value) => {
+      const line = el('div', 'payline')
+      line.appendChild(el('span', 'paylab', label))
+      const v = el('bdi', 'payval', value); v.dir = 'ltr'; line.appendChild(v)
+      const c = el('button', 'btn small ghost', t('pay_copy'))
+      c.type = 'button'
+      c.onclick = async () => { try { await navigator.clipboard.writeText(value); c.textContent = t('pay_copied') } catch (e) {} }
+      line.appendChild(c)
+      return line
+    }
+    const methods = (Array.isArray(P.methods) ? P.methods : []).filter(m => m === 'instapay' || m === 'wallet')
+    methods.forEach(m => box.appendChild(copyLine(t(m === 'instapay' ? 'pay_insta' : 'pay_wallet'), String(P[m] || ''))))
+    if (P.name) box.appendChild(el('p', 'note', t('pay_to').replace('{n}', P.name)))
+    box.appendChild(el('p', 'note paycode', t('pay_code')))
+    box.appendChild(copyLine(t('pay_code_l'), String(r.code || '')))
+    const form = el('div', 'payform')
+    const how = el('label', 'hmf'); how.appendChild(el('span', '', t('pay_how')))
+    const sel = el('select')
+    methods.forEach(m => { const o = el('option', '', t(m === 'instapay' ? 'pay_insta' : 'pay_wallet')); o.value = m; sel.appendChild(o) })
+    how.appendChild(sel)
+    const refL = el('label', 'hmf'); refL.appendChild(el('span', '', t('pay_ref')))
+    const ref = el('input'); ref.maxLength = 40; ref.dir = 'ltr'; ref.autocomplete = 'off'; ref.placeholder = t('pay_ref_ph')
+    refL.appendChild(ref)
+    form.appendChild(how); form.appendChild(refL)
+    box.appendChild(form)
+    const go = el('button', 'btn small', t('pay_send')); go.type = 'button'
+    const msg = el('p', 'note askmsg')
+    go.onclick = async () => {
+      const v = ref.value.replace(/\s+/g, ' ').trim()
+      if (!/^[A-Za-z0-9 #._\/-]{3,40}$/.test(v)) { msg.textContent = t('pay_bad_ref'); return }
+      go.disabled = true; msg.textContent = ''
+      try {
+        const res = await fetch('/api/' + KIND + '/' + ID + '/pay', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ check: CHECK, k: k.k || '', rq: r.rq, m: sel.value, ref: v }) })
+        if (res.ok) { asked['pay' + r.rq] = 1; msg.textContent = t('pay_sent'); form.remove(); go.remove(); return }
+        const j = await res.json().catch(() => ({}))
+        msg.textContent = t(j.error === 'bad ref' ? 'pay_bad_ref' : res.status === 401 || res.status === 404 ? 'ask_again' : 'pay_fail')
+      } catch (e) { msg.textContent = t('pay_fail') }
+      go.disabled = false
+    }
+    box.appendChild(go); box.appendChild(msg)
+    box.appendChild(el('p', 'note', t('pay_note')))
+    return box
   }
   // «💡 تطعيمات مناسبة للسن» (أ-٩): اقتراحات البرنامج نفسها، وجنب كل تطعيم
   // «اسأل العيادة». مفيش رسالة بتطلع للأهل لوحدها: الرد من حد في العيادة.
@@ -1978,7 +2107,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .chart .gl{stroke:#e8edf1;stroke-width:1}.chart .ax{fill:#6c7a89;font-size:11px;font-family:inherit}
 .chart .pl{fill:none;stroke-width:1.3}.chart .pm{stroke:#9fb3c8}.chart .pe{stroke:#e0896f;stroke-dasharray:5 4}.chart .p50{stroke:#3d7a5a;stroke-width:2}
 .chart text.pm{fill:#7b8fa4;stroke:none}.chart text.pe{fill:#c8664a;stroke:none}.chart text.p50{fill:#3d7a5a;stroke:none;font-weight:700}
-.chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}.chart .dot.tmp{fill:#f59e0b;stroke:#fff;stroke-width:1.5}.uplist{display:grid;gap:10px}.uprow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.upwhat{display:grid;gap:2px;min-width:0}.upwhat small{display:block}.upst{font-size:.85rem;white-space:nowrap;color:var(--muted);align-self:start;margin-top:3px}.upwhat .nw{white-space:nowrap}.upst.wait{color:#b45309}.upst.ok{color:var(--brand)}.upbtn{grid-column:1/-1;justify-self:start;position:relative;overflow:hidden;cursor:pointer}.upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}.upbtn.busy{opacity:.6;pointer-events:none}.uprow .askmsg{grid-column:1/-1;margin:0}.uprow .askmsg:empty{display:none}.chart .tmpkey .sw{color:#f59e0b}.chart tr.tmp td{color:#b45309}
+.chart .kidl{fill:none;stroke:var(--brand);stroke-width:2.4}.chart .dot{fill:var(--brand);stroke:#fff;stroke-width:1.5}.chart .dot.birth{fill:#fff;stroke:var(--brand);stroke-width:2}.chart .dot.tmp{fill:#f59e0b;stroke:#fff;stroke-width:1.5}.uplist{display:grid;gap:10px}.uprow{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px}.upwhat{display:grid;gap:2px;min-width:0}.upwhat small{display:block}.upst{font-size:.85rem;white-space:nowrap;color:var(--muted);align-self:start;margin-top:3px}.upwhat .nw{white-space:nowrap}.upst.wait{color:#b45309}.upst.ok{color:var(--brand)}.upbtn{grid-column:1/-1;justify-self:start;position:relative;overflow:hidden;cursor:pointer}.upbtn input{position:absolute;inset:0;opacity:0;cursor:pointer}.upbtn.busy{opacity:.6;pointer-events:none}.uprow .askmsg{grid-column:1/-1;margin:0}.uprow .askmsg:empty{display:none}.asks td:nth-child(2){white-space:nowrap}.asks .payrow td{padding-top:0}.asks .paybtn{width:auto;padding:9px 18px;white-space:nowrap}.payst{display:block;font-weight:700}.payst.wait{color:#b45309}.payst.ok{color:#15803d}.payst.no{color:#b91c1c}.paybox{border:1px dashed #0a5e78;border-radius:14px;padding:14px;background:#f0f9ff;display:grid;gap:10px;margin-top:10px;max-width:560px}.paybox[hidden]{display:none}.paybox h3{margin:0;font-size:16px}.payamt{margin:0;font-weight:800;font-size:18px}.payline{display:grid;grid-template-columns:78px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px}.payline .paylab{color:var(--muted,#64748b);font-size:14px}.payline .payval{font-weight:700;font-size:16px;overflow-wrap:anywhere;text-align:start}.payline .btn.small{padding:7px 14px;min-width:64px}.paybox .note{margin:0}.payform{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}.payform .hmf{display:grid;gap:6px;margin:0}.payform select,.payform input{font:inherit;font-size:16px;border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:0 12px;height:46px;box-sizing:border-box;width:100%;background:var(--card,#fff);color:inherit}.paybox .payform .hmf{display:grid;grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:6px;margin:0;flex:none;min-width:0}.paybox .payform .hmf select,.paybox .payform .hmf input{width:100%;max-width:none}@media (max-width:559px){.payform{grid-template-columns:1fr}.payline{grid-template-columns:minmax(0,1fr) auto;row-gap:2px;min-height:0}.payline .paylab{grid-column:1/-1;font-size:13px}}.paybox>.btn.small{width:100%;padding:11px 12px}.chart .tmpkey .sw{color:#f59e0b}.chart tr.tmp td{color:#b45309}
 .chart .reads{margin-top:8px;font-size:13.5px}.chart .reads summary{cursor:pointer;color:var(--muted)}.chart th{text-align:start;color:var(--muted);font-weight:600;padding:6px}
 .hmrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}.hmsx{border:1px solid var(--line,#e2e8f0);border-radius:12px;padding:8px 12px 10px;margin:10px 0 0;display:grid;gap:6px}.hmsx legend{padding:0 6px;font-weight:700;font-size:14px}.hmtick{display:flex;gap:10px;align-items:center;font-size:15px;min-height:36px;cursor:pointer}.hmtick input{width:20px;height:20px;flex:none;margin:0}.part.sx{color:#b45309}.hmf{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;font-size:13px;color:var(--muted,#64748b)}.hmf input{font:inherit;font-size:16px;color:inherit;background:var(--card,#fff);border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:10px 12px;min-height:44px;width:100%;box-sizing:border-box}.hmf.hmtick1{flex-direction:row;justify-content:flex-start;align-items:center;gap:10px;font-size:15px;color:inherit;cursor:pointer;align-self:end;min-height:44px}.hmf.hmtick1 input{width:20px;height:20px;min-height:0;padding:0;flex:none;margin:0}.hmact{margin-top:12px}.hm td.nw{white-space:nowrap;text-align:start}.hm td .part{display:block;white-space:nowrap}@media (max-width:559px){.hmrow{grid-template-columns:1fr 1fr}.hmf.day{grid-column:1/-1}}.hmact .btn.small{width:100%;padding:11px 12px}.hm table{margin-top:10px}.askrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}.askrow .btn.small{width:100%;padding:11px 12px}.askmsg:empty{display:none}.asknotes{margin:10px 0 0;padding:0;list-style:none;color:var(--muted,#64748b);font-size:13px;line-height:1.7}.asknotes li{padding-inline-start:14px;position:relative}.asknotes li:before{content:'•';position:absolute;inset-inline-start:0}.vxlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}.vxcard{border:1px solid var(--line,#e2e8f0);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}.vxcard .note{margin:0}.vxcard .btn.small{width:100%;padding:11px 12px;margin-top:auto}.vxhead b{font-size:16px}.vxbr{font-size:13px}
 .upnote{display:block;margin-top:3px;white-space:normal;overflow-wrap:anywhere}.qaitem{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 10px}.qaitem p{margin:0}.qaq{white-space:pre-wrap;overflow-wrap:anywhere}

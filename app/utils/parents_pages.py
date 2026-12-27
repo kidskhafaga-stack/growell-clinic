@@ -305,6 +305,10 @@ def payload(patient):
     offered = pr.asks()
     if offered:
         out.update({"asks": offered, "k": pr.kid_token(patient.id), "reqs": pr.for_page(patient)})
+        # §3-ي «ادفع أونلاين»: where the clinic takes money, when it does.
+        pay = pr.pay_info()
+        if pay:
+            out["pay"] = pay
         # أ-٩ «💡 تطعيمات مناسبة للسن»: only when the clinic offers the
         # question, and only the program's own suggestions.
         if any(a["t"] == "vax" for a in offered):
@@ -454,6 +458,9 @@ def _send(page, body, dob_list, phones, user=None, force=False, days=None, log_i
     # Worker can refuse one the clinic does not offer.
     if page.kind in ("p", "f") and body.get("asks"):
         rec["asks"] = [a["t"] for a in body["asks"]]
+        # §3-ي — the Worker takes «دفعت» only from a page that offers it.
+        if body.get("pay") or any(k.get("pay") for k in (body.get("kids") or [])):
+            rec["pay"] = 1
     # And the readings it asks for (أ-١١), so the Worker takes only those.
     if page.kind in ("p", "f"):
         # Per child since the heart check (أ-١٢): every kind any child on
@@ -621,6 +628,9 @@ def family_payload(family, kids):
     offered = pr.asks()
     if offered:
         out["asks"] = offered
+        pay = pr.pay_info()
+        if pay:
+            out["pay"] = pay
     return out
 
 
