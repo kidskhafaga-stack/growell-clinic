@@ -28,10 +28,10 @@
   var EN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
   var L = EN ? { sent: 'Your request arrived — the clinic will call you.', failed: 'It did not go through. Please call the clinic.', later: 'Too many requests — please try again later.', watch: 'Watch',
                  dep_h: 'To confirm the booking, pay a deposit of', dep_off: 'It comes off the visit.', insta: 'InstaPay', wallet: 'Wallet', to: 'In the name of',
-                 copy: 'Copy', copied: 'Copied ✓', dep_note: 'Write the phone number you booked with in the transfer note. The clinic confirms the booking once the money arrives.' }
+                 copy: 'Copy', copied: 'Copied ✓', isnew: 'New', dep_note: 'Write the phone number you booked with in the transfer note. The clinic confirms the booking once the money arrives.' }
              : { sent: 'طلبك وصل — العيادة هتكلمك.', failed: 'الطلب ما وصلش. كلّم العيادة من فضلك.', later: 'طلبات كتير — جرّب كمان شوية.', watch: 'شوف الفيديو',
                  dep_h: 'علشان نأكد الحجز، ادفعوا عربون', dep_off: 'وبيتخصم من الكشف.', insta: 'إنستاباي', wallet: 'المحفظة', to: 'باسم',
-                 copy: 'انسخ', copied: 'اتنسخ ✓', dep_note: 'اكتبوا رقم التليفون اللي حجزتوا بيه في ملاحظة التحويل، والعيادة هتأكد الحجز لما الفلوس توصل.' };
+                 copy: 'انسخ', copied: 'اتنسخ ✓', isnew: 'جديد', dep_note: 'اكتبوا رقم التليفون اللي حجزتوا بيه في ملاحظة التحويل، والعيادة هتأكد الحجز لما الفلوس توصل.' };
   var SITE = null;
   // «إدارة موقعك»'s live preview hands the site over instead of the Worker.
   var PREVIEW = window.PP_PREVIEW || null;
@@ -55,9 +55,26 @@
     if (withBody && pick(item, 'body')) pick(item, 'body').split(/\n+/).forEach(function (p) { c.appendChild(el('p', '', p)); });
     return c;
   }
+  // An article: its picture on top, «جديد» for its first two weeks, its date.
+  function article(item) {
+    var c = el('article', 'pp-card pp-art');
+    if (/^data:image\/(png|jpeg|webp);base64,/.test(item.image || '')) {
+      var img = el('img', 'pp-art-img'); img.src = item.image; img.alt = pick(item, 'title'); img.loading = 'lazy';
+      c.appendChild(img);
+    }
+    var h = el('h3', '', pick(item, 'title'));
+    if (item['new']) h.appendChild(el('span', 'pp-new', L.isnew));
+    c.appendChild(h);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(item.date || '')) {
+      var d = new Date(item.date + 'T12:00:00');
+      c.appendChild(el('time', 'pp-art-date', d.toLocaleDateString(EN ? 'en-GB' : 'ar-EG-u-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' })));
+    }
+    if (pick(item, 'body')) pick(item, 'body').split(/\n+/).forEach(function (p) { c.appendChild(el('p', '', p)); });
+    return c;
+  }
   var DRAW = {
     services: function (s) { return (s.services || []).map(function (i) { return card(i, true); }); },
-    articles: function (s) { return (s.articles || []).map(function (i) { return card(i, true); }); },
+    articles: function (s) { return (s.articles || []).map(article); },
     videos: function (s) {
       return (s.videos || []).filter(function (v) { return /^https:\/\//.test(v.url || ''); }).map(function (v) {
         var c = card(v, false), a = el('a', 'pp-video', L.watch);
@@ -141,6 +158,13 @@
     '.pp-t-playful .pp-card:nth-child(4n+1){background:#fff7ed}.pp-t-playful .pp-card:nth-child(4n+2){background:#f0fdf4}.pp-t-playful .pp-card:nth-child(4n+3){background:#eff6ff}.pp-t-playful .pp-card:nth-child(4n+4){background:#fdf2f8}' +
     '.pp-t-playful .pp-card:hover{transform:rotate(-1deg) scale(1.02)}.pp-t-playful .pp-card h3::before{content:"\\2605  ";color:var(--pp-c)}' +
     '.pp-box .pp-photo img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:calc(var(--pp-r) - 4px);display:block}' +
+    '.pp-box .pp-art-img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;margin:0 0 12px;border-radius:calc(var(--pp-r) - 4px)}' +
+    '.pp-t-soft .pp-art-img,.pp-t-formal .pp-art-img,.pp-t-playful .pp-art-img{width:calc(100% + 32px);max-width:none;margin:-16px -16px 12px;border-radius:0}' +
+    '.pp-box .pp-card.pp-art{overflow:hidden}.pp-box .pp-art h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}' +
+    '.pp-new{font-size:.72em;font-weight:700;padding:2px 10px;border-radius:999px;background:#ef4444;color:#fff;animation:pp-glow 1.8s ease-in-out infinite}' +
+    '@keyframes pp-glow{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.45)}50%{box-shadow:0 0 0 7px rgba(239,68,68,0)}}' +
+    '.pp-art-date{display:block;font-size:.85em;opacity:.7;margin:-2px 0 6px}' +
+    '@media (prefers-reduced-motion:reduce){.pp-new{animation:none}}' +
     '.pp-box .pp-video{display:inline-block;margin-top:6px;padding:6px 14px;border-radius:999px;background:var(--pp-c);color:#fff;text-decoration:none}' +
     '.pp-box .pp-stars{color:#f59e0b;letter-spacing:2px}.pp-box .pp-review cite{opacity:.75;font-style:normal}' +
     '.pp-hours{display:grid;gap:8px}.pp-now{justify-self:start;padding:4px 12px;border-radius:999px;font-weight:700;font-size:.9em}' +

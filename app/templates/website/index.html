@@ -22,6 +22,19 @@
   .st-item form { display:inline; }
   .st-item img { width:64px; height:64px; object-fit:cover; border-radius:8px; }
   .st-off { opacity:.55; }
+  /* the article draft, as the website will show it */
+  .art-prev { border:1px solid var(--line); border-radius:14px; overflow:hidden; background:var(--card); margin:6px 0 12px; max-width:420px; }
+  .art-prev img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; }
+  .art-prev .art-ph { aspect-ratio:16/9; display:grid; place-items:center; background:repeating-linear-gradient(45deg,#f1f5f9 0 12px,#e2e8f0 12px 24px); color:var(--muted); font-size:.85rem; }
+  .art-prev .art-in { padding:12px 14px; }
+  .art-prev h3 { margin:0 0 2px; font-size:1.05rem; display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .art-prev p { margin:6px 0 0; white-space:pre-line; color:var(--ink,inherit); }
+  .art-new { font-size:.72rem; font-weight:700; padding:2px 10px; border-radius:999px; background:#ef4444; color:#fff; animation:art-glow 1.8s ease-in-out infinite; }
+  @keyframes art-glow { 0%,100% { box-shadow:0 0 0 0 rgba(239,68,68,.45); } 50% { box-shadow:0 0 0 7px rgba(239,68,68,0); } }
+  @media (prefers-reduced-motion:reduce) { .art-new { animation:none; } }
+  .art-seg { display:inline-flex; border:1px solid var(--line); border-radius:999px; overflow:hidden; margin-bottom:4px; }
+  .art-seg button { border:0; background:none; padding:4px 12px; cursor:pointer; font:inherit; }
+  .art-seg button.on { background:var(--green-600); color:#fff; }
   .st-review { padding:10px 0; border-bottom:1px solid var(--line); }
   .st-review:last-child { border-bottom:0; }
   .st-review blockquote { margin:4px 0; white-space:pre-line; }
@@ -129,12 +142,14 @@
       <section class="card gc-scale-in" data-site-kind="{{ kind }}" id="k-{{ kind }}">
         <h2 class="section-title" style="margin-top:0;">{{ t('site.k_' ~ kind) }} <span class="badge badge--muted">{{ by_kind[kind]|length }}</span></h2>
         {% if kind == 'photo' %}<p class="hint" style="margin:0 0 8px;"><i class="bi bi-exclamation-triangle"></i> {{ t('site.photo_rule') }}</p>{% endif %}
+        {% if kind == 'article' %}<p class="hint" style="margin:0 0 8px;"><i class="bi bi-newspaper"></i> {{ t('site.art_hint', n=new_days) }}</p>{% endif %}
         {% for i in by_kind[kind] %}
         <div class="st-item {{ '' if i.shown else 'st-off' }}" data-site-item="{{ i.id }}">
-          {% if kind == 'photo' %}<img src="{{ url_for('website.photo', item_id=i.id) }}" alt="">{% endif %}
+          {% if kind == 'photo' or (kind == 'article' and i.image) %}<img src="{{ url_for('website.photo', item_id=i.id) }}" alt="">{% endif %}
           <div style="flex:1;min-width:0;">
             <div class="st-t">{{ i.title_ar or '' }}{% if i.title_en %} · <span dir="ltr">{{ i.title_en }}</span>{% endif %}</div>
             {% if kind == 'video' %}<div class="st-b" dir="ltr">{{ i.url }}</div>{% elif i.body_ar %}<div class="st-b">{{ i.body_ar }}</div>{% endif %}
+            {% if kind == 'article' %}<div class="hint" style="font-size:.78rem;" data-article-date>{{ i.created_at.strftime('%Y-%m-%d') }}{% if (now_utc - i.created_at).days < new_days %} · <span class="badge badge--green" data-article-new>{{ t('site.art_is_new') }}</span>{% endif %}</div>{% endif %}
             {% if not i.shown %}<span class="badge badge--muted">{{ t('site.hidden') }}</span>{% endif %}
           </div>
           <div class="st-acts">
@@ -149,13 +164,33 @@
         {% endfor %}
         <details style="margin-top:10px;">
           <summary class="btn btn-outline btn-sm">{{ t('site.add_' ~ kind) }}</summary>
-          <form method="post" enctype="multipart/form-data" style="margin-top:10px;" data-site-add="{{ kind }}">
+          <form method="post" enctype="multipart/form-data" style="margin-top:10px;" data-site-add="{{ kind }}"{% if kind == 'article' %} x-data="artDraft()"{% endif %}>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action" value="add">
             <input type="hidden" name="kind" value="{{ kind }}">
-            <div class="form-row"><label>{{ t('site.title_ar') }}</label><input class="input" name="title_ar" maxlength="160" dir="rtl"></div>
-            <div class="form-row"><label>{{ t('site.title_en') }}</label><input class="input" name="title_en" maxlength="160" dir="ltr"></div>
-            {% if kind in ('service', 'article') %}
+            <div class="form-row"><label>{{ t('site.title_ar') }}</label><input class="input" name="title_ar" maxlength="160" dir="rtl"{% if kind == 'article' %} x-model="titleAr"{% endif %}></div>
+            <div class="form-row"><label>{{ t('site.title_en') }}</label><input class="input" name="title_en" maxlength="160" dir="ltr"{% if kind == 'article' %} x-model="titleEn"{% endif %}></div>
+            {% if kind == 'article' %}
+            <div class="form-row"><label>{{ t('site.body_ar') }}</label><textarea class="input" name="body_ar" rows="5" dir="rtl" x-model="bodyAr"></textarea></div>
+            <div class="form-row"><label>{{ t('site.body_en') }}</label><textarea class="input" name="body_en" rows="5" dir="ltr" x-model="bodyEn"></textarea></div>
+            <div class="form-row"><label>{{ t('site.art_image') }}</label><input class="input" name="image" type="file" accept="image/png,image/jpeg,image/webp" @change="pick($event)" data-article-image></div>
+            <label x-show="img" x-cloak style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;"><input type="checkbox" name="consent_ok" value="1"> {{ t('site.art_consent') }}</label>
+            <div data-article-preview>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+                <strong><i class="bi bi-eye"></i> {{ t('site.art_preview') }}</strong>
+                <span class="art-seg"><button type="button" :class="lang==='ar' && 'on'" @click="lang='ar'">ع</button><button type="button" :class="lang==='en' && 'on'" @click="lang='en'">EN</button></span>
+              </div>
+              <div class="art-prev" :dir="lang==='en' ? 'ltr' : 'rtl'">
+                <template x-if="img"><img :src="img" alt=""></template>
+                <template x-if="!img"><div class="art-ph">{{ t('site.art_no_image') }}</div></template>
+                <div class="art-in">
+                  <h3><span x-text="title() || '{{ t('site.art_title_here') }}'"></span> <span class="art-new" x-text="lang==='en' ? 'New' : 'جديد'"></span></h3>
+                  <div class="hint" style="font-size:.8rem;" x-text="today()"></div>
+                  <p x-text="body() || '{{ t('site.art_body_here') }}'"></p>
+                </div>
+              </div>
+            </div>
+            {% elif kind == 'service' %}
             <div class="form-row"><label>{{ t('site.body_ar') }}</label><textarea class="input" name="body_ar" rows="4" dir="rtl"></textarea></div>
             <div class="form-row"><label>{{ t('site.body_en') }}</label><textarea class="input" name="body_en" rows="4" dir="ltr"></textarea></div>
             {% elif kind == 'video' %}
@@ -351,6 +386,25 @@
 </div>
 
 <script>
+function artDraft() {
+  return {
+    titleAr: '', titleEn: '', bodyAr: '', bodyEn: '', img: '', lang: 'ar',
+    title() { return this.lang === 'en' ? (this.titleEn || this.titleAr) : (this.titleAr || this.titleEn); },
+    body() { return this.lang === 'en' ? (this.bodyEn || this.bodyAr) : (this.bodyAr || this.bodyEn); },
+    today() {
+      return new Date().toLocaleDateString(this.lang === 'en' ? 'en-GB' : 'ar-EG-u-nu-latn',
+                                           { day: 'numeric', month: 'long', year: 'numeric' });
+    },
+    pick(ev) {
+      const f = ev.target.files && ev.target.files[0];
+      this.img = '';
+      if (!f || !/^image\/(png|jpeg|webp)$/.test(f.type)) return;
+      const r = new FileReader();
+      r.onload = () => { this.img = r.result; };
+      r.readAsDataURL(f);
+    },
+  };
+}
 function siteScreen() {
   return {
     tab: {{ tab|tojson }},

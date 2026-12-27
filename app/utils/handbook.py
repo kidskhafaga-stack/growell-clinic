@@ -5600,6 +5600,19 @@ SECTIONS = [
              "that closes at midday); «Saturday's for every day» fills the rest. The website shows the table "
              "and tells parents «Open now» or «Closed now». All of it reaches the website when you press "
              "«Publish to the website»."),
+            ("<b>المقالات على موقعك (٢٧ ديسمبر):</b> في «إدارة موقعك» ← «المحتوى» ← «المقالات» دوس "
+             "«زوّد مقال»: اكتب العنوان والكلام (عربي وإنجليزي)، واختار <b>صورة للمقال</b> لو حابب. "
+             "تحت الخانات بيظهر <b>شكل المقال على موقعك</b> وهو بيتكتب — بالصورة والتاريخ وعلامة "
+             "«جديد» — وتقدر تقلّبه عربي/إنجليزي قبل ما تزوّده. لو فيه صورة لازم تعلّم إنها مفيهاش طفل "
+             "أو إن أهله وافقوا كتابة. على الموقع الأحدث بيبقى فوق، ومكتوب عليه «جديد» أول ١٤ يوم. "
+             "وبعد ما تزوّده دوس «انشر على الموقع».",
+             "<b>Articles on your website (27 Dec):</b> in «Your website» → «Content» → «Articles» press "
+             "«Add an article»: write the title and the text (Arabic and English) and choose <b>a picture</b> "
+             "if you like. Under the boxes, <b>the article as your website will show it</b> appears as you "
+             "type — with its picture, date and «New» mark — and you can switch it Arabic/English before "
+             "adding it. With a picture, tick that there is no child in it or that the family agreed in "
+             "writing. On the website the newest is first and marked «New» for its first 14 days. After "
+             "adding it, press «Publish to the website»."),
             ("<b>لينكات الحملات</b>: لكل بوست أو إعلان لينك بعلامة مصدر (ومعاه "
              "دكتور لو حبيت)، عشان تقرير العملاء المحتملين يقولك أنهي حملة "
              "جابت حجوزات.",

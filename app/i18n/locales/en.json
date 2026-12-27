@@ -19567,7 +19567,16 @@
     "live_f_phone": "Phone number",
     "live_f_msg": "Your message (optional)",
     "live_f_send": "Send the request",
-    "s_logo": "With the logo"
+    "s_logo": "With the logo",
+    "art_image": "The article's picture (optional)",
+    "art_consent": "There is no child in the picture, or the child's family agreed in writing to its publication.",
+    "err_article_consent": "Tick that there is no child in the picture or that the family agreed in writing — or remove the picture.",
+    "art_preview": "How the article will look on your website",
+    "art_no_image": "No picture",
+    "art_title_here": "The article's title shows here",
+    "art_body_here": "The article's text shows here…",
+    "art_is_new": "New on the website",
+    "art_hint": "An article shows on your website with its picture and date, newest first, marked «New» for its first {n} days. After adding it, press «Publish to the website»."
   },
   "twofa": {
     "title": "Verification code",

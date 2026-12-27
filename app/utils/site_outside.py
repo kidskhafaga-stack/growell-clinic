@@ -47,6 +47,8 @@ VIDEO_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
 PHOTO_TYPES = {"image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp"}
 MAX_PHOTO = 600 * 1024
 MAX_PHOTOS = 24
+#: An article stays «جديد» on the website this many days after it was added.
+NEW_DAYS = 14
 MAX_REVIEWS = 30
 MASK = "…"
 
@@ -298,6 +300,19 @@ def photo_path(name):
     return path if name and os.path.isfile(path) else None
 
 
+def article_extra(item, today=None):
+    """An article's date, its «جديد» mark for ``NEW_DAYS`` days, and its
+    picture when the consent tick was given."""
+    added = (item.created_at or datetime.utcnow()).date()
+    today = today or datetime.utcnow().date()
+    out = {"date": added.isoformat(), "new": (today - added).days < NEW_DAYS}
+    if item.image and item.consent_ok:
+        uri = _photo_uri(item.image)
+        if uri:
+            out["image"] = uri
+    return out
+
+
 def _photo_uri(name):
     path = photo_path(name)
     if path is None:
@@ -383,6 +398,8 @@ def bundle():
         words = {"title_ar": item.title_ar or "", "title_en": item.title_en or ""}
         if item.kind in ("service", "article"):
             words.update(body_ar=item.body_ar or "", body_en=item.body_en or "")
+            if item.kind == "article":
+                words.update(article_extra(item))
             out[item.kind + "s"].append(words)
         elif item.kind == "video" and video_ok(item.url):
             words["url"] = item.url.strip()
@@ -393,6 +410,8 @@ def bundle():
             if uri:
                 words["image"] = uri
                 out["photos"].append(words)
+    # The newest article first, so a new one is the first a family sees.
+    out["articles"].sort(key=lambda x: x.get("date") or "", reverse=True)
     for fb in consented_reviews():
         if fb.site_shown and len(out["reviews"]) < MAX_REVIEWS:
             out["reviews"].append(review_out(fb))

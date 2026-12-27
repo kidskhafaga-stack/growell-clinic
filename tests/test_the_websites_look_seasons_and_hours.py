@@ -266,3 +266,36 @@ def test_the_live_preview_takes_only_the_allowed_look_values(clinic, boss):
     assert '"theme": "site"' in page and '"motion": "pop"' in page
     page = boss.get("/website/live?colour=%23AaBb09").get_data(as_text=True)
     assert '"colour": "#aabb09"' in page
+
+
+def test_an_article_goes_out_with_its_picture_date_and_new_mark(clinic, boss):
+    import io
+    from datetime import datetime
+
+    from PIL import Image
+
+    from app.models import SiteItem
+    from app.utils import site_outside as site
+
+    png = io.BytesIO(); Image.new("RGB", (32, 18), (200, 40, 40)).save(png, "PNG")
+    # A picture without the consent tick is refused.
+    boss.post("/website/", data={"action": "add", "kind": "article", "title_ar": "قديم",
+                                 "image": (io.BytesIO(png.getvalue()), "a.png")},
+              content_type="multipart/form-data")
+    with clinic["app"].app_context():
+        assert SiteItem.query.filter_by(kind="article").count() == 0
+    boss.post("/website/", data={"action": "add", "kind": "article", "title_ar": "قديم"})
+    boss.post("/website/", data={"action": "add", "kind": "article", "title_ar": "الحمى عند الأطفال",
+                                 "body_ar": "متى تقلق؟", "consent_ok": "1",
+                                 "image": (io.BytesIO(png.getvalue()), "a.png")},
+              content_type="multipart/form-data")
+    with clinic["app"].app_context():
+        old = SiteItem.query.filter_by(title_ar="قديم").one()
+        old.created_at = datetime.utcnow() - timedelta(days=site.NEW_DAYS + 1)
+        clinic["db"].session.commit()
+    arts = _bundle(clinic)["articles"]
+    assert [a["title_ar"] for a in arts] == ["الحمى عند الأطفال", "قديم"]
+    assert arts[0]["new"] is True and arts[1]["new"] is False
+    assert arts[0]["image"].startswith("data:image/png;base64,") and "image" not in arts[1]
+    page = boss.get("/website/").get_data(as_text=True)
+    assert "data-article-preview" in page and "data-article-new" in page

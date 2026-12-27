@@ -1,5 +1,7 @@
 """«إدارة موقعك» — the clinic's website from inside the clinic
 (``WEBSITE_PLAN.md``, ``utils/site_outside``)."""
+from datetime import datetime
+
 from flask import Response, abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
@@ -52,6 +54,19 @@ def index():
                 row.url = (request.form.get("url") or "").strip()[:500]
                 if not site.video_ok(row.url):
                     flash(t("site.err_video"), "danger")
+                    return _back()
+            if kind == "article" and request.files.get("image") and request.files["image"].filename:
+                # An article's picture (the owner, 27 Dec 2026: «المقالات بصورة»):
+                # the same rule as a photo — no child without the family's
+                # written consent.
+                row.consent_ok = request.form.get("consent_ok") == "1"
+                if not row.consent_ok:
+                    flash(t("site.err_article_consent"), "danger")
+                    return _back()
+                try:
+                    row.image = site.save_photo(request.files.get("image"))
+                except site.SiteError as exc:
+                    flash(t(f"site.err_{exc.reason}"), "danger")
                     return _back()
             if kind == "photo":
                 row.consent_ok = request.form.get("consent_ok") == "1"
@@ -123,6 +138,7 @@ def index():
         seasons=[(x, site.season_state(x)) for x in site.seasons()],
         season_kinds=site.SEASON_KINDS, max_seasons=site.MAX_SEASONS,
         hours=site.hours_table(), days=site.DAYS,
+        now_utc=datetime.utcnow(), new_days=site.NEW_DAYS,
         tab=request.args.get("tab") if request.args.get("tab") in TABS else "content")
 
 
