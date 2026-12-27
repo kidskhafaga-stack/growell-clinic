@@ -9,6 +9,8 @@ import SITE_JS from './site_js.js';
 //   POST /api/booking         → a family asks for an appointment (public)
 //   GET  /api/bookings        → the program collects the requests (key)
 //   POST /api/bookings/done   → {ids}: kept there, so deleted here (key)
+//   GET  /api/availability    → the days, times or places still free (public)
+//   PUT  /api/availability    → the program sends what is free (key)
 //
 // And the survey after a visit, on the clinic's own site (م-٩) — the same
 // page and the same moves as the survey page on Vercel (outside/survey), so
@@ -67,6 +69,59 @@ function text(v, max) {
   return typeof v === 'string' ? v.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max) : '';
 }
 
+// ---------------------------------------------- the free places (م-١٧)
+// The program sends what is free every few minutes; between two sends, the
+// requests this Worker has taken and the program has not collected yet are
+// taken off here, so two families do not get the same place.
+const MAX_AVAILABILITY = 200000;
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const DAYSTR = /^\d{4}-\d{2}-\d{2}$/;
+
+function cleanAvailability(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.days)) return null;
+  const mode = raw.mode === 'number' ? 'number' : 'time';
+  const days = [];
+  for (const x of raw.days.slice(0, 62)) {
+    if (!x || !DAYSTR.test(x.d || '')) continue;
+    if (mode === 'time') days.push({ d: x.d, slots: (Array.isArray(x.slots) ? x.slots : []).filter((t) => HHMM.test(t)).slice(0, 200) });
+    else if (x.open === true) days.push({ d: x.d, open: true });
+    else days.push({ d: x.d, left: Math.max(0, parseInt(x.left, 10) || 0) });
+  }
+  return { mode, at: String(raw.at || '').slice(0, 25), days };
+}
+
+async function keepAvailability(env, raw) {
+  const clean = raw ? cleanAvailability(raw) : null;
+  if (clean) await env.SITE.put('availability', JSON.stringify(clean));
+  else await env.SITE.delete('availability');
+}
+
+async function liveAvailability(env) {
+  const kept = await env.SITE.get('availability');
+  if (!kept) return null;
+  const live = JSON.parse(kept);
+  const today = new Date().toISOString().slice(0, 10);
+  live.days = live.days.filter((x) => x.d >= today);
+  const listed = await env.SITE.list({ prefix: 'bk:' });
+  for (const k of listed.keys) {
+    const v = await env.SITE.get(k.name);
+    if (!v) continue;
+    const b = JSON.parse(v);
+    const day = live.days.find((x) => x.d === b.wanted_date);
+    if (!day) continue;
+    if (day.slots) day.slots = day.slots.filter((t) => t !== b.wanted_time);
+    else if (typeof day.left === 'number') day.left = Math.max(0, day.left - 1);
+  }
+  return live;
+}
+
+function stillFree(live, booking) {
+  const day = live.days.find((x) => x.d === booking.wanted_date);
+  if (!day) return false;
+  if (live.mode === 'time') return day.slots.includes(booking.wanted_time);
+  return day.open === true || day.left > 0;
+}
+
 function cleanBooking(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   if (text(raw.website, 10)) return null;       // the hidden field a robot fills
@@ -75,7 +130,8 @@ function cleanBooking(raw) {
   const digits = phone.replace(/\D/g, '');
   if (!name || digits.length < 8 || digits.length > 15) return null;
   const wanted = /^\d{4}-\d{2}-\d{2}$/.test(raw.wanted_date || '') ? raw.wanted_date : '';
-  return { name, phone, wanted_date: wanted, message: text(raw.message, 1000),
+  const at = wanted && HHMM.test(raw.wanted_time || '') ? raw.wanted_time : '';
+  return { name, phone, wanted_date: wanted, wanted_time: at, message: text(raw.message, 1000),
            lang: raw.lang === 'en' ? 'en' : 'ar' };
 }
 
@@ -253,6 +309,24 @@ export default {
         if (got.bad || !got.value || got.value.version !== VERSION) return json({ ok: false, error: 'bad' }, 400);
         await env.SITE.put('site', JSON.stringify(got.value));
         await env.SITE.put('occasions', JSON.stringify(occasionDates(got.value.seasons)));
+        await keepAvailability(env, got.value.availability);
+        return json({ ok: true });
+      }
+      return json({ ok: false }, 405);
+    }
+
+    if (path === '/api/availability') {
+      if (req.method === 'GET') {
+        const live = await liveAvailability(env);
+        return json(live ? { ok: true, ...live } : { ok: true, off: true }, 200,
+          { ...CORS, 'Cache-Control': 'no-store' });
+      }
+      if (req.method === 'PUT') {
+        if (!authed(req, env)) return json({ ok: false }, 401);
+        const got = await readJson(req, MAX_AVAILABILITY);
+        if (got.tooBig) return json({ ok: false, error: 'too_big' }, 413);
+        if (got.bad || !got.value) return json({ ok: false, error: 'bad' }, 400);
+        await keepAvailability(env, got.value.off ? null : got.value);
         return json({ ok: true });
       }
       return json({ ok: false }, 405);
@@ -267,6 +341,9 @@ export default {
       const got = await readJson(req, MAX_BOOKING);
       const booking = got.value ? cleanBooking(got.value) : null;
       if (!booking) return json({ ok: false, error: 'bad' }, 400, CORS);
+      // With the free places on, only a day (and a time) still free is taken.
+      const live = await liveAvailability(env);
+      if (live && !stillFree(live, booking)) return json({ ok: false, error: 'full' }, 409, CORS);
       await env.SITE.put(rlKey, String(used + 1), { expirationTtl: 3600 });
       const id = newId();
       booking.id = id;

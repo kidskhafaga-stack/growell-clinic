@@ -83,6 +83,7 @@
   .seg { display:inline-flex; border:1.5px solid var(--line); border-radius:999px; overflow:hidden; }
   .seg button { border:0; background:transparent; padding:5px 12px; font:inherit; cursor:pointer; color:inherit; }
   .seg button.on { background:var(--green-600); color:#fff; }
+.free-peek{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.free-day{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border:1px solid var(--border,#e2e8f0);border-radius:12px;font-size:.85rem;min-width:92px}.free-day.free-full{opacity:.55;text-decoration:line-through}
 </style>
 
 <div x-data="siteScreen()" x-init="init()">
@@ -334,6 +335,30 @@
       <button class="btn btn-outline gc-press" type="button" @click="copySat()" data-hours-copy><i class="bi bi-files"></i> {{ t('site.h_copy') }}</button>
       {% if hours %}<button class="btn btn-outline gc-press" type="submit" name="h-clear" value="1" data-hours-clear><i class="bi bi-x-lg"></i> {{ t('site.h_clear') }}</button>{% endif %}
     </div>
+  </form>
+
+  <form method="post" class="card gc-scale-in" x-show="tab==='hours'" {% if tab != 'hours' %}x-cloak{% endif %} data-site-free style="margin-top:14px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="free"><input type="hidden" name="tab" value="hours">
+    <h2 class="section-title" style="margin-top:0;"><i class="bi bi-calendar-check"></i> {{ t('site.free_title') }}</h2>
+    <p class="hint" style="margin-top:-4px;">{{ t('site.free_hint_' ~ queue_mode) }}</p>
+    <label style="display:flex;gap:8px;align-items:center;cursor:pointer;margin:6px 0;"><input type="checkbox" name="free_on" value="1" {{ 'checked' if free_on }} data-free-on> {{ t('site.free_on') }}</label>
+    <div class="form-row" style="max-width:260px;"><label for="free_days">{{ t('site.free_days') }}</label>
+      <input class="input" type="number" id="free_days" name="free_days" min="1" max="{{ free_days_max }}" value="{{ free_days }}"></div>
+    <p class="hint" style="margin:4px 0 10px;">{{ t('site.free_how') }} <a href="{{ url_for('appointments.schedules') }}">{{ t('appointments.schedules') }}</a></p>
+    {% if free_on and free_preview %}
+    <div class="free-peek" data-free-preview>
+      {% for x in free_preview.days[:7] %}
+      <span class="free-day{{ ' free-full' if (x.slots is defined and not x.slots) or (x.left is defined and x.left == 0) }}">
+        <b>{{ t('site.day_' ~ x.wd) }} {{ x.d[8:10] }}/{{ x.d[5:7] }}</b>
+        {% if x.slots is defined %}{{ t('site.free_n_times', n=x.slots|length) if x.slots else t('site.free_full') }}
+        {% elif x.left is defined %}{{ t('site.free_n_left', n=x.left) if x.left else t('site.free_full') }}
+        {% else %}{{ t('site.free_open') }}{% endif %}
+      </span>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="st-acts"><button class="btn btn-primary gc-press" type="submit" data-free-save><i class="bi bi-check2"></i> {{ t('common.save') }}</button></div>
   </form>
 
   {# ------------------------------------------------------------ reviews #}

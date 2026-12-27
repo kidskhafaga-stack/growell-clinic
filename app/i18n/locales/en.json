@@ -722,7 +722,11 @@
     "step_what": "The visit",
     "step_what_sub": "optional",
     "pay_held": "Money held for a visit that is not happening",
-    "pay_held_settle": "Settle the bill"
+    "pay_held_settle": "Settle the bill",
+    "online_patients": "Of them online",
+    "online_patients_hint": "Of «Max patients», how many places are for booking from the website and the family's page. The desk books the rest, and on the day itself whatever online left unused opens to the clinic. Empty = no separate online count.",
+    "max_short": "max {n}",
+    "online_short": "{n} online"
   },
   "appt_types": {
     "new": "New visit",
@@ -19579,7 +19583,17 @@
     "art_title_here": "The article's title shows here",
     "art_body_here": "The article's text shows here…",
     "art_is_new": "New on the website",
-    "art_hint": "An article shows on your website with its picture and date, newest first, marked «New» for its first {n} days. After adding it, press «Publish to the website»."
+    "art_hint": "An article shows on your website with its picture and date, newest first, marked «New» for its first {n} days. After adding it, press «Publish to the website».",
+    "free_title": "Booking from the website: free places only",
+    "free_hint_time": "The clinic books by time, so families see only the free days and times and choose from them. A time booked — at the clinic or online — goes from the website within minutes.",
+    "free_hint_number": "The clinic books by turn, so families see the days and how many places are left on each. A full day closes on the website by itself.",
+    "free_on": "Show only the free places on the website",
+    "free_days": "How many days ahead",
+    "free_how": "The days, times and counts come from the doctors' schedules — including «Max patients» and «Of them online»:",
+    "free_n_times": "{n} free times",
+    "free_n_left": "{n} left",
+    "free_full": "Full",
+    "free_open": "Open"
   },
   "twofa": {
     "title": "Verification code",

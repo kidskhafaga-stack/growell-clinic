@@ -595,7 +595,9 @@ def create():
         # Held before the slot is asked about, so a desk booking the same
         # time in the same instant waits for this one and is told it is gone.
         hold_the_diary(doctor_id)
-        error = _validate_booking(patient_id, doctor_id, on_date, slot)
+        error = _validate_booking(
+            patient_id, doctor_id, on_date, slot,
+            online=_is_online(_open_request(request.form.get("from_request", type=int))))
         # A quick registration has had its one service: what the clinic asks
         # for is filled in before the next — where the clinic switched that on
         # (`utils/patient_basics.needs_completion`). Never for a child in the
@@ -921,7 +923,16 @@ def slots():
     exclude_id = request.args.get("exclude_id", type=int)
     if not doctor_id or not on_date:
         return jsonify({"slots": []})
-    return jsonify({"slots": available_slots(doctor_id, on_date, exclude_id=exclude_id)})
+    online = _is_online(_open_request(request.args.get("from_request", type=int)))
+    return jsonify({"slots": available_slots(doctor_id, on_date, exclude_id=exclude_id,
+                                             online=online)})
+
+
+def _is_online(booking_request):
+    """A family's own online request may take the places kept for online."""
+    from app.utils.appointments import ONLINE_SOURCES
+
+    return bool(booking_request is not None and booking_request.source in ONLINE_SOURCES)
 
 
 @appointments_bp.route("/next-available")
@@ -1632,6 +1643,12 @@ def schedules():
         end_raw = request.form.get("end_time") or ""
         slot_minutes = request.form.get("slot_minutes", type=int) or 15
         max_patients = request.form.get("max_patients", type=int)
+        # «منهم أونلاين»: never more than the window's own cap.
+        online_patients = request.form.get("online_patients", type=int)
+        if online_patients is not None:
+            online_patients = max(online_patients, 0)
+            if max_patients is not None:
+                online_patients = min(online_patients, max_patients)
 
         error = _validate_schedule(doctor_id, weekday, start_raw, end_raw)
         if error:
@@ -1652,6 +1669,7 @@ def schedules():
             end_time=datetime.strptime(end_raw, "%H:%M").time(),
             slot_minutes=slot_minutes,
             max_patients=max_patients,
+            online_patients=online_patients,
             start_date=_opt_date("start_date"),
             end_date=_opt_date("end_date"),
             season_label=(request.form.get("season_label") or "").strip() or None,
@@ -1781,7 +1799,7 @@ def _back_to_board(appt):
                             doctor_id=appt.doctor_id))
 
 
-def _validate_booking(patient_id, doctor_id, on_date, slot):
+def _validate_booking(patient_id, doctor_id, on_date, slot, online=False):
     if not patient_id or not db.session.get(Patient, patient_id):
         return t("common.required") + ": " + t("appointments.patient")
     if not doctor_id:
@@ -1810,7 +1828,7 @@ def _validate_booking(patient_id, doctor_id, on_date, slot):
     except ValueError:
         return t("appointments.invalid_time")
     # Conflict prevention: re-check the slot is genuinely free server-side.
-    if slot not in available_slots(doctor_id, on_date):
+    if slot not in available_slots(doctor_id, on_date, online=online):
         return t("appointments.slot_taken")
     return None
 

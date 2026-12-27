@@ -37,7 +37,7 @@
   </form>
 </div>
 
-<div class="grid" style="grid-template-columns:1.4fr 1fr;align-items:start;">
+<div class="grid sched-grid" style="align-items:start;">
   <!-- Existing windows by weekday -->
   <div class="card gc-scale-in" style="animation-delay:0.1s;">
     <h2 class="section-title"><i class="bi bi-calendar2-week"></i> {{ t('appointments.schedules') }}</h2>
@@ -50,6 +50,8 @@
           <span class="window-pill" {{ 'style=background:#fdf6ec;border-color:#f0d9a8;' if w.is_seasonal else '' }}>
             <i class="bi bi-clock"></i> {{ w.start_time.strftime('%H:%M') }}–{{ w.end_time.strftime('%H:%M') }}
             · {{ w.slot_minutes }}{{ t('patients.m_short') }}
+            {% if w.max_patients %}· {{ t('appointments.max_short', n=w.max_patients) }}{% endif %}
+            {% if w.online_patients is not none %}<span data-online-share style="color:#0f766e;font-size:0.8rem;"><i class="bi bi-globe2"></i> {{ t('appointments.online_short', n=w.online_patients) }}</span>{% endif %}
             {% if w.is_seasonal %}<span style="color:#b45309;font-size:0.78rem;"><i class="bi bi-moon-stars"></i> {{ w.season_label or t('appointments.seasonal') }} ({{ w.start_date or '…' }} → {{ w.end_date or '…' }})</span>{% endif %}
             <form method="post" action="{{ url_for('appointments.delete_schedule', schedule_id=w.id) }}" style="display:inline;">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -86,7 +88,10 @@
           <input class="input" type="number" id="slot_minutes" name="slot_minutes" value="15" min="5" max="120"></div>
         <div class="form-row"><label for="max_patients">{{ t('appointments.max_patients') }}</label>
           <input class="input" type="number" id="max_patients" name="max_patients" min="1"></div>
+        <div class="form-row"><label for="online_patients">{{ t('appointments.online_patients') }}</label>
+          <input class="input" type="number" id="online_patients" name="online_patients" min="0" data-online-patients></div>
       </div>
+      <p class="hint" style="margin:-2px 0 8px;">{{ t('appointments.online_patients_hint') }}</p>
       <details style="margin:8px 0;">
         <summary style="cursor:pointer;color:#b45309;font-size:0.9rem;"><i class="bi bi-moon-stars"></i> {{ t('appointments.seasonal_window') }}</summary>
         <p class="hint" style="margin-top:6px;">{{ t('appointments.seasonal_hint') }}</p>
@@ -105,7 +110,7 @@
 </div>
 
 <!-- Time off & breaks -->
-<div class="grid" style="grid-template-columns:1.4fr 1fr;align-items:start;margin-top:18px;">
+<div class="grid sched-grid" style="align-items:start;margin-top:18px;">
   <div class="card gc-scale-in">
     <h2 class="section-title"><i class="bi bi-calendar-x"></i> {{ t('appointments.time_off_title') }}</h2>
     {% if exceptions %}
@@ -165,6 +170,9 @@
 
 {% block head %}
 <style>
+  /* Two columns on a wide screen, one on a phone (it used to scroll sideways). */
+  .sched-grid { grid-template-columns:1.4fr 1fr; }
+  @media (max-width: 820px) { .sched-grid { grid-template-columns:1fr; } }
   .type-tag { display:inline-block; padding:2px 9px; border-radius:999px; font-size:0.74rem; font-weight:600; }
   .tt-red{background:#fee2e2;color:#b91c1c;} .tt-orange{background:#ffedd5;color:#c2410c;}
 </style>

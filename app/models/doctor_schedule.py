@@ -25,6 +25,9 @@ class DoctorSchedule(db.Model):
     end_time = db.Column(db.Time, nullable=False)
     slot_minutes = db.Column(db.Integer, default=15, nullable=False)
     max_patients = db.Column(db.Integer)  # optional daily cap
+    # Of those, how many are kept for families booking online — the website
+    # and the family's page (WEBSITE_PLAN م-١٧). Empty: no separate count.
+    online_patients = db.Column(db.Integer)
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     # Optional seasonal window (e.g. Ramadan): a row with a date range overrides
     # the always-on schedule while the date falls inside it, then reverts.

@@ -24,7 +24,7 @@ import re
 import urllib.error
 import urllib.request
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from urllib.parse import urlparse
 
 from app.data_home import upload_dir
@@ -441,6 +441,8 @@ def bundle():
     table = hours_table()
     if table:
         out["hours_table"] = table
+    if free_on():
+        out["availability"] = availability()
     return out
 
 
@@ -458,6 +460,150 @@ def deposit():
     if pay is None or pounds <= 0 or pr.config("appt")["pay"] != "paid":
         return None
     return {"amount": pounds, "instapay": pay["instapay"], "wallet": pay["wallet"], "name": pay["name"]}
+
+
+# ------------------------------------------------ the free places (م-١٧)
+#: On («1») the site's booking offers only what is still free.
+FREE_KEY = "site_free_slots"
+#: How many days ahead the site offers.
+FREE_DAYS_KEY = "site_free_days"
+FREE_DAYS, FREE_DAYS_MAX = 14, 60
+#: How often the program brings in the site's requests and sends what is
+#: free again, from the screens' heartbeat (``utils/heartbeat``).
+SYNC_MINUTES = 3
+
+
+def free_on():
+    from app.models import Setting
+
+    return (Setting.get(FREE_KEY) or "") == "1"
+
+
+def free_days():
+    from app.models import Setting
+
+    try:
+        n = int(Setting.get(FREE_DAYS_KEY) or FREE_DAYS)
+    except (TypeError, ValueError):
+        n = FREE_DAYS
+    return min(max(n, 1), FREE_DAYS_MAX)
+
+
+def save_free(form):
+    from app.models import Setting
+
+    Setting.set(FREE_KEY, "1" if form.get("free_on") == "1" else "")
+    try:
+        n = int(form.get("free_days") or FREE_DAYS)
+    except ValueError:
+        n = FREE_DAYS
+    Setting.set(FREE_DAYS_KEY, str(min(max(n, 1), FREE_DAYS_MAX)))
+
+
+def availability(today=None):
+    """What a family booking online may still choose, day by day (WEBSITE_PLAN
+    م-١٧) — from the same rule the desk books by (``appointments``): each
+    doctor's schedule that day, the time off, what is booked, the daily cap
+    and the share kept for online (``day_is_full``).
+
+    The clinic's «ترتيب الكشف» (``queue_turns.mode``) decides what is shown:
+    by time, the times still free — less the times families already asked for
+    online and the clinic has not booked yet; by number, how many places are
+    left that day. A day with no cap anywhere is just «open». ::
+
+        {"mode": "time", "at": "…Z", "days": [{"d": "2026-12-28", "slots": ["15:00", …]}, …]}
+        {"mode": "number", "at": "…Z", "days": [{"d": "…", "left": 7}, {"d": "…", "open": true}]}
+    """
+    from app.models import BookingRequest, DoctorSchedule, User
+    from app.models.booking_request import OPEN_STATUSES
+    from app.utils import appointments as ap
+    from app.utils import queue_turns
+
+    today = today or ap.local_today()
+    how = queue_turns.mode()
+    doctor_ids = [d for (d,) in (db.session.query(DoctorSchedule.doctor_id)
+                                 .join(User, User.id == DoctorSchedule.doctor_id)
+                                 .filter(DoctorSchedule.is_active.is_(True),
+                                         User.is_active.is_(True)).distinct())]
+    asked = {}
+    for r in (BookingRequest.query
+              .filter(BookingRequest.source.in_(ap.ONLINE_SOURCES),
+                      BookingRequest.status.in_(OPEN_STATUSES),
+                      BookingRequest.wanted_date >= today).all()):
+        asked.setdefault(r.wanted_date, []).append(r.wanted_time or "")
+    days = []
+    for n in range(free_days()):
+        day = today + timedelta(days=n)
+        waiting = asked.get(day, [])
+        open_doctors, slots, left, share_left, unlimited = 0, set(), 0, None, False
+        for doc in doctor_ids:
+            windows = ap.schedules_for(doc, day)
+            if not windows or any(e.is_full_day for e in ap.day_exceptions(doc, day)):
+                continue
+            open_doctors += 1
+            free = ap.available_slots(doc, day, online=True)
+            slots.update(free)
+            cap = ap.day_capacity(windows)
+            share = ap.online_capacity(windows)
+            if share is not None:
+                share_left = (share_left or 0) + max(share - ap.online_count(doc, day), 0)
+            if cap is None:
+                unlimited = True
+            elif free or how == "number":
+                left += max(cap - ap.active_count(doc, day), 0)
+        if not open_doctors:
+            continue
+        if share_left is not None:
+            share_left = max(share_left - len(waiting), 0)
+        if how == "time":
+            free = sorted(slots - set(waiting))
+            if share_left is not None and share_left <= 0:
+                free = []
+            days.append({"d": day.isoformat(), "slots": free})
+        else:
+            counts = [x for x in (None if unlimited else max(left - len(waiting), 0),
+                                  share_left) if x is not None]
+            days.append({"d": day.isoformat(), "left": min(counts)} if counts
+                        else {"d": day.isoformat(), "open": True})
+    return {"mode": how, "at": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"), "days": days}
+
+
+def push_availability():
+    """Send ``availability()`` alone — lighter than the whole site."""
+    if not configured():
+        raise SiteError("not_configured")
+    _call("PUT", "/api/availability", availability() if free_on() else {"off": True})
+
+
+def maybe_sync(min_gap_minutes=SYNC_MINUTES):
+    """From the screens' heartbeat: every few minutes, bring in the site's new
+    requests and send what is free again — so a place booked at the desk, or
+    online, is gone from the site within minutes. Only with «المواعيد الفاضية
+    بس» on and the site connected; the turn is taken with ``Setting.swap``, as
+    the WhatsApp queue's is. Never raises."""
+    from app.models import Setting
+
+    if not (free_on() and configured()):
+        return None
+    try:
+        now = datetime.utcnow()
+        last = Setting._read("site_free_last_sync")
+        if last:
+            try:
+                if now - datetime.fromisoformat(last) < timedelta(minutes=min_gap_minutes):
+                    return None
+            except ValueError:
+                pass
+        if not Setting.swap("site_free_last_sync", last, now.isoformat()):
+            db.session.rollback()
+            return None
+        db.session.commit()
+        made = pull_bookings()
+        push_availability()
+        return made
+    except Exception:  # noqa: BLE001 — a heartbeat never breaks a screen
+        db.session.rollback()
+        return None
 
 
 # -------------------------------------------------------------- the moves
@@ -499,9 +645,11 @@ def pull_bookings(user=None, ip_address=None):
         except ValueError:
             pass
         try:
+            at = str(item.get("wanted_time") or "")
             take(None, contact_name=item.get("name"), contact_phone=item.get("phone"),
                  wanted_date=wanted, message=item.get("message"), source="website",
-                 ip_address=ip_address)
+                 ip_address=ip_address,
+                 wanted_time=at if wanted and _TIME.match(at) else None)
             made += 1
         except ValueError:
             continue

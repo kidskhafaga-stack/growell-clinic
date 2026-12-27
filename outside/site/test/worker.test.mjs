@@ -87,4 +87,43 @@ assert.equal(readFileSync(new URL('../site_js.js', import.meta.url), 'utf8'), bu
 // Loaded from the Worker, it talks to the Worker it came from.
 const js = readFileSync(new URL('../site.js', import.meta.url), 'utf8');
 assert.ok(js.includes("me.getAttribute('data-api')) || FROM"));
+// م-١٧ — the free places. Off: the site's own date box, and any day books.
+const free = await (await call('/api/availability')).json();
+assert.equal(free.off, true);
+const D1 = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+const D2 = new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10);
+assert.equal((await call('/api/availability', { method: 'PUT', body: '{}' })).status, 401);
+const times = { mode: 'time', at: 'x', days: [{ d: D1, slots: ['15:00', '15:15', 'bad'] }, { d: D2, slots: [] }] };
+assert.equal((await call('/api/availability', { method: 'PUT', headers: auth, body: JSON.stringify(times) })).status, 200);
+let live = await (await call('/api/availability')).json();
+assert.deepEqual(live.days[0].slots, ['15:00', '15:15']);              // nothing but HH:MM
+// A full day, a time not offered, no time at all: refused as «full».
+assert.equal((await book({ name: 'أم سارة', phone: '01001234570', wanted_date: D2, wanted_time: '15:00' }, '7.7.7.1')).status, 409);
+assert.equal((await book({ name: 'أم سارة', phone: '01001234570', wanted_date: D1, wanted_time: '16:00' }, '7.7.7.1')).status, 409);
+assert.equal((await book({ name: 'أم سارة', phone: '01001234570', wanted_date: D1 }, '7.7.7.1')).status, 409);
+// A free time is taken — and is gone for the next family at once.
+assert.equal((await book({ name: 'أم سارة', phone: '01001234570', wanted_date: D1, wanted_time: '15:00' }, '7.7.7.1')).status, 200);
+live = await (await call('/api/availability')).json();
+assert.deepEqual(live.days[0].slots, ['15:15']);
+assert.equal((await book({ name: 'أم منى', phone: '01001234571', wanted_date: D1, wanted_time: '15:00' }, '7.7.7.2')).status, 409);
+list = await (await call('/api/bookings', { headers: auth })).json();
+assert.equal(list.bookings.at(-1).wanted_time, '15:00');
+// By turn: a count that goes down with each request, then «full».
+const turns = { mode: 'number', days: [{ d: D1, left: 1 }, { d: D2, open: true }] };
+assert.equal((await call('/api/availability', { method: 'PUT', headers: auth, body: JSON.stringify(turns) })).status, 200);
+live = await (await call('/api/availability')).json();
+assert.equal(live.days[0].left, 0);                                     // the 15:00 request still waits
+await call('/api/bookings/done', { method: 'POST', headers: auth, body: JSON.stringify({ ids: list.bookings.map((b) => b.id) }) });
+live = await (await call('/api/availability')).json();
+assert.equal(live.days[0].left, 1);
+assert.equal((await book({ name: 'أم منى', phone: '01001234571', wanted_date: D1 }, '7.7.7.2')).status, 200);
+assert.equal((await book({ name: 'أم هند', phone: '01001234572', wanted_date: D1 }, '7.7.7.3')).status, 409);
+assert.equal((await book({ name: 'أم هند', phone: '01001234572', wanted_date: D2 }, '7.7.7.3')).status, 200);
+// Turned off from the program — and publishing the site without it, too.
+assert.equal((await call('/api/availability', { method: 'PUT', headers: auth, body: '{"off":true}' })).status, 200);
+assert.equal((await (await call('/api/availability')).json()).off, true);
+assert.equal((await call('/api/site', { method: 'PUT', headers: auth, body: JSON.stringify({ ...site, availability: turns }) })).status, 200);
+assert.equal((await (await call('/api/availability')).json()).mode, 'number');
+assert.equal((await call('/api/site', { method: 'PUT', headers: auth, body: JSON.stringify(site) })).status, 200);
+assert.equal((await (await call('/api/availability')).json()).off, true);
 console.log('site worker: ok');

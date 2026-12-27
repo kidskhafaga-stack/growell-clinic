@@ -28,10 +28,10 @@
   var EN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
   var L = EN ? { sent: 'Your request arrived — the clinic will call you.', failed: 'It did not go through. Please call the clinic.', later: 'Too many requests — please try again later.', watch: 'Watch',
                  dep_h: 'To confirm the booking, pay a deposit of', dep_off: 'It comes off the visit.', insta: 'InstaPay', wallet: 'Wallet', to: 'In the name of',
-                 copy: 'Copy', copied: 'Copied ✓', isnew: 'New', credit1: 'PediaPro · Developed by Eng. Mohamed Khafaga', credit2: '© 2026 Eng. Mohamed Khafaga · All rights reserved · Protected under Egyptian Law No. 82 of 2002.', dep_note: 'Write the phone number you booked with in the transfer note. The clinic confirms the booking once the money arrives.' }
+                 copy: 'Copy', copied: 'Copied ✓', isnew: 'New', pick_d: 'Choose a day', pick_t: 'Choose a time', left: 'left', full: 'Full', open_day: 'Open', taken: 'That place was just taken — please choose another.', no_free: 'No free places in the coming days — please call the clinic.', must: 'Choose a day first.', must_t: 'Choose a time first.', credit1: 'PediaPro · Developed by Eng. Mohamed Khafaga', credit2: '© 2026 Eng. Mohamed Khafaga · All rights reserved · Protected under Egyptian Law No. 82 of 2002.', dep_note: 'Write the phone number you booked with in the transfer note. The clinic confirms the booking once the money arrives.' }
              : { sent: 'طلبك وصل — العيادة هتكلمك.', failed: 'الطلب ما وصلش. كلّم العيادة من فضلك.', later: 'طلبات كتير — جرّب كمان شوية.', watch: 'شوف الفيديو',
                  dep_h: 'علشان نأكد الحجز، ادفعوا عربون', dep_off: 'وبيتخصم من الكشف.', insta: 'إنستاباي', wallet: 'المحفظة', to: 'باسم',
-                 copy: 'انسخ', copied: 'اتنسخ ✓', isnew: 'جديد', credit1: 'برنامج PediaPro · تطوير Eng. Mohamed Khafaga', credit2: '© 2026 Eng. Mohamed Khafaga · جميع الحقوق محفوظة · محمي بموجب القانون المصري رقم 82 لسنة 2002.', dep_note: 'اكتبوا رقم التليفون اللي حجزتوا بيه في ملاحظة التحويل، والعيادة هتأكد الحجز لما الفلوس توصل.' };
+                 copy: 'انسخ', copied: 'اتنسخ ✓', isnew: 'جديد', pick_d: 'اختار اليوم', pick_t: 'اختار المعاد', left: 'فاضل', full: 'كامل', open_day: 'مفتوح', taken: 'المكان ده لسه متحجز حالاً — اختار غيره من فضلك.', no_free: 'مفيش أماكن فاضية في الأيام الجاية — كلّم العيادة من فضلك.', must: 'اختار اليوم الأول.', must_t: 'اختار المعاد الأول.', credit1: 'برنامج PediaPro · تطوير Eng. Mohamed Khafaga', credit2: '© 2026 Eng. Mohamed Khafaga · جميع الحقوق محفوظة · محمي بموجب القانون المصري رقم 82 لسنة 2002.', dep_note: 'اكتبوا رقم التليفون اللي حجزتوا بيه في ملاحظة التحويل، والعيادة هتأكد الحجز لما الفلوس توصل.' };
   var SITE = null;
   // «إدارة موقعك»'s live preview hands the site over instead of the Worker.
   var PREVIEW = window.PP_PREVIEW || null;
@@ -204,7 +204,14 @@
     '.pp-burst{z-index:2}.pp-burst u{position:absolute;left:50%;top:50%;width:7px;height:11px;background:var(--c);border-radius:2px;opacity:0;animation:pp-pop-c 1.3s cubic-bezier(.15,.7,.3,1) var(--d,0s) 1 forwards}' +
     '@keyframes pp-pop-c{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--x),var(--y)) rotate(var(--r))}}' +
     '@media (max-width:520px){.pp-season{gap:10px;padding:14px}.pp-s-logo{width:46px;height:46px}.pp-s-ico{font-size:1.6em}}' +
-    '@media (prefers-reduced-motion:reduce){.pp-fx{display:none}.pp-season,.pp-s-ico{animation:none}}';
+    '@media (prefers-reduced-motion:reduce){.pp-fx{display:none}.pp-season,.pp-s-ico{animation:none}}' +
+    // م-١٧ — the free days and times in the booking form
+    '.pp-free{--pp-c:#0ea5e9;display:grid;gap:8px;margin:4px 0}.pp-free-h{font-weight:700;font-size:.92em}' +
+    '.pp-free-row{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}.pp-free-times{flex-wrap:wrap;overflow:visible}' +
+    '.pp-free .pp-free-row button{font:inherit;font-weight:500;cursor:pointer;border:1.5px solid color-mix(in srgb,var(--pp-c) 35%,#cbd5e1);background:#fff;color:#0f172a;border-radius:12px;padding:7px 12px;line-height:1.35;flex:none;width:auto;margin:0;box-shadow:none;transition:background .15s,border-color .15s}' +
+    '.pp-free-day{display:flex;flex-direction:column;align-items:center;min-width:76px}.pp-free-day small{opacity:.75;font-size:.78em}' +
+    '.pp-free .pp-free-row button[aria-pressed=true]{background:var(--pp-c);border-color:var(--pp-c);color:#fff}.pp-free .pp-free-row button:disabled{opacity:.45;cursor:not-allowed;text-decoration:line-through}' +
+    '.pp-free-none{opacity:.8;font-size:.9em}';
   function css() {
     if (document.getElementById('pp-look-css')) return;
     var st = el('style'); st.id = 'pp-look-css'; st.textContent = LOOK_CSS; document.head.appendChild(st);
@@ -395,16 +402,78 @@
     form.appendChild(box);
   }
 
+  // م-١٧ — with the clinic's «المواعيد الفاضية بس» on, the date box becomes
+  // the free days, then the free times (booking by time) or the places left
+  // (booking by turn); a full day shows, crossed out. Off, nothing changes.
+  function dayLabel(d) {
+    var x = new Date(d + 'T12:00:00');
+    return [x.toLocaleDateString(EN ? 'en-GB' : 'ar-EG', { weekday: 'short' }),
+            x.toLocaleDateString(EN ? 'en-GB' : 'ar-EG', { day: 'numeric', month: 'numeric' })];
+  }
+  function freePlaces(form, live) {
+    var old = form.querySelector('.pp-free'); if (old) old.remove();
+    var date = form.elements.wanted_date;
+    if (!date || !live || live.off || !Array.isArray(live.days)) { if (date) { date.type = 'date'; date.hidden = false; } form._free = null; return; }
+    css();
+    var at = form.elements.wanted_time;
+    if (!at) { at = el('input'); at.type = 'hidden'; at.name = 'wanted_time'; form.appendChild(at); }
+    date.type = 'hidden'; date.value = ''; at.value = '';
+    form._free = live;
+    var box = el('div', 'pp-free'), days = el('div', 'pp-free-row'), times = el('div', 'pp-free-row pp-free-times');
+    var colour = SITE && SITE.look && SITE.look.colour;
+    if (/^#[0-9a-fA-F]{6}$/.test(colour || '')) box.style.setProperty('--pp-c', colour);
+    box.appendChild(el('div', 'pp-free-h', L.pick_d)); box.appendChild(days);
+    var tHead = el('div', 'pp-free-h', L.pick_t); tHead.hidden = true; box.appendChild(tHead); box.appendChild(times);
+    var any = false;
+    live.days.forEach(function (x) {
+      var b = el('button', 'pp-free-day'), lab = dayLabel(x.d), full;
+      b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+      b.appendChild(el('b', '', lab[0])); b.appendChild(el('span', '', lab[1]));
+      if (live.mode === 'time') { full = !(x.slots && x.slots.length); }
+      else { full = !(x.open || x.left > 0); b.appendChild(el('small', '', x.open ? L.open_day : full ? L.full : L.left + ' ' + x.left)); }
+      if (full) { b.disabled = true; if (live.mode === 'time') b.appendChild(el('small', '', L.full)); }
+      else any = true;
+      b.addEventListener('click', function () {
+        days.querySelectorAll('button').forEach(function (o) { o.setAttribute('aria-pressed', o === b ? 'true' : 'false'); });
+        date.value = x.d; at.value = ''; times.textContent = '';
+        tHead.hidden = live.mode !== 'time';
+        if (live.mode !== 'time') return;
+        x.slots.forEach(function (t) {
+          var tb = el('button', '', clock(t)); tb.type = 'button'; tb.setAttribute('aria-pressed', 'false');
+          tb.addEventListener('click', function () {
+            times.querySelectorAll('button').forEach(function (o) { o.setAttribute('aria-pressed', o === tb ? 'true' : 'false'); });
+            at.value = t;
+          });
+          times.appendChild(tb);
+        });
+      });
+      days.appendChild(b);
+    });
+    if (!any) box.appendChild(el('p', 'pp-free-none', L.no_free));
+    date.parentNode.insertBefore(box, date.nextSibling);
+  }
+  function loadFree(form) {
+    return fetch(API + '/api/availability').then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (live) { freePlaces(form, live); }).catch(function () {});
+  }
+
   function booking(form) {
+    loadFree(form);
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var data = {}, out = form.querySelector('[data-pp-result]') || form.appendChild(el('p', 'pp-result'));
-      ['name', 'phone', 'wanted_date', 'message', 'website'].forEach(function (k) {
+      ['name', 'phone', 'wanted_date', 'wanted_time', 'message', 'website'].forEach(function (k) {
         var f = form.elements[k]; data[k] = f ? f.value : '';
       });
+      if (form._free && !data.wanted_date) { out.textContent = L.must; return; }
+      if (form._free && form._free.mode === 'time' && !data.wanted_time) { out.textContent = L.must_t; return; }
       data.lang = EN ? 'en' : 'ar';
       fetch(API + '/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-        .then(function (r) { out.textContent = r.ok ? L.sent : (r.status === 429 ? L.later : L.failed); if (r.ok) { form.reset(); depositBox(form); } })
+        .then(function (r) {
+          out.textContent = r.ok ? L.sent : (r.status === 429 ? L.later : r.status === 409 ? L.taken : L.failed);
+          if (r.ok) { form.reset(); depositBox(form); }
+          if (r.ok || r.status === 409) loadFree(form);
+        })
         .catch(function () { out.textContent = L.failed; });
     });
   }
@@ -413,6 +482,7 @@
     // The preview sends nothing: «ابعت» shows what the family would see.
     SITE = PREVIEW;
     document.querySelectorAll('form[data-pp-booking]').forEach(function (form) {
+      if (PREVIEW.availability) freePlaces(form, PREVIEW.availability);
       form.addEventListener('submit', function (e) {
         e.preventDefault();
         var out = form.querySelector('[data-pp-result]') || form.appendChild(el('p', 'pp-result'));
