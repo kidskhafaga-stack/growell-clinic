@@ -14,8 +14,13 @@
   var me = document.currentScript;
   var API = ((me && me.getAttribute('data-api')) || '').replace(/\/+$/, '');
   var EN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
-  var L = EN ? { sent: 'Your request arrived — the clinic will call you.', failed: 'It did not go through. Please call the clinic.', later: 'Too many requests — please try again later.', watch: 'Watch' }
-             : { sent: 'طلبك وصل — العيادة هتكلمك.', failed: 'الطلب ما وصلش. كلّم العيادة من فضلك.', later: 'طلبات كتير — جرّب كمان شوية.', watch: 'شوف الفيديو' };
+  var L = EN ? { sent: 'Your request arrived — the clinic will call you.', failed: 'It did not go through. Please call the clinic.', later: 'Too many requests — please try again later.', watch: 'Watch',
+                 dep_h: 'To confirm the booking, pay a deposit of', dep_off: 'It comes off the visit.', insta: 'InstaPay', wallet: 'Wallet', to: 'In the name of',
+                 copy: 'Copy', copied: 'Copied ✓', dep_note: 'Write the phone number you booked with in the transfer note. The clinic confirms the booking once the money arrives.' }
+             : { sent: 'طلبك وصل — العيادة هتكلمك.', failed: 'الطلب ما وصلش. كلّم العيادة من فضلك.', later: 'طلبات كتير — جرّب كمان شوية.', watch: 'شوف الفيديو',
+                 dep_h: 'علشان نأكد الحجز، ادفعوا عربون', dep_off: 'وبيتخصم من الكشف.', insta: 'إنستاباي', wallet: 'المحفظة', to: 'باسم',
+                 copy: 'انسخ', copied: 'اتنسخ ✓', dep_note: 'اكتبوا رقم التليفون اللي حجزتوا بيه في ملاحظة التحويل، والعيادة هتأكد الحجز لما الفلوس توصل.' };
+  var SITE = null;
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -71,6 +76,41 @@
     });
   }
 
+  // ي-٥ — right after a booking arrives: how to pay the deposit, when the
+  // clinic asks for one (the program publishes it with the site). Text only.
+  // A plain look that works on any site; :where() keeps it weightless, so
+  // the site's own rules for these classes always win.
+  var DEP_CSS = ':where(.pp-deposit){border:1px dashed currentColor;border-radius:14px;padding:14px;margin-top:10px;display:grid;gap:8px}' +
+    ':where(.pp-deposit) h4{margin:0;font-size:1.05em}:where(.pp-dep-off,.pp-dep-note){margin:0;font-size:.9em;opacity:.85}' +
+    ':where(.pp-dep-line){display:grid;grid-template-columns:7em minmax(0,1fr) auto;align-items:center;gap:6px 10px;min-height:2.4em}' +
+    ':where(.pp-dep-lab){opacity:.75;font-size:.9em}:where(.pp-dep-val){font-weight:700;text-align:start;overflow-wrap:break-word;min-width:0}' +
+    ':where(.pp-dep-copy){font:inherit;cursor:pointer;padding:6px 14px;border-radius:10px;border:1.5px solid currentColor;background:transparent;color:inherit}' +
+    '@media (max-width:559px){:where(.pp-dep-line){grid-template-columns:minmax(0,1fr) auto;row-gap:2px}:where(.pp-dep-lab){grid-column:1/-1}}';
+  function depositBox(form) {
+    var d = SITE && SITE.deposit, n = d ? Number(d.amount) : 0;
+    if (!document.getElementById('pp-dep-css')) { var st = el('style'); st.id = 'pp-dep-css'; st.textContent = DEP_CSS; document.head.appendChild(st); }
+    var old = form.querySelector('.pp-deposit'); if (old) old.remove();
+    if (!d || !(n > 0) || !(d.instapay || d.wallet)) return;
+    var box = el('div', 'pp-deposit');
+    box.appendChild(el('h4', '', L.dep_h + ' ' + n.toLocaleString(EN ? 'en-GB' : 'ar-EG-u-nu-latn') + (EN ? ' EGP' : ' ج.م')));
+    box.appendChild(el('p', 'pp-dep-off', L.dep_off));
+    [['instapay', L.insta], ['wallet', L.wallet]].forEach(function (m) {
+      var v = String(d[m[0]] || '').trim(); if (!v) return;
+      var line = el('div', 'pp-dep-line'), b = el('button', 'pp-dep-copy', L.copy);
+      line.appendChild(el('span', 'pp-dep-lab', m[1]));
+      var val = el('span', 'pp-dep-val'), bd = el('bdi', '', v); bd.dir = 'ltr'; val.appendChild(bd); line.appendChild(val);
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        var done = function () { b.textContent = L.copied; setTimeout(function () { b.textContent = L.copy; }, 1800); };
+        if (navigator.clipboard) navigator.clipboard.writeText(v).then(done, function () {}); else done();
+      });
+      line.appendChild(b); box.appendChild(line);
+    });
+    if (d.name) { var nm = el('div', 'pp-dep-line'); nm.appendChild(el('span', 'pp-dep-lab', L.to)); nm.appendChild(el('span', 'pp-dep-val', String(d.name))); box.appendChild(nm); }
+    box.appendChild(el('p', 'pp-dep-note', L.dep_note));
+    form.appendChild(box);
+  }
+
   function booking(form) {
     form.addEventListener('submit', function (e) {
       e.preventDefault();
@@ -80,12 +120,12 @@
       });
       data.lang = EN ? 'en' : 'ar';
       fetch(API + '/api/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
-        .then(function (r) { out.textContent = r.ok ? L.sent : (r.status === 429 ? L.later : L.failed); if (r.ok) form.reset(); })
+        .then(function (r) { out.textContent = r.ok ? L.sent : (r.status === 429 ? L.later : L.failed); if (r.ok) { form.reset(); depositBox(form); } })
         .catch(function () { out.textContent = L.failed; });
     });
   }
 
   if (!API) return;
   document.querySelectorAll('form[data-pp-booking]').forEach(booking);
-  fetch(API + '/api/site').then(function (r) { return r.ok ? r.json() : null; }).then(function (s) { if (s) fill(s); }).catch(function () {});
+  fetch(API + '/api/site').then(function (r) { return r.ok ? r.json() : null; }).then(function (s) { if (s) { SITE = s; fill(s); } }).catch(function () {});
 })();

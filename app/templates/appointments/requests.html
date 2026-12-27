@@ -299,6 +299,9 @@
           <details class="rq-dep" data-deposit="{{ r.id }}">
             <summary class="btn btn-outline btn-sm gc-press"><i class="bi bi-wallet2"></i> {{ t('booking_deposit.btn') }}</summary>
             <div class="rq-dep-box">
+              {% if r.source == 'website' and deposit.site %}
+              <p class="hint" style="margin:0;" data-deposit-from-site>{{ t('booking_deposit.from_site') }}</p>
+              {% endif %}
               {% if deposit.wa.get(r.id) %}
               <a class="btn btn-sm btn-outline gc-press" target="_blank" rel="noopener" href="{{ deposit.wa[r.id] }}" data-deposit-wa>
                 <i class="bi bi-whatsapp"></i> {{ t('booking_deposit.send_wa', amount=deposit.amount|money) }}</a>

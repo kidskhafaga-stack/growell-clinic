@@ -19840,7 +19840,7 @@
     "appt_deposit": "With an online deposit",
     "appt_deposit_all": "Deposit (empty = the whole visit)",
     "appt_deposit_amount": "The deposit; empty means the visit's whole price",
-    "appt_deposit_hint": "With «With an online deposit» and the consultation service, families can pay the deposit from their page, and the reception sends it on WhatsApp for any other booking (WhatsApp, phone or the website). The deposit goes into the patient's account and comes off the visit at the till; if the appointment is cancelled it goes back from the same account.",
+    "appt_deposit_hint": "With «With an online deposit» and the consultation service, families can pay the deposit from their page, the clinic's website shows how to pay right after booking (after «Publish to the site»), and the reception sends it on WhatsApp for any other booking (WhatsApp or phone). The deposit goes into the patient's account and comes off the visit at the till; if the appointment is cancelled it goes back from the same account.",
     "err_deposit_no_patient": "This request is not tied to a child's file, so the deposit can't be recorded.",
     "err_deposit_closed": "This booking was declined or its appointment cancelled, so the deposit can't be recorded.",
     "err_deposit_bad_method": "That payment method is not one on offer.",
@@ -20491,7 +20491,8 @@
     "err_bad_method": "That payment method is not one on offer.",
     "err_bad_amount": "The amount is not right.",
     "err_no_patient_credit": "This request is not tied to a child's file.",
-    "claimed": "Paid online from the parents' page, waiting to be checked — in «Parents' requests»"
+    "claimed": "Paid online from the parents' page, waiting to be checked — in «Parents' requests»",
+    "from_site": "From the website: the family writes its phone number in the transfer note — look for it in the bank or wallet app."
   },
   "ly_rep": {
     "title": "Loyalty points report",
