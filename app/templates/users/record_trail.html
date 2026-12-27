@@ -22,7 +22,7 @@
 
 {% if patient %}
 <div class="info-note gc-animate" data-trail-patient style="margin-bottom:12px;">
-  <i class="bi bi-person"></i> {{ t('mtrail.for_patient', name=patient.full_name) }}
+  <i class="bi bi-person"></i> {{ t('mtrail.for_patient', name=patient.display_name(current_lang)) }}
   <a href="{{ url_for('users.record_trail', kind=kind or None) }}" style="text-decoration:underline;color:inherit;">{{ t('mtrail.all_patients') }}</a>
 </div>
 {% endif %}

@@ -385,7 +385,7 @@ def record_trail():
     pagination = paginate(q.order_by(RecordTrail.id.desc()), default=50)
     rows = pagination.items
     pids = {r.patient_id for r in rows if r.patient_id}
-    names = {p.id: p.full_name for p in Patient.query.filter(Patient.id.in_(pids)).all()} if pids else {}
+    names = {p.id: p.display_name(getattr(g, "lang", "ar")) for p in Patient.query.filter(Patient.id.in_(pids)).all()} if pids else {}
     batches = [r.batch for r in rows if r.action == "delete" and r.batch]
     back = {}
     if batches:
