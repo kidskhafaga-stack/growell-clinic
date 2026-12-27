@@ -28,6 +28,7 @@ from datetime import datetime
 from urllib.parse import urlparse
 
 from app.data_home import upload_dir
+from app.utils.clock import local_date, local_today
 from app.extensions import db
 
 ENV_URL = "SITE_URL"
@@ -108,6 +109,22 @@ def save_look(form):
 #: Each kind brings its own movement on the website: stars and a lantern for
 #: Ramadan, confetti for the Eids, snow for winter and the new year, hearts
 #: for Mother's Day, a little sparkle for anything else.
+# The words a new season starts from, by kind — the families read them, in
+# both languages at once, so they are content, not the screen's own words.
+SEASON_PRESETS = {
+    "ramadan": ("رمضان كريم | كل عام وأنتم بخير، مواعيد العيادة في رمضان في صفحة المواعيد",
+                "Ramadan Kareem | Our Ramadan hours are on the hours section"),
+    "eid_fitr": ("عيد فطر سعيد | كل عام وأطفالكم بصحة وسعادة",
+                 "Happy Eid al-Fitr | Wishing your children health and joy"),
+    "eid_adha": ("عيد أضحى مبارك | كل عام وأنتم بخير", "Eid al-Adha Mubarak | Best wishes to your family"),
+    "newyear": ("عام جديد سعيد | نتمنى لأطفالكم عامًا مليئًا بالصحة",
+                "Happy New Year | Wishing your children a healthy year"),
+    "winter": ("الشتاء بدأ | احجز تطعيم الإنفلونزا لطفلك الآن", "Winter is here | Book your child's flu vaccine now"),
+    "mothers": ("كل عام وكل أم بخير | شكرًا لكل أم على رعايتها", "Happy Mother's Day | Thank you, every mother"),
+    "back_to_school": ("عودة مدرسية آمنة | راجع تطعيمات طفلك قبل المدرسة",
+                       "Safe back to school | Check your child's vaccines before school"),
+}
+
 SEASON_KINDS = ("ramadan", "eid_fitr", "eid_adha", "newyear", "winter",
                 "mothers", "back_to_school", "other")
 SEASON_FX = {"ramadan": "stars", "eid_fitr": "confetti", "eid_adha": "confetti",
@@ -171,7 +188,7 @@ def save_seasons(form):
 
 def season_state(row, today=None):
     """"live", "soon", "past" or "off" — for the screen's badge."""
-    today = (today or datetime.utcnow().date()).isoformat()
+    today = (today or local_today()).isoformat()
     if not row["on"]:
         return "off"
     if row["to"] and row["to"] < today:
@@ -310,8 +327,8 @@ def photo_path(name):
 def article_extra(item, today=None):
     """An article's date, its «جديد» mark for ``NEW_DAYS`` days, and its
     picture when the consent tick was given."""
-    added = (item.created_at or datetime.utcnow()).date()
-    today = today or datetime.utcnow().date()
+    added = local_date(item.created_at) if item.created_at else local_today()
+    today = today or local_today()
     out = {"date": added.isoformat(), "new": (today - added).days < NEW_DAYS}
     if item.image and item.consent_ok:
         uri = _photo_uri(item.image)
@@ -435,7 +452,7 @@ def bundle():
             out["logo"] = (f"data:{mimetypes.guess_type(path)[0]};base64,"
                            + base64.b64encode(fh.read()).decode())
     # A season that is over stays on the screen, not on the website.
-    today = datetime.utcnow().date()
+    today = local_today()
     out["seasons"] = [dict(x, fx=SEASON_FX[x["kind"]] if x["fx"] == "auto" else "none")
                       for x in seasons() if season_state(x, today) in ("live", "soon")]
     table = hours_table()
@@ -568,7 +585,7 @@ def live_page(lang="ar", overrides=None, season_index=None, draft=None):
     if draft is not None:
         site["seasons"] = draft
     else:
-        today = datetime.utcnow().date()
+        today = local_today()
         site["seasons"] = [dict(x, fx=SEASON_FX[x["kind"]] if x["fx"] == "auto" else "none")
                            for x in seasons()]
         if season_index is None:
