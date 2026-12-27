@@ -372,6 +372,10 @@
             <button type="submit"><i class="bi bi-arrow-counterclockwise"></i> {{ t('archive.restore_btn') }}</button>
           </form>
           {% endif %}
+          {% if current_user.is_admin %}
+          <a data-to-record-trail href="{{ url_for('users.record_trail', patient_id=patient.id) }}">
+            <i class="bi bi-journal-medical"></i> {{ t('mtrail.file_door') }}</a>
+          {% endif %}
           <div class="ph2-sep"></div>
           <form method="post" action="{{ url_for('patients.delete', patient_id=patient.id) }}"
                 onsubmit="return confirm('{{ t('common.confirm') }}?');">

@@ -48,7 +48,7 @@ from app.models import (
 )
 from app.utils import patient_basics as _basics
 from app.utils.clock import local_today
-from app.utils.uploads import ATTACHMENT_KINDS, remove_document, save_document
+from app.utils.uploads import ATTACHMENT_KINDS, save_document
 from app.utils.decorators import capability_required, client_ip, module_required
 from app.models.patient_need import KINDS as _NEED_KINDS
 from app.utils.needs import state as _needs_state
@@ -111,7 +111,8 @@ def upload_document(patient_id):
 def delete_document(att_id):
     att = db.get_or_404(PatientAttachment, att_id)
     patient_id = att.patient_id
-    remove_document(att.filename)
+    # The file stays: the deletion goes in the record trail, and «رجّعه»
+    # brings the document back whole (SECURITY_PLAN أ-٥ (٥)).
     db.session.delete(att)
     db.session.commit()
     flash(t("visits.att_removed"), "info")
@@ -1798,7 +1799,7 @@ def edit(patient_id):
 def delete(patient_id):
     patient = db.get_or_404(Patient, patient_id)
     number = patient.patient_number
-    delete_patient_photo(patient.photo, _upload_dir())
+    # The photo stays with the file's copy in the record trail (أ-٥ (٥)).
     db.session.delete(patient)
     ActivityLog.record(
         "patient.delete", user_id=current_user.id, entity="patient",
