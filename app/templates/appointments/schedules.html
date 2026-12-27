@@ -52,6 +52,7 @@
             · {{ w.slot_minutes }}{{ t('patients.m_short') }}
             {% if w.max_patients %}· {{ t('appointments.max_short', n=w.max_patients) }}{% endif %}
             {% if w.online_patients is not none %}<span data-online-share style="color:#0f766e;font-size:0.8rem;"><i class="bi bi-globe2"></i> {{ t('appointments.online_short', n=w.online_patients) }}</span>{% endif %}
+            {% if w.online_from %}<span data-online-from style="color:#0f766e;font-size:0.8rem;">· {{ t('appointments.online_from_n', n=w.online_from) if w.online_from.isdigit() else t('appointments.online_from_t', t=w.online_from) }}</span>{% endif %}
             {% if w.is_seasonal %}<span style="color:#b45309;font-size:0.78rem;"><i class="bi bi-moon-stars"></i> {{ w.season_label or t('appointments.seasonal') }} ({{ w.start_date or '…' }} → {{ w.end_date or '…' }})</span>{% endif %}
             <form method="post" action="{{ url_for('appointments.delete_schedule', schedule_id=w.id) }}" style="display:inline;">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -90,6 +91,9 @@
           <input class="input" type="number" id="max_patients" name="max_patients" min="1"></div>
         <div class="form-row"><label for="online_patients">{{ t('appointments.online_patients') }}</label>
           <input class="input" type="number" id="online_patients" name="online_patients" min="0" data-online-patients></div>
+        <div class="form-row"><label for="online_from">{{ t('appointments.online_from_' ~ queue_mode) }}</label>
+          {% if queue_mode == 'time' %}<input class="input" type="time" id="online_from" name="online_from" data-online-from-input>
+          {% else %}<input class="input" type="number" id="online_from" name="online_from" min="1" max="999" data-online-from-input>{% endif %}</div>
       </div>
       <p class="hint" style="margin:-2px 0 8px;">{{ t('appointments.online_patients_hint') }}</p>
       <details style="margin:8px 0;">

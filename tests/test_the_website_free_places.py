@@ -257,3 +257,58 @@ def test_the_sites_requests_come_in_with_the_time_and_free_places_go_out(clinic,
         sent = [p for m, path, p in calls if path == "/api/availability"][0]
         assert "15:15" not in sent["days"][0]["slots"]           # asked for: not offered again
         assert site_outside.maybe_sync() is None                  # not again within minutes
+
+
+# ------------------------------------- «الأونلاين يبدأ من» (the doctor's choice)
+def _window_from(clinic, day, online_from, cap=None):
+    from app.models import DoctorSchedule
+
+    with clinic["app"].app_context():
+        clinic["db"].session.add(DoctorSchedule(
+            doctor_id=clinic["ids"]["doctor"], weekday=day.weekday(),
+            start_time=time(15, 0), end_time=time(16, 0), slot_minutes=15,
+            max_patients=cap, online_from=online_from))
+        clinic["db"].session.commit()
+
+
+def test_online_books_from_the_time_the_doctor_chose(clinic):
+    """«الطبيب يقدر يتحكم احجز من رقم كذا اون لاين او من تقيت كذا»."""
+    from app.utils import appointments as ap
+
+    day = _day()
+    _window_from(clinic, day, "15:30")
+    with clinic["app"].app_context():
+        doc = clinic["ids"]["doctor"]
+        assert ap.available_slots(doc, day, online=True) == ["15:30", "15:45"]
+        assert ap.available_slots(doc, day) == ["15:00", "15:15", "15:30", "15:45"]
+
+
+def test_online_books_from_the_turn_number_the_doctor_chose(clinic):
+    from app.utils import appointments as ap
+    from app.utils import site_outside
+
+    day = _day()
+    _set(clinic, queue_mode="number", site_free_days="7")
+    _window_from(clinic, day, "3", cap=4)                 # turns 3 and 4 are online's
+    with clinic["app"].app_context():
+        assert ap.available_slots(clinic["ids"]["doctor"], day, online=True) == ["15:30", "15:45"]
+        got = {x["d"]: x for x in site_outside.availability()["days"]}
+    assert got[day.isoformat()]["left"] == 2
+
+
+def test_the_schedule_screen_keeps_where_online_starts(clinic):
+    from app.models import DoctorSchedule
+
+    desk = clinic["sign_in"]("boss")
+    _set(clinic, queue_mode="time")
+    assert 'type="time" id="online_from"' in desk.get("/appointments/schedules").get_data(as_text=True)
+    for weekday, raw, kept in ((5, "17:00", "17:00"), (6, "11", "11"), (0, "rubbish", None)):
+        desk.post("/appointments/schedules", data={
+            "doctor_id": clinic["ids"]["doctor"], "weekday": weekday, "start_time": "15:00",
+            "end_time": "18:00", "slot_minutes": 15, "online_from": raw})
+        with clinic["app"].app_context():
+            assert DoctorSchedule.query.filter_by(weekday=weekday).one().online_from == kept
+    page = desk.get("/appointments/schedules").get_data(as_text=True)
+    assert "data-online-from" in page
+    _set(clinic, queue_mode="number")
+    assert 'type="number" id="online_from"' in desk.get("/appointments/schedules").get_data(as_text=True)

@@ -240,7 +240,11 @@ def available_slots(doctor_id, on_date, exclude_id=None, online=False):
     slots = []
     seen = set()
     for sched in schedules:
+        # Online books only from where the doctor opened it in this window.
+        start = sched.online_start() if online else None
         for slot in sched.iter_slots():
+            if start is not None and slot < start:
+                continue
             label = slot.strftime("%H:%M")
             if label in seen or label in taken:
                 continue

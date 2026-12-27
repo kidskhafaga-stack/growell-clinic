@@ -509,7 +509,9 @@ def availability(today=None):
     The clinic's «ترتيب الكشف» (``queue_turns.mode``) decides what is shown:
     by time, the times still free — less the times families already asked for
     online and the clinic has not booked yet; by number, how many places are
-    left that day. A day with no cap anywhere is just «open». ::
+    left that day. Online starts where the doctor opened it in each window
+    («الأونلاين يبدأ من»: a time, or a turn number). A day with no cap
+    anywhere is just «open». ::
 
         {"mode": "time", "at": "…Z", "days": [{"d": "2026-12-28", "slots": ["15:00", …]}, …]}
         {"mode": "number", "at": "…Z", "days": [{"d": "…", "left": 7}, {"d": "…", "open": true}]}
@@ -547,10 +549,15 @@ def availability(today=None):
             share = ap.online_capacity(windows)
             if share is not None:
                 share_left = (share_left or 0) + max(share - ap.online_count(doc, day), 0)
-            if cap is None:
+            # The doctor's own count left; with «الأونلاين يبدأ من» set, no
+            # more than the places still free from that number or time on.
+            mine = None if cap is None else max(cap - ap.active_count(doc, day), 0)
+            if any(w.online_start() is not None for w in windows):
+                mine = len(free) if mine is None else min(mine, len(free))
+            if mine is None:
                 unlimited = True
-            elif free or how == "number":
-                left += max(cap - ap.active_count(doc, day), 0)
+            else:
+                left += mine
         if not open_doctors:
             continue
         if share_left is not None:

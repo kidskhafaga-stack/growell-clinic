@@ -275,13 +275,15 @@ SECTIONS = [
              "منهم للحجز من الموقع وبوابة الأهل (مثلاً أقصى ٣٠، منهم ١٠ أونلاين). الاستقبال بيحجز "
              "الباقي (٢٠)، وطلب الأهل الأونلاين بيتحجز في أماكن الأونلاين. ويوم الكشف نفسه، اللي "
              "فضل من أماكن الأونلاين بيتفتح للاستقبال والحالات اللي بتيجي من غير حجز علشان ما يضيعش "
-             "مكان. سيبها فاضية لو مش عايز عدد منفصل للأونلاين — الحجز بيفضل زي ما هو.",
+             "مكان. وجنبها «الأونلاين يبدأ من»: الطبيب بيحدد الأهل يحجزوا أونلاين من أنهي ساعة (لو الحجز بالتوقيت، مثلاً من ٥:٠٠) أو من أنهي رقم (لو بالدور، مثلاً من رقم ١١)، واللي قبله للعيادة. سيبهم فاضيين لو مش عايز تقسيم — الحجز بيفضل زي ما هو.",
              "<b>Of them online:</b> in «Doctor schedules», next to «Max patients», write how many of "
              "those places are for booking from the website and the family's page (say max 30, of them "
              "10 online). The desk books the rest (20), and a family's online request books into the "
              "online places. On the day itself, whatever online left unused opens to the desk and the "
-             "walk-ins, so no place is lost. Leave it empty for no separate online count — booking stays "
-             "as it was."),
+             "walk-ins, so no place is lost. Next to it, «Online starts at»: the doctor sets the time families "
+             "book online from (booking by time, say from 5:00) or the turn number (booking by turn, say "
+             "from turn 11); what comes before is the clinic's. Leave both empty for no split — booking "
+             "stays as it was."),
             ("الترتيب <b>بالدور (رقم)</b> أو <b>بالتوقيت المحجوز</b> — اختيار "
              "المدير من الإعدادات؛ وفيه أولوية حجز للحالات الخاصة.",
              "Order by <b>queue number</b> or <b>booked time</b> — the admin "

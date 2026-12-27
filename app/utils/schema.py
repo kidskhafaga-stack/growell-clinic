@@ -1307,6 +1307,7 @@ ADDITIONS = [
     ("drugs", "potent_topical_steroid", "BOOLEAN DEFAULT 0"),
     ("doctor_schedules", "online_patients", "INTEGER"),
     ("booking_requests", "wanted_time", "VARCHAR(5)"),
+    ("doctor_schedules", "online_from", "VARCHAR(5)"),
 ]
 
 SPLIT_IMAGING_KEY = "split_done:imaging"

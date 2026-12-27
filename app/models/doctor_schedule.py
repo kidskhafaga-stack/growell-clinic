@@ -28,6 +28,24 @@ class DoctorSchedule(db.Model):
     # Of those, how many are kept for families booking online — the website
     # and the family's page (WEBSITE_PLAN م-١٧). Empty: no separate count.
     online_patients = db.Column(db.Integer)
+    # Where online booking starts in this window, as the doctor sets it: a
+    # time («HH:MM», booking by time) or a turn number (booking by turn).
+    online_from = db.Column(db.String(5))
+
+    def online_start(self):
+        """The first time an online booking may take here, or ``None``.
+        A turn number N is the window's Nth place: start + (N-1) slots."""
+        raw = (self.online_from or "").strip()
+        if not raw:
+            return None
+        if raw.isdigit():
+            n = max(int(raw), 1)
+            anchor = datetime.combine(datetime.today(), self.start_time)
+            return (anchor + timedelta(minutes=(n - 1) * (self.slot_minutes or 15))).time()
+        try:
+            return datetime.strptime(raw, "%H:%M").time()
+        except ValueError:
+            return None
     is_active = db.Column(db.Boolean, default=True, nullable=False)
     # Optional seasonal window (e.g. Ramadan): a row with a date range overrides
     # the always-on schedule while the date falls inside it, then reverts.

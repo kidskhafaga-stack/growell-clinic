@@ -724,9 +724,13 @@
     "pay_held": "Money held for a visit that is not happening",
     "pay_held_settle": "Settle the bill",
     "online_patients": "Of them online",
-    "online_patients_hint": "Of «Max patients», how many places are for booking from the website and the family's page. The desk books the rest, and on the day itself whatever online left unused opens to the clinic. Empty = no separate online count.",
+    "online_patients_hint": "Of «Max patients», how many places are for booking from the website and the family's page. The desk books the rest, and on the day itself whatever online left opens to the clinic. «Online starts at» sets the time (booking by time) or the turn number (booking by turn) families book from — what comes before is the clinic's. Both empty = no split.",
     "max_short": "max {n}",
-    "online_short": "{n} online"
+    "online_short": "{n} online",
+    "online_from_time": "Online starts at",
+    "online_from_number": "Online starts at turn",
+    "online_from_n": "online from turn {n}",
+    "online_from_t": "online from {t}"
   },
   "appt_types": {
     "new": "New visit",

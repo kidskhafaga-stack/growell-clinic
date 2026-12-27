@@ -1670,6 +1670,7 @@ def schedules():
             slot_minutes=slot_minutes,
             max_patients=max_patients,
             online_patients=online_patients,
+            online_from=_online_from(request.form.get("online_from")),
             start_date=_opt_date("start_date"),
             end_date=_opt_date("end_date"),
             season_label=(request.form.get("season_label") or "").strip() or None,
@@ -1701,7 +1702,25 @@ def schedules():
         doctors=doctors, selected=selected, schedule_rows=schedule_rows,
         weekday_order=WEEKDAY_ORDER, exceptions=exceptions,
         consult_free_days=free_days, consult_max_days=max_days,
+        queue_mode=_queue_mode_now(),
     )
+
+
+def _queue_mode_now():
+    from app.utils import queue_turns
+
+    return queue_turns.mode()
+
+
+def _online_from(raw):
+    """«الأونلاين يبدأ من»: a time («HH:MM») or a turn number (1–999)."""
+    raw = (raw or "").strip()
+    if raw.isdigit() and 1 <= int(raw) <= 999:
+        return str(int(raw))
+    try:
+        return datetime.strptime(raw, "%H:%M").strftime("%H:%M") if raw else None
+    except ValueError:
+        return None
 
 
 @appointments_bp.route("/consult-settings", methods=["POST"])
