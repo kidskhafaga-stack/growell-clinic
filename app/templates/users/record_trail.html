@@ -1,0 +1,114 @@
+{% extends "shell.html" %}
+{% from "_pagination.html" import render_pagination with context %}
+{% set active_module = 'users' %}
+{% block title %}{{ t('mtrail.title') }}{% endblock %}
+{% block page_heading %}{{ t('mtrail.title') }}{% endblock %}
+
+{% macro val(v) -%}
+{%- if v is none or v == '' -%}<span class="rt-empty">{{ t('mtrail.empty_val') }}</span>
+{%- elif v is sameas true -%}{{ t('mtrail.yes') }}
+{%- elif v is sameas false -%}{{ t('mtrail.no') }}
+{%- else -%}<bdi>{{ v|string|truncate(160) }}</bdi>{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<div class="gc-animate rt-head">
+  <div>
+    <h1 class="page-title" style="margin-bottom:2px;"><i class="bi bi-journal-medical"></i> {{ t('mtrail.title') }}</h1>
+    <p class="page-sub" style="margin:0;">{{ t('mtrail.subtitle') }}</p>
+  </div>
+  <a class="btn btn-outline gc-press" href="{{ url_for('users.audit') }}"><i class="bi bi-clock-history"></i> {{ t('audit.title') }}</a>
+</div>
+
+{% if patient %}
+<div class="info-note gc-animate" data-trail-patient style="margin-bottom:12px;">
+  <i class="bi bi-person"></i> {{ t('mtrail.for_patient', name=patient.display_name(current_lang)) }}
+  <a href="{{ url_for('users.record_trail', kind=kind or None) }}" style="text-decoration:underline;color:inherit;">{{ t('mtrail.all_patients') }}</a>
+</div>
+{% endif %}
+
+<div class="audit-chips gc-animate" data-trail-chips>
+  {% set pid = patient.id if patient else None %}
+  <a class="audit-chip {{ 'on' if not kind else '' }}" href="{{ url_for('users.record_trail', patient_id=pid) }}">{{ t('mtrail.chip_all') }}</a>
+  <a class="audit-chip {{ 'on' if kind == 'edit' else '' }}" href="{{ url_for('users.record_trail', kind='edit', patient_id=pid) }}" data-trail-chip="edit"><i class="bi bi-pencil"></i> {{ t('mtrail.act_edit') }}</a>
+  <a class="audit-chip {{ 'on' if kind == 'delete' else '' }}" href="{{ url_for('users.record_trail', kind='delete', patient_id=pid) }}" data-trail-chip="delete"><i class="bi bi-trash"></i> {{ t('mtrail.act_delete') }}</a>
+  <a class="audit-chip {{ 'on' if kind == 'restore' else '' }}" href="{{ url_for('users.record_trail', kind='restore', patient_id=pid) }}" data-trail-chip="restore"><i class="bi bi-arrow-counterclockwise"></i> {{ t('mtrail.act_restore') }}</a>
+</div>
+
+<div class="rt-list">
+  {% for it in items %}{% set r = it.row %}
+  <article class="card gc-scale-in rt-item rt-{{ r.action }}" data-trail-row="{{ r.action }}">
+    <header class="rt-top">
+      <span class="badge {{ 'badge--warning' if r.action == 'edit' else ('badge--danger' if r.action == 'delete' else 'badge--green') }}">{{ t('mtrail.act_' ~ r.action) }}</span>
+      <strong class="rt-what">{{ t('mtrail.ent.' ~ r.entity) }}</strong>
+      {% if it.label %}<span class="rt-label"><bdi>{{ it.label }}</bdi></span>{% endif %}
+      {% if it.patient %}<a class="rt-patient" href="{{ url_for('patients.view', patient_id=r.patient_id) }}"><i class="bi bi-person"></i> {{ it.patient }}</a>
+      {% elif r.patient_id %}<a class="rt-patient" href="{{ url_for('users.record_trail', patient_id=r.patient_id) }}"><i class="bi bi-person-x"></i> {{ t('mtrail.patient_gone') }}</a>{% endif %}
+      <span class="rt-who">{% if r.user %}{{ r.user.display_name(current_lang) }}{% else %}{{ t('mtrail.system') }}{% endif %} · <span dir="ltr">{{ r.created_at|clinic_stamp }}</span></span>
+    </header>
+
+    {% if r.action == 'edit' %}
+    <dl class="rt-fields">
+      {% for k, label, before, after in it.fields %}
+      <div class="rt-f" data-trail-field="{{ k }}">
+        <dt>{{ label }}</dt>
+        <dd><span class="rt-before">{{ val(before) }}</span><i class="bi bi-arrow-left rt-arrow" aria-hidden="true"></i><span class="rt-after">{{ val(after) }}</span></dd>
+      </div>
+      {% endfor %}
+    </dl>
+    {% elif r.action == 'delete' %}
+    <div class="rt-del">
+      {% if it.with %}<span class="rt-with">{{ t('mtrail.went_with', n=it.with) }}</span>{% endif %}
+      {% if it.back %}
+      <span class="badge badge--green rt-back" data-trail-restored><i class="bi bi-check2"></i> {{ t('mtrail.was_restored', who=(it.back.user.display_name(current_lang) if it.back.user else '—')) }} · <span dir="ltr">{{ it.back.created_at|clinic_stamp }}</span></span>
+      {% else %}
+      <form method="post" action="{{ url_for('users.record_trail_restore', batch=r.batch) }}" data-trail-restore onsubmit="return confirm('{{ t('mtrail.restore_confirm') }}');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if kind %}<input type="hidden" name="kind" value="{{ kind }}">{% endif %}
+        {% if patient %}<input type="hidden" name="patient_id" value="{{ patient.id }}">{% endif %}
+        <button class="btn btn-primary btn-sm gc-press" type="submit"><i class="bi bi-arrow-counterclockwise"></i> {{ t('mtrail.restore') }}</button>
+      </form>
+      {% endif %}
+    </div>
+    {% endif %}
+  </article>
+  {% else %}
+  <div class="card placeholder-soft" style="padding:20px;" data-trail-empty>{{ t('mtrail.none') }}</div>
+  {% endfor %}
+</div>
+
+{{ render_pagination(pagination) }}
+<style>
+  .rt-head { display:flex; justify-content:space-between; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:16px; }
+  .audit-chips { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px; }
+  .audit-chip { display:inline-flex; align-items:center; gap:6px; padding:6px 14px; border-radius:999px; border:1px solid var(--border); color:var(--text); text-decoration:none; font-size:.88rem; background:var(--surface); }
+  .audit-chip.on { background:var(--accent, #1478b4); border-color:var(--accent, #1478b4); color:#fff; }
+  .rt-list { display:grid; gap:10px; }
+  .rt-item { padding:14px 16px; margin:0; border-inline-start:4px solid var(--border); }
+  .rt-edit { border-inline-start-color:var(--warning, #d97706); }
+  .rt-delete { border-inline-start-color:var(--danger); }
+  .rt-restore { border-inline-start-color:var(--success, #15803d); }
+  .rt-top { display:flex; align-items:center; gap:8px 10px; flex-wrap:wrap; }
+  .rt-what { font-size:.98rem; }
+  .rt-label { color:var(--muted); min-width:0; overflow-wrap:anywhere; }
+  .rt-patient { font-size:.88rem; text-decoration:none; }
+  .rt-who { margin-inline-start:auto; color:var(--muted); font-size:.82rem; white-space:nowrap; }
+  .rt-fields { margin:10px 0 0; display:grid; gap:6px; }
+  .rt-f { display:grid; grid-template-columns:minmax(110px, 180px) minmax(0, 1fr); gap:10px; align-items:start; padding:6px 0; border-top:1px dashed var(--border); }
+  .rt-f dt { color:var(--muted); font-size:.86rem; margin:0; }
+  .rt-f dd { margin:0; display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 8px; min-width:0; }
+  .rt-before { text-decoration:line-through; color:var(--muted); overflow-wrap:anywhere; }
+  .rt-after { font-weight:600; overflow-wrap:anywhere; }
+  [dir="ltr"] .rt-arrow { transform:scaleX(-1); }
+  .rt-arrow { color:var(--muted); font-size:.8rem; }
+  .rt-empty { color:var(--muted); font-style:italic; font-weight:400; text-decoration:none; }
+  .rt-del { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .rt-with { color:var(--muted); font-size:.86rem; }
+  .rt-del form { margin:0; margin-inline-start:auto; }
+  @media (max-width: 600px) {
+    .rt-who { margin-inline-start:0; width:100%; white-space:normal; }
+    .rt-f { grid-template-columns:minmax(0, 1fr); gap:2px; }
+    .rt-del form { margin-inline-start:0; }
+  }
+</style>
+{% endblock %}

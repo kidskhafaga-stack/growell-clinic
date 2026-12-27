@@ -363,6 +363,85 @@ def audit():
         end=request.args.get("end") if end else "", device=device)
 
 
+# ---------------------------- edits and deletions of medical records ----
+@users_bp.route("/record-trail")
+@admin_required
+def record_trail():
+    """SECURITY_PLAN أ-٥ (٥): who edited or deleted a medical record, each
+    field before and after, and «رجّعه» on a deletion."""
+    import json
+
+    from app.models import Patient, RecordTrail
+    from app.utils import record_trail as rt
+
+    kind = request.args.get("kind") or ""
+    kind = kind if kind in ("edit", "delete", "restore") else ""
+    patient_id = request.args.get("patient_id", type=int)
+    q = RecordTrail.query.filter(RecordTrail.head.is_(True))
+    if kind:
+        q = q.filter(RecordTrail.action == kind)
+    if patient_id:
+        q = q.filter(RecordTrail.patient_id == patient_id)
+    pagination = paginate(q.order_by(RecordTrail.id.desc()), default=50)
+    rows = pagination.items
+    pids = {r.patient_id for r in rows if r.patient_id}
+    names = {p.id: p.display_name(getattr(g, "lang", "ar")) for p in Patient.query.filter(Patient.id.in_(pids)).all()} if pids else {}
+    batches = [r.batch for r in rows if r.action == "delete" and r.batch]
+    back = {}
+    if batches:
+        for b in RecordTrail.query.filter(RecordTrail.batch.in_(batches),
+                                          RecordTrail.action == "restore").all():
+            back[b.batch] = b
+    went_with = {}
+    if batches:
+        for b, n in (db.session.query(RecordTrail.batch, db.func.count(RecordTrail.id))
+                     .filter(RecordTrail.batch.in_(batches), RecordTrail.action == "delete",
+                             RecordTrail.head.is_(False))
+                     .group_by(RecordTrail.batch).all()):
+            went_with[b] = n
+    def _field(k):
+        key = "mtrail.f." + k
+        lbl = t(key)
+        return k if lbl == key else lbl
+
+    items = []
+    for r in rows:
+        data = json.loads(r.data or "{}")
+        fields = ([(k, _field(k), pair[0], pair[1]) for k, pair in data.items()
+                   if isinstance(pair, list) and len(pair) == 2] if r.action == "edit" else [])
+        items.append({"row": r, "data": data, "fields": fields,
+                      "label": rt.label_of(r.entity, data) if r.action == "delete" else "",
+                      "patient": names.get(r.patient_id) if r.patient_id else None,
+                      "back": back.get(r.batch), "with": went_with.get(r.batch, 0)})
+    patient = db.session.get(Patient, patient_id) if patient_id else None
+    return render_template("users/record_trail.html", items=items, pagination=pagination,
+                           kind=kind, patient=patient)
+
+
+@users_bp.route("/record-trail/<batch>/restore", methods=["POST"])
+@admin_required
+def record_trail_restore(batch):
+    from app.utils import record_trail as rt
+
+    # Back to the same view, built here — never a URL the browser sent.
+    kind = request.form.get("kind")
+    back = url_for("users.record_trail",
+                   kind=kind if kind in ("edit", "delete", "restore") else None,
+                   patient_id=request.form.get("patient_id", type=int) or None)
+    try:
+        n = rt.restore(batch, current_user.id)
+    except LookupError:
+        abort(404)
+    except rt.RestoreError as err:
+        flash(t(f"mtrail.cant_{err.args[0]}"), "error")
+        return redirect(back)
+    ActivityLog.record("record.restore", user_id=current_user.id, entity="record_trail",
+                       detail=batch, ip_address=client_ip())
+    db.session.commit()
+    flash(t("mtrail.restored", n=n), "success")
+    return redirect(back)
+
+
 # ------------------------------------------- the devices in now (أ-٥) ----
 def _may_end(row):
     """Anybody's devices an administrator may sign out, and their own other
