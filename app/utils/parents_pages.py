@@ -342,6 +342,12 @@ def payload(patient):
     rate = open_surveys(patient)
     if rate:
         out["rate"] = rate
+    # ن-٤ «🎁 نقاطنا»: only when the clinic runs points and shows them to
+    # families — otherwise the page stays exactly as it was.
+    from app.utils import loyalty
+    pts = loyalty.for_page(patient)
+    if pts:
+        out["pts"] = pts
     return out
 
 

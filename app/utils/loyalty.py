@@ -321,6 +321,36 @@ def dmy(d):
     return d.strftime("%d/%m/%Y") if isinstance(d, date) else ""
 
 
+# ------------------------------------------------- ن-٤: the card on the parents' page
+#: Rewards on the card, at most (the settings allow MAX_REWARDS).
+PAGE_REWARDS = 8
+
+
+def for_page(patient, today=None):
+    """What the family's card on the parents' page shows — ``None`` unless
+    points are on *and* «ظاهر للأهل» is ticked, so a clinic that never asked
+    for the card sends nothing new. Only numbers and the rewards' own names:
+    no bill, no amount paid, nothing the family did not already know."""
+    c = cfg()
+    if not (c["on"] and c["show"]):
+        return None
+    b = balance(patient, today)
+    nxt = b["next"]
+    out = {"bal": b["balance"], "worth": round(b["worth"], 2),
+           "fam": b["unit"]["kind"] == "family",
+           "how": {"unit": c["money_unit"], "pm": c["pts_money"], "pv": c["pts_vax"], "days": c["days"],
+                   "money": b["p_money"], "vax": b["p_vax"], "doses": b["doses"], "used": b["used"]},
+           "rw": [{"ic": r.get("icon") or "🎁", "ar": r.get("ar") or "", "en": r.get("en") or r.get("ar") or "",
+                   "cost": r["cost"], "can": 1 if r["can"] else 0, "maxed": 1 if r["maxed"] else 0}
+                  for r in b["rewards"]][:PAGE_REWARDS]}
+    if b["soon"] > 0 and b["soon_by"]:
+        out["soon"], out["soon_by"] = b["soon"], b["soon_by"].isoformat()
+    if nxt is not None:
+        out["next"] = {"ic": nxt.get("icon") or "🎁", "ar": nxt.get("ar") or "", "en": nxt.get("en") or nxt.get("ar") or "",
+                       "cost": nxt["cost"], "left": max(0, nxt["cost"] - b["balance"])}
+    return out
+
+
 # ------------------------------------------------- ن-٣: the discount on the bill
 def till_offers(patient):
     """The «disc» rewards this family can take on the bill being collected —

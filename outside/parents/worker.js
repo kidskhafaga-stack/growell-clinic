@@ -39,7 +39,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-17'
+export const VERSION = 'pp-18'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -902,6 +902,16 @@ function viewerMain() {
       k_next: d => 'الجاية: ' + d, k_late: n => n === 1 ? 'جرعة فات ميعادها' : n + ' جرعات فات ميعادها', k_ok: '✓ مفيش جرعات مستحقة',
       fd_tap: 'دوس عشان تشوف التفاصيل', fd_rate: 'دقيقة واحدة بتساعدنا نخدمكم أحسن', fd_ch: '📈 منحنى النمو',
       fd_ask: 'من غير ما تتصلوا', fd_qa: 'السؤال بيوصل للدكتور', fd_hm: 'القياس بيوصل للعيادة', fd_up: 'صوّروا النتيجة وابعتوها من هنا',
+      // ن-٤ «🎁 نقاط الولاء»: the numbers with the Arabic counting rules.
+      pt_h: '🎁 نقاط الولاء', pt_w: n => n === 1 ? 'نقطة' : n === 2 ? 'نقطتين' : (n >= 3 && n <= 10) ? 'نقاط' : 'نقطة',
+      pt_n: n => n === 0 ? 'مفيش نقاط' : n === 1 ? 'نقطة واحدة' : n === 2 ? 'نقطتين' : (n >= 3 && n <= 10) ? n + ' نقاط' : n + ' نقطة',
+      pt_worth: v => 'تساوي خصم لحد ' + v + ' ج.م', pt_fam: 'الرصيد ده للعيلة كلها: كل الإخوات بيجمعوا فيه.',
+      pt_soon: (n, d) => '⏳ ' + T.ar.pt_n(n) + ' هتنتهي يوم ' + d, pt_nx: 'المكافأة الجاية', pt_left: n => 'فاضل ' + T.ar.pt_n(n),
+      pt_rw: 'المكافآت', pt_can: '✓ تقدروا تاخدوها', pt_maxed: 'اتاخدت', pt_use: 'قولوا للاستقبال وقت الدفع وهما يخصموها لكم.',
+      pt_how: 'إزاي جمعنا النقاط دي؟', pt_how_m: (u, p) => 'كل ' + u + ' ج.م بتدفعوها في العيادة = ' + T.ar.pt_n(p),
+      pt_how_v: p => 'كل جرعة تطعيم بتاخدوها في العيادة = ' + T.ar.pt_n(p), pt_how_d: d => 'النقطة صالحة ' + d + ' يوم من يوم ما اتكسبت.',
+      pt_from_m: n => 'من الفلوس: ' + T.ar.pt_n(n), pt_from_v: (n, d) => 'من التطعيمات (' + T.ar.gv_n(d) + '): ' + T.ar.pt_n(n), pt_used: n => 'اتاخد منها: ' + T.ar.pt_n(n),
+      pt_sub: (b, v) => T.ar.pt_n(b) + (v > 0 ? ' · خصم لحد ' + v + ' ج.م' : ''),
       guide: 'المواعيد استرشادية حسب سجل العيادة، والدكتور بيأكدها في الزيارة.',
       sp_range: (a, b) => 'أي يوم من ' + a + ' لحد ' + b, sp_tests: 'الفحوص المطلوبة: ', sp_wait: 'العيادة هتبلّغكم بالميعاد', k_spec: (d) => 'المراجعة: ' + d,
       months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
@@ -969,6 +979,14 @@ function viewerMain() {
       k_next: d => 'Next: ' + d, k_late: n => n === 1 ? '1 missed dose' : n + ' missed doses', k_ok: '✓ Nothing due',
       fd_tap: 'Tap to see details', fd_rate: 'One minute helps us serve you better', fd_ch: '📈 Growth chart',
       fd_ask: 'Without a phone call', fd_qa: 'The question goes to the doctor', fd_hm: 'The reading goes to the clinic', fd_up: 'Photograph the result and send it here',
+      pt_h: '🎁 Loyalty points', pt_w: n => n === 1 ? 'point' : 'points', pt_n: n => n === 0 ? 'No points' : n === 1 ? '1 point' : n + ' points',
+      pt_worth: v => 'Worth up to EGP ' + v + ' off', pt_fam: 'This balance belongs to the whole family: brothers and sisters all add to it.',
+      pt_soon: (n, d) => '⏳ ' + T.en.pt_n(n) + ' expire on ' + d, pt_nx: 'Next reward', pt_left: n => T.en.pt_n(n) + ' to go',
+      pt_rw: 'Rewards', pt_can: '✓ Yours to take', pt_maxed: 'Taken', pt_use: 'Tell the front desk when you pay and they will take it off.',
+      pt_how: 'How did we earn these points?', pt_how_m: (u, p) => 'Every EGP ' + u + ' you pay at the clinic = ' + T.en.pt_n(p),
+      pt_how_v: p => 'Every vaccine dose given at the clinic = ' + T.en.pt_n(p), pt_how_d: d => 'A point lasts ' + d + ' days from the day it was earned.',
+      pt_from_m: n => 'From payments: ' + T.en.pt_n(n), pt_from_v: (n, d) => 'From vaccines (' + T.en.gv_n(d) + '): ' + T.en.pt_n(n), pt_used: n => 'Used: ' + T.en.pt_n(n),
+      pt_sub: (b, v) => T.en.pt_n(b) + (v > 0 ? ' · up to EGP ' + v + ' off' : ''),
       guide: "Dates are a guide from the clinic's records; the doctor confirms them at the visit.",
       sp_range: (a, b) => 'Any day from ' + a + ' to ' + b, sp_tests: 'Tests: ', sp_wait: 'The clinic will tell you the day', k_spec: (d) => 'Review: ' + d,
       months: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -1402,6 +1420,7 @@ function viewerMain() {
       add(f)
     }
     if (k.qa && typeof k.qa === 'object' && (KIND === 'p' || KIND === 'f')) add(fold('np', qa(k), '', t('fd_qa')))
+    if (k.pts && typeof k.pts === 'object' && (KIND === 'p' || KIND === 'f')) add(fold('ptw', pts(k), '', T[L].pt_sub(int0(k.pts.bal), Number(k.pts.worth) > 0 ? ptNum(k.pts.worth) : 0)))
     if (Array.isArray(k.vx) && k.vx.length && Array.isArray(payload.asks) && payload.asks.some(a => a.t === 'vax') && (KIND === 'p' || KIND === 'f')) add(fold('opw np', vaxBox(k), '', t('fd_tap')))
     if (Array.isArray(payload.asks) && payload.asks.length && (KIND === 'p' || KIND === 'f') && (payload.asks.some(a => a.t !== 'vax') || (k.reqs || []).length)) add(fold('akw np', asks(k), '', t('fd_ask')))
     return box
@@ -1957,6 +1976,61 @@ function viewerMain() {
     }
     return s
   }
+  // ن-٤ «🎁 نقاط الولاء»: the balance big, what it is worth, what runs out
+  // soon, the next reward with a bar, the rewards, and how it was earned.
+  // Everything here is text the program worked out; nothing is sent back.
+  function ptNum(v) { const n = Number(v); return isFinite(n) ? n.toLocaleString(t('loc'), { maximumFractionDigits: 2 }) : '' }
+  function int0(v) { const n = Math.floor(Number(v)); return isFinite(n) && n > 0 ? n : 0 }
+  function pts(k) {
+    const P = k.pts, bal = int0(P.bal), worth = Number(P.worth) > 0 ? ptNum(P.worth) : ''
+    const s = el('section', 'sec pts'); s.appendChild(el('h2', '', t('pt_h')))
+    const hero = el('div', 'pthero'), big = el('div', 'ptbig')
+    big.appendChild(el('b', '', ptNum(bal))); big.appendChild(el('span', '', T[L].pt_w(bal))); hero.appendChild(big)
+    const side = el('div', 'ptside')
+    if (worth) side.appendChild(el('b', '', T[L].pt_worth(worth)))
+    if (P.fam) side.appendChild(el('small', '', t('pt_fam')))
+    hero.appendChild(side); s.appendChild(hero)
+    if (int0(P.soon) && P.soon_by && !isNaN(dayOf(P.soon_by))) s.appendChild(el('p', 'ptsoon', T[L].pt_soon(int0(P.soon), dmy(P.soon_by))))
+    const nx = P.next
+    if (nx && typeof nx === 'object' && int0(nx.cost)) {
+      const box = el('div', 'ptnx'), top = el('div', 'ptnxt')
+      top.appendChild(el('span', 'ptic', String(nx.ic || '🎁')))
+      const m = el('div', 'ptnxm'); m.appendChild(el('small', '', t('pt_nx'))); m.appendChild(el('b', '', L === 'en' ? (nx.en || nx.ar || '') : (nx.ar || '')))
+      top.appendChild(m); top.appendChild(el('span', 'ptleft', T[L].pt_left(int0(nx.left)))); box.appendChild(top)
+      const bar = el('div', 'ptbar'), fill = el('i'); fill.style.width = Math.min(100, Math.round(bal * 100 / int0(nx.cost))) + '%'
+      bar.appendChild(fill); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-valuemin', '0')
+      bar.setAttribute('aria-valuemax', String(int0(nx.cost))); bar.setAttribute('aria-valuenow', String(Math.min(bal, int0(nx.cost))))
+      box.appendChild(bar); s.appendChild(box)
+    }
+    const rw = (Array.isArray(P.rw) ? P.rw : []).filter(r => r && int0(r.cost)).slice(0, 8)
+    if (rw.length) {
+      s.appendChild(el('h3', 'pth3', t('pt_rw')))
+      const ul = el('ul', 'ptrw')
+      rw.forEach(r => {
+        const li = el('li', r.can ? 'can' : r.maxed ? 'maxed' : '')
+        li.appendChild(el('span', 'ptic', String(r.ic || '🎁')))
+        const m = el('div', 'ptrwm'); m.appendChild(el('b', '', L === 'en' ? (r.en || r.ar || '') : (r.ar || '')))
+        if (r.can) m.appendChild(el('small', 'ok', t('pt_can'))); else if (r.maxed) m.appendChild(el('small', '', t('pt_maxed')))
+        li.appendChild(m); li.appendChild(el('span', 'ptcost', T[L].pt_n(int0(r.cost)))); ul.appendChild(li)
+      })
+      s.appendChild(ul)
+      if (rw.some(r => r.can)) s.appendChild(el('p', 'note', t('pt_use')))
+    }
+    const H = P.how && typeof P.how === 'object' ? P.how : null
+    if (H) {
+      const d = el('details', 'pthow'); d.appendChild(el('summary', '', t('pt_how')))
+      const ul = el('ul')
+      const line = txt => ul.appendChild(el('li', '', txt))
+      if (Number(H.pm) > 0) line(T[L].pt_how_m(ptNum(H.unit), Number(H.pm)))
+      if (Number(H.pv) > 0) line(T[L].pt_how_v(Number(H.pv)))
+      if (int0(H.days)) line(T[L].pt_how_d(int0(H.days)))
+      const ul2 = el('ul', 'ptsum')
+      const sum = txt => ul2.appendChild(el('li', '', txt))
+      sum(T[L].pt_from_m(int0(H.money))); if (int0(H.vax)) sum(T[L].pt_from_v(int0(H.vax), int0(H.doses))); if (int0(H.used)) sum(T[L].pt_used(int0(H.used)))
+      d.appendChild(ul); d.appendChild(ul2); s.appendChild(d)
+    }
+    return s
+  }
   function section(sec) {
     const s = el('section', 'sec')
     s.appendChild(el('h2', '', pick(sec, 'title')))
@@ -2164,9 +2238,21 @@ footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px}
 .nxh.sp{background:linear-gradient(135deg,#fff1f2,#fff);border-color:#fda4af}.nxh.sp .nxl{color:#be123c}.nxh.sp .nxi{background:#fff;border:1.5px solid #fda4af}.nxh.sp .nxd{border-top-color:#fecdd3}.nxh.sp .nxd b{color:#9f1239}.nxh.sp .nxd span{background:#e11d48}
 .spnote{margin:8px 0 0;font-size:12.5px;color:#9f1239}.spb .sec.spsec{border-inline-start:4px solid #fda4af}.sec.warn{border:1.5px solid #fecaca;background:#fef2f2}.sec.warn h2{color:#b91c1c}.sec.warn td{border-top-color:#fecaca;font-weight:600}
 .sec.spread{border-inline-start:4px solid #7dd3fc}.kspec{display:inline-block;margin-top:2px;margin-inline-end:6px;font-size:11.5px;font-weight:700;color:#be123c;background:#fff1f2;border-radius:999px;padding:0 8px}
+.ptw{border-color:#fcd34d}.ptw>summary{background:linear-gradient(135deg,#fffbeb,#fff)}.ptw>summary .ic{background:#fef3c7}.ptw>summary .tx small{color:#92400e;font-weight:700}
+.pthero{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px 0 10px}.ptbig{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:96px;padding:10px 14px;border-radius:16px;background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#fff;box-shadow:0 8px 20px -12px rgba(180,83,9,.8)}
+.ptbig b{font-size:34px;line-height:1.05;font-weight:900}.ptbig span{font-size:13px;font-weight:700}.ptside{flex:1;min-width:160px;display:grid;gap:4px}.ptside b{font-size:15.5px;color:#92400e}.ptside small{font-size:12.5px;color:var(--muted)}
+.ptsoon{margin:0 0 10px;padding:8px 11px;border-radius:11px;background:#fff7ed;color:#c2410c;font-size:13.5px;font-weight:700}
+.ptnx{border:1px solid #fde68a;border-radius:14px;padding:10px 12px;margin:0 0 12px;background:#fffdf5}.ptnxt{display:flex;align-items:center;gap:10px}.ptnxm{flex:1;min-width:0}.ptnxm small{display:block;font-size:12px;color:var(--muted)}.ptnxm b{display:block;font-size:14.5px}
+.ptleft{flex:0 0 auto;font-size:12.5px;font-weight:800;color:#92400e;background:#fef3c7;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.ptbar{height:9px;border-radius:999px;background:#fef3c7;overflow:hidden;margin-top:9px}.ptbar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#f59e0b,#fbbf24);transition:width .6s ease}
+.ptic{flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:#fef3c7;display:flex;align-items:center;justify-content:center;font-size:18px}
+.pth3{margin:4px 0 6px;font-size:14px;color:var(--ink)}.ptrw{list-style:none;margin:0;padding:0;display:grid;gap:7px}.ptrw li{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.ptrw li.can{border-color:#86efac;background:#f0fdf4}.ptrw li.maxed{opacity:.55}.ptrwm{flex:1;min-width:0}.ptrwm b{display:block;font-size:14px;line-height:1.4}.ptrwm small{display:block;font-size:12px;color:var(--muted)}.ptrwm small.ok{color:#15803d;font-weight:700}
+.ptcost{flex:0 0 auto;font-size:12.5px;font-weight:800;color:#92400e;white-space:nowrap}.pthow{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}.pthow summary{cursor:pointer;font-weight:700;font-size:13.5px;color:var(--brand)}
+.pthow ul{margin:8px 0 0;padding-inline-start:18px;font-size:13px;line-height:1.7}.pthow ul.ptsum{list-style:none;padding:8px 10px;border-radius:10px;background:#f8fafc}
 .kpan{animation:fdIn .35s ease both}.guide{font-size:12px;color:var(--muted);text-align:center;margin:14px 6px}
 @keyframes fdIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media (prefers-reduced-motion:reduce){.nxh,.kpan,.fold[open]>.fbd{animation:none!important}.fold>summary .cv,.kt{transition:none}}
+@media (prefers-reduced-motion:reduce){.nxh,.kpan,.fold[open]>.fbd{animation:none!important}.fold>summary .cv,.kt,.ptbar i{transition:none}}
 @media print{.fold.np,.ktabs{display:none!important}.fold{box-shadow:none;break-inside:avoid}.fold>summary .cv{display:none}}
 @media print{.hero,#lang,.bar .btn,.lnk,#ad,.safe,footer,.asks,.vx,.rate{display:none}#view{margin:0}body{background:#fff}.chart{break-inside:avoid;box-shadow:none;border:1px solid #d8dde2}.chart .reads{display:none}}
 </style></head><body>

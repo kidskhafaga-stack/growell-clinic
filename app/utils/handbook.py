@@ -5814,7 +5814,13 @@ SECTIONS = [
              "<b>و«تقرير نقاط الولاء»</b> (التقارير ← الفلوس، أو الزرار في إعدادات النقاط): النقاط اللي اتكسبت في الفترة "
              "(من الفلوس ومن التطعيمات)، واللي اتستبدلت وكام مرة، وقيمة الخصومات وكام منها على الفاتورة، واللي اتلغت أو رجعت. "
              "وتحتهم الرصيد اللي على العيادة النهارده: النقاط اللي في إيد الأهل جوه الصلاحية، وقيمتها لو كلها اتستبدلت على أحسن "
-             "خصم شغال (في حدود كل مكافأة)، وأكبر ١٠ أرصدة بلينك لملف الطفل.",
+             "خصم شغال (في حدود كل مكافأة)، وأكبر ١٠ أرصدة بلينك لملف الطفل. "
+             "<b>ونقاط الولاء على صفحة الأهل (٢٧ ديسمبر):</b> لما النقاط شغالة و«اعرض النقاط للأهل» متعلّمة، صفحة الطفل "
+             "بيبان فيها سطر «🎁 نقاط الولاء» برصيدهم. لما يفتحوه بيلاقوا الرصيد كبير، وقيمته خصم لحد كام جنيه، والنقاط اللي "
+             "هتنتهي خلال شهر ويومها، والمكافأة الجاية بشريط وفاضل كام نقطة، والمكافآت (اللي يقدروا ياخدوها بالأخضر)، "
+             "و«إزاي جمعنا النقاط دي؟» (كل كام جنيه بكام نقطة، والجرعة بكام، والصلاحية، وكام من الفلوس وكام من التطعيمات "
+             "وكام اتاخد). مفيش فيه فواتير ولا مبالغ اتدفعت. الصفحة مابتستبدلش حاجة: الاستبدال من الاستقبال زي ما هو. "
+             "لو العيادة مش مشغّلة النقاط أو مش عارضاها للأهل، الصفحة زي ما هي. محتاج Worker نسخة pp-18.",
              "<b>🎁 Loyalty points (26 Dec):</b> Settings → «Loyalty points», for the admin. <b>Off until you turn it on</b>. "
              "Families earn points from what they actually paid on their children's bills (less refunds) and from doses "
              "recorded as given at the clinic (not outside). The points belong to the whole family when the child is in one, "
@@ -5835,7 +5841,14 @@ SECTIONS = [
              "period (from money and from doses), points taken and how many times, what the discounts were worth and how much of "
              "it was on the bill, and those cancelled or returned. Under it, what the clinic owes today: the points families hold "
              "inside the validity, what they would cost if all of it went on the best discount on offer (within each reward's "
-             "limit), and the ten largest balances with a link to the child's file."),
+             "limit), and the ten largest balances with a link to the child's file. "
+             "<b>Loyalty points on the parents' page (27 Dec):</b> when points are on and «Show the points to the parents» is "
+             "ticked, the child's page has a «🎁 Loyalty points» line with the balance. Opened, it shows the balance large, what it "
+             "is worth in money off, the points that expire within a month and the day, the next reward with a bar and how many "
+             "points are left, the rewards (those within reach in green), and «How did we earn these points?» (how many pounds "
+             "make a point, points per dose, how long a point lasts, and how many came from money, from vaccines, and were used). "
+             "No bills and no amounts paid are on it. The page redeems nothing: redeeming stays at the front desk. A clinic that "
+             "does not run points, or does not show them to families, sees its page as it was. Needs Worker version pp-18."),
             ("<b>تبويبات شاشة الإعدادات متجمّعة بأبوابها:</b> فوق الشاشة «الإعدادات "
              "الطبية» (إكلينيكي ونص الموافقة)، و«التشغيلية والإدارية» (العيادة "
              "والشعار والترقيم واللوحة والقوايم والسياسات والفاتورة الإلكترونية)، "
