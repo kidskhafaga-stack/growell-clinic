@@ -124,6 +124,20 @@ def test_without_a_colour_of_its_own_the_page_takes_the_clinics(wired):
         assert survey_outside.brand()["colour"] == "#118855"
 
 
+def test_the_websites_colour_comes_before_the_clinics(wired):
+    """«لازم يكون واخد شكل العيادة» — the page after the visit wears the
+    clinic's site, and the survey's own colour still wins over both."""
+    from app.utils import survey_outside
+
+    _set(wired, clinic_accent="#118855", site_look_colour="#145a5c")
+    _save(wired, look_theme="formal", look_colour="")
+    with wired["app"].app_context(), wired["app"].test_request_context():
+        assert survey_outside.brand()["colour"] == "#145a5c"
+    _save(wired, look_theme="formal", look_colour="#aa3300")
+    with wired["app"].app_context(), wired["app"].test_request_context():
+        assert survey_outside.brand()["colour"] == "#aa3300"
+
+
 def test_a_survey_sent_carries_the_look(wired):
     from app.models import Feedback, Patient, User
     from app.utils import feedback

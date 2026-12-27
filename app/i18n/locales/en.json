@@ -3555,8 +3555,8 @@
     "title": "Rate your visit",
     "invalid": "Invalid link",
     "invalid_hint": "This link is incorrect or has expired.",
-    "thanks_title": "Thanks for your feedback! 🌟",
-    "thanks_hint": "Your opinion helps us improve care for your children.",
+    "thanks_title": "Thank you for rating us! 🌟",
+    "thanks_hint": "We promise to keep giving your children our very best.",
     "q_doctor": "Rate the doctor",
     "q_service": "Rate the overall service",
     "q_nps": "Would you recommend us to family & friends?",
@@ -3592,7 +3592,10 @@
     "back": "Back",
     "publish_ok": "I agree the clinic may publish my written review on its website.",
     "publish_name_ph": "The name shown next to your review (first name only)",
-    "publish_hint": "The child's name and any date or phone number are taken out first, and the review appears only after the clinic reviews it."
+    "publish_hint": "The child's name and any date or phone number are taken out first, and the review appears only after the clinic reviews it.",
+    "review_ask": "If you like, say it on Google — it helps other families find us.",
+    "review_copy": "Copy what you wrote and review us on Google",
+    "review_copied": "Copied — paste it into Google's review box."
   },
   "sat": {
     "title": "Patient satisfaction analytics",
@@ -4967,7 +4970,7 @@
     "q_switched_off": "People answered it, so it was switched off instead of deleted.",
     "q_deleted": "Deleted.",
     "review_url": "Google review link (optional)",
-    "review_url_hint": "Shown on the thank-you screen only to those who scored 9 or 10.",
+    "review_url_hint": "The «write a review» link from your Google Business Profile (Ask for reviews). It shows on the thank-you to everyone who answered — Google forbids asking only the happy ones.",
     "bucket_stars_low": "1 or 2 stars",
     "bucket_stars_mid": "3 stars",
     "bucket_stars_high": "4 or 5",

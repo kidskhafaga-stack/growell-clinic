@@ -194,9 +194,14 @@ def look(overrides=None):
     colour = (overrides.get("colour") if "colour" in overrides
               else Setting.get("survey_colour")) or ""
     colour = colour.strip()
-    # No colour of its own: the clinic's colour, as before.
-    out["colour"] = colour if _COLOUR.match(colour) else (
-        (Setting.get("clinic_accent") or "").strip())
+    # No colour of its own: the website's, then the clinic's — so the page a
+    # family opens after the visit looks like the clinic's site (صاحب
+    # العيادة، ٢٧ ديسمبر: «لازم يكون واخد شكل العيادة»).
+    if not _COLOUR.match(colour):
+        colour = next((c for c in ((Setting.get("site_look_colour") or "").strip(),
+                                   (Setting.get("clinic_accent") or "").strip())
+                       if _COLOUR.match(c)), "")
+    out["colour"] = colour
     return out
 
 
@@ -229,7 +234,8 @@ def _labels(lang):
     from app.utils.facility import module_enabled
 
     keys = ("next", "back", "yes", "no", "why_q", "nps_low", "nps_high",
-            "thanks_title", "privacy", "care", "review")
+            "thanks_title", "privacy", "care", "review", "review_ask", "review_copy",
+            "review_copied")
     # «انشروا رأيي على الموقع» only for a clinic that runs «إدارة موقعك»:
     # without the labels the outside page draws no tick (survey.js).
     if module_enabled("website"):
