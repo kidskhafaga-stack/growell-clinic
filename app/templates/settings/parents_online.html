@@ -288,14 +288,25 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
   <h3 style="margin:0 0 4px;"><i class="bi bi-phone"></i> {{ t('parents_app.title') }}</h3>
   <p class="hint" style="margin:0 0 12px;">{{ t('parents_app.hint') }}</p>
   <div class="pp-app-grid">
-    <form method="post" class="pp-app-form">
+    <form method="post" class="pp-app-form" enctype="multipart/form-data">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {# «أيقونة الموبايل»: a ready square icon instead of the one made from the logo. #}
+      <div class="pp-app-field" data-app-icon-field>
+        <span>{{ t('parents_app.icon_file') }}</span>
+        <input class="input" type="file" name="app_icon" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+        <span class="hint" style="font-weight:400;">{{ t('parents_app.icon_hint', min=po.ICON_MIN) }}</span>
+        {% if custom_icon %}
+        <span class="pp-app-own" data-app-icon-own><i class="bi bi-check-circle"></i> {{ t('parents_app.icon_own') }}
+          <button class="btn btn-outline btn-sm gc-press" name="action" value="app_icon_reset" data-app-icon-reset>{{ t('parents_app.icon_reset') }}</button></span>
+        {% endif %}
+      </div>
       <label class="pp-app-field"><span>{{ t('parents_app.short') }}</span>
         <input class="input" name="{{ po.SHORT_KEY }}" maxlength="{{ po.SHORT_MAX }}" dir="auto" value="{{ app_form[po.SHORT_KEY] }}" placeholder="{{ (brand.name or '')[:po.SHORT_MAX] }}"></label>
       <label class="pp-app-field"><span>{{ t('parents_app.short_en') }}</span>
         <input class="input" name="{{ po.SHORT_EN_KEY }}" maxlength="{{ po.SHORT_MAX }}" dir="ltr" value="{{ app_form[po.SHORT_EN_KEY] }}" placeholder="{{ (brand.name_en or '')[:po.SHORT_MAX] }}"></label>
       <p class="hint" style="margin:0;">{{ t('parents_app.short_hint') }}</p>
-      {% if not logo_size %}
+      {% if custom_icon %}
+      {% elif not logo_size %}
       <p class="pp-app-warn" data-app-no-logo><i class="bi bi-exclamation-triangle"></i> {{ t('parents_app.no_logo') }}
         <a href="{{ url_for('settings.index') }}">{{ t('parents_app.logo_link') }}</a></p>
       {% elif logo_size[0] < po.ICON_MIN or logo_size[1] < po.ICON_MIN %}
@@ -332,6 +343,7 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
 .pp-app-grid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:start}
 .pp-app-form{display:grid;gap:10px;max-width:520px;margin:0}
 .pp-app-field{display:grid;gap:4px;margin:0;font-weight:600}
+.pp-app-own{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:400;color:var(--green-600,#15803d)}
 .pp-app-warn{margin:0;padding:8px 10px;border-radius:10px;background:var(--warning-soft,#fff7e6);color:var(--warning-ink,#8a5a00);font-size:.9rem}
 .pp-app-phones{display:flex;gap:12px}
 .pp-phone{width:132px;height:176px;border-radius:22px;padding:22px 10px 10px;display:flex;flex-direction:column;align-items:center;gap:8px;border:6px solid #1f2937;box-sizing:border-box}

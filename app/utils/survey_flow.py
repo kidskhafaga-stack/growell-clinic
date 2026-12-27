@@ -12,7 +12,9 @@ Rules, in one place (the page's script mirrors them):
 * after a question, a jump written for that answer's group wins, if it points
   forward to a question on this survey, or to the end;
 * otherwise the next question in order that is not a branch question;
-* a question not asked about this part of the clinic is not on the survey.
+* a question not asked about this part of the clinic is not on the survey;
+* nor is one tied to services the visit did not have
+  (``utils/survey_services``).
 """
 import json
 
@@ -71,8 +73,11 @@ def steps(fb=None, lang="ar"):
     and :func:`path` both read."""
     from app.utils.feedback import survey_config
 
+    from app.utils import survey_services
+
     cfg = survey_config(lang)["questions"]
     here = centre_key_of(fb)
+    had = survey_services.of(fb)
     out = []
     for row in rows():
         if row.builtin:
@@ -87,6 +92,8 @@ def steps(fb=None, lang="ar"):
             if row.kind in ("single", "multi") and not options:
                 continue
         if row.centres() and here not in row.centres():
+            continue
+        if not survey_services.asked(row, had):
             continue
         out.append({"key": row.key, "kind": row.kind, "builtin": row.builtin,
                     "label": label, "options": options,
