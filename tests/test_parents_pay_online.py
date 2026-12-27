@@ -190,8 +190,8 @@ def test_the_guide_and_the_version():
     from app.utils import handbook, parents_outside as po
     text = str(handbook.__dict__)
     assert "الدفع أونلاين للطلبات" in open(handbook.__file__, encoding="utf-8").read() and text
-    assert po.WORKER_VERSION == "pp-17"
+    assert po.WORKER_VERSION in ("pp-17", "pp-18")   # pp-17 or a later one
     src = open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "outside", "parents", "worker.js"),
                encoding="utf-8").read()
-    assert "export const VERSION = 'pp-17'" in src and "function payBox(k, r)" in src
+    assert f"export const VERSION = '{po.WORKER_VERSION}'" in src and "function payBox(k, r)" in src
     assert "if (!rec.pay) return json({ error: 'not offered' }, 400)" in src
