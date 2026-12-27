@@ -5609,6 +5609,21 @@ SECTIONS = [
              "that closes at midday); «Saturday's for every day» fills the rest. The website shows the table "
              "and tells parents «Open now» or «Closed now». All of it reaches the website when you press "
              "«Publish to the website»."),
+            ("<b>موقع ليه زينة مناسبات خاصة بيه:</b> لو صفحات موقعك فيها زينتها هي (زي موقع GROWELL: "
+             "فانوس رمضان وبلالين العيد وتلج رأس السنة)، المواسم اللي في البرنامج بتتحكم في "
+             "<b>مدة الظهور</b> بس — من إمتى لإمتى — والشكل والكلام بيفضلوا بتوع الموقع. رمضان "
+             "والأعياد بيتحركوا كل سنة، فتعدّل التاريخ من «المواسم والتهاني» وتدوس «انشر على الموقع». "
+             "مناسبة تقفلها أو تشيلها من البرنامج بتختفي من الموقع كمان. اللي بيفهمه الموقع: رمضان، "
+             "عيد الفطر، عيد الأضحى، رأس السنة. ومرة واحدة بس، اللي بيعدّل صفحات الموقع يزوّد بعد سطر "
+             "assets/occasions.js سطر بيقرا /occasions.js من عنوان الـ Worker.",
+             "<b>A website with decorations of its own:</b> when your site's pages draw their own "
+             "decorations (as GROWELL's do: a Ramadan lantern, Eid balloons, New Year snow), the program's "
+             "seasons control <b>how long each one shows</b> — from when to when — and the look and the "
+             "wording stay the site's. Ramadan and the Eids move every year: correct the dates under "
+             "«Seasons & greetings» and press «Publish to the website». A season switched off or removed "
+             "in the program stops on the site too. The site understands Ramadan, Eid al-Fitr, Eid al-Adha "
+             "and New Year. Once only, whoever edits the site's pages adds, after the assets/occasions.js "
+             "line, a line that loads /occasions.js from the Worker's address."),
             ("<b>المقالات على موقعك (٢٧ ديسمبر):</b> في «إدارة موقعك» ← «المحتوى» ← «المقالات» دوس "
              "«زوّد مقال»: اكتب العنوان والكلام (عربي وإنجليزي)، واختار <b>صورة للمقال</b> لو حابب. "
              "تحت الخانات بيظهر <b>شكل المقال على موقعك</b> وهو بيتكتب — بالصورة والتاريخ وعلامة "
