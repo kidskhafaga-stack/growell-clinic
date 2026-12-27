@@ -5580,6 +5580,26 @@ SECTIONS = [
              "from the website arrive in «Appointment requests» marked "
              "«Website». The program calls the website with a key in "
              "clinic.env; nothing on the internet reaches the program."),
+            ("<b>إدارة موقعك — الشكل والمواسم والمواعيد (٢٧ ديسمبر):</b> بابها في القائمة الجانبية "
+             "للمدير لما الموقع مفتوح، وجنب الشاشة <b>معاينة حيّة</b> للموقع (كمبيوتر أو موبايل، عربي أو "
+             "إنجليزي). تبويب <b>الشكل والقوالب</b>: قالب (شكل موقعك، ناعم، رسمي، مبهج للأطفال) وحركة "
+             "وحواف ولون، والمعاينة بتتغير قبل ما تحفظ. تبويب <b>المواسم والتهاني</b>: اختار المناسبة "
+             "فيتكتب لك كلام جاهز بالفصحى تعدّله، وحط من/لحد؛ التهنئة بتظهر فوق الموقع بحركتها في ميعادها "
+             "بس وبعده بتختفي، و«شوفها» بتوريها في المعاينة قبل ميعادها. تبويب <b>مواعيد العمل</b>: علّم "
+             "الأيام المفتوحة واكتب الساعات (وفترة تانية لو بتقفلوا الضهر)، و«زي السبت لكل الأيام» بيملا "
+             "الباقي؛ الموقع بيعرض الجدول ويقول للأهل «مفتوح الآن» أو «مغلق الآن». كل ده بيوصل الموقع "
+             "لما تدوس «انشر على الموقع».",
+             "<b>Your website — look, seasons and hours (27 Dec):</b> its door is in the side menu for the "
+             "administrator while the website is on, and beside the screen is a <b>live preview</b> of the "
+             "website (desktop or phone, Arabic or English). <b>Look & templates</b>: a template (your site's "
+             "style, soft, formal, playful), movement, corners and a colour — the preview changes before you "
+             "save. <b>Seasons & greetings</b>: pick the occasion and ready words are written for you to "
+             "edit, with from/to dates; the greeting shows on top of the website with its movement only "
+             "between its dates and then disappears, and «See it» shows it in the preview before its dates. "
+             "<b>Opening hours</b>: tick the open days and write the hours (and a second span for a clinic "
+             "that closes at midday); «Saturday's for every day» fills the rest. The website shows the table "
+             "and tells parents «Open now» or «Closed now». All of it reaches the website when you press "
+             "«Publish to the website»."),
             ("<b>لينكات الحملات</b>: لكل بوست أو إعلان لينك بعلامة مصدر (ومعاه "
              "دكتور لو حبيت)، عشان تقرير العملاء المحتملين يقولك أنهي حملة "
              "جابت حجوزات.",

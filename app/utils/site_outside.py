@@ -59,6 +59,164 @@ class SiteError(Exception):
         self.reason = reason
 
 
+# ------------------------------------------------------- the look (م-١٣)
+#: «شكل الموقع» — the owner, 27 Dec 2026: the screen needs «معاينة الصفحة
+#: وشكله والقوالب». The first of each is what a clinic that chose nothing
+#: gets: "site" leaves the boxes to the clinic's own website, as before.
+LOOKS = {
+    "theme": ("site", "soft", "formal", "playful"),
+    "motion": ("fade", "slide", "pop", "none"),
+    "corners": ("round", "medium", "square"),
+}
+_COLOUR = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+def look(overrides=None):
+    """The look the boxes on the website take. ``overrides`` (the screen's
+    live preview, before anything is saved) win over what is saved."""
+    from app.models import Setting
+
+    overrides = overrides or {}
+    out = {}
+    for name, allowed in LOOKS.items():
+        v = (overrides.get(name) or Setting.get(f"site_look_{name}") or "").strip()
+        out[name] = v if v in allowed else allowed[0]
+    colour = (overrides.get("colour") if "colour" in overrides
+              else Setting.get("site_look_colour")) or ""
+    colour = colour.strip()
+    out["colour"] = colour if _COLOUR.match(colour) else (
+        (Setting.get("clinic_accent") or "").strip() if _COLOUR.match(
+            (Setting.get("clinic_accent") or "").strip()) else "")
+    return out
+
+
+def save_look(form):
+    from app.models import Setting
+
+    for name, allowed in LOOKS.items():
+        v = (form.get(name) or "").strip()
+        Setting.set(f"site_look_{name}", v if v in allowed else allowed[0])
+    colour = (form.get("colour") or "").strip()
+    Setting.set("site_look_colour", colour if _COLOUR.match(colour) else "")
+
+
+# ----------------------------------------------------- the seasons (م-١٤)
+#: Each kind brings its own movement on the website: stars and a lantern for
+#: Ramadan, confetti for the Eids, snow for winter and the new year, hearts
+#: for Mother's Day, a little sparkle for anything else.
+SEASON_KINDS = ("ramadan", "eid_fitr", "eid_adha", "newyear", "winter",
+                "mothers", "back_to_school", "other")
+SEASON_FX = {"ramadan": "stars", "eid_fitr": "confetti", "eid_adha": "confetti",
+             "newyear": "snow", "winter": "snow", "mothers": "hearts",
+             "back_to_school": "confetti", "other": "sparkle"}
+MAX_SEASONS = 12
+_DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def seasons():
+    """Every season the clinic wrote, as saved (oldest first)."""
+    from app.models import Setting
+
+    try:
+        raw = json.loads(Setting.get("site_seasons") or "[]")
+    except ValueError:
+        raw = []
+    out = []
+    for x in raw if isinstance(raw, list) else []:
+        if isinstance(x, dict) and x.get("kind") in SEASON_KINDS:
+            out.append(_season(x))
+    return out[:MAX_SEASONS]
+
+
+def _season(x):
+    kind = x.get("kind") if x.get("kind") in SEASON_KINDS else "other"
+    day = lambda v: v if _DAY.match(str(v or "")) else ""  # noqa: E731
+    fx = x.get("fx") if x.get("fx") in ("auto", "none") else "auto"
+    return {"kind": kind, "on": bool(x.get("on", True)),
+            "from": day(x.get("from")), "to": day(x.get("to")),
+            "ar": str(x.get("ar") or "").strip()[:200],
+            "en": str(x.get("en") or "").strip()[:200], "fx": fx}
+
+
+def save_seasons(form):
+    """The seasons table of the screen: rows s-<i>-<field>."""
+    from app.models import Setting
+
+    rows = []
+    for i in range(MAX_SEASONS):
+        if f"s-{i}-kind" not in form or form.get(f"s-{i}-drop") == "1":
+            continue
+        row = _season({"kind": form.get(f"s-{i}-kind"), "on": form.get(f"s-{i}-on") == "1",
+                       "from": form.get(f"s-{i}-from"), "to": form.get(f"s-{i}-to"),
+                       "ar": form.get(f"s-{i}-ar"), "en": form.get(f"s-{i}-en"),
+                       "fx": form.get(f"s-{i}-fx")})
+        if row["ar"] or row["en"]:
+            rows.append(row)
+    if form.get("s-new-kind") and (form.get("s-new-ar") or form.get("s-new-en")) \
+            and len(rows) < MAX_SEASONS:
+        rows.append(_season({"kind": form.get("s-new-kind"), "on": True,
+                             "from": form.get("s-new-from"), "to": form.get("s-new-to"),
+                             "ar": form.get("s-new-ar"), "en": form.get("s-new-en"),
+                             "fx": form.get("s-new-fx")}))
+    Setting.set("site_seasons", json.dumps(rows, ensure_ascii=False))
+    return rows
+
+
+def season_state(row, today=None):
+    """"live", "soon", "past" or "off" — for the screen's badge."""
+    today = (today or datetime.utcnow().date()).isoformat()
+    if not row["on"]:
+        return "off"
+    if row["to"] and row["to"] < today:
+        return "past"
+    if row["from"] and row["from"] > today:
+        return "soon"
+    return "live"
+
+
+# ------------------------------------------------------- the hours (م-١٥)
+DAYS = ("sat", "sun", "mon", "tue", "wed", "thu", "fri")
+_TIME = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$")
+
+
+def hours_table():
+    """The week, day by day: {"sat": {"open": True, "from": "10:00", "to":
+    "22:00", "from2": "", "to2": ""}, …}. Empty when never set — the site then
+    shows the free text, as before."""
+    from app.models import Setting
+
+    try:
+        raw = json.loads(Setting.get("site_hours_table") or "{}")
+    except ValueError:
+        raw = {}
+    if not isinstance(raw, dict) or not raw:
+        return {}
+    out = {}
+    for d in DAYS:
+        x = raw.get(d) if isinstance(raw.get(d), dict) else {}
+        t = lambda v: v if _TIME.match(str(v or "")) else ""  # noqa: E731
+        row = {"open": bool(x.get("open")), "from": t(x.get("from")), "to": t(x.get("to")),
+               "from2": t(x.get("from2")), "to2": t(x.get("to2"))}
+        if row["open"] and not (row["from"] and row["to"]):
+            row["open"] = False
+        out[d] = row
+    return out
+
+
+def save_hours(form):
+    from app.models import Setting
+
+    if form.get("h-clear") == "1":
+        Setting.set("site_hours_table", "")
+        return {}
+    table = {d: {"open": form.get(f"h-{d}-open") == "1",
+                 "from": form.get(f"h-{d}-from") or "", "to": form.get(f"h-{d}-to") or "",
+                 "from2": form.get(f"h-{d}-from2") or "", "to2": form.get(f"h-{d}-to2") or ""}
+             for d in DAYS}
+    Setting.set("site_hours_table", json.dumps(table))
+    return hours_table()
+
+
 # ------------------------------------------------------------------ the keys
 def base_url():
     url = (os.environ.get(ENV_URL) or "").strip().rstrip("/")
@@ -238,6 +396,14 @@ def bundle():
     dep = deposit()
     if dep:
         out["deposit"] = dep
+    out["look"] = look()
+    # A season that is over stays on the screen, not on the website.
+    today = datetime.utcnow().date()
+    out["seasons"] = [dict(x, fx=SEASON_FX[x["kind"]] if x["fx"] == "auto" else "none")
+                      for x in seasons() if season_state(x, today) in ("live", "soon")]
+    table = hours_table()
+    if table:
+        out["hours_table"] = table
     return out
 
 
@@ -306,3 +472,93 @@ def pull_bookings(user=None, ip_address=None):
     if taken:
         _call("POST", "/api/bookings/done", {"ids": taken})
     return made
+
+
+# ------------------------------------------------- the live preview (م-١٦)
+_SITE_JS = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__)))), "outside", "site", "site.js")
+
+_LIVE = """<!doctype html>
+<html lang="{lang}" dir="{dir}"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>{title}</title>
+<style>
+body{{margin:0;font-family:"Cairo","Segoe UI",Tahoma,sans-serif;background:#f8fafc;color:#0f172a;line-height:1.7}}
+header.demo{{padding:22px 18px 18px;background:#fff;border-bottom:1px solid #e2e8f0}}
+header.demo h1{{margin:0;font-size:1.45rem}} header.demo p{{margin:2px 0 0;color:#64748b}}
+main{{max-width:980px;margin:0 auto;padding:12px 16px 40px}}
+section{{margin:22px 0}} section h2{{font-size:1.15rem;margin:0 0 10px}}
+form.demo{{display:grid;gap:8px;max-width:460px}} form.demo input,form.demo textarea{{font:inherit;padding:9px 11px;border:1px solid #cbd5e1;border-radius:10px}}
+form.demo button{{font:inherit;padding:10px;border:0;border-radius:10px;background:{accent};color:#fff;font-weight:700;cursor:pointer}}
+.empty{{color:#94a3b8;font-size:.9rem}}
+</style></head><body>
+<header class="demo"><h1>{name}</h1><p>{address}</p></header>
+<main>
+<div data-pp="season"></div>
+<section><h2>{h_about}</h2><div data-pp="about"></div></section>
+<section><h2>{h_hours}</h2><div data-pp="hours"></div></section>
+<section><h2>{h_services}</h2><div data-pp="services"></div></section>
+<section><h2>{h_articles}</h2><div data-pp="articles"></div></section>
+<section><h2>{h_videos}</h2><div data-pp="videos"></div></section>
+<section><h2>{h_photos}</h2><div data-pp="photos"></div></section>
+<section><h2>{h_reviews}</h2><div data-pp="reviews"></div></section>
+<section><h2>{h_book}</h2>
+<form class="demo" data-pp-booking>
+<input name="name" placeholder="{f_name}"><input name="phone" placeholder="{f_phone}" dir="ltr">
+<input name="wanted_date" type="date"><textarea name="message" rows="2" placeholder="{f_msg}"></textarea>
+<button type="submit">{f_send}</button></form></section>
+</main>
+<script>window.PP_PREVIEW = {data};{force}</script>
+<script>
+{js}
+</script>
+</body></html>"""
+
+
+def live_page(lang="ar", overrides=None, season_index=None, draft=None):
+    """The website's boxes exactly as site.js draws them, on a plain page,
+    with the look chosen on the screen before it is saved. ``season_index``
+    shows that season now, whatever its dates. Nothing is sent anywhere."""
+    from html import escape
+
+    from app.i18n import _load_translations, _lookup
+
+    words = _load_translations()
+    with open(_SITE_JS, encoding="utf-8") as fh:
+        js = fh.read()
+    site = bundle()
+    site["look"] = look(overrides)
+    if draft is not None:
+        site["seasons"] = draft
+    else:
+        today = datetime.utcnow().date()
+        site["seasons"] = [dict(x, fx=SEASON_FX[x["kind"]] if x["fx"] == "auto" else "none")
+                           for x in seasons()]
+        if season_index is None:
+            site["seasons"] = [x for x in site["seasons"]
+                               if season_state(x, today) in ("live", "soon")]
+    data = json.dumps(site, ensure_ascii=False)
+    # Inside a <script>: nothing in the data or the script may close it.
+    data = data.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
+    js = js.replace("</", "<\\/")
+    force = ""
+    if season_index is not None:
+        force = f" window.PP_PREVIEW_SEASON = {int(season_index)};"
+
+    def w(key):
+        return escape(_lookup(words, lang, f"site.live_{key}")
+                      or _lookup(words, "en", f"site.live_{key}") or key)
+
+    clinic = site["clinic"]
+    name = clinic.get(f"name_{lang}") or clinic.get("name_ar") or ""
+    address = clinic.get(f"address_{lang}") or clinic.get("address_ar") or ""
+    return _LIVE.format(
+        lang=lang, dir="ltr" if lang == "en" else "rtl", title=escape(name),
+        name=escape(name), address=escape(address),
+        accent=site["look"]["colour"] or "#0ea5e9",
+        h_about=w("about"), h_hours=w("hours"), h_services=w("services"),
+        h_articles=w("articles"), h_videos=w("videos"), h_photos=w("photos"),
+        h_reviews=w("reviews"), h_book=w("book"), f_name=w("f_name"),
+        f_phone=w("f_phone"), f_msg=w("f_msg"), f_send=w("f_send"),
+        data=data, force=force, js=js)
+

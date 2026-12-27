@@ -1,136 +1,385 @@
 {% extends "shell.html" %}
-{% set active_module = 'settings' %}
+{% set active_module = 'website' %}
 {% block title %}{{ t('site.title') }}{% endblock %}
 {% block page_heading %}{{ t('site.title') }}{% endblock %}
 
 {% block content %}
-{# «إدارة موقعك» (WEBSITE_PLAN.md): the clinic writes here; nothing leaves
-   until «انشر على الموقع» on the preview. Nothing from a child's file goes. #}
+{# «إدارة موقعك» (WEBSITE_PLAN.md): the clinic writes on the left and sees
+   the site on the right, live. Nothing leaves until «انشر على الموقع» on the
+   preview page. Nothing from a child's file goes. #}
 <style>
-  .st-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:16px; }
-  .st-item { display:flex; gap:10px; align-items:flex-start; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border); }
+  .ws { display:grid; grid-template-columns:minmax(0,1fr); gap:18px; align-items:start; }
+  @media (min-width:1180px) { .ws { grid-template-columns:minmax(0,1fr) minmax(380px,440px); } .ws-live { position:sticky; top:84px; } }
+  .ws-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .ws-tab { display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:999px; border:1.5px solid var(--line);
+            background:var(--card); color:inherit; cursor:pointer; font:inherit; font-weight:600; }
+  .ws-tab--on { background:var(--green-600); border-color:var(--green-600); color:#fff; }
+  .st-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:16px; }
+  .st-item { display:flex; gap:10px; align-items:flex-start; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--line); }
   .st-item:last-child { border-bottom:0; }
   .st-item .st-t { font-weight:600; }
   .st-item .st-b { color:var(--muted); font-size:.85rem; white-space:pre-line; max-height:4.5em; overflow:hidden; }
   .st-item form { display:inline; }
   .st-item img { width:64px; height:64px; object-fit:cover; border-radius:8px; }
   .st-off { opacity:.55; }
-  .st-review { padding:10px 0; border-bottom:1px solid var(--border); }
+  .st-review { padding:10px 0; border-bottom:1px solid var(--line); }
   .st-review:last-child { border-bottom:0; }
   .st-review blockquote { margin:4px 0; white-space:pre-line; }
   .st-acts { display:flex; gap:6px; flex-wrap:wrap; }
+  /* the look */
+  .lk-tiles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:6px 0 14px; }
+  @media (max-width:720px) { .lk-tiles { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+  .lk-tile { position:relative; border:1.5px solid var(--line); border-radius:14px; padding:10px; cursor:pointer; display:block; }
+  .lk-tile.on { border-color:var(--green-600); box-shadow:0 0 0 3px color-mix(in srgb,var(--green-600) 18%,transparent); }
+  .lk-tile input { position:absolute; opacity:0; width:0; height:0; }
+  .lk-sw { display:grid; grid-template-columns:1fr 1fr; gap:5px; height:58px; padding:6px; border-radius:10px; background:#f1f5f9; }
+  .lk-sw i { display:block; border-radius:6px; background:#fff; }
+  .lk-sw--soft i { background:color-mix(in srgb,var(--lk) 12%,#fff); box-shadow:0 3px 8px color-mix(in srgb,var(--lk) 18%,transparent); border-radius:9px; }
+  .lk-sw--formal i { border:1px solid #e2e8f0; border-top:3px solid var(--lk); border-radius:4px; }
+  .lk-sw--playful i { border:1.5px dashed var(--lk); border-radius:12px; }
+  .lk-sw--playful i:nth-child(1) { background:#fff7ed; } .lk-sw--playful i:nth-child(2) { background:#f0fdf4; }
+  .lk-sw--playful i:nth-child(3) { background:#eff6ff; } .lk-sw--playful i:nth-child(4) { background:#fdf2f8; }
+  .lk-sw--site i { background:#fff; outline:1px dashed #cbd5e1; }
+  .lk-chips { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 14px; }
+  .lk-chip { border:1.5px solid var(--line); border-radius:999px; padding:6px 14px; cursor:pointer; position:relative; }
+  .lk-chip.on { border-color:var(--green-600); background:color-mix(in srgb,var(--green-600) 10%,transparent); font-weight:700; }
+  .lk-chip input { position:absolute; opacity:0; width:0; height:0; }
+  /* the seasons */
+  .ss-row { border:1.5px solid var(--line); border-radius:14px; padding:12px; margin:0 0 10px; }
+  .ss-row.live { border-color:#86efac; background:#f0fdf4; }
+  .ss-head { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .ss-head .select, .ss-head .input { width:auto; padding:7px 10px; }
+  .ss-words { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:8px; margin-top:8px; }
+  .ss-presets { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 10px; }
+  /* the hours */
+  .hr-table { width:100%; border-collapse:collapse; }
+  .hr-table th, .hr-table td { padding:7px 6px; border-bottom:1px solid var(--line); text-align:start; vertical-align:middle; }
+  .hr-table .input { width:auto; min-width:112px; padding:7px 9px; display:inline-block; }
+  .hr-day { font-weight:700; white-space:nowrap; }
+  .hr-off td.hr-times { opacity:.4; }
+  @media (max-width:640px) {
+    .hr-table thead { display:none; }
+    .hr-table tr { display:grid; grid-template-columns:1fr auto; gap:4px 8px; padding:8px 0; border-bottom:1px solid var(--line); }
+    .hr-table td, .hr-table th { border:0; padding:2px 0; }
+    .hr-table td.hr-times { grid-column:1 / -1; display:flex; gap:6px; flex-wrap:wrap; }
+  }
+  /* the live preview */
+  .lv-bar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  .lv-frame { width:100%; height:min(72vh,760px); border:1px solid var(--line); border-radius:16px; background:#fff; display:block; margin-inline:auto; transition:width .25s; }
+  .lv-frame.phone { width:390px; max-width:100%; }
+  .seg { display:inline-flex; border:1.5px solid var(--line); border-radius:999px; overflow:hidden; }
+  .seg button { border:0; background:transparent; padding:5px 12px; font:inherit; cursor:pointer; color:inherit; }
+  .seg button.on { background:var(--green-600); color:#fff; }
 </style>
 
-<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+<div x-data="siteScreen()" x-init="init()">
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
   <div>
     <h1 class="page-title"><i class="bi bi-globe2"></i> {{ t('site.title') }}</h1>
     <p class="page-sub" style="margin:0;max-width:760px;">{{ t('site.sub') }}</p>
   </div>
   <div class="st-acts">
-    <a class="btn btn-primary gc-press" href="{{ url_for('website.preview') }}" data-site-preview-door><i class="bi bi-eye"></i> {{ t('site.preview_btn') }}</a>
-    <a class="btn btn-outline gc-press" href="{{ url_for('settings.doors') }}"><i class="bi bi-gear"></i> {{ t('nav.settings') }}</a>
+    <a class="btn btn-primary gc-press" href="{{ url_for('website.preview') }}" data-site-preview-door><i class="bi bi-cloud-upload"></i> {{ t('site.preview_btn') }}</a>
   </div>
 </div>
 
-<div class="card gc-scale-in" style="margin-bottom:16px;" data-site-status>
+<div class="card gc-scale-in" style="margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;" data-site-status>
   {% if configured %}
   <span class="badge badge--green" data-site-on><i class="bi bi-plug"></i> {{ t('site.connected') }}</span>
-  {% if published_at %}<span class="hint" style="margin-inline-start:8px;">{{ t('site.last_published', at=published_at) }}</span>{% endif %}
-  <form method="post" style="display:inline;margin-inline-start:8px;">
+  {% if published_at %}<span class="hint">{{ t('site.last_published', at=published_at) }}</span>{% endif %}
+  <form method="post" style="display:inline;margin-inline-start:auto;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="action" value="pull">
     <button class="btn btn-outline btn-sm gc-press" type="submit" data-site-pull><i class="bi bi-inbox"></i> {{ t('site.pull_btn') }}</button>
   </form>
   {% else %}
   <span class="badge badge--muted" data-site-off><i class="bi bi-slash-circle"></i> {{ t('site.not_connected') }}</span>
-  <p class="hint" style="margin:8px 0 0;">{{ t('site.not_connected_hint') }}</p>
+  <span class="hint">{{ t('site.not_connected_hint') }}</span>
   {% endif %}
-  <p class="hint" style="margin:8px 0 0;"><i class="bi bi-shield-check"></i> {{ t('site.never_child') }}</p>
+  <span class="hint" style="flex-basis:100%;margin:0;"><i class="bi bi-shield-check"></i> {{ t('site.never_child') }}</span>
 </div>
 
-<form method="post" class="card gc-scale-in" style="margin-bottom:16px;" data-site-texts>
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <input type="hidden" name="action" value="texts">
-  <h2 class="section-title" style="margin-top:0;"><i class="bi bi-building"></i> {{ t('site.clinic') }}</h2>
-  <p class="hint" style="margin:0 0 10px;">{{ t('site.clinic_hint') }} <a href="{{ url_for('settings.index', tab='clinic') }}">{{ t('site.clinic_link') }}</a></p>
-  <div class="st-grid">
-    <div class="form-row"><label>{{ t('site.about_ar') }}</label><textarea name="site_about_ar" rows="4" dir="rtl">{{ texts.site_about_ar }}</textarea></div>
-    <div class="form-row"><label>{{ t('site.about_en') }}</label><textarea name="site_about_en" rows="4" dir="ltr">{{ texts.site_about_en }}</textarea></div>
-    <div class="form-row"><label>{{ t('site.hours_ar') }}</label><textarea name="site_hours_ar" rows="3" dir="rtl">{{ texts.site_hours_ar }}</textarea></div>
-    <div class="form-row"><label>{{ t('site.hours_en') }}</label><textarea name="site_hours_en" rows="3" dir="ltr">{{ texts.site_hours_en }}</textarea></div>
+<div class="ws">
+<div class="ws-edit">
+  <div class="ws-tabs" role="tablist">
+    {% for key, icon in [('content','pencil-square'), ('look','palette'), ('seasons','stars'), ('hours','clock'), ('reviews','chat-quote')] %}
+    <button type="button" class="ws-tab" role="tab" data-site-tab="{{ key }}" :class="tab==='{{ key }}' && 'ws-tab--on'"
+            :aria-selected="tab==='{{ key }}'" @click="go('{{ key }}')"><i class="bi bi-{{ icon }}"></i> {{ t('site.tab_' ~ key) }}</button>
+    {% endfor %}
   </div>
-  <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-check2"></i> {{ t('site.save') }}</button>
-</form>
 
-<div class="st-grid" style="margin-bottom:16px;">
-{% for kind in kinds %}
-  <section class="card gc-scale-in" data-site-kind="{{ kind }}" id="k-{{ kind }}">
-    <h2 class="section-title" style="margin-top:0;">{{ t('site.k_' ~ kind) }} <span class="badge badge--muted">{{ by_kind[kind]|length }}</span></h2>
-    {% if kind == 'photo' %}<p class="hint" style="margin:0 0 8px;"><i class="bi bi-exclamation-triangle"></i> {{ t('site.photo_rule') }}</p>{% endif %}
-    {% for i in by_kind[kind] %}
-    <div class="st-item {{ '' if i.shown else 'st-off' }}" data-site-item="{{ i.id }}">
-      {% if kind == 'photo' %}<img src="{{ url_for('website.photo', item_id=i.id) }}" alt="">{% endif %}
-      <div style="flex:1;min-width:0;">
-        <div class="st-t">{{ i.title_ar or '' }}{% if i.title_en %} · <span dir="ltr">{{ i.title_en }}</span>{% endif %}</div>
-        {% if kind == 'video' %}<div class="st-b" dir="ltr">{{ i.url }}</div>{% elif i.body_ar %}<div class="st-b">{{ i.body_ar }}</div>{% endif %}
-        {% if not i.shown %}<span class="badge badge--muted">{{ t('site.hidden') }}</span>{% endif %}
+  {# ---------------------------------------------------------- content #}
+  <div x-show="tab==='content'" {% if tab != 'content' %}x-cloak{% endif %} data-site-panel="content">
+    <form method="post" class="card gc-scale-in" style="margin-bottom:16px;" data-site-texts>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="texts"><input type="hidden" name="tab" value="content">
+      <h2 class="section-title" style="margin-top:0;"><i class="bi bi-building"></i> {{ t('site.clinic') }}</h2>
+      <p class="hint" style="margin:0 0 10px;">{{ t('site.clinic_hint') }} <a href="{{ url_for('settings.index', tab='clinic') }}">{{ t('site.clinic_link') }}</a></p>
+      <div class="st-grid">
+        <div class="form-row"><label>{{ t('site.about_ar') }}</label><textarea class="input" name="site_about_ar" rows="4" dir="rtl">{{ texts.site_about_ar }}</textarea></div>
+        <div class="form-row"><label>{{ t('site.about_en') }}</label><textarea class="input" name="site_about_en" rows="4" dir="ltr">{{ texts.site_about_en }}</textarea></div>
+        <div class="form-row"><label>{{ t('site.hours_note_ar') if hours else t('site.hours_ar') }}</label><textarea class="input" name="site_hours_ar" rows="3" dir="rtl">{{ texts.site_hours_ar }}</textarea></div>
+        <div class="form-row"><label>{{ t('site.hours_note_en') if hours else t('site.hours_en') }}</label><textarea class="input" name="site_hours_en" rows="3" dir="ltr">{{ texts.site_hours_en }}</textarea></div>
       </div>
-      <div class="st-acts">
-        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_id" value="{{ i.id }}">
-          <button class="btn btn-outline btn-sm" name="action" value="{{ 'hide' if i.shown else 'show' }}" type="submit">{{ t('site.hide') if i.shown else t('site.show') }}</button></form>
-        <form method="post" onsubmit="return confirm('{{ t('site.delete_q') }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_id" value="{{ i.id }}">
-          <button class="btn btn-outline btn-sm" name="action" value="delete" type="submit" aria-label="{{ t('site.delete') }}"><i class="bi bi-trash"></i></button></form>
+      <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-check2"></i> {{ t('site.save') }}</button>
+    </form>
+
+    <div class="st-grid" style="margin-bottom:16px;">
+    {% for kind in kinds %}
+      <section class="card gc-scale-in" data-site-kind="{{ kind }}" id="k-{{ kind }}">
+        <h2 class="section-title" style="margin-top:0;">{{ t('site.k_' ~ kind) }} <span class="badge badge--muted">{{ by_kind[kind]|length }}</span></h2>
+        {% if kind == 'photo' %}<p class="hint" style="margin:0 0 8px;"><i class="bi bi-exclamation-triangle"></i> {{ t('site.photo_rule') }}</p>{% endif %}
+        {% for i in by_kind[kind] %}
+        <div class="st-item {{ '' if i.shown else 'st-off' }}" data-site-item="{{ i.id }}">
+          {% if kind == 'photo' %}<img src="{{ url_for('website.photo', item_id=i.id) }}" alt="">{% endif %}
+          <div style="flex:1;min-width:0;">
+            <div class="st-t">{{ i.title_ar or '' }}{% if i.title_en %} · <span dir="ltr">{{ i.title_en }}</span>{% endif %}</div>
+            {% if kind == 'video' %}<div class="st-b" dir="ltr">{{ i.url }}</div>{% elif i.body_ar %}<div class="st-b">{{ i.body_ar }}</div>{% endif %}
+            {% if not i.shown %}<span class="badge badge--muted">{{ t('site.hidden') }}</span>{% endif %}
+          </div>
+          <div class="st-acts">
+            <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_id" value="{{ i.id }}">
+              <button class="btn btn-outline btn-sm" name="action" value="{{ 'hide' if i.shown else 'show' }}" type="submit">{{ t('site.hide') if i.shown else t('site.show') }}</button></form>
+            <form method="post" onsubmit="return confirm('{{ t('site.delete_q') }}')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="item_id" value="{{ i.id }}">
+              <button class="btn btn-outline btn-sm" name="action" value="delete" type="submit" aria-label="{{ t('site.delete') }}"><i class="bi bi-trash"></i></button></form>
+          </div>
+        </div>
+        {% else %}
+        <p class="hint">{{ t('site.none_yet') }}</p>
+        {% endfor %}
+        <details style="margin-top:10px;">
+          <summary class="btn btn-outline btn-sm">{{ t('site.add_' ~ kind) }}</summary>
+          <form method="post" enctype="multipart/form-data" style="margin-top:10px;" data-site-add="{{ kind }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add">
+            <input type="hidden" name="kind" value="{{ kind }}">
+            <div class="form-row"><label>{{ t('site.title_ar') }}</label><input class="input" name="title_ar" maxlength="160" dir="rtl"></div>
+            <div class="form-row"><label>{{ t('site.title_en') }}</label><input class="input" name="title_en" maxlength="160" dir="ltr"></div>
+            {% if kind in ('service', 'article') %}
+            <div class="form-row"><label>{{ t('site.body_ar') }}</label><textarea class="input" name="body_ar" rows="4" dir="rtl"></textarea></div>
+            <div class="form-row"><label>{{ t('site.body_en') }}</label><textarea class="input" name="body_en" rows="4" dir="ltr"></textarea></div>
+            {% elif kind == 'video' %}
+            <div class="form-row"><label>{{ t('site.video_url') }}</label><input class="input" name="url" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=…"></div>
+            {% elif kind == 'photo' %}
+            <div class="form-row"><label>{{ t('site.photo_file') }}</label><input class="input" name="image" type="file" accept="image/png,image/jpeg,image/webp"></div>
+            <label style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" name="consent_ok" value="1"> {{ t('site.consent_ok') }}</label>
+            {% endif %}
+            <div class="form-row"><label>{{ t('site.sort') }}</label><input class="input" name="sort" type="number" value="0" style="max-width:100px;"></div>
+            <button class="btn btn-primary btn-sm gc-press" type="submit"><i class="bi bi-plus"></i> {{ t('site.add') }}</button>
+          </form>
+        </details>
+      </section>
+    {% endfor %}
+    </div>
+  </div>
+
+  {# -------------------------------------------------------------- look #}
+  <form method="post" class="card gc-scale-in" x-show="tab==='look'" {% if tab != 'look' %}x-cloak{% endif %} data-site-panel="look" data-site-look>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="look"><input type="hidden" name="tab" value="look">
+    <h2 class="section-title" style="margin-top:0;"><i class="bi bi-palette"></i> {{ t('site.look_title') }}</h2>
+    <p class="hint" style="margin-top:-4px;">{{ t('site.look_hint') }}</p>
+    <label style="font-weight:700;">{{ t('site.look_theme') }}</label>
+    <div class="lk-tiles" :style="'--lk:' + (own ? colour : clinicColour)">
+      {% for th in looks.theme %}
+      <label class="lk-tile" data-look-theme="{{ th }}" :class="theme==='{{ th }}' && 'on'">
+        <input type="radio" name="theme" value="{{ th }}" x-model="theme">
+        <span class="lk-sw lk-sw--{{ th }}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <strong style="display:block;margin-top:6px;">{{ t('site.theme_' ~ th) }}</strong>
+        <span class="hint" style="font-size:.78rem;">{{ t('site.theme_' ~ th ~ '_hint') }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <label style="font-weight:700;">{{ t('site.look_motion') }}</label>
+    <div class="lk-chips">
+      {% for m in looks.motion %}
+      <label class="lk-chip" data-look-motion="{{ m }}" :class="motion==='{{ m }}' && 'on'"><input type="radio" name="motion" value="{{ m }}" x-model="motion">{{ t('site.motion_' ~ m) }}</label>
+      {% endfor %}
+    </div>
+    <label style="font-weight:700;">{{ t('site.look_corners') }}</label>
+    <div class="lk-chips">
+      {% for c in looks.corners %}
+      <label class="lk-chip" :class="corners==='{{ c }}' && 'on'"><input type="radio" name="corners" value="{{ c }}" x-model="corners">{{ t('site.corners_' ~ c) }}</label>
+      {% endfor %}
+    </div>
+    <label style="font-weight:700;">{{ t('site.look_colour') }}</label>
+    <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 14px;">
+      <label style="display:flex;gap:8px;align-items:center;cursor:pointer;"><input type="checkbox" x-model="own"> {{ t('site.colour_own') }}</label>
+      <input type="color" name="colour" x-model="colour" :disabled="!own" style="width:64px;height:36px;">
+      <input type="hidden" name="colour" value="" :disabled="own">
+      <span class="hint">{{ t('site.colour_hint') }}</span>
+    </div>
+    <button class="btn btn-primary gc-press" type="submit" data-look-save><i class="bi bi-check2"></i> {{ t('site.look_save') }}</button>
+  </form>
+
+  {# ----------------------------------------------------------- seasons #}
+  <form method="post" class="card gc-scale-in" x-show="tab==='seasons'" {% if tab != 'seasons' %}x-cloak{% endif %} data-site-panel="seasons" data-site-seasons>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="seasons"><input type="hidden" name="tab" value="seasons">
+    <h2 class="section-title" style="margin-top:0;"><i class="bi bi-stars"></i> {{ t('site.seasons_title') }}</h2>
+    <p class="hint" style="margin-top:-4px;">{{ t('site.seasons_hint') }}</p>
+    {% for x, state in seasons %}{% set i = loop.index0 %}
+    <div class="ss-row {{ 'live' if state == 'live' else '' }}" data-season-row="{{ i }}" data-season-state="{{ state }}">
+      <div class="ss-head">
+        <label style="display:flex;gap:6px;align-items:center;font-weight:700;"><input type="checkbox" name="s-{{ i }}-on" value="1" {{ 'checked' if x.on }}>
+          <select class="select" name="s-{{ i }}-kind">{% for k in season_kinds %}<option value="{{ k }}" {{ 'selected' if k == x.kind }}>{{ t('site.sk_' ~ k) }}</option>{% endfor %}</select></label>
+        <label class="hint" style="margin:0;">{{ t('site.s_from') }} <input class="input" type="date" name="s-{{ i }}-from" value="{{ x['from'] }}"></label>
+        <label class="hint" style="margin:0;">{{ t('site.s_to') }} <input class="input" type="date" name="s-{{ i }}-to" value="{{ x.to }}"></label>
+        <select class="select" name="s-{{ i }}-fx" aria-label="{{ t('site.s_fx') }}"><option value="auto" {{ 'selected' if x.fx == 'auto' }}>{{ t('site.fx_auto') }}</option><option value="none" {{ 'selected' if x.fx == 'none' }}>{{ t('site.fx_none') }}</option></select>
+        <span class="badge {{ 'badge--green' if state == 'live' else 'badge--muted' }}" data-season-badge>{{ t('site.ss_' ~ state) }}</span>
+        <span style="margin-inline-start:auto;display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm gc-press" @click="showSeason({{ i }})" data-season-show><i class="bi bi-eye"></i> {{ t('site.s_show_now') }}</button>
+          <label class="btn btn-outline btn-sm" style="cursor:pointer;"><input type="checkbox" name="s-{{ i }}-drop" value="1" style="margin-inline-end:4px;"> {{ t('site.s_drop') }}</label>
+        </span>
+      </div>
+      <div class="ss-words">
+        <input class="input" name="s-{{ i }}-ar" maxlength="200" dir="rtl" value="{{ x.ar }}" placeholder="{{ t('site.s_ar_ph') }}">
+        <input class="input" name="s-{{ i }}-en" maxlength="200" dir="ltr" value="{{ x.en }}" placeholder="{{ t('site.s_en_ph') }}">
       </div>
     </div>
     {% else %}
-    <p class="hint">{{ t('site.none_yet') }}</p>
+    <p class="hint" data-seasons-none>{{ t('site.seasons_none') }}</p>
     {% endfor %}
-    <details style="margin-top:10px;">
-      <summary class="btn btn-outline btn-sm">{{ t('site.add_' ~ kind) }}</summary>
-      <form method="post" enctype="multipart/form-data" style="margin-top:10px;" data-site-add="{{ kind }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="action" value="add">
-        <input type="hidden" name="kind" value="{{ kind }}">
-        <div class="form-row"><label>{{ t('site.title_ar') }}</label><input name="title_ar" maxlength="160" dir="rtl"></div>
-        <div class="form-row"><label>{{ t('site.title_en') }}</label><input name="title_en" maxlength="160" dir="ltr"></div>
-        {% if kind in ('service', 'article') %}
-        <div class="form-row"><label>{{ t('site.body_ar') }}</label><textarea name="body_ar" rows="4" dir="rtl"></textarea></div>
-        <div class="form-row"><label>{{ t('site.body_en') }}</label><textarea name="body_en" rows="4" dir="ltr"></textarea></div>
-        {% elif kind == 'video' %}
-        <div class="form-row"><label>{{ t('site.video_url') }}</label><input name="url" type="url" dir="ltr" placeholder="https://www.youtube.com/watch?v=…"></div>
-        {% elif kind == 'photo' %}
-        <div class="form-row"><label>{{ t('site.photo_file') }}</label><input name="image" type="file" accept="image/png,image/jpeg,image/webp"></div>
-        <label style="display:flex;gap:8px;align-items:flex-start;"><input type="checkbox" name="consent_ok" value="1"> {{ t('site.consent_ok') }}</label>
-        {% endif %}
-        <div class="form-row"><label>{{ t('site.sort') }}</label><input name="sort" type="number" value="0" style="max-width:100px;"></div>
-        <button class="btn btn-primary btn-sm gc-press" type="submit"><i class="bi bi-plus"></i> {{ t('site.add') }}</button>
-      </form>
-    </details>
+    {% if seasons|length < max_seasons %}
+    <div class="ss-row" style="border-style:dashed;" data-season-new>
+      <strong>{{ t('site.s_new') }}</strong>
+      <div class="ss-presets">
+        {% for k in season_kinds if k != 'other' %}
+        <button type="button" class="btn btn-outline btn-sm" data-season-preset="{{ k }}"
+                data-ar="{{ t('site.sp_' ~ k ~ '_ar') }}" data-en="{{ t('site.sp_' ~ k ~ '_en') }}"
+                @click="preset($el.dataset.seasonPreset, $el.dataset.ar, $el.dataset.en)">{{ t('site.sk_' ~ k) }}</button>
+        {% endfor %}
+      </div>
+      <div class="ss-head">
+        <select class="select" name="s-new-kind" x-model="nk">{% for k in season_kinds %}<option value="{{ k }}">{{ t('site.sk_' ~ k) }}</option>{% endfor %}</select>
+        <label class="hint" style="margin:0;">{{ t('site.s_from') }} <input class="input" type="date" name="s-new-from"></label>
+        <label class="hint" style="margin:0;">{{ t('site.s_to') }} <input class="input" type="date" name="s-new-to"></label>
+        <select class="select" name="s-new-fx"><option value="auto">{{ t('site.fx_auto') }}</option><option value="none">{{ t('site.fx_none') }}</option></select>
+      </div>
+      <div class="ss-words">
+        <input class="input" name="s-new-ar" maxlength="200" dir="rtl" x-model="nar" placeholder="{{ t('site.s_ar_ph') }}">
+        <input class="input" name="s-new-en" maxlength="200" dir="ltr" x-model="nen" placeholder="{{ t('site.s_en_ph') }}">
+      </div>
+      <p class="hint" style="margin:6px 0 0;">{{ t('site.s_words_hint') }}</p>
+    </div>
+    {% endif %}
+    <button class="btn btn-primary gc-press" type="submit" data-seasons-save><i class="bi bi-check2"></i> {{ t('site.seasons_save') }}</button>
+  </form>
+
+  {# -------------------------------------------------------------- hours #}
+  <form method="post" class="card gc-scale-in" x-show="tab==='hours'" {% if tab != 'hours' %}x-cloak{% endif %} data-site-panel="hours" data-site-hours x-ref="hours">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="hours"><input type="hidden" name="tab" value="hours">
+    <h2 class="section-title" style="margin-top:0;"><i class="bi bi-clock"></i> {{ t('site.hours_title') }}</h2>
+    <p class="hint" style="margin-top:-4px;">{{ t('site.hours_hint') }}</p>
+    <table class="hr-table">
+      <thead><tr><th>{{ t('site.h_day') }}</th><th>{{ t('site.h_open') }}</th><th>{{ t('site.h_times') }}</th></tr></thead>
+      <tbody>
+      {% for d in days %}{% set h = hours.get(d, {}) %}
+      <tr data-hours-day="{{ d }}" x-data="{ open: {{ 'true' if h.open else 'false' }} }" :class="!open && 'hr-off'">
+        <th class="hr-day">{{ t('site.day_' ~ d) }}</th>
+        <td><label style="display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" name="h-{{ d }}-open" value="1" x-model="open"> {{ t('site.h_open_word') }}</label></td>
+        <td class="hr-times">
+          <input class="input" type="time" name="h-{{ d }}-from" value="{{ h['from'] }}" :disabled="!open" aria-label="{{ t('site.h_from') }}"> –
+          <input class="input" type="time" name="h-{{ d }}-to" value="{{ h.to }}" :disabled="!open" aria-label="{{ t('site.h_to') }}">
+          <span class="hint" style="margin:0 4px;">{{ t('site.h_and') }}</span>
+          <input class="input" type="time" name="h-{{ d }}-from2" value="{{ h.from2 }}" :disabled="!open" aria-label="{{ t('site.h_from2') }}"> –
+          <input class="input" type="time" name="h-{{ d }}-to2" value="{{ h.to2 }}" :disabled="!open" aria-label="{{ t('site.h_to2') }}">
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint" style="margin:8px 0;">{{ t('site.h_second_hint') }}</p>
+    <div class="st-acts">
+      <button class="btn btn-primary gc-press" type="submit" data-hours-save><i class="bi bi-check2"></i> {{ t('site.hours_save') }}</button>
+      <button class="btn btn-outline gc-press" type="button" @click="copySat()" data-hours-copy><i class="bi bi-files"></i> {{ t('site.h_copy') }}</button>
+      {% if hours %}<button class="btn btn-outline gc-press" type="submit" name="h-clear" value="1" data-hours-clear><i class="bi bi-x-lg"></i> {{ t('site.h_clear') }}</button>{% endif %}
+    </div>
+  </form>
+
+  {# ------------------------------------------------------------ reviews #}
+  <section class="card gc-scale-in" id="reviews" x-show="tab==='reviews'" {% if tab != 'reviews' %}x-cloak{% endif %} data-site-panel="reviews" data-site-reviews>
+    <h2 class="section-title" style="margin-top:0;"><i class="bi bi-chat-quote"></i> {{ t('site.reviews') }} <span class="badge badge--muted">{{ reviews|length }}</span></h2>
+    <p class="hint" style="margin:0 0 8px;">{{ t('site.reviews_hint') }}</p>
+    {% for fb in reviews %}{% set r = review_out(fb) %}
+    <div class="st-review {{ '' if fb.site_shown else 'st-off' }}" data-site-review="{{ fb.id }}">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+        <strong>{{ r.name }}{% if r.stars %} · <span style="color:#d4a017;">{{ '★' * r.stars }}</span>{% endif %}</strong>
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="feedback_id" value="{{ fb.id }}"><input type="hidden" name="tab" value="reviews">
+          {% if fb.site_shown %}
+          <span class="badge badge--green">{{ t('site.on_site') }}</span>
+          <button class="btn btn-outline btn-sm" name="action" value="review_hide" type="submit" data-review-hide>{{ t('site.review_hide') }}</button>
+          {% else %}
+          <button class="btn btn-primary btn-sm" name="action" value="review_show" type="submit" data-review-show>{{ t('site.review_show') }}</button>
+          {% endif %}
+        </form>
+      </div>
+      <blockquote dir="auto">{{ r.text }}</blockquote>
+      {% if r.text != fb.comment %}<p class="hint" style="margin:0;" data-review-masked><i class="bi bi-eraser"></i> {{ t('site.masked') }}</p>{% endif %}
+    </div>
+    {% else %}
+    <p class="hint">{{ t('site.no_reviews') }}</p>
+    {% endfor %}
   </section>
-{% endfor %}
 </div>
 
-<section class="card gc-scale-in" id="reviews" data-site-reviews>
-  <h2 class="section-title" style="margin-top:0;"><i class="bi bi-chat-quote"></i> {{ t('site.reviews') }} <span class="badge badge--muted">{{ reviews|length }}</span></h2>
-  <p class="hint" style="margin:0 0 8px;">{{ t('site.reviews_hint') }}</p>
-  {% for fb in reviews %}{% set r = review_out(fb) %}
-  <div class="st-review {{ '' if fb.site_shown else 'st-off' }}" data-site-review="{{ fb.id }}">
-    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-      <strong>{{ r.name }}{% if r.stars %} · <span style="color:#d4a017;">{{ '★' * r.stars }}</span>{% endif %}</strong>
-      <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="feedback_id" value="{{ fb.id }}">
-        {% if fb.site_shown %}
-        <span class="badge badge--green">{{ t('site.on_site') }}</span>
-        <button class="btn btn-outline btn-sm" name="action" value="review_hide" type="submit" data-review-hide>{{ t('site.review_hide') }}</button>
-        {% else %}
-        <button class="btn btn-primary btn-sm" name="action" value="review_show" type="submit" data-review-show>{{ t('site.review_show') }}</button>
-        {% endif %}
-      </form>
-    </div>
-    <blockquote dir="auto">{{ r.text }}</blockquote>
-    {% if r.text != fb.comment %}<p class="hint" style="margin:0;" data-review-masked><i class="bi bi-eraser"></i> {{ t('site.masked') }}</p>{% endif %}
+{# --------------------------------------------------------- live preview #}
+<aside class="ws-live card gc-scale-in" data-site-live>
+  <div class="lv-bar">
+    <strong style="margin-inline-end:auto;"><i class="bi bi-eye"></i> {{ t('site.live_title') }}</strong>
+    <span class="seg" role="group" aria-label="{{ t('site.live_size') }}">
+      <button type="button" :class="!phone && 'on'" @click="phone=false" aria-label="{{ t('site.live_desktop') }}"><i class="bi bi-display"></i></button>
+      <button type="button" :class="phone && 'on'" @click="phone=true" aria-label="{{ t('site.live_phone') }}"><i class="bi bi-phone"></i></button>
+    </span>
+    <span class="seg" role="group">
+      <button type="button" :class="lang==='ar' && 'on'" @click="lang='ar'">ع</button>
+      <button type="button" :class="lang==='en' && 'on'" @click="lang='en'">EN</button>
+    </span>
+    <button type="button" class="btn btn-outline btn-sm gc-press" @click="n++" aria-label="{{ t('site.live_replay') }}" title="{{ t('site.live_replay') }}"><i class="bi bi-arrow-counterclockwise"></i></button>
   </div>
-  {% else %}
-  <p class="hint">{{ t('site.no_reviews') }}</p>
-  {% endfor %}
-</section>
+  <iframe class="lv-frame" :class="phone && 'phone'" title="{{ t('site.live_title') }}" data-site-live-frame
+          src="{{ url_for('website.live') }}" :src="src()" loading="lazy"></iframe>
+  <p class="hint" style="margin:8px 0 0;" x-show="season === null">{{ t('site.live_hint') }}</p>
+  <p class="hint" style="margin:8px 0 0;" x-show="season !== null" x-cloak>
+    <i class="bi bi-stars"></i> {{ t('site.live_season_on') }} <a href="#" @click.prevent="season=null">{{ t('site.live_season_off') }}</a></p>
+</aside>
+</div>
+</div>
+
+<script>
+function siteScreen() {
+  return {
+    tab: {{ tab|tojson }},
+    theme: {{ look.theme|tojson }}, motion: {{ look.motion|tojson }}, corners: {{ look.corners|tojson }},
+    own: {{ 'true' if look.colour and look.colour != clinic_colour else 'false' }},
+    colour: {{ (look.colour or clinic_colour or '#0ea5e9')|tojson }},
+    clinicColour: {{ (clinic_colour or '#0ea5e9')|tojson }},
+    lang: {{ (current_lang if current_lang in ('ar', 'en') else 'ar')|tojson }}, phone: false, n: 0, season: null,
+    nk: 'other', nar: '', nen: '',
+    init() {},
+    go(k) {
+      this.tab = k;
+      const u = new URL(window.location.href); u.searchParams.set('tab', k); history.replaceState(null, '', u);
+    },
+    src() {
+      const p = new URLSearchParams({ lang: this.lang, theme: this.theme, motion: this.motion, corners: this.corners,
+                                      colour: this.own ? this.colour : '', n: this.n });
+      if (this.season !== null) p.set('season', this.season);
+      return {{ url_for('website.live')|tojson }} + '?' + p.toString();
+    },
+    showSeason(i) { this.season = i; this.n++; },
+    preset(k, ar, en) { this.nk = k; this.nar = ar; this.nen = en; },
+    copySat() {
+      const f = this.$refs.hours, get = (n) => f.querySelector('[name="' + n + '"]');
+      const open = get('h-sat-open').checked;
+      ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'].forEach((d) => {
+        ['from', 'to', 'from2', 'to2'].forEach((x) => { get('h-' + d + '-' + x).value = get('h-sat-' + x).value; });
+        const box = get('h-' + d + '-open');
+        if (box.checked !== open) box.click();
+      });
+    },
+  };
+}
+</script>
 {% endblock %}

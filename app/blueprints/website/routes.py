@@ -1,6 +1,6 @@
 """«إدارة موقعك» — the clinic's website from inside the clinic
 (``WEBSITE_PLAN.md``, ``utils/site_outside``)."""
-from flask import abort, flash, redirect, render_template, request, send_file, url_for
+from flask import Response, abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
 from app.blueprints.website import website_bp
@@ -11,6 +11,7 @@ from app.utils import site_outside as site
 from app.utils.decorators import admin_required, client_ip
 
 TITLE_MAX = 160
+TABS = ("content", "look", "seasons", "hours", "reviews")
 
 
 def _log(action, entity_id=None, detail=None):
@@ -84,6 +85,21 @@ def index():
             _log(f"site.{action}", fb.id)
             db.session.commit()
             flash(t("site.saved"), "success")
+        elif action == "look":
+            site.save_look(request.form)
+            _log("site.look", detail=",".join(f"{k}={v}" for k, v in site.look().items()))
+            db.session.commit()
+            flash(t("site.saved"), "success")
+        elif action == "seasons":
+            rows = site.save_seasons(request.form)
+            _log("site.seasons", detail=str(len(rows)))
+            db.session.commit()
+            flash(t("site.saved"), "success")
+        elif action == "hours":
+            site.save_hours(request.form)
+            _log("site.hours")
+            db.session.commit()
+            flash(t("site.saved"), "success")
         elif action == "pull":
             try:
                 n = site.pull_bookings(current_user, client_ip())
@@ -102,7 +118,32 @@ def index():
         reviews=reviews, review_out=site.review_out,
         texts={k: Setting.get(k) or "" for k in site.TEXT_KEYS},
         configured=site.configured(), published_at=Setting.get(site.PUBLISHED_KEY),
-        tab=request.args.get("tab") or "content")
+        look=site.look(), looks=site.LOOKS,
+        clinic_colour=(Setting.get("clinic_accent") or "").strip(),
+        seasons=[(x, site.season_state(x)) for x in site.seasons()],
+        season_kinds=site.SEASON_KINDS, max_seasons=site.MAX_SEASONS,
+        hours=site.hours_table(), days=site.DAYS,
+        tab=request.args.get("tab") if request.args.get("tab") in TABS else "content")
+
+
+@website_bp.route("/live")
+@login_required
+@admin_required
+def live():
+    """The live preview beside the screen (م-١٦): the boxes as site.js draws
+    them, with the look being chosen (``?theme=…&colour=…``) before it is
+    saved, and ``?season=<n>`` to see a greeting before its dates."""
+    lang = request.args.get("lang") if request.args.get("lang") in ("ar", "en") else "ar"
+    overrides = {k: request.args.get(k) or "" for k in site.LOOKS}
+    if "colour" in request.args:
+        overrides["colour"] = request.args.get("colour") or ""
+    season = request.args.get("season", type=int)
+    try:
+        html = site.live_page(lang, overrides, season_index=season)
+    except OSError:
+        abort(404)
+    return Response(html, mimetype="text/html",
+                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
 @website_bp.route("/preview", methods=["GET", "POST"])

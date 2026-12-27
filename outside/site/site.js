@@ -7,7 +7,12 @@
 // Loaded from the Worker, it talks to the Worker it came from; a copy kept
 // on the site itself says where with data-api="https://<the Worker>".
 //   <div data-pp="services"></div>   services | articles | videos | photos
-//                                    | reviews | about | hours
+//                                    | reviews | about | hours | season
+//
+// The look the clinic picked in «إدارة موقعك» (template, colour, corners,
+// movement) dresses these boxes; "site" leaves them to the page's own style.
+// A season greeting shows in [data-pp="season"], or at the top of the page,
+// only between its dates.
 //   <form data-pp-booking>…name, phone, wanted_date, message…</form>
 //
 // The language is the page's own (<html lang="en"> for English). Everything
@@ -28,6 +33,14 @@
                  dep_h: 'علشان نأكد الحجز، ادفعوا عربون', dep_off: 'وبيتخصم من الكشف.', insta: 'إنستاباي', wallet: 'المحفظة', to: 'باسم',
                  copy: 'انسخ', copied: 'اتنسخ ✓', dep_note: 'اكتبوا رقم التليفون اللي حجزتوا بيه في ملاحظة التحويل، والعيادة هتأكد الحجز لما الفلوس توصل.' };
   var SITE = null;
+  // «إدارة موقعك»'s live preview hands the site over instead of the Worker.
+  var PREVIEW = window.PP_PREVIEW || null;
+  var T = EN ? { closed: 'Closed', openNow: 'Open now', closedNow: 'Closed now', today: 'Today', am: 'AM', pm: 'PM', hide: 'Close',
+                 days: { sat: 'Saturday', sun: 'Sunday', mon: 'Monday', tue: 'Tuesday', wed: 'Wednesday', thu: 'Thursday', fri: 'Friday' } }
+             : { closed: 'مغلق', openNow: 'مفتوح الآن', closedNow: 'مغلق الآن', today: 'اليوم', am: 'ص', pm: 'م', hide: 'إغلاق',
+                 days: { sat: 'السبت', sun: 'الأحد', mon: 'الاثنين', tue: 'الثلاثاء', wed: 'الأربعاء', thu: 'الخميس', fri: 'الجمعة' } };
+  var DAYS = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'];
+  var JS_DAY = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -71,16 +84,184 @@
       });
     },
     about: function (s) { return pick(s.clinic || {}, 'about').split(/\n+/).filter(Boolean).map(function (p) { return el('p', '', p); }); },
-    hours: function (s) { return pick(s.clinic || {}, 'hours').split(/\n+/).filter(Boolean).map(function (p) { return el('p', '', p); }); },
+    hours: function (s) {
+      var note = pick(s.clinic || {}, 'hours').split(/\n+/).filter(Boolean).map(function (p) { return el('p', 'pp-hours-note', p); });
+      return s.hours_table ? [hoursTable(s.hours_table)].concat(note) : note;
+    },
+    season: function () { return []; },
   };
 
+  // م-١٥ — the week, today marked, and whether the clinic is open right now.
+  function clock(t) {
+    var h = +t.slice(0, 2), m = t.slice(3, 5), pm = h >= 12, h12 = h % 12 || 12;
+    return h12 + ':' + m + ' ' + (pm ? T.pm : T.am);
+  }
+  function mins(t) { return t ? (+t.slice(0, 2)) * 60 + (+t.slice(3, 5)) : -1; }
+  function openAt(d, at) {
+    if (!d || !d.open) return false;
+    var spans = [[d.from, d.to], [d.from2, d.to2]];
+    return spans.some(function (p) {
+      if (!p[0] || !p[1]) return false;
+      var a = mins(p[0]), b = mins(p[1]);
+      return b > a ? (at >= a && at < b) : (at >= a || at < b);   // past midnight
+    });
+  }
+  function hoursTable(tb) {
+    var now = new Date(), today = JS_DAY[now.getDay()], at = now.getHours() * 60 + now.getMinutes();
+    var wrap = el('div', 'pp-hours'), open = openAt(tb[today], at);
+    wrap.appendChild(el('span', 'pp-now ' + (open ? 'pp-now-open' : 'pp-now-closed'), open ? T.openNow : T.closedNow));
+    var table = el('table', 'pp-hours-table');
+    DAYS.forEach(function (k) {
+      var d = tb[k] || {}, tr = el('tr', k === today ? 'pp-today' : '');
+      var th = el('th', '', T.days[k]);
+      if (k === today) th.appendChild(el('small', 'pp-today-tag', T.today));
+      tr.appendChild(th);
+      var td = el('td', '');
+      if (!d.open) td.textContent = T.closed;
+      else {
+        var parts = [[d.from, d.to], [d.from2, d.to2]].filter(function (p) { return p[0] && p[1]; });
+        parts.forEach(function (p, i) { var b = el('bdi', '', clock(p[0]) + ' – ' + clock(p[1])); if (i) td.appendChild(el('br')); td.appendChild(b); });
+      }
+      tr.appendChild(td); table.appendChild(tr);
+    });
+    wrap.appendChild(table);
+    return wrap;
+  }
+
+  // م-١٣ — the clinic's template, colour, corners and movement. Scoped to
+  // the boxes this script fills; "site" adds no dress, only the movement.
+  var LOOK_CSS =
+    '.pp-box{--pp-c:#0ea5e9;--pp-r:18px}.pp-r-medium{--pp-r:10px}.pp-r-square{--pp-r:3px}' +
+    '.pp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}' +
+    '.pp-t-soft .pp-card,.pp-t-soft .pp-review,.pp-t-soft .pp-photo{background:color-mix(in srgb,var(--pp-c) 8%,#fff);border-radius:var(--pp-r);padding:16px;box-shadow:0 6px 18px color-mix(in srgb,var(--pp-c) 14%,transparent);border:0;margin:0}' +
+    '.pp-t-soft .pp-card h3{color:var(--pp-c);margin:0 0 6px}' +
+    '.pp-t-formal .pp-card,.pp-t-formal .pp-review,.pp-t-formal .pp-photo{background:#fff;border:1px solid #e2e8f0;border-top:4px solid var(--pp-c);border-radius:var(--pp-r);padding:16px;margin:0}' +
+    '.pp-t-formal .pp-card h3{margin:0 0 6px;letter-spacing:.2px}' +
+    '.pp-t-playful .pp-card,.pp-t-playful .pp-review,.pp-t-playful .pp-photo{border:2px dashed color-mix(in srgb,var(--pp-c) 55%,#fff);border-radius:calc(var(--pp-r) + 6px);padding:16px;margin:0;transition:transform .25s}' +
+    '.pp-t-playful .pp-card:nth-child(4n+1){background:#fff7ed}.pp-t-playful .pp-card:nth-child(4n+2){background:#f0fdf4}.pp-t-playful .pp-card:nth-child(4n+3){background:#eff6ff}.pp-t-playful .pp-card:nth-child(4n+4){background:#fdf2f8}' +
+    '.pp-t-playful .pp-card:hover{transform:rotate(-1deg) scale(1.02)}.pp-t-playful .pp-card h3::before{content:"\\2605  ";color:var(--pp-c)}' +
+    '.pp-box .pp-photo img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:calc(var(--pp-r) - 4px);display:block}' +
+    '.pp-box .pp-video{display:inline-block;margin-top:6px;padding:6px 14px;border-radius:999px;background:var(--pp-c);color:#fff;text-decoration:none}' +
+    '.pp-box .pp-stars{color:#f59e0b;letter-spacing:2px}.pp-box .pp-review cite{opacity:.75;font-style:normal}' +
+    '.pp-hours{display:grid;gap:8px}.pp-now{justify-self:start;padding:4px 12px;border-radius:999px;font-weight:700;font-size:.9em}' +
+    '.pp-now-open{background:#dcfce7;color:#166534}.pp-now-closed{background:#fee2e2;color:#991b1b}' +
+    '.pp-hours-table{border-collapse:collapse;width:100%;max-width:480px}.pp-hours-table th,.pp-hours-table td{padding:7px 10px;text-align:start;border-bottom:1px solid color-mix(in srgb,currentColor 12%,transparent)}' +
+    '.pp-hours-table th{font-weight:600;white-space:nowrap}.pp-today{background:color-mix(in srgb,var(--pp-c) 12%,transparent);font-weight:700}.pp-today-tag{margin-inline-start:6px;font-size:.75em;color:var(--pp-c)}' +
+    '@keyframes pp-fade{from{opacity:0}to{opacity:1}}@keyframes pp-slide{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}' +
+    '@keyframes pp-pop{0%{opacity:0;transform:scale(.88)}70%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:none}}' +
+    '.pp-m-fade .pp-a,.pp-m-slide .pp-a,.pp-m-pop .pp-a{opacity:0}.pp-box .pp-a.pp-on{opacity:1;animation:var(--pp-anim) .55s ease-out both;animation-delay:var(--pp-d,0s)}' +
+    '.pp-m-fade{--pp-anim:pp-fade}.pp-m-slide{--pp-anim:pp-slide}.pp-m-pop{--pp-anim:pp-pop}' +
+    '@media (prefers-reduced-motion:reduce){.pp-a{opacity:1!important;animation:none!important}}' +
+    // the season greeting
+    '.pp-season{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:var(--pp-r,16px);color:#fff;margin:0 0 12px;animation:pp-slide .6s ease-out both}' +
+    '.pp-season-top{border-radius:0;margin:0;justify-content:center;text-align:center}' +
+    '.pp-season .pp-s-ico{font-size:1.8em;line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.25))}' +
+    '.pp-season .pp-s-t{font-weight:800;font-size:1.08em}.pp-season .pp-s-sub{opacity:.9;font-size:.9em}' +
+    '.pp-season .pp-s-x{margin-inline-start:auto;background:rgba(255,255,255,.18);border:0;color:inherit;border-radius:999px;width:2em;height:2em;cursor:pointer;font:inherit;flex:none}' +
+    '.pp-s-ramadan{background:linear-gradient(135deg,#1e1b4b,#4c1d95);color:#fde68a}.pp-s-eid_fitr,.pp-s-eid_adha{background:linear-gradient(135deg,#047857,#0d9488)}' +
+    '.pp-s-newyear{background:linear-gradient(135deg,#0f172a,#1e3a8a)}.pp-s-winter{background:linear-gradient(135deg,#0369a1,#38bdf8)}' +
+    '.pp-s-mothers{background:linear-gradient(135deg,#db2777,#f472b6)}.pp-s-back_to_school{background:linear-gradient(135deg,#ca8a04,#f59e0b)}.pp-s-other{background:linear-gradient(135deg,var(--pp-c,#0ea5e9),color-mix(in srgb,var(--pp-c,#0ea5e9) 60%,#000))}' +
+    '.pp-fx{position:absolute;inset:0;pointer-events:none}.pp-fx i{position:absolute;top:-12%;font-style:normal;opacity:.9}' +
+    '@keyframes pp-fall{to{transform:translateY(160px) rotate(var(--pp-rot,0deg))}}@keyframes pp-rise{from{transform:translateY(80px);opacity:0}50%{opacity:.9}to{transform:translateY(-40px);opacity:0}}' +
+    '@keyframes pp-twinkle{0%,100%{opacity:.15;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}' +
+    '.pp-fx-snow i{animation:pp-fall linear infinite}.pp-fx-confetti i{animation:pp-fall linear infinite;width:7px;height:11px;border-radius:2px}' +
+    '.pp-fx-hearts i{top:auto;bottom:-20%;animation:pp-rise ease-in infinite}.pp-fx-stars i,.pp-fx-sparkle i{animation:pp-twinkle ease-in-out infinite}' +
+    '@media (prefers-reduced-motion:reduce){.pp-fx{display:none}.pp-season{animation:none}}';
+  function css() {
+    if (document.getElementById('pp-look-css')) return;
+    var st = el('style'); st.id = 'pp-look-css'; st.textContent = LOOK_CSS; document.head.appendChild(st);
+  }
+  function dress(box, look) {
+    look = look || {};
+    var kind = box.getAttribute('data-pp');
+    box.classList.add('pp-box', 'pp-t-' + (look.theme || 'site'), 'pp-m-' + (look.motion || 'fade'), 'pp-r-' + (look.corners || 'round'));
+    if (/^#[0-9a-fA-F]{6}$/.test(look.colour || '')) box.style.setProperty('--pp-c', look.colour);
+    if (look.theme && look.theme !== 'site' && ['services', 'articles', 'videos', 'photos', 'reviews'].indexOf(kind) >= 0) box.classList.add('pp-grid');
+  }
+  function animate(box, look) {
+    if (!look || !look.motion || look.motion === 'none') return;
+    var kids = Array.prototype.slice.call(box.children);
+    kids.forEach(function (k, i) { k.classList.add('pp-a'); k.style.setProperty('--pp-d', Math.min(i * 0.08, 0.6) + 's'); });
+    var done = false, io = null;
+    var go = function () { if (done) return; done = true; if (io) io.disconnect(); kids.forEach(function (k) { k.classList.add('pp-on'); }); };
+    // Never hidden for long: a page that is printed, read by a search engine
+    // or never scrolled shows everything after a moment anyway.
+    setTimeout(go, 2500);
+    if (!('IntersectionObserver' in window)) return go();
+    io = new IntersectionObserver(function (es) { if (es.some(function (e) { return e.isIntersecting; })) go(); }, { threshold: 0.05 });
+    io.observe(box);
+  }
+
+  // م-١٤ — the season greeting, only between its dates, with its movement.
+  var SEASON_ICON = { ramadan: '🌙', eid_fitr: '🎉', eid_adha: '🐑', newyear: '✨', winter: '❄️', mothers: '💐', back_to_school: '🎒', other: '🎊' };
+  function localDay() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function liveSeason(list) {
+    var force = window.PP_PREVIEW_SEASON;
+    if (typeof force === 'number' && list[force]) return list[force];
+    var today = localDay();
+    for (var i = 0; i < list.length; i++) {
+      var x = list[i];
+      if (x.on === false) continue;
+      if ((x.from && x.from > today) || (x.to && x.to < today)) continue;
+      return x;
+    }
+    return null;
+  }
+  function particles(fx) {
+    var box = el('div', 'pp-fx pp-fx-' + fx), n = fx === 'confetti' ? 22 : 16;
+    var colours = ['#f43f5e', '#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#fff'];
+    for (var i = 0; i < n; i++) {
+      var p = el('i', '', fx === 'snow' ? '❄' : fx === 'hearts' ? '♥' : fx === 'stars' ? '✦' : fx === 'sparkle' ? '✧' : '');
+      p.style.left = (Math.random() * 100).toFixed(1) + '%';
+      if (fx === 'stars' || fx === 'sparkle') p.style.top = (Math.random() * 80).toFixed(1) + '%';
+      p.style.animationDuration = (fx === 'stars' || fx === 'sparkle' ? 1.6 + Math.random() * 2 : 3 + Math.random() * 3).toFixed(2) + 's';
+      p.style.animationDelay = (-Math.random() * 4).toFixed(2) + 's';
+      p.style.fontSize = (8 + Math.random() * 10).toFixed(0) + 'px';
+      if (fx === 'confetti') { p.style.background = colours[i % colours.length]; p.style.setProperty('--pp-rot', (Math.random() * 720 - 360).toFixed(0) + 'deg'); }
+      if (fx === 'stars') p.style.color = '#fde68a';
+      if (fx === 'hearts') p.style.color = '#fff';
+      box.appendChild(p);
+    }
+    return box;
+  }
+  function season(site) {
+    var x = liveSeason(site.seasons || []);
+    var boxes = document.querySelectorAll('[data-pp="season"]');
+    var old = document.querySelector('.pp-season-top'); if (old) old.remove();
+    if (!x) return;
+    var key = 'pp-season-' + x.kind + '-' + (x.from || '');
+    try { if (!PREVIEW && window.localStorage && localStorage.getItem(key) === '1') return; } catch (e) { /* private mode */ }
+    var words = (EN ? (x.en || x.ar) : (x.ar || x.en)) || '';
+    var parts = words.split('|');
+    var make = function (top) {
+      var b = el('div', 'pp-season pp-s-' + x.kind + (top ? ' pp-season-top' : ''));
+      b.setAttribute('role', 'status');
+      if (x.fx && x.fx !== 'none') b.appendChild(particles(x.fx));
+      b.appendChild(el('span', 'pp-s-ico', SEASON_ICON[x.kind] || '🎊'));
+      var t = el('div', ''); t.appendChild(el('div', 'pp-s-t', parts[0].trim()));
+      if (parts[1]) t.appendChild(el('div', 'pp-s-sub', parts.slice(1).join('|').trim()));
+      b.appendChild(t);
+      var c = el('button', 'pp-s-x', '×'); c.type = 'button'; c.setAttribute('aria-label', T.hide);
+      c.addEventListener('click', function () { b.remove(); try { localStorage.setItem(key, '1'); } catch (e) { /* private mode */ } });
+      b.appendChild(c);
+      return b;
+    };
+    if (boxes.length) boxes.forEach(function (box) { box.textContent = ''; box.appendChild(make(false)); });
+    else document.body.insertBefore(make(true), document.body.firstChild);
+  }
+
   function fill(site) {
+    css();
     document.querySelectorAll('[data-pp]').forEach(function (box) {
       var draw = DRAW[box.getAttribute('data-pp')];
       if (!draw) return;
+      dress(box, site.look);
+      if (box.getAttribute('data-pp') === 'season') return;
       box.textContent = '';
       draw(site).forEach(function (n) { box.appendChild(n); });
+      animate(box, site.look);
     });
+    season(site);
   }
 
   // ي-٥ — right after a booking arrives: how to pay the deposit, when the
@@ -132,6 +313,19 @@
     });
   }
 
+  if (PREVIEW) {
+    // The preview sends nothing: «ابعت» shows what the family would see.
+    SITE = PREVIEW;
+    document.querySelectorAll('form[data-pp-booking]').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var out = form.querySelector('[data-pp-result]') || form.appendChild(el('p', 'pp-result'));
+        out.textContent = L.sent; depositBox(form);
+      });
+    });
+    fill(PREVIEW);
+    return;
+  }
   if (!API) return;
   document.querySelectorAll('form[data-pp-booking]').forEach(booking);
   fetch(API + '/api/site').then(function (r) { return r.ok ? r.json() : null; }).then(function (s) { if (s) { SITE = s; fill(s); } }).catch(function () {});

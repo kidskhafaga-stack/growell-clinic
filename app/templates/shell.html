@@ -126,6 +126,11 @@
     {% set _ = doors.append({'key': 'my_patients', 'href': url_for('visits.mine'),
                              'icon': 'person-lines-fill', 'label': t('board_med.tab_mine'), 'mark': 'data-nav-mine'}) %}
     {% endif %}
+    {# «إدارة موقعك» — the owner, 27 Dec 2026: «مش باينه فى القائمة الجانية خالص». #}
+    {% if module_enabled('website') and current_user.is_admin %}
+    {% set _ = doors.append({'key': 'website', 'href': url_for('website.index'),
+                             'icon': 'globe2', 'label': t('site.title'), 'mark': 'data-nav-website'}) %}
+    {% endif %}
     {# «الإعدادات الطبية» (SETTINGS_PLAN.md إ-٣) for the medical director the
        clinic granted them to — the settings module stays the administrator's. #}
     {% if current_user.can('medical_settings') and not current_user.can_access('settings') %}
