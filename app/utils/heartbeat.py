@@ -18,6 +18,10 @@ def _beat():
     from app.utils import mail_channel, social
 
     mail_channel.maybe_poll()
+    # WhatsApp Cloud through the Cloudflare relay (CONNECTHUB_PLAN §14):
+    # replies, incoming messages and receipts, at most once a minute.
+    from app.utils import wa_relay
+    wa_relay.maybe_pull()
     # Conversations nobody holds, and the ones past the escalation time
     # (``routing.sweep`` — at most once a minute, and only in «auto»).
     from app.utils import routing

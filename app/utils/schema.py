@@ -1305,6 +1305,7 @@ ADDITIONS = [
     ("drugs", "maker_verified", "VARCHAR(3)"),
     # The clinic's «potent topical steroid» mark (9 Dec 2026).
     ("drugs", "potent_topical_steroid", "BOOLEAN DEFAULT 0"),
+    ("message_logs", "template_params", "TEXT"),
 ]
 
 SPLIT_IMAGING_KEY = "split_done:imaging"

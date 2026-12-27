@@ -57,7 +57,7 @@ WA_CONFIG_KEYS = [
     # decides; it has to stay under the archiving window.
     "recall_after_months",
     "wa_meta_verify_token", "wa_meta_app_secret",
-    "wa_approved_templates",
+    "wa_approved_templates", "wa_type_templates",
 ]
 WA_TOGGLE_KEYS = ["wa_inbound_enabled"]
 
@@ -1866,8 +1866,12 @@ def occasions():
     return render_template(
         "messages/occasions.html",
         wa_samples=wa_preview.samples(clinic),
+        relay_meta_url=_relay_meta_url(),
         approved_templates=wa_templates.parse(
             values.get("wa_approved_templates", "")),
+        type_links=wa_templates.type_links(
+            values.get("wa_type_templates", ""),
+            wa_templates.parse(values.get("wa_approved_templates", ""))),
         system_templates=system_templates,
         custom_templates=custom_templates,
         occasion_types=OCCASION_TYPES,
@@ -1935,7 +1939,16 @@ def connection_test():
     """
     from app.utils import wa_connect
 
-    return jsonify(wa_connect.check())
+    out = wa_connect.check()
+    from app.utils import wa_relay
+    out["relay"] = wa_relay.status()
+    return jsonify(out)
+
+
+def _relay_meta_url():
+    from app.utils import wa_relay
+
+    return wa_relay.meta_url()
 
 
 @messages_bp.route("/sms", methods=["POST"])

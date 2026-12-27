@@ -1,0 +1,12 @@
+# Copy to wrangler.toml, then put the id that
+#   npx wrangler kv namespace create WA
+# prints below. The key is NOT written here: the clinic's owner puts
+# WA_RELAY_KEY himself (`npx wrangler secret put WA_RELAY_KEY`, or the
+# Worker's «Variables and Secrets» in Cloudflare's dashboard).
+name = "clinic-wa"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "WA"
+id = "<the id wrangler printed>"

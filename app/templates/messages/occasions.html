@@ -556,6 +556,24 @@ function crmTabs(){
       <div class="hint" style="color:var(--danger);font-weight:600;">
         <i class="bi bi-exclamation-triangle"></i> {{ t('crm.approved_none_parsed') }}</div>
       {% endif %}
+      {# §13 — each automatic type tied to its approved template, so it
+         leaves whenever, not only in the 24 hours after the family wrote. #}
+      <h3 style="font-size:0.95rem;margin:16px 0 6px;" data-type-links><i class="bi bi-link-45deg"></i> {{ t('crm.type_links_title') }}</h3>
+      <p class="hint" style="margin-top:0;">{{ t('crm.type_links_hint') }}</p>
+      <div class="form-row">
+        <textarea class="input" name="wa_type_templates" rows="4" dir="ltr"
+                  style="font-family:monospace;font-size:.82rem;"
+                  placeholder="appointment_reminder | clinic_appt_reminder | clinic, patient, date, time, doctor">{{ values.get('wa_type_templates','') }}</textarea>
+        <div class="hint">{{ t('crm.type_links_format') }}</div>
+      </div>
+      {% if type_links %}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;" data-type-links-read>
+        {% for kind, ln in type_links.items() %}
+        <span class="badge {{ 'badge--role' if ln.ok else 'badge--danger' }}" dir="ltr" data-type-link="{{ kind }}" data-ok="{{ 1 if ln.ok else 0 }}">
+          {{ kind }} → {{ ln.name }}{% if not ln.ok %} · <span dir="auto">{{ t('crm.type_link_' ~ ln.why) }}</span>{% endif %}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div>
 
     <!-- Inbound receiving (webhooks) -->
@@ -588,7 +606,7 @@ function crmTabs(){
     <div class="form-row"><label>{{ t('crm.webhook_urls') }}</label>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div><span class="badge badge--role">Meta</span>
-          <code dir="ltr" style="font-size:.8rem;user-select:all;">{{ (base or '‹'~t('crm.public_base')~'›') }}/wa/webhook/meta</code></div>
+          <code dir="ltr" style="font-size:.8rem;user-select:all;" data-meta-url>{{ relay_meta_url or ((base or '‹'~t('crm.public_base')~'›') ~ '/wa/webhook/meta') }}</code>{% if relay_meta_url %} <span class="hint" data-relay-on>{{ t('crm.relay_on') }}</span>{% endif %}</div>
         <div><span class="badge badge--role">WaPilot</span>
           <code dir="ltr" style="font-size:.8rem;user-select:all;">{{ (base or '‹'~t('crm.public_base')~'›') }}/wa/webhook/wapilot/{{ secret or '‹secret›' }}</code></div>
       </div>
@@ -649,7 +667,7 @@ function crmTabs(){
       <ol style="margin:0;padding-inline-start:20px;line-height:1.9;">
         <li>{{ t('crm.steps_meta_1') }}</li>
         <li>{{ t('crm.steps_meta_2') }}
-          <div><code dir="ltr" style="font-size:.8rem;user-select:all;">{{ (base or '‹'~t('crm.public_base')~'›') }}/wa/webhook/meta</code></div></li>
+          <div><code dir="ltr" style="font-size:.8rem;user-select:all;" data-meta-url>{{ relay_meta_url or ((base or '‹'~t('crm.public_base')~'›') ~ '/wa/webhook/meta') }}</code>{% if relay_meta_url %} <span class="hint" data-relay-on>{{ t('crm.relay_on') }}</span>{% endif %}</div></li>
         <li>{{ t('crm.steps_meta_3') }}
           {% if values.get('wa_meta_verify_token') %}
           <div><code dir="ltr" style="font-size:.8rem;user-select:all;">{{ values.get('wa_meta_verify_token') }}</code></div>

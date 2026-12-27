@@ -3759,7 +3759,15 @@
     "steps_meta_5": "Once Meta accepts the URL, subscribe the WABA to the messages field — without it the URL is accepted and no message ever arrives.",
     "steps_meta_missing": "Set a Verify Token above and save to complete these steps.",
     "reason_recent_survey": "This family was sent a survey this week",
-    "reason_link_internal": "the survey link opens only inside the clinic — choose another way in the survey screen"
+    "reason_link_internal": "the survey link opens only inside the clinic — choose another way in the survey screen",
+    "relay_on": "through the Cloudflare relay — no public address needed",
+    "type_links_title": "Automatic messages on approved templates",
+    "type_links_hint": "Meta does not deliver a plain message to anybody who has not written to the clinic in the last 24 hours, so reminders, the survey and birthdays have to leave as an approved template. Tie each type to its template here; a type not tied leaves as a plain message, as before.",
+    "type_links_format": "One line per type: type | approved template name | the variables in order ({{1}}, then {{2}}…), from the type's own variables.",
+    "type_link_unknown_type": "unknown type",
+    "type_link_not_approved": "template not in the approved list above",
+    "type_link_count": "number of variables is not the template's",
+    "type_link_unknown_variable": "a variable this type does not have"
   },
   "update": {
     "do_it": "Close the program and update",
