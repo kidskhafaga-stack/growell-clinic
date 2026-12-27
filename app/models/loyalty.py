@@ -28,3 +28,5 @@ class LoyaltyRedemption(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)   # UTC
     cancelled_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     cancelled_at = db.Column(db.DateTime)
+
+    invoice = db.relationship("Invoice")

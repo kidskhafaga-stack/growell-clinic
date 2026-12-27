@@ -31,6 +31,10 @@
         <small><span class="lyc-nw">· {{ r.cost }} {{ t('loyalty.pts') }}</span>{% if r.limit %} <span class="lyc-nw">· <bdi>{{ r.taken }}/{{ r.limit }}</bdi></span>{% endif %}{% if r.to %} <span class="lyc-nw">· {{ t('loyalty.until', day=r.to.split('-')|reverse|join('/')) }}</span>{% endif %}</small></span>
       {% if r.maxed %}
         <small class="lyc-max" data-loyalty-maxed>{{ t('loyalty.maxed') }}</small>
+      {% elif r.can and current_user.can_collect and r.kind == 'disc' %}
+        {# ن-٣ — a discount is taken on the bill itself, at the till. #}
+        <a class="btn btn-outline btn-sm gc-press" href="{{ url_for('finance.collect', patient_id=patient.id) }}"
+           data-loyalty-till>{{ t('loyalty.at_till') }}</a>
       {% elif r.can and current_user.can_collect %}
         <form method="post" action="{{ url_for('patients.loyalty_redeem', patient_id=patient.id) }}" class="lyc-form"
               x-data="{ open: false }">
@@ -64,7 +68,10 @@
         <b>{{ h.title or h.reward }}</b>
         <em dir="ltr">−{{ h.points }}</em>
         {% if h.note %}<small>{{ h.note }}</small>{% endif %}
-        {% if h.status == 'ok' and current_user.is_admin %}
+        {% if h.invoice %}<a class="lyc-inv" href="{{ url_for('finance.invoice_view', invoice_id=h.invoice_id) }}"
+           data-loyalty-inv>{{ t('loyalty.on_invoice', n=h.invoice.invoice_number) }}</a>{% endif %}
+        {% if h.status == 'ok' and h.invoice_id %}{# undone by refunding the bill, never here #}
+        {% elif h.status == 'ok' and current_user.is_admin %}
         <form method="post" action="{{ url_for('patients.loyalty_cancel', patient_id=patient.id, rid=h.id) }}"
               onsubmit="return confirm('{{ t('loyalty.cancel_confirm') }}')">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -107,6 +114,7 @@
   .lyc-hist summary { cursor: pointer; font-weight: 700; font-size: .88rem; }
   .lyc-hist ul { list-style: none; margin: 6px 0 0; padding: 0; }
   .lyc-hist li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; font-size: .84rem; padding: 5px 0; border-bottom: 1px dashed var(--line, #eef2f7); }
+  .lyc-hist .lyc-inv { font-size: .8rem; }
   .lyc-hist li span { color: var(--muted, #64748b); }
   .lyc-hist li em { font-style: normal; font-weight: 800; color: #b91c1c; }
   .lyc-hist li small { color: var(--muted, #64748b); }
