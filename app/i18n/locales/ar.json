@@ -15298,7 +15298,8 @@
     "mail_oauth_scope": "الإذن بقراءة وإرسال الإيميل ما اتدّاش. اربط تاني وسيب علامة صح على صلاحية Gmail.",
     "mail_oauth_no_refresh": "Google ما رجّعش مفتاح تجديد. اربط تاني.",
     "mail_steps_google": "المؤسسة بتعمل تطبيق OAuth بتاعها في Google Cloud Console (نوع Web application)، وتضيف رابط الرجوع اللي فوق بالظبط، وتفعّل الصلاحية https://mail.google.com/. التطبيق اللي برّه المؤسسة بيحتاج مراجعة Google. بعد الحفظ دوس «ربط صندوق الإيميل» وادخل بالحساب نفسه. السيرفرات بتتملي لوحدها: imap.gmail.com و smtp.gmail.com.",
-    "mail_steps_microsoft": "المؤسسة بتسجّل تطبيق في Microsoft Entra (App registrations) بنوع Web، وتضيف رابط الرجوع اللي فوق بالظبط، وتضيف صلاحيات IMAP.AccessAsUser.All و SMTP.Send و offline_access، وتعمل Client secret. اكتب الـ Tenant ID (أو سيبه فاضي لـ common). ولازم IMAP و SMTP AUTH يكونوا شغالين للصندوق ده عند أدمن Microsoft 365. بعد الحفظ دوس «ربط صندوق الإيميل». السيرفرات بتتملي لوحدها: outlook.office365.com و smtp.office365.com."
+    "mail_steps_microsoft": "المؤسسة بتسجّل تطبيق في Microsoft Entra (App registrations) بنوع Web، وتضيف رابط الرجوع اللي فوق بالظبط، وتضيف صلاحيات IMAP.AccessAsUser.All و SMTP.Send و offline_access، وتعمل Client secret. اكتب الـ Tenant ID (أو سيبه فاضي لـ common). ولازم IMAP و SMTP AUTH يكونوا شغالين للصندوق ده عند أدمن Microsoft 365. بعد الحفظ دوس «ربط صندوق الإيميل». السيرفرات بتتملي لوحدها: outlook.office365.com و smtp.office365.com.",
+    "via_relay": "الرابط ده هو وسيط الواتساب على Cloudflare: البرنامج جوه العيادة ومالوش عنوان على النت، فـ Meta بتبعت رسايل الماسنجر وإنستجرام للوسيط، والبرنامج بيسحبها كل دقيقة مع رسايل الواتساب ويتأكد من توقيعها بنفسه. كلمة التحقق اللي فوق بتتبعت للوسيط لوحدها."
   },
   "lab_parts": {
     "title": "مكونات مقترحة للتحليل ده",

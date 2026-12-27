@@ -56,9 +56,13 @@ async function waitingCount(d) {
   return row ? Number(row.n) : 0;
 }
 
-async function verifyWord(d) {
-  const row = await d.prepare("SELECT v FROM config WHERE k = 'verify_token'").first();
-  return row ? String(row.v) : '';
+// The handshake words Meta may ask for: WhatsApp's, and the Page app's
+// (Messenger and Instagram) when the clinic uses that one too.
+async function verifyWords(d) {
+  const row = await d.prepare("SELECT v FROM config WHERE k = 'verify_tokens'").first();
+  if (row) { try { const l = JSON.parse(row.v); if (Array.isArray(l)) return l.map(String); } catch (e) { /* below */ } }
+  const one = await d.prepare("SELECT v FROM config WHERE k = 'verify_token'").first();
+  return one && one.v ? [String(one.v)] : [];
 }
 
 function json(body, status = 200) {
@@ -213,9 +217,11 @@ async function handle(req, env) {
     }
 
     if (path === '/meta' && req.method === 'GET') {
-      const saved = await verifyWord(await db(env));
+      const saved = await verifyWords(await db(env));
       const word = url.searchParams.get('hub.verify_token') || '';
-      if (url.searchParams.get('hub.mode') === 'subscribe' && saved && same(word, saved)) {
+      let match = false;
+      for (const w of saved) if (w && same(word, w)) match = true;
+      if (url.searchParams.get('hub.mode') === 'subscribe' && match) {
         return new Response(url.searchParams.get('hub.challenge') || '', { headers: { 'Content-Type': 'text/plain' } });
       }
       return new Response('', { status: 403 });
@@ -259,9 +265,10 @@ async function handle(req, env) {
       if (path === '/api/config' && req.method === 'PUT') {
         let got = null;
         try { got = await req.json(); } catch (e) { got = null; }
-        const word = got && typeof got.verify_token === 'string' ? got.verify_token.trim().slice(0, 200) : '';
-        await d.prepare("INSERT INTO config (k, v) VALUES ('verify_token', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")
-          .bind(word).run();
+        let words = got && Array.isArray(got.verify_tokens) ? got.verify_tokens : [got && got.verify_token];
+        words = words.filter((w) => typeof w === 'string' && w.trim()).map((w) => w.trim().slice(0, 200)).slice(0, 5);
+        await d.prepare("INSERT INTO config (k, v) VALUES ('verify_tokens', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")
+          .bind(JSON.stringify(words)).run();
         return json({ ok: true });
       }
       return json({ ok: false }, 404);

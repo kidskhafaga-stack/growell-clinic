@@ -90,16 +90,21 @@ def take_meta(raw, signature):
     from app.utils import inbound
     from app.utils.webhook_auth import meta_signature_ok
 
+    try:
+        payload = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
+    except (ValueError, UnicodeDecodeError, AttributeError):
+        payload = {}
+    if not isinstance(payload, dict):
+        payload = {}
+    # Messenger and Instagram come the same way (CONNECTHUB_PLAN.md §14): the
+    # kind is only read to choose which secret proves it — nothing is taken
+    # before the signature holds.
+    if payload.get("object") in ("page", "instagram"):
+        return _take_social(raw, signature, payload)
     if not meta_signature_ok(raw, signature, Setting.get("wa_meta_app_secret", "")):
         return "forged"
     if Setting.get("wa_inbound_enabled", "0") != "1":
         return "off"
-    try:
-        payload = json.loads(raw.decode("utf-8") if isinstance(raw, bytes) else raw)
-    except ValueError:
-        payload = {}
-    if not isinstance(payload, dict):
-        payload = {}
     for item in inbound.normalize_meta(payload):
         inbound.handle_inbound(item, "cloud_api")
     # The same delivery carries the receipts for what the clinic sent.
@@ -112,18 +117,52 @@ def take_meta(raw, signature):
     return "ok"
 
 
+def _take_social(raw, signature, payload):
+    """A Page (Messenger) or Instagram delivery, proved with the Page app's
+    secret — or the WhatsApp one, when the clinic uses one Meta app for all
+    three — and filed as ``/webhooks/social`` files it."""
+    from app.models import Setting
+    from app.utils import channels, social, social_inbound
+    from app.utils.webhook_auth import meta_signature_ok
+
+    secrets_ = {(Setting.get(k, "") or "").strip()
+                for k in ("meta_app_secret", "wa_meta_app_secret")} - {""}
+    if not any(meta_signature_ok(raw, signature, s) for s in secrets_):
+        return "forged"
+    channel = "messenger" if payload.get("object") == "page" else "instagram"
+    if channel not in channels.enabled():
+        return "off"
+    for item in social.parse_meta(payload):
+        social_inbound.receive(item)
+    return "ok"
+
+
 # ----------------------------------------------------------- the moves
+def _words():
+    """Every handshake word Meta may ask the relay for: WhatsApp's, and the
+    Page app's (Messenger and Instagram)."""
+    from app.models import Setting
+
+    out = []
+    for k in ("wa_meta_verify_token", "meta_verify_token"):
+        w = (Setting.get(k, "") or "").strip()
+        if w and w not in out:
+            out.append(w)
+    return out
+
+
 def send_word():
     """Give the relay the handshake word Meta will ask for — the program's
     own «verify token» — whenever it changed. The word is not the App
     Secret and not the WhatsApp key."""
     from app.models import Setting
 
-    word = (Setting.get("wa_meta_verify_token", "") or "").strip()
-    stamp = hashlib.sha256(word.encode()).hexdigest()
+    words = _words()
+    stamp = hashlib.sha256("\n".join(words).encode()).hexdigest()
     if Setting.get(SENT_KEY, "") == stamp:
         return False
-    _call("PUT", "/api/config", {"verify_token": word})
+    _call("PUT", "/api/config", {"verify_token": words[0] if words else "",
+                                 "verify_tokens": words})
     Setting.set(SENT_KEY, stamp)
     db.session.commit()
     return True
@@ -154,6 +193,14 @@ def pull():
         _call("POST", "/api/events/done", {"ids": done})   # … only then cleared there
         if not got.get("more"):
             break
+    if counts["taken"]:
+        # A photo a family sent on Messenger or Instagram is fetched once
+        # its message is kept (``utils/social_media``), as /webhooks/social does.
+        try:
+            from app.utils import social_media
+            social_media.fetch_pending()
+        except Exception:  # noqa: BLE001 — a file never costs a message
+            db.session.rollback()
     return counts
 
 

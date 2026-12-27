@@ -33,6 +33,11 @@ assert.equal((await hs('wrong-word')).status, 403);
 const ok = await hs('secret-word');
 assert.equal(ok.status, 200);
 assert.equal(await ok.text(), 'abc123');
+// Two words (WhatsApp's and the Page app's): either opens the handshake.
+await call('/api/config', { method: 'PUT', headers: auth, body: '{"verify_tokens":["secret-word","page-word"]}' });
+assert.equal((await hs('page-word')).status, 200);
+assert.equal((await hs('secret-word')).status, 200);
+assert.equal((await hs('other')).status, 403);
 
 // A delivery is kept byte for byte, with its signature; one with none is not.
 const body = JSON.stringify({ object: 'whatsapp_business_account', entry: [{ id: '1', changes: [] }], note: 'عربي ✓' });
