@@ -5613,6 +5613,17 @@ SECTIONS = [
              "adding it. With a picture, tick that there is no child in it or that the family agreed in "
              "writing. On the website the newest is first and marked «New» for its first 14 days. After "
              "adding it, press «Publish to the website»."),
+            ("<b>سطر البرنامج وحقوق الملكية على موقعك وصفحة الأهل (٢٧ ديسمبر):</b> في آخر موقعك وآخر "
+             "صفحة الأهل بيظهر «برنامج PediaPro · تطوير Eng. Mohamed Khafaga» وتحته نفس سطر حقوق الملكية "
+             "اللي في البرنامج (القانون المصري رقم 82 لسنة 2002)، بالعربي أو الإنجليزي حسب لغة الصفحة. لو "
+             "عايزه في مكان معيّن في موقعك حط فيه <code>&lt;div data-pp-credit&gt;&lt;/div&gt;</code>، وإلا بيتحط في آخر "
+             "الصفحة. صفحة الأهل محتاجة Worker نسخة pp-19.",
+             "<b>The program's line and the rights on your website and the parents' page (27 Dec):</b> at the "
+             "foot of your website and of the parents' page shows «PediaPro · Developed by Eng. Mohamed "
+             "Khafaga» with the program's own rights line under it (Egyptian Law No. 82 of 2002), in Arabic or "
+             "English with the page. To place it somewhere in your website, put "
+             "<code>&lt;div data-pp-credit&gt;&lt;/div&gt;</code> there; otherwise it goes at the end of the page. "
+             "The parents' page needs Worker version pp-19."),
             ("<b>لينكات الحملات</b>: لكل بوست أو إعلان لينك بعلامة مصدر (ومعاه "
              "دكتور لو حبيت)، عشان تقرير العملاء المحتملين يقولك أنهي حملة "
              "جابت حجوزات.",

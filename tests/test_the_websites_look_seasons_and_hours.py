@@ -299,3 +299,19 @@ def test_an_article_goes_out_with_its_picture_date_and_new_mark(clinic, boss):
     assert arts[0]["image"].startswith("data:image/png;base64,") and "image" not in arts[1]
     page = boss.get("/website/").get_data(as_text=True)
     assert "data-article-preview" in page and "data-article-new" in page
+
+
+def test_the_programs_credit_and_rights_line_is_on_the_website_and_the_parents_page(clinic):
+    """The owner, 27 Dec 2026: the program's credit and rights line goes on
+    the website and the parents' page — word for word, from one place."""
+    with clinic["app"].app_context():
+        from flask import render_template_string
+        with clinic["app"].test_request_context("/"):
+            notice = render_template_string("{{ copyright_notice }}")
+    here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    for path in ("outside/site/site.js", "outside/parents/worker.js"):
+        src = open(os.path.join(here, path), encoding="utf-8").read()
+        assert notice in src, path
+        assert "تطوير Eng. Mohamed Khafaga" in src and "Developed by Eng. Mohamed Khafaga" in src
+    worker = open(os.path.join(here, "outside/parents/worker.js"), encoding="utf-8").read()
+    assert '<footer><div data-t="credit1"' in worker

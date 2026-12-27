@@ -28,10 +28,10 @@
   var EN = (document.documentElement.lang || '').toLowerCase().indexOf('en') === 0;
   var L = EN ? { sent: 'Your request arrived — the clinic will call you.', failed: 'It did not go through. Please call the clinic.', later: 'Too many requests — please try again later.', watch: 'Watch',
                  dep_h: 'To confirm the booking, pay a deposit of', dep_off: 'It comes off the visit.', insta: 'InstaPay', wallet: 'Wallet', to: 'In the name of',
-                 copy: 'Copy', copied: 'Copied ✓', isnew: 'New', dep_note: 'Write the phone number you booked with in the transfer note. The clinic confirms the booking once the money arrives.' }
+                 copy: 'Copy', copied: 'Copied ✓', isnew: 'New', credit1: 'PediaPro · Developed by Eng. Mohamed Khafaga', credit2: '© 2026 Eng. Mohamed Khafaga · All rights reserved · Protected under Egyptian Law No. 82 of 2002.', dep_note: 'Write the phone number you booked with in the transfer note. The clinic confirms the booking once the money arrives.' }
              : { sent: 'طلبك وصل — العيادة هتكلمك.', failed: 'الطلب ما وصلش. كلّم العيادة من فضلك.', later: 'طلبات كتير — جرّب كمان شوية.', watch: 'شوف الفيديو',
                  dep_h: 'علشان نأكد الحجز، ادفعوا عربون', dep_off: 'وبيتخصم من الكشف.', insta: 'إنستاباي', wallet: 'المحفظة', to: 'باسم',
-                 copy: 'انسخ', copied: 'اتنسخ ✓', isnew: 'جديد', dep_note: 'اكتبوا رقم التليفون اللي حجزتوا بيه في ملاحظة التحويل، والعيادة هتأكد الحجز لما الفلوس توصل.' };
+                 copy: 'انسخ', copied: 'اتنسخ ✓', isnew: 'جديد', credit1: 'برنامج PediaPro · تطوير Eng. Mohamed Khafaga', credit2: '© 2026 Eng. Mohamed Khafaga · جميع الحقوق محفوظة · محمي بموجب القانون المصري رقم 82 لسنة 2002.', dep_note: 'اكتبوا رقم التليفون اللي حجزتوا بيه في ملاحظة التحويل، والعيادة هتأكد الحجز لما الفلوس توصل.' };
   var SITE = null;
   // «إدارة موقعك»'s live preview hands the site over instead of the Worker.
   var PREVIEW = window.PP_PREVIEW || null;
@@ -165,6 +165,7 @@
     '@keyframes pp-glow{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.45)}50%{box-shadow:0 0 0 7px rgba(239,68,68,0)}}' +
     '.pp-art-date{display:block;font-size:.85em;opacity:.7;margin:-2px 0 6px}' +
     '@media (prefers-reduced-motion:reduce){.pp-new{animation:none}}' +
+    '.pp-credit{text-align:center;font-size:12px;line-height:1.7;opacity:.7;padding:14px 12px 22px}' +
     '.pp-box .pp-video{display:inline-block;margin-top:6px;padding:6px 14px;border-radius:999px;background:var(--pp-c);color:#fff;text-decoration:none}' +
     '.pp-box .pp-stars{color:#f59e0b;letter-spacing:2px}.pp-box .pp-review cite{opacity:.75;font-style:normal}' +
     '.pp-hours{display:grid;gap:8px}.pp-now{justify-self:start;padding:4px 12px;border-radius:999px;font-weight:700;font-size:.9em}' +
@@ -339,6 +340,20 @@
       animate(box, site.look);
     });
     season(site);
+    credit();
+  }
+
+  // The program's credit and rights line, as at the foot of the program and
+  // of the parents' page (the owner, 27 Dec 2026). In a page's own
+  // <div data-pp-credit></div> when it has one, otherwise at the page's end.
+  function credit() {
+    if (document.querySelector('.pp-credit')) return;
+    var box = el('div', 'pp-credit');
+    box.setAttribute('dir', 'auto');
+    box.appendChild(el('div', '', L.credit1));
+    box.appendChild(el('div', '', L.credit2));
+    var spot = document.querySelector('[data-pp-credit]');
+    (spot || document.body).appendChild(box);
   }
 
   // ي-٥ — right after a booking arrives: how to pay the deposit, when the
