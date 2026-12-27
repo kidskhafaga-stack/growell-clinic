@@ -67,13 +67,22 @@ def config(kind):
         service_id = int(raw.get("service_id") or 0) or None
     except (TypeError, ValueError):
         service_id = None
-    if kind in ("appt", "vax"):  # answered by a person; no money asked here
+    if kind == "vax":  # answered by a person; no money asked here
         return {"on": bool(raw.get("on")), "pay": "free", "service_id": None, "when": "later"}
+    if kind == "appt":
+        # ي-٤ — a booking may ask for a deposit: the consultation's price, or
+        # a smaller amount typed beside it. Into the family's account.
+        try:
+            deposit = round(max(float(raw.get("deposit") or 0), 0), 2)
+        except (TypeError, ValueError):
+            deposit = 0.0
+        return {"on": bool(raw.get("on")), "pay": pay if service_id else "free",
+                "service_id": service_id, "when": "later", "deposit": deposit}
     return {"on": bool(raw.get("on")), "pay": pay if service_id else "free",
             "service_id": service_id, "when": when}
 
 
-def save_config(kind, on, pay, service_id, when):
+def save_config(kind, on, pay, service_id, when, deposit=None):
     from app.models import Setting
 
     try:
@@ -82,6 +91,11 @@ def save_config(kind, on, pay, service_id, when):
         service_id = None
     value = {"on": bool(on), "pay": pay if pay in PAYS else "free",
              "service_id": service_id, "when": when if when in WHENS else "later"}
+    if kind == "appt":
+        try:
+            value["deposit"] = round(max(float(str(deposit or 0).replace(",", ".")), 0), 2)
+        except (TypeError, ValueError):
+            value["deposit"] = 0.0
     Setting.set(_key(kind), json.dumps(value, sort_keys=True))
     return value
 
@@ -154,9 +168,27 @@ def pay_code(req):
     return f"R{req.id}"
 
 
+def deposit_amount():
+    """ي-٤ — the deposit a booking asks for: the amount typed beside «طلب
+    ميعاد», at most the consultation's price, else that price. ``0`` when
+    the clinic asks for none."""
+    cfg = config("appt")
+    svc = _service(cfg)
+    if svc is None:
+        return 0.0
+    price = float(svc.price or 0)
+    want = cfg.get("deposit") or 0
+    return round(min(want, price) if 0 < want and price > 0 else (want or price), 2)
+
+
 def price_of(req):
     """The request's price, from its bill when there is one, else from the
-    service it is tied to; 0 when it is free."""
+    service it is tied to; 0 when it is free. A booking's is its deposit —
+    what the family said it paid, once it said so."""
+    if req.kind == "appt":
+        if req.pay_state in ("claimed", "ok") and req.pay_amount:
+            return float(req.pay_amount)
+        return deposit_amount()
     inv = req.invoice
     if inv is not None:
         return inv.balance if inv.status != "paid" else inv.total
@@ -194,6 +226,10 @@ def asks():
         if k == "appt":
             note = "طلب ميعاد: الاستقبال هيكلمكم يأكد الميعاد."
             note_en = "Appointment: the reception will call you to confirm the time."
+            dep = deposit_amount() if pay_info() is not None else 0
+            if dep > 0:
+                note += f" تقدروا تدفعوا عربون {dep:g} ج.م أونلاين بعد الطلب، وبيتخصم من الكشف."
+                note_en += f" You can pay a {dep:g} EGP deposit online after asking; it comes off the visit."
         elif k == "vax":
             # Not a button of its own: the page puts one beside each vaccine
             # suggested for the child (``vax_for_page``).
@@ -240,6 +276,9 @@ def _row(r):
            "at": r.asked_at.date().isoformat(), "state": "done" if r.status == "done" else "new"}
     if r.kind == "appt":
         out.update(_appt_state(r))
+        # ي-٤ — the deposit, while the booking stands (or once it was paid).
+        if r.status == "new" and (out.get("state") != "call" or r.pay_state == "ok"):
+            out.update(_pay_state(r))
     elif r.kind == "vax":
         out.update(_vax_state(r))
     elif r.status == "new" and r.kind in PAPERS:
@@ -528,8 +567,10 @@ def _take_claim(r):
     rq = str(r.get("rq") or "")
     for kid in kids:
         for req in ParentRequest.query.filter_by(patient_id=kid.id, status="new").all():
-            if req.kind not in PAPERS or req_token(req.id) != rq:
+            if req_token(req.id) != rq:
                 continue
+            if req.kind not in PAPERS and not (req.kind == "appt" and _deposit_open(req)):
+                return None
             if paid(req) or req.pay_state in ("claimed", "ok") or price_of(req) <= 0:
                 return None
             try:
@@ -632,6 +673,17 @@ def bill(req, user):
     return invoice
 
 
+def _deposit_open(req):
+    """ي-٤ — a booking request whose deposit can still be paid: the clinic
+    asks for one and the booking was not declined or cancelled."""
+    from app.utils import booking_deposit
+
+    if deposit_amount() <= 0:
+        return False
+    b = req.booking_request
+    return b is None or not booking_deposit.is_closed(b)
+
+
 def paid(req):
     inv = req.invoice
     return inv is not None and inv.status == "paid"
@@ -649,6 +701,8 @@ def confirm_pay(req, user):
         raise RequestError("not_open")
     if req.pay_state != "claimed":
         raise RequestError("no_claim")
+    if req.kind == "appt":
+        return _confirm_deposit(req, user)
     invoice = bill(req, user)
     if invoice is None:
         raise RequestError("no_bill")
@@ -671,6 +725,43 @@ def confirm_pay(req, user):
     db.session.commit()
     republish(req)
     return invoice
+
+
+def _confirm_deposit(req, user):
+    """ي-٤ — «وصل» on a booking's deposit: into the family's account, tied to
+    the booking, so the visit is paid from it at the till. Returns ``None``
+    (there is no bill)."""
+    from app.models import ActivityLog, CashAccount, CashierShift
+    from app.utils import booking_deposit, patient_credit
+
+    b = req.booking_request
+    till = CashAccount.for_method(req.pay_method)
+    shift = CashierShift.open_for(user.id) or CashierShift.any_open()
+    pounds = round(req.pay_amount or price_of(req), 2)
+    if b is not None and b.patient is not None:
+        try:
+            row = booking_deposit.take(b, pounds, req.pay_method, req.pay_ref, user,
+                                       shift_id=shift.id if shift else None,
+                                       account_id=till.id if till else None,
+                                       note_extra=f"صفحة الأهل {pay_code(req)}")
+        except booking_deposit.DepositError as err:
+            raise RequestError("deposit_" + str(err)) from err
+    else:
+        try:
+            row = patient_credit.take(req.patient, pounds, method=req.pay_method, user=user,
+                                      shift_id=shift.id if shift else None,
+                                      account_id=till.id if till else None,
+                                      note=f"عربون حجز من صفحة الأهل · {pay_code(req)} · {req.pay_ref}")
+        except patient_credit.CreditError as err:
+            raise RequestError("deposit_" + str(err)) from err
+    req.pay_state, req.pay_by, req.pay_decided_at = "ok", user.id, datetime.utcnow()
+    ActivityLog.record("parents_request.pay_ok", user_id=user.id, entity="patient",
+                       entity_id=req.patient_id,
+                       detail=f"appt:{req.id} {req.pay_method} {req.pay_ref} {pounds:g} → account")
+    db.session.commit()
+    patient_credit.post(row, user_id=user.id)
+    republish(req)
+    return None
 
 
 def reject_pay(req, user):

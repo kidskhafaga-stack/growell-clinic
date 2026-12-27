@@ -58,13 +58,16 @@ def test_off_until_turned_on_and_free(clinic):
     boss = clinic["sign_in"]("boss")
     page = boss.get("/settings/parents-online").get_data(as_text=True)
     assert 'data-req-kind="appt"' in page and "data-req-appt-hint" in page
-    assert 'name="req_appt_pay"' not in page  # no price for a booking request
-    boss.post("/settings/parents-online", data={"action": "requests", "req_appt_on": "1",
-                                                "req_appt_pay": "paid", "req_appt_service": "1"})
+    # ي-٤ «وكمان هيتعمل في الحجز اون لاين»: a booking may ask for a deposit
+    # now — but none until the clinic chooses one.
+    assert 'value="free" selected' in page.split('name="req_appt_pay"')[1][:300]
+    boss.post("/settings/parents-online", data={"action": "requests", "req_appt_on": "1"})
     with clinic["app"].app_context():
-        assert pr.config("appt") == {"on": True, "pay": "free", "service_id": None, "when": "later"}
+        assert pr.config("appt") == {"on": True, "pay": "free", "service_id": None, "when": "later",
+                                     "deposit": 0}
+        assert pr.deposit_amount() == 0
         (a,) = pr.asks()
-        assert a["t"] == "appt" and "الاستقبال هيكلمكم" in a["note"]
+        assert a["t"] == "appt" and "الاستقبال هيكلمكم" in a["note"] and "عربون" not in a["note"]
 
 
 def test_the_request_goes_into_the_appointment_requests(clinic, local_worker):  # noqa: F811

@@ -19835,7 +19835,16 @@
     "vax_hint": "The child's page shows up to 4 vaccines from the program's own suggestions (suited to the age and not yet taken), each with «Ask the clinic». The question goes to «Leads» in Messages, with a WhatsApp reply button and a ready message. No message goes to the family on its own.",
     "vax_reply": "Reply on WhatsApp (ready message)",
     "err_no_claim": "No online payment is waiting on this request.",
-    "err_no_bill": "This request has no bill (free, or finance is off)."
+    "err_no_bill": "This request has no bill (free, or finance is off).",
+    "appt_no_deposit": "No deposit",
+    "appt_deposit": "With an online deposit",
+    "appt_deposit_all": "Deposit (empty = the whole visit)",
+    "appt_deposit_amount": "The deposit; empty means the visit's whole price",
+    "appt_deposit_hint": "With «With an online deposit» and the consultation service, families can pay the deposit from their page, and the reception sends it on WhatsApp for any other booking (WhatsApp, phone or the website). The deposit goes into the patient's account and comes off the visit at the till; if the appointment is cancelled it goes back from the same account.",
+    "err_deposit_no_patient": "This request is not tied to a child's file, so the deposit can't be recorded.",
+    "err_deposit_closed": "This booking was declined or its appointment cancelled, so the deposit can't be recorded.",
+    "err_deposit_bad_method": "That payment method is not one on offer.",
+    "err_deposit_bad_amount": "The amount is not right."
   },
   "receipt": {
     "file_no": "File no.",
@@ -20460,6 +20469,28 @@
     "check_hint": "Look up the transaction number or the code in the InstaPay or wallet app before pressing «Arrived».",
     "badge_wait": "Payment waiting",
     "done_ok": "The payment is recorded on bill {number}; the request can be issued.",
-    "done_no": "Recorded as not arrived; the page will ask the family to pay again."
+    "done_no": "Recorded as not arrived; the page will ask the family to pay again.",
+    "deposit_ok": "Deposit in the patient's account",
+    "done_ok_deposit": "The deposit is in the patient's account and comes off the visit at the till."
+  },
+  "booking_deposit": {
+    "btn": "Deposit",
+    "paid": "Deposit {amount} paid",
+    "send_wa": "Send how to pay on WhatsApp ({amount})",
+    "needs_file": "Tie the request to the child's file first (book or register them), then record the deposit.",
+    "amount": "Amount",
+    "method": "Method",
+    "ref": "Transaction number (InstaPay and wallet)",
+    "record": "Record the deposit",
+    "confirm": "Did you see the money arrive in the bank or wallet app?",
+    "hint": "The deposit goes into the patient's account and comes off the visit when you tick «Use the family's credit» at the till.",
+    "give_back": "Deposit {amount} in the patient's account — hand it back",
+    "done": "The deposit ({amount}) is in the patient's account.",
+    "err_no_patient": "This request is not tied to a child's file, so the deposit can't be recorded.",
+    "err_closed": "This booking was declined or its appointment cancelled, so the deposit can't be recorded.",
+    "err_bad_method": "That payment method is not one on offer.",
+    "err_bad_amount": "The amount is not right.",
+    "err_no_patient_credit": "This request is not tied to a child's file.",
+    "claimed": "Paid online from the parents' page, waiting to be checked — in «Parents' requests»"
   }
 }

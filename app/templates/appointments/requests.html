@@ -40,6 +40,16 @@
   .rq-late { color: var(--danger); font-weight:600; white-space:normal; }
   /* On a phone a table scrolls in its own box; the page does not. */
   .rq-scroll { overflow-x: auto; }
+  /* ي-٤ — the booking's deposit */
+  .rq-dep-line { margin-top:6px; white-space:normal; }
+  .rq-dep { display:inline-block; text-align:start; }
+  .rq-dep > summary { list-style:none; }
+  .rq-dep-box { margin-top:6px; padding:10px; border:1px solid var(--border); border-radius:10px;
+    background: var(--surface-2, #f8fafc); display:grid; gap:8px; width:min(360px, 78vw); white-space:normal; }
+  .rq-dep-form { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:8px; align-items:end; }
+  .rq-dep-form label { display:grid; gap:3px; margin:0; font-size:.8rem; color:var(--muted); }
+  .rq-dep-form .rq-dep-wide { grid-column: 1 / -1; }
+  .rq-dep-paid { display:inline-flex; gap:6px; align-items:center; }
   .rq-suggest { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end;
     gap:6px; margin-bottom:6px; white-space:normal; font-size:.88rem; }
 </style>
@@ -279,6 +289,40 @@
               <button class="btn btn-outline btn-sm" type="submit">{{ t('booking_requests.decline') }}</button>
             </form>
           </details>
+          {# ي-٤ — the deposit: paid, or how to ask for it and record it #}
+          <div class="rq-dep-line">
+          {% if deposit.paid.get(r.id) %}
+          <span class="pill ok rq-dep-paid" data-deposit-paid="{{ deposit.paid[r.id] }}"><i class="bi bi-wallet2"></i> {{ t('booking_deposit.paid', amount=deposit.paid[r.id]|money) }}</span>
+          {% elif r.id in deposit.claimed %}
+          <a class="pill warn" style="text-decoration:none;" href="{{ url_for('patients.parents_requests') }}" data-deposit-claimed><i class="bi bi-phone"></i> {{ t('booking_deposit.claimed') }}</a>
+          {% elif deposit.on %}
+          <details class="rq-dep" data-deposit="{{ r.id }}">
+            <summary class="btn btn-outline btn-sm gc-press"><i class="bi bi-wallet2"></i> {{ t('booking_deposit.btn') }}</summary>
+            <div class="rq-dep-box">
+              {% if deposit.wa.get(r.id) %}
+              <a class="btn btn-sm btn-outline gc-press" target="_blank" rel="noopener" href="{{ deposit.wa[r.id] }}" data-deposit-wa>
+                <i class="bi bi-whatsapp"></i> {{ t('booking_deposit.send_wa', amount=deposit.amount|money) }}</a>
+              {% endif %}
+              {% if not r.patient %}
+              <p class="hint" style="margin:0;" data-deposit-needs-file>{{ t('booking_deposit.needs_file') }}</p>
+              {% elif current_user.can_collect %}
+              <form method="post" action="{{ url_for('appointments.request_deposit', request_id=r.id) }}" class="rq-dep-form" data-deposit-form>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <label><span>{{ t('booking_deposit.amount') }}</span>
+                  <input class="input num" name="amount" type="number" min="0.01" step="any" inputmode="decimal" dir="ltr" required value="{{ '%g'|format(deposit.amount) }}"></label>
+                <label><span>{{ t('booking_deposit.method') }}</span>
+                  <select class="input" name="method">{% for m in deposit.methods %}<option value="{{ m }}">{{ t('payment_methods.' ~ m) }}</option>{% endfor %}</select></label>
+                <label class="rq-dep-wide"><span>{{ t('booking_deposit.ref') }}</span>
+                  <input class="input" name="ref" maxlength="40" dir="ltr" autocomplete="off"></label>
+                <button class="btn btn-sm btn-success gc-press rq-dep-wide" type="submit"
+                        onclick="return confirm('{{ t('booking_deposit.confirm') }}')"><i class="bi bi-check2-circle"></i> {{ t('booking_deposit.record') }}</button>
+              </form>
+              <p class="hint" style="margin:0;">{{ t('booking_deposit.hint') }}</p>
+              {% else %}<p class="hint" style="margin:0;">{{ t('parents_pay.for_cashier') }}</p>{% endif %}
+            </div>
+          </details>
+          {% endif %}
+          </div>
         </td>
       </tr>
       {% endfor %}
@@ -306,6 +350,12 @@
           {% else %}
           <span class="pill warn">{{ t('booking_requests.status_declined') }}</span>
           <span style="color:var(--muted);">{{ r.decline_reason }}</span>
+          {% endif %}
+          {% if deposit.give_back.get(r.id) %}
+          <a class="pill warn" style="text-decoration:none;" data-deposit-give-back="{{ deposit.give_back[r.id] }}"
+             href="{{ url_for('finance.patient_account', patient_id=r.patient_id) }}"><i class="bi bi-arrow-counterclockwise"></i> {{ t('booking_deposit.give_back', amount=deposit.give_back[r.id]|money) }}</a>
+          {% elif deposit.paid.get(r.id) %}
+          <span class="pill ok" data-deposit-paid="{{ deposit.paid[r.id] }}"><i class="bi bi-wallet2"></i> {{ t('booking_deposit.paid', amount=deposit.paid[r.id]|money) }}</span>
           {% endif %}
         </td>
         <td style="color:var(--muted);font-size:.85rem;">

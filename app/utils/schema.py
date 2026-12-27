@@ -626,6 +626,7 @@ ADDITIONS = [
     ("parent_requests", "pay_at", "DATETIME"),
     ("parent_requests", "pay_by", "INTEGER"),
     ("parent_requests", "pay_decided_at", "DATETIME"),
+    ("patient_credits", "booking_request_id", "INTEGER"),
     ("parent_readings", "spo2", "INTEGER"),
     ("parent_readings", "symptoms", "VARCHAR(400)"),
     ("parent_readings", "glucose", "VARCHAR(120)"),

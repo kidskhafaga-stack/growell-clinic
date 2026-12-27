@@ -247,7 +247,10 @@ def parents_requests():
                     abort(403)
                 if action == "pay_ok":
                     inv = pr.confirm_pay(req, current_user)
-                    flash(t("parents_pay.done_ok", number=inv.invoice_number), "success")
+                    if inv is None:  # ي-٤ — a booking's deposit, into the family's account
+                        flash(t("parents_pay.done_ok_deposit"), "success")
+                    else:
+                        flash(t("parents_pay.done_ok", number=inv.invoice_number), "success")
                 else:
                     pr.reject_pay(req, current_user)
                     flash(t("parents_pay.done_no"), "info")
@@ -255,10 +258,17 @@ def parents_requests():
             flash(t(f"parents_req.err_{err}"), "warning")
         return redirect(url_for("patients.parents_requests"))
     show = request.args.get("show", "new")
-    # «اطلب ميعاد» lives in «طلبات المواعيد», not here (أ-١٢).
-    q = ParentRequest.query.filter(ParentRequest.kind.in_(pr.PAPERS))
+    # «اطلب ميعاد» lives in «طلبات المواعيد», not here (أ-١٢) — except its
+    # online deposit (ي-٤), so every «دفعت» waits on one screen.
+    papers = ParentRequest.kind.in_(pr.PAPERS)
     if show != "all":
-        q = q.filter(ParentRequest.status == "new")
+        q = ParentRequest.query.filter(db.or_(db.and_(papers, ParentRequest.status == "new"),
+                                              db.and_(ParentRequest.kind == "appt",
+                                                      ParentRequest.status == "new",
+                                                      ParentRequest.pay_state == "claimed")))
+    else:
+        q = ParentRequest.query.filter(db.or_(papers, db.and_(ParentRequest.kind == "appt",
+                                                              ParentRequest.pay_state.isnot(None))))
     rows = q.order_by(ParentRequest.asked_at.desc()).limit(300).all()
     lang = getattr(g, "lang", "ar")
     return render_template("patients/parents_requests.html", rows=rows, show=show, pr=pr,
