@@ -265,4 +265,4 @@ def test_the_live_preview_takes_only_the_allowed_look_values(clinic, boss):
     assert "alert(1)" not in page and "<b>" not in page
     assert '"theme": "site"' in page and '"motion": "pop"' in page
     page = boss.get("/website/live?colour=%23AaBb09").get_data(as_text=True)
-    assert '"colour": "#AaBb09"' in page
+    assert '"colour": "#aabb09"' in page

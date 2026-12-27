@@ -133,7 +133,7 @@ def live():
     """The live preview beside the screen (م-١٦): the boxes as site.js draws
     them, with the look being chosen (``?theme=…&colour=…``) before it is
     saved, and ``?season=<n>`` to see a greeting before its dates."""
-    lang = request.args.get("lang") if request.args.get("lang") in ("ar", "en") else "ar"
+    lang = "en" if request.args.get("lang") == "en" else "ar"
     # Only the named choices and a #rrggbb colour reach the page: each value
     # is taken from the allowed list, never copied from the address.
     overrides = {}
@@ -142,7 +142,8 @@ def live():
         overrides[k] = next((a for a in allowed if a == wanted), "")
     if "colour" in request.args:
         wanted = request.args.get("colour") or ""
-        overrides["colour"] = ("#" + "".join(c for c in wanted[1:7] if c in "0123456789abcdefABCDEF")
+        # Read as a number and written back, so only #rrggbb can come out.
+        overrides["colour"] = (f"#{int(wanted[1:7], 16):06x}"
                                if site._COLOUR.match(wanted) else "")
     season = request.args.get("season", type=int)
     try:
@@ -166,7 +167,7 @@ def preview():
         except site.SiteError as exc:
             flash(t(f"site.err_{exc.reason}"), "danger")
         return redirect(url_for("website.preview"))
-    lang = request.args.get("lang") if request.args.get("lang") in ("ar", "en") else "ar"
+    lang = "en" if request.args.get("lang") == "en" else "ar"
     return render_template("website/preview.html", s=site.bundle(), L=lang,
                            configured=site.configured(),
                            published_at=Setting.get(site.PUBLISHED_KEY))
