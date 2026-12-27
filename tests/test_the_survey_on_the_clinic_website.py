@@ -174,6 +174,8 @@ def test_the_wire_is_the_sites_worker_with_the_sites_key(clinic, monkeypatch):
 
     def opened(req, timeout=None):
         seen["url"], seen["auth"] = req.full_url, req.get_header("Authorization")
+        # Cloudflare refuses Python's default name (error 1010) before the Worker.
+        seen["ua"] = req.get_header("User-agent")
         seen["body"] = json.loads(req.data)
         return Reply()
 
@@ -181,7 +183,7 @@ def test_the_wire_is_the_sites_worker_with_the_sites_key(clinic, monkeypatch):
     with clinic["app"].app_context():
         survey_outside._call("pull")
     assert seen == {"url": f"{SITE_URL}/api/survey/sync", "auth": "Bearer " + "s" * 40,
-                    "body": {"action": "pull"}}
+                    "body": {"action": "pull"}, "ua": "PediaPro"}
 
 
 @pytest.mark.parametrize("base,reach", [
