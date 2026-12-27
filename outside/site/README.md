@@ -34,8 +34,13 @@ SITE_SYNC_KEY=<نفس المفتاح>
 
 ## على صفحات الموقع
 
+الـ Worker نفسه بيقدّم `site.js` على `/site.js`، فالصفحة بتحمّله من عنوانه مرة واحدة،
+وأي نسخة جديدة بعد كده بتيجي مع رفع الـ Worker، من غير ما حد ينسخ ملف على الموقع تاني.
+لما الـ Worker يترفع بعد تعديل `site.js`، شغّل الأول `node build-rate.mjs` علشان
+`site_js.js` يتعمل من جديد (الاختبارات بتفشل لو نسيته).
+
 ```html
-<script src="/site.js" data-api="https://<عنوان الـ Worker>" defer></script>
+<script src="https://<عنوان الـ Worker>/site.js" defer></script>
 <div data-pp="services"></div>
 <div data-pp="reviews"></div>
 <form data-pp-booking>
@@ -51,7 +56,7 @@ SITE_SYNC_KEY=<نفس المفتاح>
 بعد ما الطلب يوصل، لو العيادة مختارة «بعربون أونلاين» والدفع أونلاين شغال، الفورم نفسه
 بيعرض تحت «طلبك وصل» مبلغ العربون وإنستاباي أو المحفظة بزرار «انسخ»، ويقول للأهل يكتبوا
 رقم تليفونهم في ملاحظة التحويل (ي-٥). البيانات دي بتيجي مع المحتوى من «انشر على الموقع»،
-والـ Worker زي ما هو. الشكل بالـ classes: `pp-deposit` · `pp-dep-line` · `pp-dep-copy` · `pp-dep-note`.
+والشكل بالـ classes: `pp-deposit` · `pp-dep-line` · `pp-dep-copy` · `pp-dep-note`.
 
 ## التقييم بعد الزيارة على الموقع (م-٩)
 
