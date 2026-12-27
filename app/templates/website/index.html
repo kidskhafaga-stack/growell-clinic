@@ -283,7 +283,7 @@
       <div class="ss-presets">
         {% for k in season_kinds if k != 'other' %}
         <button type="button" class="btn btn-outline btn-sm" data-season-preset="{{ k }}"
-                data-ar="{{ t('site.sp_' ~ k ~ '_ar') }}" data-en="{{ t('site.sp_' ~ k ~ '_en') }}"
+                data-ar="{{ season_presets[k][0] }}" data-en="{{ season_presets[k][1] }}"
                 @click="preset($el.dataset.seasonPreset, $el.dataset.ar, $el.dataset.en)">{{ t('site.sk_' ~ k) }}</button>
         {% endfor %}
       </div>
