@@ -6,7 +6,7 @@ REM
 REM   To change the port: edit data\clinic.env (PORT=8080), or run
 REM   this file with the port after it:   start.bat 8080
 REM   For maintenance commands (backup, upgrade, import...),
-REM   run tools.bat - or read COMMANDS.md.
+REM   run tools.bat - or read docs\COMMANDS.md.
 REM ============================================================
 setlocal EnableDelayedExpansion
 cd /d "%~dp0"

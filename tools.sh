@@ -88,7 +88,7 @@ for b in list_backups():
         "${EDITOR:-nano}" "$(python -c 'from app.settings_file import path; print(path())')"
         echo "Restart the program for the change to take effect."; pause ;;
     11) flask --app run --help
-        echo; echo "Full reference with explanations: COMMANDS.md"; pause ;;
+        echo; echo "Full reference with explanations: docs/COMMANDS.md"; pause ;;
     0) exit 0 ;;
     *) ;;
   esac

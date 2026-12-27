@@ -12,6 +12,11 @@ import os
 import re
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+# The plans live together in docs/plans (صاحب العيادة، ٢٧ ديسمبر: «ملفات الـ md
+# تتجمع … ونظم ملفات النظام كويس»); only README, CLAUDE, SECURITY and
+# WHATS_NEW (the program reads it) stay at the top.
+PLANS = os.path.join(ROOT, "docs", "plans")
+MASTER = os.path.join(PLANS, "MASTER_PLAN.md")
 
 
 def _read(path):
@@ -20,7 +25,8 @@ def _read(path):
 
 
 def _plans():
-    return sorted(glob.glob(os.path.join(ROOT, "*.md")) + glob.glob(os.path.join(ROOT, "docs", "*.md")))
+    return sorted(glob.glob(os.path.join(ROOT, "*.md")) + glob.glob(os.path.join(ROOT, "docs", "*.md"))
+                  + glob.glob(os.path.join(PLANS, "*.md")))
 
 
 def test_no_finished_part_is_left_without_its_pr_number():
@@ -35,15 +41,15 @@ def test_no_finished_part_is_left_without_its_pr_number():
 
 
 def test_every_done_line_in_the_master_plan_names_its_pr():
-    bad = [line.strip() for line in _read(os.path.join(ROOT, "MASTER_PLAN.md")).splitlines()
+    bad = [line.strip() for line in _read(MASTER).splitlines()
            if re.search(r"(?<!«)✅ اتعمل", line) and not re.search(r"PR #\d+|قبل الخطة", line)
            and not line.lstrip().startswith(("1.", "2.", "3.", ">", "*"))]
     assert not bad, "«✅ اتعمل» من غير رقم PR: " + " | ".join(bad)
 
 
 def test_every_plan_file_is_in_the_master_plan():
-    master = _read(os.path.join(ROOT, "MASTER_PLAN.md"))
-    names = [os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "*_PLAN.md"))
+    master = _read(MASTER)
+    names = [os.path.basename(p) for p in glob.glob(os.path.join(PLANS, "*_PLAN.md"))
              if os.path.basename(p) != "MASTER_PLAN.md"]
     names += ["ROADMAP.md", "IMPROVEMENTS_BACKLOG.md"]
     missing = [n for n in names if f"`{n}`" not in master]
@@ -53,3 +59,10 @@ def test_every_plan_file_is_in_the_master_plan():
 def test_the_rule_is_written_for_the_next_session():
     claude = _read(os.path.join(ROOT, "CLAUDE.md"))
     assert "MASTER_PLAN.md" in claude and "PR الجاي" in claude
+
+
+def test_no_plan_is_left_at_the_top_of_the_project():
+    """A new plan written at the top would be missed by every check above."""
+    stray = [os.path.basename(p) for p in glob.glob(os.path.join(ROOT, "*.md"))
+             if os.path.basename(p) not in ("README.md", "CLAUDE.md", "SECURITY.md", "WHATS_NEW.md")]
+    assert not stray, "ملفات .md في أول المشروع — مكانها docs/plans أو docs: " + ", ".join(stray)
