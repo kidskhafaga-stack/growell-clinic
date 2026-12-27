@@ -39,6 +39,8 @@ TIMEOUT = 20
 #: phone are read from «بيانات العيادة», not written twice).
 TEXT_KEYS = ("site_about_ar", "site_about_en", "site_hours_ar", "site_hours_en")
 PUBLISHED_KEY = "site_published_at"
+#: Who is calling, for the Worker's front door (see ``_call``).
+USER_AGENT = "PediaPro"
 
 #: A video is a link to one of these, over https — nothing else.
 VIDEO_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
@@ -241,7 +243,12 @@ def _call(method, path, payload=None):
     req = urllib.request.Request(
         f"{base_url()}{path}", data=body, method=method,
         headers={"Content-Type": "application/json",
-                 "Authorization": f"Bearer {key()}"})
+                 "Authorization": f"Bearer {key()}",
+                 # Cloudflare answers Python's own name ("Python-urllib/3.x")
+                 # with «error code: 1010» before the Worker sees anything,
+                 # so «انشر على الموقع» read "the site does not answer" on
+                 # Dr. Ahmed's copy, 27 Dec. parents_outside always sent one.
+                 "User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:  # noqa: S310
             return json.loads(resp.read().decode() or "{}")

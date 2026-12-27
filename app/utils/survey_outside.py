@@ -156,7 +156,10 @@ def _call(action, payload=None, where=None):
         url, headers = f"{base_url(where)}/api/sync", {"x-clinic-key": key(where)}
     req = urllib.request.Request(
         url, data=body, method="POST",
-        headers={"Content-Type": "application/json", **headers})
+        # A name of its own: Cloudflare turns Python's default one away with
+        # «error code: 1010» before the Worker runs (site_outside._call).
+        headers={"Content-Type": "application/json", "User-Agent": "PediaPro",
+                 **headers})
     with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:  # noqa: S310
         data = json.loads(resp.read().decode("utf-8") or "{}")
     if not data.get("ok"):
