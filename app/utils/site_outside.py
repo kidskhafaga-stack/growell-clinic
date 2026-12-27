@@ -235,7 +235,26 @@ def bundle():
     for fb in consented_reviews():
         if fb.site_shown and len(out["reviews"]) < MAX_REVIEWS:
             out["reviews"].append(review_out(fb))
+    dep = deposit()
+    if dep:
+        out["deposit"] = dep
     return out
+
+
+def deposit():
+    """ي-٥ — how a family pays the booking deposit, shown on the site right
+    after it books: only when the clinic chose «بعربون أونلاين» for bookings
+    and takes money online. These are details the clinic receives money on
+    (the same the parents' page and the WhatsApp message show), not secrets.
+    The family writes its phone number in the transfer note — the site does
+    not know the booking's code until the program collects it."""
+    from app.utils import parents_requests as pr
+
+    pay = pr.pay_info()
+    pounds = pr.deposit_amount()
+    if pay is None or pounds <= 0 or pr.config("appt")["pay"] != "paid":
+        return None
+    return {"amount": pounds, "instapay": pay["instapay"], "wallet": pay["wallet"], "name": pay["name"]}
 
 
 # -------------------------------------------------------------- the moves

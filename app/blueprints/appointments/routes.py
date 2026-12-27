@@ -1110,7 +1110,7 @@ def requests_page():
                        and booking_requests.policy_for(r.doctor) == "both"
                        for r in waiting}
     # PARENTS_ONLINE_PLAN ي-٤ — the booking's deposit, from any source.
-    from app.utils import booking_deposit
+    from app.utils import booking_deposit, site_outside
     from app.utils.facility import module_enabled
     decided = booking_requests.recent_decisions()
     lang = getattr(g, "lang", "ar")
@@ -1123,7 +1123,9 @@ def requests_page():
                "wa": {r.id: booking_deposit.whatsapp(r, lang) for r in waiting} if deposit_on else {},
                # «دفعت» from the parents' page, waiting for «وصل» there — not
                # recorded a second time here.
-               "claimed": booking_deposit.claimed_online([r.id for r in waiting])}
+               "claimed": booking_deposit.claimed_online([r.id for r in waiting]),
+               # ي-٥ the website shows how to pay right after booking.
+               "site": deposit_on and module_enabled("website") and site_outside.deposit() is not None}
     return render_template(
         "appointments/requests.html",
         pending=waiting,
