@@ -20,6 +20,7 @@ import io
 import json
 import mimetypes
 import os
+import re
 import time
 import urllib.error
 import urllib.request
@@ -142,6 +143,11 @@ MAX_LOGO = 300 * 1024
 SHORT_KEY, SHORT_EN_KEY = "parents_short_name", "parents_short_name_en"
 SHORT_MAX = 20
 ICON_SIZE, ICON_MIN = 384, 192
+#: «أيقونة الموبايل» (صاحب العيادة، ٢٧ ديسمبر): a square icon the clinic had
+#: drawn, used instead of the one made from the logo. The file sits next to
+#: the logo; the setting holds its name.
+ICON_KEY = "parents_app_icon"
+ICON_TYPES = ("png", "jpg", "jpeg", "webp")
 
 #: The files the IT person uploads — and only these: never the tests, never
 #: the reference from the vaccination unit's program.
@@ -212,9 +218,14 @@ def brand():
            "whatsapp": get(WHATSAPP_KEY) or get("clinic_phone"),
            "hours": _lines(Setting.get(HOURS_KEY)), "hours_en": _lines(Setting.get(HOURS_EN_KEY)),
            "announce": get(ANNOUNCE_KEY), "announce_en": get(ANNOUNCE_EN_KEY)}
-    colour = get("clinic_accent")
-    if len(colour) == 7 and colour.startswith("#"):
-        out["color"] = colour
+    # The website's own colour first (صاحب العيادة، ٢٧ ديسمبر: «مش عايز صفحة
+    # الأهل تبقى الناس حاسه انها داخله موقع مختلف»), then the clinic's accent;
+    # with neither, the page keeps its own default.
+    for key in ("site_look_colour", "clinic_accent"):
+        colour = get(key)
+        if re.fullmatch(r"#[0-9a-fA-F]{6}", colour):
+            out["color"] = colour
+            break
     map_url = get(MAP_KEY)
     if map_url.startswith("https://"):
         out["map"] = map_url
@@ -225,9 +236,9 @@ def brand():
         mime = mimetypes.guess_type(path)[0] or ""
         with open(path, "rb") as fh:
             out["logo"] = f"data:{mime};base64," + base64.b64encode(fh.read()).decode()
-        icon = app_icon(path)
-        if icon:
-            out["icon"] = "data:image/png;base64," + base64.b64encode(icon).decode()
+    icon = app_icon()
+    if icon:
+        out["icon"] = "data:image/png;base64," + base64.b64encode(icon).decode()
     return {k: v for k, v in out.items() if v}
 
 
@@ -260,12 +271,47 @@ def logo_size():
         return None
 
 
+def custom_icon_path():
+    """The icon the clinic uploaded («أيقونة الموبايل»), if there is one."""
+    from app.data_home import upload_dir
+    from app.models import Setting
+
+    name = os.path.basename(Setting.get(ICON_KEY) or "")
+    if not name or name.rsplit(".", 1)[-1].lower() not in ICON_TYPES:
+        return None
+    path = os.path.join(upload_dir("clinic"), name)
+    return path if os.path.isfile(path) else None
+
+
+def _square_icon(path):
+    """An uploaded icon as the phone wants it: square (the middle, if it is
+    not), ICON_SIZE, and no see-through corners (an iPhone turns them black)."""
+    from PIL import Image
+    with Image.open(path) as im:
+        im = im.convert("RGBA")
+        side = min(im.size)
+        left, top = (im.width - side) // 2, (im.height - side) // 2
+        im = im.crop((left, top, left + side, top + side)).resize((ICON_SIZE, ICON_SIZE), Image.LANCZOS)
+        tile = Image.new("RGB", (ICON_SIZE, ICON_SIZE), (255, 255, 255))
+        tile.paste(im, (0, 0), im)
+        buf = io.BytesIO()
+        tile.save(buf, "PNG", optimize=True)
+        return buf.getvalue()
+
+
 def app_icon(path=None):
-    """The phone icon: the logo, whole, on a white square of ICON_SIZE.
+    """The phone icon: the clinic's own uploaded icon when there is one;
+    otherwise the logo, whole, on a white square of ICON_SIZE.
 
     White, because an iPhone turns a see-through corner black; whole, with a
     margin, because Android cuts round icons out of the middle.
     """
+    custom = None if path else custom_icon_path()
+    if custom:
+        try:
+            return _square_icon(custom)
+        except Exception:  # noqa: BLE001 — a file that can't be read falls back to the logo
+            pass
     path = path or _logo_path()
     if not path:
         return b""
