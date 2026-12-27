@@ -436,6 +436,19 @@ def register_commands(app):
         click.echo(res["link"])
         click.echo(f"Open it on a phone with date of birth {res['dob']} and last 4 digits {res['last4']}.")
 
+    @app.cli.command("desktop-icon")
+    def desktop_icon_cmd():
+        """Put the clinic's icon on the program's desktop shortcut."""
+        from app.utils import desktop_icon as di
+        ico = di.ico_path()
+        if not di.make_ico(di.icon_png(), ico):
+            click.secho("The clinic has no icon and no logo yet: put one in the settings first.",
+                        fg="yellow")
+            raise SystemExit(1)
+        path, url = di.write_shortcut(ico, os.environ.get("PORT") or 5000)
+        click.secho(f"Done: {path} → {url}", fg="green")
+        click.echo("If the old picture still shows, it is Windows' icon cache: it changes after a restart.")
+
     @app.cli.command("archive-inactive")
     @click.option("--force", is_flag=True,
                   help="Run even when auto-archiving is disabled in settings.")

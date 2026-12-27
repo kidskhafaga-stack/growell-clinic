@@ -44,6 +44,7 @@ echo.
 echo   SETTINGS
 echo    10  Open data\clinic.env (port, language)
 echo    11  Show all available commands
+echo    12  Put the clinic's icon on the desktop shortcut
 echo.
 echo     0  Exit
 echo.
@@ -61,6 +62,7 @@ if "%choice%"=="8"  goto resetdata
 if "%choice%"=="9"  goto admin
 if "%choice%"=="10" goto settings
 if "%choice%"=="11" goto commands
+if "%choice%"=="12" goto desktopicon
 if "%choice%"=="0"  goto end
 goto menu
 
@@ -146,6 +148,11 @@ echo.
 flask --app run --help
 echo.
 echo Full reference with explanations: docs\COMMANDS.md
+goto done
+
+:desktopicon
+echo.
+flask --app run desktop-icon
 goto done
 
 :done
