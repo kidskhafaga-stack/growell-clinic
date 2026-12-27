@@ -15,7 +15,9 @@ What is held here:
 * the builder refuses a backwards jump, drops the jumps to a question that is
   deleted, and switches off (rather than deletes) a question with answers;
 * the thank-you says someone will call when a side was rated low, and offers
-  the public review only to a family that scored 9 or 10.
+  the Google review to every family that answered — Google forbids asking the
+  happy ones only (صاحب العيادة، ٢٧ ديسمبر: «لينك يسمع فى تقيمنا على جوجل
+  بسرعة علشان مدخلش الناس فى متاهات») — with what they wrote ready to paste.
 """
 import json
 import os
@@ -265,7 +267,7 @@ def test_the_thank_you_depends_on_what_they_said(clinic):
         Setting.set("clinic_logo", "logo.png")
         clinic["db"].session.commit()
     for token, form in (("sad", {"finance_rating": "2", "nps": "10"}),
-                        ("glad", {"finance_rating": "5", "nps": "9"}),
+                        ("glad", {"finance_rating": "5", "nps": "9", "comment": "الدكتور ممتاز"}),
                         ("meh", {"finance_rating": "4", "nps": "7"})):
         _feedback(clinic, token)
         clinic["app"].test_client().post(f"/f/{token}", data=form)
@@ -273,10 +275,27 @@ def test_the_thank_you_depends_on_what_they_said(clinic):
     sad = public.get("/f/sad").get_data(as_text=True)
     glad = public.get("/f/glad").get_data(as_text=True)
     meh = public.get("/f/meh").get_data(as_text=True)
-    assert "data-care" in sad and "data-review" not in sad
+    assert "data-care" in sad and "data-review" in sad          # asked all the same
     assert "data-review" in glad and "g.page/r/example" in glad
-    assert "data-review" not in meh and "data-care" not in meh
+    assert "data-review" in meh and "data-care" not in meh
+    # What the family wrote is on the button, to copy as they tap.
+    assert 'data-review-copy="الدكتور ممتاز"' in glad and "data-review-copy" not in meh
     assert "uploads/clinic/logo.png" in glad
+
+
+def test_no_review_button_without_a_link(clinic):
+    _feedback(clinic, "nolink")
+    clinic["app"].test_client().post("/f/nolink", data={"finance_rating": "5", "nps": "10"})
+    page = clinic["app"].test_client().get("/f/nolink").get_data(as_text=True)
+    assert "data-review" not in page
+
+
+def test_the_outside_page_asks_everyone_too():
+    """The page on Vercel, the website and the parents' page: no score gate."""
+    root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    js = open(os.path.join(root, "outside", "survey", "survey.js"), encoding="utf-8").read()
+    assert "promoter" not in js and "nps >= 9" not in js
+    assert "review_copy" in js and "clipboard" in js
 
 
 def test_only_a_web_link_is_taken_as_the_review_link(clinic):

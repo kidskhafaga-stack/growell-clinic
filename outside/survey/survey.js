@@ -212,14 +212,27 @@
 
     function thanks() {
       var low = ['doctor', 'service', 'finance'].some(function (k) { return answers[k] !== undefined && answers[k] <= 2; });
-      var promoter = answers.nps !== undefined && answers.nps >= 9;
       var box = el('div', { class: 'thanks' }, [
         el('h2', { text: L.thanks_title || '' }),
         el('p', { text: brand.thanks || '' }),
         el('strong', { text: brand.name || '' })]);
       if (low) box.appendChild(el('div', { class: 'care', text: (L.care || '').replace('{clinic}', brand.name || '') }));
-      else if (promoter && brand.review_url && /^https?:\/\//.test(brand.review_url)) {
-        box.appendChild(el('div', {}, [el('a', { class: 'review', href: brand.review_url, target: '_blank', rel: 'noopener', text: '★ ' + (L.review || '') })]));
+      // Google's review rules forbid asking only the happy families, so the
+      // button is there for everyone; what the family wrote is copied as it
+      // taps, to paste straight into Google's box.
+      if (brand.review_url && /^https?:\/\//.test(brand.review_url)) {
+        var said = typeof answers.comment === 'string' ? answers.comment.trim() : '';
+        var copied = el('p', { class: 'review-ask', text: L.review_copied || '' });
+        copied.hidden = true;
+        box.appendChild(el('div', { class: 'review-box' }, [
+          L.review_ask ? el('p', { class: 'review-ask', text: L.review_ask }) : null,
+          el('a', { class: 'review', href: brand.review_url, target: '_blank', rel: 'noopener',
+            text: '★ ' + ((said && L.review_copy) || L.review || ''),
+            on: { click: function () {
+              if (!said || !navigator.clipboard || !navigator.clipboard.writeText) return;
+              navigator.clipboard.writeText(said).then(function () { copied.hidden = false; }, function () {});
+            } } }),
+          said ? copied : null]));
       }
       page(brand, { unit: survey.unit }, [box]);
     }

@@ -85,6 +85,8 @@
     .yn label { justify-content:center; font-weight:700; }
     .brand-logo { width:64px; height:64px; object-fit:contain; border-radius:14px; background:#fff; margin-bottom:8px; }
     .care { background:#fdecea; color:#b43b35; border-radius:12px; padding:10px 12px; margin:12px 0; }
+    .review-box { margin:6px 0 10px; }
+    .review-ask { margin:4px 0; color:#6c7a89; font-size:.92rem; }
     .review { display:inline-block; margin:10px 0; padding:10px 16px; border:1.5px solid #12855f; border-radius:12px; color:#12855f; font-weight:700; text-decoration:none; }
     @media (prefers-color-scheme: dark) {
       .choices label { border-color:#2b3644; }
@@ -122,9 +124,29 @@
         <h1 style="margin:8px 0 4px;">{{ t('feedback.thanks_title') }}</h1>
         <p style="color:#6c7a89;margin:0 0 6px;">{{ survey.thanks if survey else t('feedback.thanks_hint') }}</p>
         <p style="margin:0 0 10px;font-weight:700;">{{ clinic }}</p>
-        {% if low %}<div class="care" data-care>{{ t('feedback.care', clinic=clinic) }}</div>
-        {% elif review_url and fb.nps is not none and fb.nps >= 9 %}
-        <a class="review" href="{{ review_url }}" target="_blank" rel="noopener" data-review>★ {{ t('feedback.review') }}</a>{% endif %}
+        {% if low %}<div class="care" data-care>{{ t('feedback.care', clinic=clinic) }}</div>{% endif %}
+        {# Google's review rules forbid asking only the happy families
+           («selectively solicit positive reviews»), so the button is there
+           for everyone who answered; a family that wrote a few words has
+           them copied as it taps, to paste straight into Google. #}
+        {% if review_url %}<div class="review-box" data-review>
+          <p class="review-ask">{{ t('feedback.review_ask') }}</p>
+          <a class="review" href="{{ review_url }}" target="_blank" rel="noopener"{% if fb.comment %} data-review-copy="{{ fb.comment }}"{% endif %}>★ {{ t('feedback.review_copy') if fb.comment else t('feedback.review') }}</a>
+          {% if fb.comment %}<p class="review-ask" data-review-copied hidden>{{ t('feedback.review_copied') }}</p>
+          <script>
+          (function () {
+            var a = document.querySelector('[data-review-copy]');
+            if (!a) return;
+            a.addEventListener('click', function () {
+              var text = a.getAttribute('data-review-copy') || '';
+              var said = document.querySelector('[data-review-copied]');
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(function () { if (said) said.hidden = false; }, function () {});
+              }
+            });
+          })();
+          </script>{% endif %}
+        </div>{% endif %}
         <div style="text-align:start;">
           {% if fb.doctor_rating %}<div class="ro-row"><span class="k">{{ t('feedback.q_doctor') }}{% if doctor_name %} — {{ doctor_name }}{% endif %}</span>
             <span style="color:#f5b301;">{{ '★' * fb.doctor_rating }}{{ '☆' * (5 - fb.doctor_rating) }}</span></div>{% endif %}
