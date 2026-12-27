@@ -136,7 +136,7 @@ def index():
         look=site.look(), looks=site.LOOKS,
         clinic_colour=(Setting.get("clinic_accent") or "").strip(),
         seasons=[(x, site.season_state(x)) for x in site.seasons()],
-        season_kinds=site.SEASON_KINDS, max_seasons=site.MAX_SEASONS,
+        season_kinds=site.SEASON_KINDS, season_presets=site.SEASON_PRESETS, max_seasons=site.MAX_SEASONS,
         hours=site.hours_table(), days=site.DAYS,
         now_utc=datetime.utcnow(), new_days=site.NEW_DAYS,
         tab=request.args.get("tab") if request.args.get("tab") in TABS else "content")
