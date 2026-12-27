@@ -105,6 +105,10 @@ def take_meta(raw, signature):
     # The same delivery carries the receipts for what the clinic sent.
     for item in inbound.normalize_meta_statuses(payload):
         inbound.apply_status(item)
+    # The number on the phone app too: what reception sends from the phone,
+    # and the old chats once asked for (``utils/wa_coexist``).
+    from app.utils import wa_coexist
+    wa_coexist.take(payload)
     return "ok"
 
 

@@ -61,4 +61,13 @@ assert.equal((await call('/meta', { method: 'POST', headers: { 'X-Hub-Signature-
 // No key set on the Worker: nothing opens.
 const bare = { WA: kv() };
 assert.equal((await worker.fetch(new Request('https://wa.example/api/events', { headers: { Authorization: 'Bearer ' } }), bare)).status, 401);
+// The linking page: only with two numeric ids, which it carries and nothing else.
+assert.equal((await call('/connect')).status, 400);
+assert.equal((await call('/connect?app=123456&config=<script>')).status, 400);
+const page = await call('/connect?app=123456789&config=987654321');
+assert.equal(page.status, 200);
+const html = await page.text();
+assert.ok(html.includes("appId: '123456789'") && html.includes("config_id: '987654321'"));
+assert.ok(html.includes("featureType: 'whatsapp_business_app_onboarding'"));
+assert.ok(!html.includes(KEY));
 console.log('wa relay: ok');

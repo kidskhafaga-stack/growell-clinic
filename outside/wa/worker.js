@@ -15,6 +15,9 @@
 //   POST /api/events/done    → {ids}: kept there, so deleted here (key)
 //   PUT  /api/config         → {verify_token}: the program's handshake word (key)
 //   GET  /api/ping           → alive, and how many wait (key)
+//   GET  /connect?app=&config= → «اربط رقم العيادة»: Meta's Embedded Signup
+//                              for a number already on the WhatsApp Business
+//                              app (public; the two ids are not secrets)
 //
 // When the program is off, deliveries wait here (seven days) and arrive as
 // soon as it opens. Past MAX_WAITING it answers 503, so Meta tries again
@@ -69,10 +72,83 @@ async function readBody(req) {
   return buf.byteLength > MAX_BODY ? null : buf;
 }
 
+// The page only opens Meta's own window and shows what Meta answers: the
+// WhatsApp account's id and the number's id, to copy into the program. The
+// one-time code Meta also hands back is not used — the clinic's permanent
+// key is made by the owner himself in Business Settings, so no secret ever
+// passes through here.
+function connectPage(app, config) {
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>اربط رقم العيادة — WhatsApp</title>
+<style>
+body{font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f4f7f5;color:#1d2b24;margin:0;padding:24px}
+.box{max-width:560px;margin:0 auto;background:#fff;border-radius:16px;padding:24px;box-shadow:0 2px 14px rgba(0,0,0,.07)}
+h1{font-size:1.25rem;margin:0 0 8px}p,li{line-height:1.8}
+button{background:#1f8f5f;color:#fff;border:0;border-radius:10px;padding:12px 22px;font-size:1rem;cursor:pointer}
+button:disabled{opacity:.5}.out{margin-top:18px;padding:14px;border-radius:10px;background:#eef6f1;display:none}
+code{direction:ltr;display:inline-block;background:#fff;padding:2px 8px;border-radius:6px;user-select:all}
+.bad{background:#fdeeee}
+</style></head><body><div class="box">
+<h1>اربط رقم العيادة بالبرنامج</h1>
+<p>الرقم بيفضل شغال على تطبيق WhatsApp Business على موبايل العيادة، وكمان البرنامج يبعت ويستقبل عليه.</p>
+<ol>
+<li>خلي موبايل العيادة جنبك، والتطبيق محدّث (2.24.17 أو أحدث).</li>
+<li>دوس «اربط»، وادخل بحساب فيسبوك اللي عنده البيزنس، واختار «ربط تطبيق WhatsApp Business» ورقم العيادة.</li>
+<li>هيظهر على الموبايل طلب ربط — وافق عليه، ووافق على نقل المحادثات لو حابب.</li>
+</ol>
+<button id="go" disabled>اربط</button>
+<div class="out" id="out"></div>
+<p style="font-size:.85rem;color:#5b6b63;margin-top:18px">بعد الربط عندك ٢٤ ساعة تدوس في البرنامج «اسحب جهات الاتصال والمحادثات القديمة» — Meta بتسمح بيها مرة واحدة بس.</p>
+</div>
+<script>
+const out = document.getElementById('out');
+function show(html, bad){ out.style.display='block'; out.className='out'+(bad?' bad':''); out.innerHTML=html; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+window.addEventListener('message', (event) => {
+  if (!/(^|\.)facebook\.com$/.test(new URL(event.origin).hostname)) return;
+  let data; try { data = JSON.parse(event.data); } catch (e) { return; }
+  if (!data || data.type !== 'WA_EMBEDDED_SIGNUP') return;
+  const d = data.data || {};
+  if (data.event === 'FINISH' || data.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') {
+    show('✅ اتربط. اكتب في البرنامج (الرسايل ← الربط ← Cloud API):<br>' +
+      'رقم حساب الواتساب (WABA ID): <code>' + esc(d.waba_id) + '</code><br>' +
+      (d.phone_number_id ? 'Phone Number ID: <code>' + esc(d.phone_number_id) + '</code>' :
+        'Phone Number ID: من WhatsApp Manager ← Phone numbers'));
+  } else if (data.event === 'CANCEL') {
+    show('الربط اتقفل قبل ما يخلص' + (d.current_step ? ' (عند: ' + esc(d.current_step) + ')' : '') + '. جرّب تاني.', true);
+  } else if (data.event === 'ERROR') {
+    show('Meta رجّعت خطأ: ' + esc(d.error_message) + ' (' + esc(d.error_code) + ')', true);
+  }
+});
+window.fbAsyncInit = function () {
+  FB.init({ appId: '${app}', autoLogAppEvents: true, xfbml: false, version: 'v21.0' });
+  document.getElementById('go').disabled = false;
+};
+document.getElementById('go').addEventListener('click', () => {
+  FB.login(() => {}, { config_id: '${config}', response_type: 'code', override_default_response_type: true,
+    extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' } });
+});
+</script>
+<script async defer crossorigin="anonymous" src="https://connect.facebook.net/en_US/sdk.js"></script>
+</body></html>`;
+}
+
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const path = url.pathname.replace(/\/+$/, '') || '/';
+
+    if (path === '/connect' && req.method === 'GET') {
+      const app = url.searchParams.get('app') || '';
+      const config = url.searchParams.get('config') || '';
+      if (!/^\d{5,25}$/.test(app) || !/^\d{5,25}$/.test(config)) {
+        return new Response('app= and config= (numbers from Meta) are needed', { status: 400 });
+      }
+      return new Response(connectPage(app, config), { headers: {
+        'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
+        'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' } });
+    }
 
     if (path === '/meta' && req.method === 'GET') {
       const cfg = JSON.parse((await env.WA.get('config')) || '{}');
