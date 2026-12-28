@@ -504,11 +504,28 @@ def _send_cloud_template(cfg, phone, tpl, values):
     url = f"https://graph.facebook.com/{GRAPH_VERSION}/{phone_id}/messages"
     template = {"name": tpl.get("name"),
                 "language": {"code": tpl.get("lang") or "ar"}}
+    components = []
+    # A template the program sent to Meta itself (wa_meta_templates) may carry
+    # a picture on top and quick-reply buttons; Meta wants both on every send.
+    from app.utils import wa_meta_templates as wmt
+
+    extra = wmt.extras(tpl.get("name"))
+    if extra.get("image"):
+        media_id, why = _cloud_media_id(cfg, extra["image"])
+        if not media_id:
+            return False, why, None
+        components.append({"type": "header",
+                           "parameters": [{"type": "image", "image": {"id": media_id}}]})
     if values:
-        template["components"] = [{
+        components.append({
             "type": "body",
             "parameters": [{"type": "text", "text": str(v)} for v in values],
-        }]
+        })
+    for index, rating in enumerate(extra.get("ratings") or []):
+        components.append({"type": "button", "sub_type": "quick_reply", "index": str(index),
+                           "parameters": [{"type": "payload", "payload": f"rate_{rating}"}]})
+    if components:
+        template["components"] = components
     payload = {"messaging_product": "whatsapp", "to": phone,
                "type": "template", "template": template}
     headers = {"Authorization": f"Bearer {token}",
@@ -677,6 +694,86 @@ def _send_cloud(cfg, phone, body, image_url=None):
         return ok, (None if ok else f"http_{status}"), (_cloud_msg_id(raw) if ok else None)
     except Exception as exc:  # noqa: BLE001 - network/credential failure
         return False, str(exc)[:180], None
+
+
+MEDIA_CACHE_KEY = "wa_media_cache"
+MEDIA_DAYS = 25     # Meta keeps an uploaded file 30 days
+
+
+def _cloud_media_id(cfg, path):
+    """(media id, None) for a picture on disk, uploaded to Meta once and kept
+    for 25 days (Meta keeps it 30); (None, why) when it cannot be."""
+    import mimetypes
+
+    token, phone_id = cfg.get("cloud_token"), cfg.get("cloud_phone_id")
+    if not token or not phone_id:
+        return None, "cloud_not_configured"
+    if not path or not os.path.isfile(path):
+        return None, "image_missing"
+    try:
+        cache = json.loads(Setting.get(MEDIA_CACHE_KEY, "") or "{}")
+    except (TypeError, ValueError):
+        cache = {}
+    stamp = f"{os.path.getsize(path)}:{int(os.path.getmtime(path))}"
+    kept = cache.get(path) or {}
+    if kept.get("stamp") == stamp and kept.get("id"):
+        try:
+            if datetime.utcnow() - datetime.fromisoformat(kept["at"]) < timedelta(days=MEDIA_DAYS):
+                return kept["id"], None
+        except (KeyError, ValueError):
+            pass
+    mime = mimetypes.guess_type(path)[0] or "image/jpeg"
+    try:
+        with open(path, "rb") as fh:
+            data = fh.read()
+        status, raw = _post_multipart_bytes(
+            f"https://graph.facebook.com/{GRAPH_VERSION}/{phone_id}/media",
+            {"messaging_product": "whatsapp", "type": mime}, "file", data,
+            os.path.basename(path), mime, {"Authorization": f"Bearer {token}"})
+    except Exception as exc:  # noqa: BLE001 - network/credential failure
+        return None, str(exc)[:120]
+    if not 200 <= status < 300:
+        return None, f"upload_http_{status}"
+    media_id = (json.loads(raw or "{}") or {}).get("id")
+    if not media_id:
+        return None, "upload_no_id"
+    cache[path] = {"id": media_id, "at": datetime.utcnow().isoformat(timespec="seconds"), "stamp": stamp}
+    Setting.set(MEDIA_CACHE_KEY, json.dumps(cache))
+    return media_id, None
+
+
+def send_buttons(body, to_phone, buttons, patient_id=None, template_type=None, user_id=None):
+    """A message with up to three reply buttons (``[(id, title)]``), inside the
+    24 hours after the family wrote — Cloud API only. Returns the MessageLog."""
+    cfg = get_config()
+    phone = normalize_phone(to_phone, cfg["country_code"])
+    log = MessageLog(patient_id=patient_id, to_phone=phone, body=body,
+                     provider=resolve_provider(cfg, template_type), template_type=template_type,
+                     created_by=user_id, status="queued")
+    db.session.add(log)
+    if _opted_out(patient_id):
+        log.status, log.error = "skipped", "opted_out"
+        return log
+    if not phone or log.provider != "cloud_api":
+        log.status, log.error = "failed", ("missing_phone" if not phone else "buttons_need_cloud_api")
+        return log
+    payload = {"messaging_product": "whatsapp", "to": phone, "type": "interactive",
+               "interactive": {"type": "button", "body": {"text": body[:1024]},
+                               "action": {"buttons": [
+                                   {"type": "reply", "reply": {"id": bid[:256], "title": title[:20]}}
+                                   for bid, title in buttons[:3]]}}}
+    headers = {"Authorization": f"Bearer {cfg.get('cloud_token')}", "Content-Type": "application/json"}
+    try:
+        status, raw = _post_json(
+            f"https://graph.facebook.com/{GRAPH_VERSION}/{cfg.get('cloud_phone_id')}/messages",
+            payload, headers)
+        ok = 200 <= status < 300
+        log.status, log.error = ("sent", None) if ok else ("failed", f"http_{status}")
+        log.provider_msg_id = _cloud_msg_id(raw) if ok else None
+    except Exception as exc:  # noqa: BLE001 - network/credential failure
+        log.status, log.error = "failed", str(exc)[:180]
+    log.sent_at = datetime.utcnow()
+    return log
 
 
 def _send_cloud_document(cfg, phone, data, filename, mime, caption):
