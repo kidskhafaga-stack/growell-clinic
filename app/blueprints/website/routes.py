@@ -1,6 +1,8 @@
 """«إدارة موقعك» — the clinic's website from inside the clinic
 (``WEBSITE_PLAN.md``, ``utils/site_outside``)."""
-from flask import abort, flash, redirect, render_template, request, send_file, url_for
+from datetime import datetime
+
+from flask import Response, abort, flash, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 
 from app.blueprints.website import website_bp
@@ -11,6 +13,7 @@ from app.utils import site_outside as site
 from app.utils.decorators import admin_required, client_ip
 
 TITLE_MAX = 160
+TABS = ("content", "look", "seasons", "hours", "reviews")
 
 
 def _log(action, entity_id=None, detail=None):
@@ -52,6 +55,19 @@ def index():
                 if not site.video_ok(row.url):
                     flash(t("site.err_video"), "danger")
                     return _back()
+            if kind == "article" and request.files.get("image") and request.files["image"].filename:
+                # An article's picture (the owner, 27 Dec 2026: «المقالات بصورة»):
+                # the same rule as a photo — no child without the family's
+                # written consent.
+                row.consent_ok = request.form.get("consent_ok") == "1"
+                if not row.consent_ok:
+                    flash(t("site.err_article_consent"), "danger")
+                    return _back()
+                try:
+                    row.image = site.save_photo(request.files.get("image"))
+                except site.SiteError as exc:
+                    flash(t(f"site.err_{exc.reason}"), "danger")
+                    return _back()
             if kind == "photo":
                 row.consent_ok = request.form.get("consent_ok") == "1"
                 if not row.consent_ok:
@@ -84,6 +100,21 @@ def index():
             _log(f"site.{action}", fb.id)
             db.session.commit()
             flash(t("site.saved"), "success")
+        elif action == "look":
+            site.save_look(request.form)
+            _log("site.look", detail=",".join(f"{k}={v}" for k, v in site.look().items()))
+            db.session.commit()
+            flash(t("site.saved"), "success")
+        elif action == "seasons":
+            rows = site.save_seasons(request.form)
+            _log("site.seasons", detail=str(len(rows)))
+            db.session.commit()
+            flash(t("site.saved"), "success")
+        elif action == "hours":
+            site.save_hours(request.form)
+            _log("site.hours")
+            db.session.commit()
+            flash(t("site.saved"), "success")
         elif action == "pull":
             try:
                 n = site.pull_bookings(current_user, client_ip())
@@ -102,7 +133,41 @@ def index():
         reviews=reviews, review_out=site.review_out,
         texts={k: Setting.get(k) or "" for k in site.TEXT_KEYS},
         configured=site.configured(), published_at=Setting.get(site.PUBLISHED_KEY),
-        tab=request.args.get("tab") or "content")
+        look=site.look(), looks=site.LOOKS,
+        clinic_colour=(Setting.get("clinic_accent") or "").strip(),
+        seasons=[(x, site.season_state(x)) for x in site.seasons()],
+        season_kinds=site.SEASON_KINDS, season_presets=site.SEASON_PRESETS, max_seasons=site.MAX_SEASONS,
+        hours=site.hours_table(), days=site.DAYS,
+        now_utc=datetime.utcnow(), new_days=site.NEW_DAYS,
+        tab=request.args.get("tab") if request.args.get("tab") in TABS else "content")
+
+
+@website_bp.route("/live")
+@login_required
+@admin_required
+def live():
+    """The live preview beside the screen (م-١٦): the boxes as site.js draws
+    them, with the look being chosen (``?theme=…&colour=…``) before it is
+    saved, and ``?season=<n>`` to see a greeting before its dates."""
+    lang = "en" if request.args.get("lang") == "en" else "ar"
+    # Only the named choices and a #rrggbb colour reach the page: each value
+    # is taken from the allowed list, never copied from the address.
+    overrides = {}
+    for k, allowed in site.LOOKS.items():
+        wanted = request.args.get(k) or ""
+        overrides[k] = next((a for a in allowed if a == wanted), "")
+    if "colour" in request.args:
+        wanted = request.args.get("colour") or ""
+        # Read as a number and written back, so only #rrggbb can come out.
+        overrides["colour"] = (f"#{int(wanted[1:7], 16):06x}"
+                               if site._COLOUR.match(wanted) else "")
+    season = request.args.get("season", type=int)
+    try:
+        html = site.live_page(lang, overrides, season_index=season)
+    except OSError:
+        abort(404)
+    return Response(html, mimetype="text/html",
+                    headers={"Cache-Control": "no-store", "X-Robots-Tag": "noindex"})
 
 
 @website_bp.route("/preview", methods=["GET", "POST"])
@@ -118,7 +183,7 @@ def preview():
         except site.SiteError as exc:
             flash(t(f"site.err_{exc.reason}"), "danger")
         return redirect(url_for("website.preview"))
-    lang = request.args.get("lang") if request.args.get("lang") in ("ar", "en") else "ar"
+    lang = "en" if request.args.get("lang") == "en" else "ar"
     return render_template("website/preview.html", s=site.bundle(), L=lang,
                            configured=site.configured(),
                            published_at=Setting.get(site.PUBLISHED_KEY))
