@@ -2005,7 +2005,13 @@ def connection_coexist_finish():
                        detail="ok" if out.get("ok") else str(out.get("why") or "")[:120],
                        ip_address=request.remote_addr)
     db.session.commit()
-    return jsonify(out)
+    # The screen gets a fixed reason only; Meta's or the network's own words
+    # stay in the activity log above (CodeQL: no error text to the browser).
+    answer = {k: v for k, v in out.items() if k != "why"}
+    if not out.get("ok"):
+        why = out.get("why")
+        answer["why"] = why if why in ("bad_answer", "no_app_secret") else "link_failed"
+    return jsonify(answer)
 
 
 @messages_bp.route("/connection/test", methods=["POST"])

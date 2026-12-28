@@ -747,7 +747,7 @@ function crmTabs(){
             setTimeout(function () { location.reload(); }, 4000);
           } else {
             busy = false;
-            say(res.why === 'no_app_secret' ? L.no_secret : L.failed.replace('{why}', res.why || ''), true);
+            say(res.why === 'no_app_secret' ? L.no_secret : L.failed, true);
           }
         })
         .catch(function () { busy = false; say(L.failed.replace('{why}', ''), true); });

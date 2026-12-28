@@ -336,6 +336,26 @@ def test_the_finish_is_for_the_admin_only_and_post_only(family, monkeypatch):
     assert desk.post("/messages/connection/coexist/finish", data={}).status_code in (302, 403)
 
 
+def test_metas_own_words_stay_in_the_log_not_on_the_screen(family, monkeypatch):
+    """CodeQL on #742: an error's text must not reach the browser. The screen
+    gets a fixed reason; Meta's (or the network's) words go to the activity log."""
+    _fake_meta(monkeypatch, fail="Traceback: secret internals")
+    with family["app"].app_context():
+        from app.models import Setting
+        Setting.set("wa_meta_app_id", "123456789")
+        Setting.set("wa_meta_app_secret", "w" * 32)
+        family["db"].session.commit()
+    r = family["sign_in"]().post("/messages/connection/coexist/finish",
+                                 data={"code": "C", "waba_id": "433509537493090",
+                                       "phone_number_id": "22697445"})
+    assert r.get_json() == {"ok": False, "why": "link_failed"}
+    assert "Traceback" not in r.get_data(as_text=True)
+    with family["app"].app_context():
+        from app.models import ActivityLog
+        row = ActivityLog.query.filter_by(action="wa.coexist.link_failed").first()
+        assert row is not None and "Traceback" in (row.detail or "")
+
+
 def test_a_linked_number_reads_connected_on_the_channels_screen(family):
     from app.utils import channels
     with family["app"].app_context():
