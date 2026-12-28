@@ -27,6 +27,9 @@ EVERY_PAGE = ("facility_configured", "clinic_timezone", "update_check",
               "parents_req_cert", "parents_req_vrep", "parents_req_med", "parents_req_appt", "parents_req_vax",
               # «اسأل الدكتور» (أ-١٣): the bell counts only while it is on.
               "parents_questions",
+              # «بوابة الأهل» من الواتساب (أ-١٨): the same — the bell counts the
+              # waiting link requests only while the clinic has it on.
+              "parents_link_ask_mode",
               # The idle lock (SECURITY_PLAN أ-٥) is checked on every request.
               "idle_lock_minutes",
               # Read when the bell is rebuilt, so they ride the one query
