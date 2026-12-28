@@ -1361,6 +1361,11 @@ def survey_builder():
             Setting.set(PARENTS_USED, "1")
         Setting.set("survey_external_url",
                     (request.form.get("survey_external_url") or "").strip())
+        # The quick survey with buttons (``utils/quick_survey``).
+        from app.utils import quick_survey
+        Setting.set(quick_survey.SETTING, "on" if request.form.get("survey_quick") else "off")
+        long_pick = (request.form.get("survey_quick_long") or "first").strip()
+        Setting.set(quick_survey.LONG, long_pick if long_pick in quick_survey.LONG_CHOICES else "first")
         # Where a delighted family is invited to say so publicly — offered on
         # the thank-you screen only to those who scored us 9 or 10.
         review = (request.form.get("survey_review_url") or "").strip()[:500]
@@ -1398,9 +1403,22 @@ def survey_builder():
         cfg={lang: survey_config(lang) for lang in langs},
         looks=survey_outside.LOOKS, look=survey_outside.look(),
         clinic_colour=(Setting.get("clinic_accent") or "").strip(),
+        quick=_quick_survey_ctx(),
         questions=SURVEY_QUESTIONS,
         values={s.key: s.value for s in Setting.query.filter(
             Setting.key.like("survey_%")).all()})
+
+
+def _quick_survey_ctx():
+    """Where the quick survey stands, for its card on the builder."""
+    from app.utils import quick_survey
+    from app.utils import wa_meta_templates as wmt
+    from app.utils import whatsapp as wa
+    entry = wmt.rows_state().get(quick_survey.KIND) or {}
+    return {"on": (Setting.get(quick_survey.SETTING, "off") or "off") == "on",
+            "long": quick_survey.long_choice(), "active": quick_survey.active(),
+            "cloud": wa.resolve_provider(wa.get_config(), "feedback") == "cloud_api",
+            "status": entry.get("status") or ""}
 
 
 @messages_bp.route("/survey/look-preview")
@@ -1903,6 +1921,7 @@ def occasions():
         wa_samples=wa_preview.samples(clinic),
         relay_meta_url=_relay_meta_url(),
         relay_connect_url=_relay_connect_url(values),
+        meta_templates=_meta_templates_ctx(),
         approved_templates=wa_templates.parse(
             values.get("wa_approved_templates", "")),
         type_links=wa_templates.type_links(
@@ -1924,6 +1943,15 @@ def occasions():
         probe_wording={v: t("crm.probe_" + v) for v in wa_connect.VERDICTS},
         sms_presets=_sms_presets(),
     )
+
+
+def _meta_templates_ctx():
+    """The «قوالب Meta» card: every automatic message's draft and what Meta
+    said, and whether the program can reach the clinic's account."""
+    from app.utils import wa_meta_templates as wmt
+
+    ok, why = wmt.ready()
+    return {"ready": ok, "why": why, "rows": wmt.rows()}
 
 
 def _sms_presets():
@@ -1962,6 +1990,34 @@ def connection_save():
     db.session.commit()
     flash(t("settings.saved"), "success")
     return redirect(url_for("messages.occasions") + "#connection")
+
+
+@messages_bp.route("/connection/meta-templates", methods=["POST"])
+@admin_required
+def connection_meta_templates():
+    """CONNECTHUB_PLAN §13 — send one automatic message's template to Meta for
+    approval («ابعت لـ Meta»), or read Meta's answers back («حدّث الحالة»).
+    A person presses each; nothing goes to Meta on its own."""
+    from app.utils import wa_meta_templates as wmt
+
+    back = redirect(url_for("messages.occasions") + "#meta-templates")
+    try:
+        if request.form.get("action") == "refresh":
+            counts = wmt.refresh(current_user)
+            db.session.commit()
+            flash(t("wa_meta.refreshed", **counts), "success")
+            return back
+        entry = wmt.submit((request.form.get("kind") or "").strip(), current_user)
+        db.session.commit()
+    except wmt.SubmitError as exc:
+        db.session.rollback()
+        flash(t("wa_meta.err_" + str(exc)), "danger")
+        return back
+    if entry["status"] == "FAILED":
+        flash(t("wa_meta.refused"), "danger")
+    else:
+        flash(t("wa_meta.sent", name=entry["name"]), "success")
+    return back
 
 
 @messages_bp.route("/connection/coexist", methods=["POST"])
