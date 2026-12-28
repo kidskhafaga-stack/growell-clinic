@@ -63,10 +63,20 @@ const WORDS = {
   },
 };
 
+// The program's own line, word for word (app/__init__.py «copyright_notice»):
+// the login page, the printouts and now the clinic's pages say the same.
+const COPYRIGHT = '© 2026 Eng. Mohamed Khafaga · جميع الحقوق محفوظة · محمي بموجب القانون المصري رقم 82 لسنة 2002.';
+const LOGO = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+const COLOUR = /^#[0-9a-fA-F]{6}$/;
+const GREEN = '#7bbf3f';   // the identity's second colour (هوية GROWELL)
+
 // site: what the clinic published (or null); lang: 'ar' | 'en'.
+// The page wears the clinic's identity: its logo, its colour and corners
+// from «شكل الموقع», on the site's own fonts — the same clinic as its site.
 export function privacyPage(site, lang) {
   const w = WORDS[lang === 'en' ? 'en' : 'ar'];
   const clinic = (site && site.clinic) || {};
+  const look = (site && site.look) || {};
   const pick = (k) => String(clinic[`${k}_${lang === 'en' ? 'en' : 'ar'}`] || clinic[`${k}_ar`] || clinic[`${k}_en`] || '').trim();
   const phone = String(clinic.phone || '').trim();
   const c = {
@@ -75,24 +85,52 @@ export function privacyPage(site, lang) {
     phone: esc(phone),
     tel: esc(phone.replace(/[^0-9+]/g, '')),
   };
+  const colour = COLOUR.test(look.colour || '') ? look.colour : '#0f5c66';
+  const radius = look.corners === 'square' ? '6px' : '18px';
+  const logo = typeof site?.logo === 'string' && site.logo.length < 2_000_000 && LOGO.test(site.logo)
+    ? `<img class="logo" src="${site.logo}" alt="${c.name}">` : '';
   const lines = w.contactLines(c).filter(Boolean);
   c.contact = lines.length ? `<p class="contact">${lines.join('<br>')}</p>` : '';
-  const body = w.sections(c).map(([h, html]) => `<section><h2>${h}</h2>${html}</section>`).join('\n');
+  const icons = ['🏥', '📩', '🤝', '🔒', '🌐', '✋'];
+  const body = w.sections(c).map(([h, html], n) =>
+    `<section><h2><span class="ic">${icons[n] || '•'}</span>${h}</h2>${html}</section>`).join('\n');
   return `<!DOCTYPE html>
 <html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${w.dir}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="${colour}">
 <title>${w.title} — ${c.name}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-body{margin:0;font-family:Tajawal,Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f2d2b;background:#f6f8f7;line-height:1.75}
-main{max-width:760px;margin:0 auto;padding:28px 20px 48px}
-header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:3px solid #2e8b57;margin-bottom:18px}
-h1{font-size:1.6rem;margin:0 0 8px;color:#1b5e3b}h2{font-size:1.15rem;margin:22px 0 6px;color:#1b5e3b}
-section{background:#fff;border-radius:12px;padding:4px 18px 10px;margin:12px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-ul{padding-inline-start:20px}a{color:#1b6fa8}.contact{background:#eef6f1;border-radius:8px;padding:8px 12px}
-.muted{color:#5f6f6b;font-size:.9rem}
-</style></head><body><main>
-<header><h1>${w.title} — ${c.name}</h1><a href="${w.otherHref}">${w.other}</a></header>
+:root{--c:${colour};--g:${GREEN};--r:${radius}}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tajawal,Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f2d2b;line-height:1.85;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 8%,#fff) 0,#f7faf9 340px)}
+.band{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 70%,var(--g)));color:#fff;padding:34px 20px 70px;text-align:center;position:relative}
+.band .lang{position:absolute;top:14px;inset-inline-end:18px;color:#fff;font-weight:700;text-decoration:none;
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:4px 14px;border-radius:999px;font-size:.9rem}
+.logo{display:block;margin:0 auto 14px;max-height:92px;max-width:240px;background:#fff;padding:12px 18px;border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+h1{font-family:Cairo,Tajawal,sans-serif;font-size:1.75rem;margin:0;font-weight:800}
+.sub{opacity:.9;margin:4px 0 0}
+main{max-width:780px;margin:-46px auto 0;padding:0 16px 30px;position:relative}
+section{background:#fff;border-radius:var(--r);padding:6px 22px 14px;margin:0 0 14px;box-shadow:0 2px 10px rgba(15,60,60,.07);
+  border-inline-start:5px solid var(--g);animation:up .5s ease both}
+section:nth-child(2){animation-delay:.05s}section:nth-child(3){animation-delay:.1s}section:nth-child(4){animation-delay:.15s}
+section:nth-child(5){animation-delay:.2s}section:nth-child(6){animation-delay:.25s}
+@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){section{animation:none}}
+h2{font-family:Cairo,Tajawal,sans-serif;font-size:1.15rem;margin:16px 0 6px;color:var(--c);display:flex;align-items:center;gap:10px}
+.ic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--g) 18%,#fff);font-size:1rem}
+ul{padding-inline-start:22px;margin:6px 0}li{margin:4px 0}li::marker{color:var(--g)}
+a{color:var(--c);font-weight:700}
+.contact{background:color-mix(in srgb,var(--c) 7%,#fff);border-radius:calc(var(--r) - 6px);padding:10px 14px}
+footer{text-align:center;color:#5f6f6b;font-size:.85rem;padding:6px 16px 30px}
+footer .made{display:block;margin-top:6px;font-size:.78rem;opacity:.85}
+</style></head><body>
+<div class="band"><a class="lang" href="${w.otherHref}">${w.other}</a>${logo}<h1>${w.title}</h1><p class="sub">${c.name}</p></div>
+<main>
 ${body}
-<p class="muted">${w.updated}: ${UPDATED}</p>
-</main></body></html>`;
+</main>
+<footer>${w.updated}: ${UPDATED}<span class="made" dir="ltr">PediaPro · ${COPYRIGHT}</span></footer>
+</body></html>`;
 }

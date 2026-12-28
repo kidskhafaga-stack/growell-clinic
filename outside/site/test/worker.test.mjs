@@ -44,12 +44,25 @@ assert.deepEqual(await got.json(), site);
   assert.match(ar, /سياسة الخصوصية/);
   assert.match(ar, /id="delete"/);
   assert.match(ar, /٧ أيام/);
-  const named = { version: 'site-1', clinic: { name_ar: 'عيادة <b>تجربة</b>', name_en: 'Try Clinic', phone: '0100 123 4567' } };
+  assert.match(ar, /محمي بموجب القانون المصري رقم 82 لسنة 2002/);
+  assert.match(ar, /--c:#0f5c66/);
+  assert.ok(!ar.includes('class="logo"'));
+  const named = { version: 'site-1', clinic: { name_ar: 'عيادة <b>تجربة</b>', name_en: 'Try Clinic', phone: '0100 123 4567' },
+    logo: 'data:image/png;base64,iVBORw0KGgo=', look: { colour: '#123456', corners: 'square' } };
   await env.SITE.put('site', JSON.stringify(named));
   const ar2 = await (await call('/privacy')).text();
   assert.match(ar2, /عيادة &lt;b&gt;تجربة&lt;\/b&gt;/);
   assert.ok(!ar2.includes('<b>تجربة</b>'));
   assert.match(ar2, /tel:01001234567/);
+  assert.match(ar2, /<img class="logo" src="data:image\/png;base64,iVBORw0KGgo="/);
+  assert.match(ar2, /--c:#123456/);
+  assert.match(ar2, /--r:6px/);
+  // A logo or colour that is not what the program sends never reaches the page.
+  await env.SITE.put('site', JSON.stringify({ ...named, logo: 'javascript:alert(1)', look: { colour: 'red;}body{x' } }));
+  const bad = await (await call('/privacy')).text();
+  assert.ok(!bad.includes('javascript:'));
+  assert.ok(!bad.includes('red;}'));
+  assert.match(bad, /--c:#0f5c66/);
   const en = await (await call('/privacy?lang=en')).text();
   assert.match(en, /dir="ltr"/);
   assert.match(en, /Privacy policy — Try Clinic/);
