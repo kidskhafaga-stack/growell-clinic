@@ -217,8 +217,35 @@ def parents_requests():
     from app.utils import parents_outside as po
     from app.utils import parents_requests as pr
 
+    from app.utils import parents_link_ask as pla
+
     if request.method == "POST":
         action = request.form.get("action", "")
+        if action in ("link_send", "link_close", "link_rematch"):
+            # أ-١٨ — «بوابة الأهل» from WhatsApp, waiting for a person.
+            from app.models import ParentLinkAsk
+            ask = ParentLinkAsk.query.get(request.form.get("ask_id", type=int) or 0)
+            here = url_for("patients.parents_requests") + "#link-asks"
+            if ask is None or ask.status != "new":
+                return redirect(here)
+            if action == "link_close":
+                pla.close(ask, current_user)
+                flash(t("parents_link.closed"), "info")
+            elif action == "link_rematch":
+                pla.rematch(ask)
+                flash(t("parents_link.rematched_ok") if ask.family_id else t("parents_link.rematched_no"),
+                      "success" if ask.family_id else "warning")
+            else:
+                try:
+                    log = pla.send_link(ask, current_user)
+                    if getattr(log, "provider", "") == "web" and getattr(log, "link", None):
+                        db.session.commit()
+                        return redirect(log.link)
+                    flash(t("parents_link.sent"), "success")
+                except pla.AskError as err:
+                    flash(t(f"parents_link.err_{err}"), "warning")
+            db.session.commit()
+            return redirect(here)
         if action == "pull":
             if not po.configured():
                 flash(t("parents_online.not_configured"), "warning")
@@ -274,7 +301,8 @@ def parents_requests():
     lang = getattr(g, "lang", "ar")
     return render_template("patients/parents_requests.html", rows=rows, show=show, pr=pr,
                            configured=po.configured(), offered=pr.offered(),
-                           wa={r.id: pr.whatsapp_text(r, lang) for r in rows if r.status == "done"})
+                           wa={r.id: pr.whatsapp_text(r, lang) for r in rows if r.status == "done"},
+                           link_mode=pla.mode(), link_asks=pla.waiting(), mask=pla.mask)
 
 
 # ----------------------------------------------------- «اسأل الدكتور» ----
