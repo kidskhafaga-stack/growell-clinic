@@ -433,7 +433,10 @@
     var inbox = {% if current_user.can_access('messages') %}"{{ url_for('messages.inbox') }}"{% else %}""{% endif %};
     var one = {{ t('notif.new_message')|tojson }}, many = {{ t('notif.new_messages', count='__N__')|tojson }};
     var openTxt = {{ t('notif.open_inbox')|tojson }};
-    var seen = null, busy = false;
+    var ratings = {% if current_user.can_access('messages') %}"{{ url_for('messages.satisfaction_answers') }}"{% else %}""{% endif %};
+    var rOne = {{ t('notif.new_rating')|tojson }}, rMany = {{ t('notif.new_rating_n', count='__N__')|tojson }};
+    var rOpen = {{ t('notif.open_ratings')|tojson }};
+    var seen = null, seenR = null, busy = false;
     function badge(n) {
       var btn = document.querySelector('[data-bell]');
       if (!btn) return;
@@ -458,21 +461,25 @@
         setTimeout(function () { ctx.close(); }, 1200);
       } catch (e) { /* a page without sound still shows the notice */ }
     }
-    function notice(n) {
-      var old = document.querySelector('[data-new-message]'); if (old) old.remove();
+    function notice(n, kind) {
+      var rating = kind === 'rating';
+      var old = document.querySelector(rating ? '[data-new-rating]' : '[data-new-message]'); if (old) old.remove();
       var box = document.createElement('div');
-      box.setAttribute('data-new-message', n);
+      box.setAttribute(rating ? 'data-new-rating' : 'data-new-message', n);
       box.setAttribute('role', 'status');
       box.style.cssText = 'position:fixed;bottom:20px;inset-inline-start:20px;z-index:9999;display:flex;align-items:center;gap:12px;' +
-        'padding:12px 16px;border-radius:12px;background:var(--surface,#fff);color:var(--text,#0f172a);' +
+        'margin-bottom:' + (rating ? '76px;' : '0;') + 'padding:12px 16px;border-radius:12px;background:var(--surface,#fff);color:var(--text,#0f172a);' +
         'box-shadow:0 10px 30px rgba(15,23,42,.18);border:1px solid var(--border,#e2e8f0);font-size:.95rem;';
       var txt = document.createElement('span');
-      txt.innerHTML = '<i class="bi bi-chat-dots" style="color:var(--primary,#1e6091);margin-inline-end:6px;"></i>';
-      txt.appendChild(document.createTextNode(n > 1 ? many.replace('__N__', n) : one));
+      txt.innerHTML = '<i class="bi bi-' + (rating ? 'star-fill' : 'chat-dots') + '" style="color:' +
+        (rating ? '#f59e0b' : 'var(--primary,#1e6091)') + ';margin-inline-end:6px;"></i>';
+      txt.appendChild(document.createTextNode(rating ? (n > 1 ? rMany.replace('__N__', n) : rOne)
+                                                     : (n > 1 ? many.replace('__N__', n) : one)));
       box.appendChild(txt);
-      if (inbox) {
-        var a = document.createElement('a'); a.href = inbox; a.className = 'btn btn-primary btn-sm';
-        a.textContent = openTxt; box.appendChild(a);
+      var href = rating ? ratings : inbox;
+      if (href) {
+        var a = document.createElement('a'); a.href = href; a.className = 'btn btn-primary btn-sm';
+        a.textContent = rating ? rOpen : openTxt; box.appendChild(a);
       }
       var x = document.createElement('button'); x.type = 'button'; x.innerHTML = '&times;';
       x.setAttribute('aria-label', 'close');
@@ -491,7 +498,8 @@
           if (!d) return;
           badge(d.bell);
           if (seen !== null && d.unread > seen) { notice(d.unread - seen); chime(); }
-          seen = d.unread;
+          if (seenR !== null && d.ratings > seenR) { notice(d.ratings - seenR, 'rating'); chime(); }
+          seen = d.unread; seenR = d.ratings || 0;
         })
         .catch(function () { /* the next look tries again */ })
         .then(function () { busy = false; });
