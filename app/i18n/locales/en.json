@@ -3903,7 +3903,12 @@
     "new_messages": "{count} new messages arrived",
     "open_inbox": "Open messages",
     "wa_budget_near": "WhatsApp costs this month reached {count}% of the budget",
-    "wa_budget_over": "WhatsApp costs passed the month's budget ({count}%)"
+    "wa_budget_over": "WhatsApp costs passed the month's budget ({count}%)",
+    "new_ratings": "{count} new ratings from families",
+    "new_ratings_low": "{count} new ratings — a low one among them",
+    "new_rating": "A new rating arrived",
+    "new_rating_n": "{count} new ratings arrived",
+    "open_ratings": "See the ratings"
   },
   "analytics": {
     "title": "Patient analytics",

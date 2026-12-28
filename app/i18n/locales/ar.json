@@ -3903,7 +3903,12 @@
     "new_messages": "وصلت {count} رسايل جديدة",
     "open_inbox": "افتح الرسايل",
     "wa_budget_near": "تكلفة واتساب الشهر ده وصلت {count}٪ من الميزانية",
-    "wa_budget_over": "تكلفة واتساب عدّت ميزانية الشهر ({count}٪)"
+    "wa_budget_over": "تكلفة واتساب عدّت ميزانية الشهر ({count}٪)",
+    "new_ratings": "{count} تقييم جديد من الأهل",
+    "new_ratings_low": "{count} تقييم جديد — فيهم تقييم ضعيف",
+    "new_rating": "وصل تقييم جديد",
+    "new_rating_n": "وصل {count} تقييم جديد",
+    "open_ratings": "شوف التقييمات"
   },
   "analytics": {
     "title": "تحليل المرضى",

@@ -1289,7 +1289,13 @@ def satisfaction():
 @module_required(MODULE)
 def satisfaction_answers():
     """The families behind a number on the board — paged, and as CSV."""
-    from app.utils import cs_board
+    from app.utils import cs_board, rating_bell
+
+    # Opened: the bell's «تقييم جديد» starts again from now for this person.
+    try:
+        rating_bell.mark_seen(current_user)
+    except Exception:  # noqa: BLE001 — the answers open whatever the bell says
+        db.session.rollback()
 
     start, end = cs_board.period(request.args.get("from"), request.args.get("to"))
     side = request.args.get("side")
