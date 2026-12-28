@@ -695,7 +695,11 @@ function crmTabs(){
     <h3 style="font-size:0.95rem;margin:0 0 6px;"><i class="bi bi-phone"></i> {{ t('crm.coexist_title') }}</h3>
     <p class="hint" style="margin-top:0;">{{ t('crm.coexist_hint') }}</p>
     <ol style="margin:0;padding-inline-start:20px;line-height:1.9;font-size:.9rem;">
-      <li>{% if relay_connect_url %}<a class="btn btn-secondary btn-sm" href="{{ relay_connect_url }}" target="_blank" rel="noopener" data-coexist-connect><i class="bi bi-link-45deg"></i> {{ t('crm.coexist_connect') }}</a>
+      <li>{% if relay_connect_url %}<button type="button" class="btn btn-primary btn-sm" data-coexist-connect
+              data-url="{{ relay_connect_url }}" data-relay="{{ relay_connect_url.split('/connect')[0] }}"
+              data-finish="{{ url_for('messages.connection_coexist_finish') }}" data-csrf="{{ csrf_token() }}"><i class="bi bi-qr-code-scan"></i> {{ t('crm.coexist_connect') }}</button>
+          <div class="hint" style="margin-top:4px;">{{ t('crm.coexist_qr_hint') }}</div>
+          <div data-coexist-result role="status" aria-live="polite" style="margin-top:6px;"></div>
           {% else %}<span class="hint" data-coexist-not-ready>{{ t('crm.coexist_not_ready') }}</span>{% endif %}</li>
       <li>{{ t('crm.coexist_step_ids') }}</li>
       <li>
@@ -713,6 +717,49 @@ function crmTabs(){
     </ol>
     <div class="hint" style="margin-top:6px;">{{ t('crm.coexist_keep_open') }}</div>
   </div>
+  {% if relay_connect_url %}<script>
+  // «اربط الواتساب»: Meta's window shows a QR code; once the clinic's phone
+  // scans it, the linking page hands Meta's answer back here (from the
+  // relay's origin only) and the program finishes on its own (wa_coexist.finish_link).
+  (function () {
+    const btn = document.querySelector('[data-coexist-connect]');
+    if (!btn) return;
+    const out = document.querySelector('[data-coexist-result]');
+    const L = {{ {'wait': t('crm.coexist_wait'), 'linking': t('crm.coexist_linking'), 'done': t('crm.coexist_done'),
+                 'failed': t('crm.coexist_link_failed'), 'no_secret': t('crm.coexist_no_secret'),
+                 'synced': t('crm.coexist_synced'), 'not_synced': t('crm.coexist_not_synced')}|tojson }};
+    function say(text, bad) { out.textContent = text; out.className = bad ? 'alert alert-danger' : 'alert alert-success'; }
+    let busy = false;
+    window.addEventListener('message', function (ev) {
+      if (ev.origin !== btn.dataset.relay || busy) return;
+      const d = ev.data || {};
+      if (d.type !== 'pp-wa-linked') return;
+      busy = true; say(L.linking);
+      const body = new URLSearchParams({ csrf_token: btn.dataset.csrf, code: d.code || '',
+        waba_id: d.waba_id || '', phone_number_id: d.phone_number_id || '' });
+      fetch(btn.dataset.finish, { method: 'POST', body: body, credentials: 'same-origin',
+        headers: { 'X-CSRFToken': btn.dataset.csrf } })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (res.ok) {
+            const synced = res.history && res.smb_app_state_sync;
+            say(L.done + ' ' + (synced ? L.synced : L.not_synced));
+            setTimeout(function () { location.reload(); }, 4000);
+          } else {
+            busy = false;
+            say(res.why === 'no_app_secret' ? L.no_secret : L.failed.replace('{why}', res.why || ''), true);
+          }
+        })
+        .catch(function () { busy = false; say(L.failed.replace('{why}', ''), true); });
+    });
+    btn.addEventListener('click', function () {
+      const url = btn.dataset.url + '&back=' + encodeURIComponent(location.origin);
+      const w = window.open(url, 'pp_wa_link', 'width=760,height=820');
+      say(L.wait);
+      if (w) w.focus();
+    });
+  })();
+  </script>{% endif %}
 </details>
 
 <!-- ============ SMS (an added channel — off until switched on) ============ -->

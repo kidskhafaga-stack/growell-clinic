@@ -239,3 +239,109 @@ def test_the_buttons_are_for_the_admin_only_and_post_only(family):
     r = admin_client.post("/messages/connection/coexist", data={"action": "history"})
     assert r.status_code == 302 and r.headers["Location"].endswith("#coexist")
     assert admin_client.post("/messages/connection/coexist", data={"action": "x"}).status_code == 400
+
+
+# --------------------------------------------- «اربط الواتساب», one press
+def _fake_meta(monkeypatch, token="EAAG-linked", fail=None):
+    """Meta's code-for-key trade, and the two calls that follow it."""
+    from app.utils import wa_coexist, whatsapp
+    traded, posted = [], []
+
+    def trade(app_id, secret, code):
+        traded.append((app_id, secret, code))
+        return (None, fail) if fail else (token, None)
+    monkeypatch.setattr(wa_coexist, "_trade_code", trade)
+    monkeypatch.setattr(whatsapp, "_post_json",
+                        lambda url, payload, headers, timeout=12: posted.append((url, headers)) or (200, "{}"))
+    return traded, posted
+
+
+def test_one_press_links_the_number_and_asks_for_the_old_chats(family, monkeypatch):
+    from app.utils import wa_coexist
+    traded, posted = _fake_meta(monkeypatch)
+    with family["app"].app_context():
+        from app.models import Setting
+        Setting.set("wa_meta_app_id", "123456789")
+        Setting.set("meta_app_secret", "s" * 32)        # written once, for Facebook
+        out = wa_coexist.finish_link("CODE-1", "433509537493090", "2269744523140310")
+        assert out == {"ok": True, "subscribed": True, "smb_app_state_sync": True, "history": True}
+        assert traded == [("123456789", "s" * 32, "CODE-1")]
+        assert Setting.get("wa_cloud_token") == "EAAG-linked"
+        assert Setting.get("wa_waba_id") == "433509537493090"
+        assert Setting.get("wa_cloud_phone_id") == "2269744523140310"
+        assert Setting.get("wa_inbound_enabled") == "1"
+        assert Setting.get("wa_provider") == "cloud_api"
+        assert Setting.get("wa_coexist_history_at") and Setting.get("wa_coexist_contacts_at")
+        urls = [u for u, _ in posted]
+        assert any(u.endswith("/433509537493090/subscribed_apps") for u in urls)
+        assert sum(u.endswith("/2269744523140310/smb_app_data") for u in urls) == 2
+        assert all(h["Authorization"] == "Bearer EAAG-linked" for _, h in posted)
+
+
+def test_linking_needs_the_app_secret_and_keeps_nothing_on_a_refusal(family, monkeypatch):
+    from app.utils import wa_coexist
+    traded, _ = _fake_meta(monkeypatch, fail="Invalid verification code")
+    with family["app"].app_context():
+        from app.models import Setting
+        Setting.set("wa_meta_app_id", "123456789")
+        assert wa_coexist.finish_link("C", "433509537493090", "1") == {"ok": False, "why": "bad_answer"}
+        assert wa_coexist.finish_link("C", "433509537493090", "22697445") == {"ok": False, "why": "no_app_secret"}
+        assert traded == []
+        Setting.set("wa_meta_app_secret", "w" * 32)
+        assert wa_coexist.finish_link("C", "433509537493090", "22697445") == {
+            "ok": False, "why": "Invalid verification code"}
+        assert traded[0][1] == "w" * 32                  # WhatsApp's own box first
+        assert not Setting.get("wa_cloud_token", "") and Setting.get("wa_inbound_enabled", "0") != "1"
+        assert wa_coexist.finish_link("", "433509537493090", "22697445")["why"] == "bad_answer"
+        assert wa_coexist.finish_link("C", "../me", "22697445")["why"] == "bad_answer"
+
+
+def test_the_whatsapp_relay_proves_with_the_facebook_secret_when_its_own_is_empty(family):
+    import hashlib
+    import hmac
+
+    from app.utils import wa_relay
+    raw = json.dumps(_echo("wamid.S1", "تمام")).encode()
+    with family["app"].app_context():
+        from app.models import Setting
+        Setting.set("meta_app_secret", "f" * 32)
+        Setting.set("wa_inbound_enabled", "1")
+        sig = "sha256=" + hmac.new(b"f" * 32, raw, hashlib.sha256).hexdigest()
+        assert wa_relay.take_meta(raw, sig) == "ok"
+
+
+def test_the_link_button_opens_the_qr_window_and_finishes_here(family, monkeypatch):
+    monkeypatch.setenv("WA_RELAY_URL", "https://wa.example.workers.dev")
+    monkeypatch.setenv("WA_RELAY_KEY", "k" * 40)
+    with family["app"].app_context():
+        from app.models import Setting
+        Setting.set("wa_meta_app_id", "123456789")
+        Setting.set("wa_signup_config_id", "987654321")
+        family["db"].session.commit()
+    admin_client = family["sign_in"]()
+    page = admin_client.get("/messages/occasions").get_data(as_text=True)
+    assert 'data-relay="https://wa.example.workers.dev"' in page
+    assert 'data-finish="/messages/connection/coexist/finish"' in page
+    assert "ev.origin !== btn.dataset.relay" in page and "'pp-wa-linked'" in page
+    assert "&back=" in page
+
+
+def test_the_finish_is_for_the_admin_only_and_post_only(family, monkeypatch):
+    _fake_meta(monkeypatch)
+    admin_client = family["sign_in"]()
+    assert admin_client.get("/messages/connection/coexist/finish").status_code == 405
+    r = admin_client.post("/messages/connection/coexist/finish", data={"code": "C", "waba_id": "x"})
+    assert r.status_code == 200 and r.get_json() == {"ok": False, "why": "bad_answer"}
+    desk = family["sign_in"]("desk")
+    assert desk.post("/messages/connection/coexist/finish", data={}).status_code in (302, 403)
+
+
+def test_a_linked_number_reads_connected_on_the_channels_screen(family):
+    from app.utils import channels
+    with family["app"].app_context():
+        from app.models import Setting
+        assert channels.connection("whatsapp") == "link"
+        Setting.set("wa_provider", "cloud_api")        # what the screen and the link save
+        Setting.set("wa_cloud_token", "tok")
+        Setting.set("wa_cloud_phone_id", "555")
+        assert channels.connection("whatsapp") == "connected"

@@ -95,7 +95,9 @@ def connection(key):
     ``closed`` (the request page), or ``manual`` — written down by hand."""
     if key == "whatsapp":
         provider = Setting.get("wa_provider", "web") or "web"
-        if provider == "cloud" and Setting.get("wa_cloud_token") \
+        # The program saves «cloud_api» (the screen's own choice); «cloud» was
+        # never written by it, so a connected number read as a link.
+        if provider in ("cloud_api", "cloud") and Setting.get("wa_cloud_token") \
                 and Setting.get("wa_cloud_phone_id"):
             return "connected"
         if provider == "wapilot" and Setting.get("wa_wapilot_key") \

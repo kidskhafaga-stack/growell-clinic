@@ -1955,6 +1955,26 @@ def connection_coexist():
     return redirect(url_for("messages.occasions") + "#coexist")
 
 
+@messages_bp.route("/connection/coexist/finish", methods=["POST"])
+@admin_required
+def connection_coexist_finish():
+    """§13 — the QR code was scanned: the linking page handed Meta's answer
+    back to this window, and the program finishes on its own (the key, the
+    WhatsApp messages in, the app tied to the account, the contacts and the
+    old chats asked for). JSON for the screen that pressed «اربط»."""
+    from app.models import ActivityLog
+    from app.utils import wa_coexist
+
+    out = wa_coexist.finish_link(request.form.get("code"), request.form.get("waba_id"),
+                                 request.form.get("phone_number_id"))
+    ActivityLog.record("wa.coexist.linked" if out.get("ok") else "wa.coexist.link_failed",
+                       user_id=current_user.id, entity="whatsapp",
+                       detail="ok" if out.get("ok") else str(out.get("why") or "")[:120],
+                       ip_address=request.remote_addr)
+    db.session.commit()
+    return jsonify(out)
+
+
 @messages_bp.route("/connection/test", methods=["POST"])
 @admin_required
 def connection_test():
