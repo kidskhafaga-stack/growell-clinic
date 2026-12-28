@@ -188,7 +188,7 @@
     '.pp-s-sig{margin-top:3px;font-size:.78em;font-weight:600;opacity:.8}' +
     '.pp-s-x{margin-inline-start:auto;background:rgba(255,255,255,.18);border:0;color:inherit;border-radius:999px;width:2em;height:2em;cursor:pointer;font:inherit;flex:none}' +
     '.pp-s-ramadan{background:linear-gradient(135deg,#1e1b4b,#4c1d95);color:#fde68a}.pp-s-eid_fitr,.pp-s-eid_adha{background:linear-gradient(135deg,#047857,#0d9488)}' +
-    '.pp-s-newyear{background:linear-gradient(135deg,#0f172a,#1e3a8a)}.pp-s-winter{background:linear-gradient(135deg,#0369a1,#38bdf8)}' +
+    '.pp-s-christmas{background:linear-gradient(135deg,#7f1d1d,#166534)}.pp-s-newyear{background:linear-gradient(135deg,#0f172a,#1e3a8a)}.pp-s-winter{background:linear-gradient(135deg,#0369a1,#38bdf8)}' +
     '.pp-s-mothers{background:linear-gradient(135deg,#db2777,#f472b6)}.pp-s-back_to_school{background:linear-gradient(135deg,#ca8a04,#f59e0b)}.pp-s-other{background:linear-gradient(135deg,var(--pp-c,#0ea5e9),color-mix(in srgb,var(--pp-c,#0ea5e9) 60%,#000))}' +
     '.pp-fx{position:absolute;inset:0;pointer-events:none;overflow:hidden;transition:opacity 1.5s}.pp-fx-off{opacity:0}' +
     '.pp-fx i{position:absolute;top:-24px;font-style:normal;opacity:.9;will-change:transform}' +
@@ -238,7 +238,7 @@
   }
 
   // م-١٤ — the season greeting, only between its dates, with its movement.
-  var SEASON_ICON = { ramadan: '🌙', eid_fitr: '🎈', eid_adha: '🐑', newyear: '✨', winter: '🎄', mothers: '💐', back_to_school: '🎒', other: '🎊' };
+  var SEASON_ICON = { ramadan: '🌙', eid_fitr: '🎈', eid_adha: '🐑', christmas: '🎄', newyear: '✨', winter: '🎄', mothers: '💐', back_to_school: '🎒', other: '🎊' };
   function localDay() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function liveSeason(list) {
     var force = window.PP_PREVIEW_SEASON;
