@@ -171,9 +171,16 @@ def test_the_date_box_opens_on_today(desk):
     """It opened empty, so the slot list — the main control on the screen —
     could say nothing until somebody filled a box that gave no sign it was the
     one holding everything up."""
-    page = desk["sign_in"]("boss").get("/appointments/new").get_data(as_text=True)
+    from app.utils.clock import local_today
 
-    assert f'value="{desk["today"].isoformat()}"' in page
+    before = local_today()
+    page = desk["sign_in"]("boss").get("/appointments/new").get_data(as_text=True)
+    after = local_today()
+
+    # Before and after the request: a run that crosses the clinic's midnight
+    # (CI on 27 Dec at 22:57 UTC, 00:57 in Cairo) is right with either day.
+    assert (f'value="{before.isoformat()}"' in page
+            or f'value="{after.isoformat()}"' in page)
 
 
 def test_a_day_chosen_on_the_board_wins_over_today(desk):

@@ -256,7 +256,35 @@ def render(template, mapping):
     out = template or ""
     for key, value in mapping.items():
         out = out.replace("{" + key + "}", "" if value is None else str(value))
+    _remember(out, mapping)
     return out
+
+
+# What each rendered message was made of, so ``send`` can keep the values
+# with it: on the Cloud API an automatic message leaves as the approved
+# template its type is tied to (``wa_templates.type_links``), and a template
+# takes the values, not the finished sentence. Bounded; a body nobody sends
+# simply falls out.
+_RENDERED = {}
+_RENDERED_MAX = 512
+
+
+def _remember(out, mapping):
+    try:
+        values = {str(k): ("" if v is None else str(v)) for k, v in mapping.items()
+                  if v is None or isinstance(v, (str, int, float)) or hasattr(v, "isoformat")}
+    except Exception:  # noqa: BLE001 — remembering never breaks a message
+        return
+    for key in {out, out.strip()}:
+        _RENDERED.pop(key, None)
+        _RENDERED[key] = values
+    while len(_RENDERED) > _RENDERED_MAX:
+        _RENDERED.pop(next(iter(_RENDERED)))
+
+
+def _values_of(body):
+    found = _RENDERED.get(body) if body else None
+    return json.dumps(found, ensure_ascii=False) if found else None
 
 
 def wa_link(phone, text):
@@ -327,7 +355,23 @@ def _dispatch(log, cfg):
         from app.utils import sms
         return sms.dispatch(log)
     if log.provider == "cloud_api":
-        ok, err, msg_id = _send_cloud(cfg, phone, body, image_url)
+        # An automatic type tied to an approved template leaves as that
+        # template, which Meta delivers whenever; free text only inside the
+        # 24 hours after the family last wrote (CONNECTHUB_PLAN §13).
+        values, link = None, None
+        if log.template_type and log.template_params:
+            from app.utils import wa_templates
+            link = wa_templates.for_type(log.template_type)
+            try:
+                values = wa_templates.values_for(link, json.loads(log.template_params))
+            except ValueError:
+                values = None
+        if values is not None:
+            ok, err, msg_id = _send_cloud_template(cfg, phone, link["tpl"], values)
+            if ok:
+                log.body = wa_templates.fill(link["tpl"]["body"], values) or body
+        else:
+            ok, err, msg_id = _send_cloud(cfg, phone, body, image_url)
         log.status, log.error = ("sent", None) if ok else ("failed", err)
         # "sent" is the weakest of the three words this row can carry: it means
         # the provider took it, nothing more. The id is what lets a delivery
@@ -386,6 +430,7 @@ def send(body, to_phone, patient_id=None, appointment_id=None, user_id=None,
         body=body, image_url=image_url, provider=provider,
         template_type=template_type, scheduled_at=scheduled_at,
         created_by=user_id, status="queued",
+        template_params=_values_of(body) if template_type else None,
     )
     db.session.add(log)
 

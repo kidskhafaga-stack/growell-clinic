@@ -258,17 +258,21 @@ def channels_setup():
                        doctor=doctor_id or None)
         base = channels.public_base()
         link = (base + path) if base else request.url_root.rstrip("/") + path
-    from app.utils import social
+    from app.utils import social, wa_relay
 
     base = channels.public_base() or request.url_root.rstrip("/")
     meta = social.meta_config()
+    # Behind the clinic's WhatsApp relay, Meta delivers Messenger and
+    # Instagram there too — one address and the same queue (§14).
+    via_relay = wa_relay.configured()
+    social_hook = wa_relay.meta_url() if via_relay else base + url_for("webhooks.social_verify")
     return render_template(
         "messages/channels.html", all_channels=channels.CHANNELS,
         meta=meta, meta_ready=social.meta_ready(),
         tg_ready=social.telegram_ready(),
         has_page_token=bool(meta["token"]), has_app_secret=bool(meta["app_secret"]),
         has_tg_token=bool(social.telegram_config()["token"]),
-        social_hook=base + url_for("webhooks.social_verify"),
+        social_hook=social_hook, social_via_relay=via_relay,
         tg_hook=base + url_for("webhooks.telegram_receive"),
         tiktok=social.tiktok_config(), tt_ready=social.tiktok_ready(),
         mail=_mail_shown(), mail_ready=_mail_ready(),
