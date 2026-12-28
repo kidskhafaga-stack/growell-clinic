@@ -57,13 +57,6 @@ assert.deepEqual(await got.json(), site);
   assert.match(ar2, /<img class="logo" src="data:image\/png;base64,iVBORw0KGgo="/);
   assert.match(ar2, /--c:#123456/);
   assert.match(ar2, /--r:6px/);
-  // A banner, when the clinic published one, takes the logo's place on top.
-  await env.SITE.put('site', JSON.stringify({ ...named, banner: 'data:image/jpeg;base64,/9j/4AAQ' }));
-  const withBanner = await (await call('/privacy')).text();
-  assert.match(withBanner, /<img class="banner" src="data:image\/jpeg;base64,\/9j\/4AAQ"/);
-  assert.ok(!withBanner.includes('class="logo"'));
-  await env.SITE.put('site', JSON.stringify({ ...named, banner: 'https://evil.example/x.jpg' }));
-  assert.ok(!(await (await call('/privacy')).text()).includes('evil.example'));
   // A logo or colour that is not what the program sends never reaches the page.
   await env.SITE.put('site', JSON.stringify({ ...named, logo: 'javascript:alert(1)', look: { colour: 'red;}body{x' } }));
   const bad = await (await call('/privacy')).text();

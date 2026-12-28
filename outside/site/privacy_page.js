@@ -89,11 +89,6 @@ export function privacyPage(site, lang) {
   const radius = look.corners === 'square' ? '6px' : '18px';
   const logo = typeof site?.logo === 'string' && site.logo.length < 2_000_000 && LOGO.test(site.logo)
     ? `<img class="logo" src="${site.logo}" alt="${c.name}">` : '';
-  // The clinic's banner («صورة الغلاف»: its logo, its doctor, its words — the
-  // one on its Google and YouTube pages), when it published one. It already
-  // carries the logo, so the logo is not shown a second time under it.
-  const banner = typeof site?.banner === 'string' && site.banner.length < 3_000_000 && LOGO.test(site.banner)
-    ? `<img class="banner" src="${site.banner}" alt="${c.name}">` : '';
   const lines = w.contactLines(c).filter(Boolean);
   c.contact = lines.length ? `<p class="contact">${lines.join('<br>')}</p>` : '';
   const body = w.sections(c).map(([h, html]) => `<section><h2>${h}</h2>${html}</section>`).join('\n');
@@ -110,10 +105,6 @@ export function privacyPage(site, lang) {
 body{margin:0;font-family:Tajawal,Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;color:#26403c;background:#f5f8f7;
   font-size:1.06rem;line-height:1.95}
 header{background:#fff;text-align:center;padding:30px 20px 26px;position:relative;box-shadow:0 1px 0 rgba(0,0,0,.05)}
-header.has-banner{padding:0 0 16px;display:flex;flex-direction:column;align-items:center;
-  background:color-mix(in srgb,var(--g) 8%,#fff)}
-.banner{display:block;width:100%;max-width:1200px;margin:0 auto 10px;height:auto}
-header.has-banner .lang{position:static;order:3;margin-top:10px;background:#fff}
 header::after{content:"";position:absolute;inset-inline:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--c),var(--g))}
 .lang{position:absolute;top:16px;inset-inline-end:18px;color:var(--c);font-weight:700;text-decoration:none;font-size:.92rem;
   border:1.5px solid color-mix(in srgb,var(--c) 35%,#fff);padding:3px 16px;border-radius:999px}
@@ -139,7 +130,7 @@ footer{text-align:center;color:#71817d;font-size:.86rem;padding:8px 16px 34px}
 footer .made{display:block;margin-top:6px;font-size:.78rem;opacity:.85}
 @media (max-width:520px){body{font-size:1rem}section{padding:6px 18px 12px}h1{font-size:1.4rem}.logo{max-height:96px}}
 </style></head><body>
-<header${banner ? ' class="has-banner"' : ''}><a class="lang" href="${w.otherHref}">${w.other}</a>${banner || logo}<h1>${w.title}</h1>${banner ? '' : `<p class="sub">${c.name}</p>`}</header>
+<header><a class="lang" href="${w.otherHref}">${w.other}</a>${logo}<h1>${w.title}</h1><p class="sub">${c.name}</p></header>
 <main>
 ${body}
 </main>
