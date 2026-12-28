@@ -115,6 +115,11 @@ def index():
             _log("site.hours")
             db.session.commit()
             flash(t("site.saved"), "success")
+        elif action == "free":
+            site.save_free(request.form)
+            _log("site.free", detail="on" if site.free_on() else "off")
+            db.session.commit()
+            flash(t("site.saved"), "success")
         elif action == "pull":
             try:
                 n = site.pull_bookings(current_user, client_ip())
@@ -146,8 +151,29 @@ def index():
         seasons=[(x, site.season_state(x)) for x in site.seasons()],
         season_kinds=site.SEASON_KINDS, season_presets=site.SEASON_PRESETS, max_seasons=site.MAX_SEASONS,
         hours=hours, hours_filled=hours_filled, days=site.DAYS,
+        free_on=site.free_on(), free_days=site.free_days(), free_days_max=site.FREE_DAYS_MAX,
+        free_preview=_free_preview(), queue_mode=_queue_mode(),
         now_utc=datetime.utcnow(), new_days=site.NEW_DAYS,
         tab=request.args.get("tab") if request.args.get("tab") in TABS else "content")
+
+
+def _queue_mode():
+    from app.utils import queue_turns
+
+    return queue_turns.mode()
+
+
+def _free_preview():
+    """What the site offers now, for the screen — with each day's weekday."""
+    from datetime import date as _date
+
+    if not site.free_on():
+        return None
+    names = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+    got = site.availability()
+    for x in got["days"]:
+        x["wd"] = names[_date.fromisoformat(x["d"]).weekday()]
+    return got
 
 
 @website_bp.route("/live")
