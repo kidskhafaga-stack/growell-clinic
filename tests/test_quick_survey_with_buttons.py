@@ -4,6 +4,7 @@ templates that carry a picture or buttons (``utils/wa_meta_templates``).
 
 Meta is a fake here: nothing leaves the test.
 """
+import re
 import json
 import pytest
 
@@ -213,6 +214,9 @@ def test_the_quick_template_goes_to_meta_with_its_buttons(clinic, monkeypatch):
     kinds = [c["type"] for c in payload["components"]]
     assert kinds == ["BODY", "BUTTONS"] and payload["category"] == "UTILITY"
     assert [b["type"] for b in payload["components"][1]["buttons"]] == ["QUICK_REPLY"] * 3
+    # Meta refuses a button with an emoji, a newline or a variable in it.
+    for b in payload["components"][1]["buttons"]:
+        assert re.fullmatch(r"[\w\s]+", b["text"]) and "{{" not in b["text"], b["text"]
 
 
 def test_a_template_with_a_picture_sends_it_as_the_header(clinic, monkeypatch, tmp_path):

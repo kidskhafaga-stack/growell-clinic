@@ -69,7 +69,9 @@ EXTRA_SAMPLES = {
 }
 # The quick replies on the survey: (Arabic, English, rating). The tap comes
 # back as the button's payload, ``rate_<n>`` (``inbound._extract_rating``).
-FEEDBACK_BUTTONS = (("ممتاز 😍", "Excellent 😍", 5), ("كويس 🙂", "Good 🙂", 4), ("مش كويس 😕", "Not good 😕", 2))
+# Plain words only: Meta refuses a template button with an emoji, a newline,
+# a variable or formatting in it (its answer to the first try, 2026-12-28).
+FEEDBACK_BUTTONS = (("ممتاز", "Excellent", 5), ("كويس", "Good", 4), ("مش كويس", "Not good", 2))
 IMAGE_TYPES = ("image/jpeg", "image/png")
 MAX_IMAGE = 5 * 1024 * 1024
 
