@@ -398,6 +398,20 @@ def register_commands(app):
             f"Dispatched {res['sent']} (skipped {res['skipped']}) "
             f"of {res['considered']} due.", fg="green")
 
+    @app.cli.command("wa-relay-pull")
+    def wa_relay_pull_cmd():
+        """Collect WhatsApp deliveries waiting on the Cloudflare relay."""
+        from app.utils import wa_relay
+        if not wa_relay.configured():
+            click.secho("WA_RELAY_URL / WA_RELAY_KEY are not set in clinic.env.", fg="yellow")
+            return
+        try:
+            res = wa_relay.pull()
+        except wa_relay.RelayError as exc:
+            click.secho(f"Relay pull failed: {exc.reason}", fg="red")
+            raise SystemExit(1)
+        click.secho(f"Taken {res['taken']}, forged {res['forged']}, off {res['off']}.", fg="green")
+
     @app.cli.command("survey-sync")
     def survey_sync_cmd():
         """Send waiting surveys to the page outside, and collect answers."""
@@ -435,6 +449,19 @@ def register_commands(app):
                         "deploy outside/parents/worker.js again.", fg="yellow")
         click.echo(res["link"])
         click.echo(f"Open it on a phone with date of birth {res['dob']} and last 4 digits {res['last4']}.")
+
+    @app.cli.command("desktop-icon")
+    def desktop_icon_cmd():
+        """Put the clinic's icon on the program's desktop shortcut."""
+        from app.utils import desktop_icon as di
+        ico = di.ico_path()
+        if not di.make_ico(di.icon_png(), ico):
+            click.secho("The clinic has no icon and no logo yet: put one in the settings first.",
+                        fg="yellow")
+            raise SystemExit(1)
+        path, url = di.write_shortcut(ico, os.environ.get("PORT") or 5000)
+        click.secho(f"Done: {path} → {url}", fg="green")
+        click.echo("If the old picture still shows, it is Windows' icon cache: it changes after a restart.")
 
     @app.cli.command("archive-inactive")
     @click.option("--force", is_flag=True,

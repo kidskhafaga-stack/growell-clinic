@@ -165,7 +165,7 @@ function crmTabs(){
     // panel nobody is looking at. `templates` is here too so that a reload
     // after the watcher has rewritten the hash still lands where it says.
     inside: { types:'types', custom:'templates', templates:'templates',
-              connection:'connection', sms:'connection' },
+              connection:'connection', sms:'connection', coexist:'connection' },
     init(){
       const asked = (window.location.hash || '').slice(1);
       if (this.inside[asked]) this.tab = this.inside[asked];
@@ -556,6 +556,24 @@ function crmTabs(){
       <div class="hint" style="color:var(--danger);font-weight:600;">
         <i class="bi bi-exclamation-triangle"></i> {{ t('crm.approved_none_parsed') }}</div>
       {% endif %}
+      {# §13 — each automatic type tied to its approved template, so it
+         leaves whenever, not only in the 24 hours after the family wrote. #}
+      <h3 style="font-size:0.95rem;margin:16px 0 6px;" data-type-links><i class="bi bi-link-45deg"></i> {{ t('crm.type_links_title') }}</h3>
+      <p class="hint" style="margin-top:0;">{{ t('crm.type_links_hint') }}</p>
+      <div class="form-row">
+        <textarea class="input" name="wa_type_templates" rows="4" dir="ltr"
+                  style="font-family:monospace;font-size:.82rem;"
+                  placeholder="appointment_reminder | clinic_appt_reminder | clinic, patient, date, time, doctor">{{ values.get('wa_type_templates','') }}</textarea>
+        <div class="hint">{{ t('crm.type_links_format') }}</div>
+      </div>
+      {% if type_links %}
+      <div style="display:flex;gap:6px;flex-wrap:wrap;" data-type-links-read>
+        {% for kind, ln in type_links.items() %}
+        <span class="badge {{ 'badge--role' if ln.ok else 'badge--danger' }}" dir="ltr" data-type-link="{{ kind }}" data-ok="{{ 1 if ln.ok else 0 }}">
+          {{ kind }} → {{ ln.name }}{% if not ln.ok %} · <span dir="auto">{{ t('crm.type_link_' ~ ln.why) }}</span>{% endif %}</span>
+        {% endfor %}
+      </div>
+      {% endif %}
     </div>
 
     <!-- Inbound receiving (webhooks) -->
@@ -580,6 +598,14 @@ function crmTabs(){
         <div class="hint" style="color:var(--danger);font-weight:600;">
           <i class="bi bi-shield-exclamation"></i> {{ t('crm.meta_app_secret_missing') }}</div>
         {% endif %}</div>
+      {# §13 — the number on the phone app too: Meta's ids, not secrets. #}
+      <div class="form-row"><label>{{ t('crm.meta_app_id') }}</label>
+        <input class="input" name="wa_meta_app_id" dir="ltr" inputmode="numeric" value="{{ values.get('wa_meta_app_id','') }}" placeholder="123456789012345"></div>
+      <div class="form-row"><label>{{ t('crm.signup_config_id') }}</label>
+        <input class="input" name="wa_signup_config_id" dir="ltr" inputmode="numeric" value="{{ values.get('wa_signup_config_id','') }}" placeholder="123456789012345">
+        <div class="hint">{{ t('crm.signup_config_hint') }}</div></div>
+      <div class="form-row"><label>{{ t('crm.waba_id') }}</label>
+        <input class="input" name="wa_waba_id" dir="ltr" inputmode="numeric" value="{{ values.get('wa_waba_id','') }}" placeholder="123456789012345"></div>
       <div class="form-row"><label>{{ t('crm.webhook_secret') }}</label>
         <input class="input" dir="ltr" value="{{ secret or '' }}" readonly style="background:var(--green-050);">
         <label class="checkbox" style="display:flex;align-items:center;gap:6px;margin:6px 0 0;font-weight:400;font-size:.82rem;">
@@ -588,7 +614,7 @@ function crmTabs(){
     <div class="form-row"><label>{{ t('crm.webhook_urls') }}</label>
       <div style="display:flex;flex-direction:column;gap:6px;">
         <div><span class="badge badge--role">Meta</span>
-          <code dir="ltr" style="font-size:.8rem;user-select:all;">{{ (base or '‹'~t('crm.public_base')~'›') }}/wa/webhook/meta</code></div>
+          <code dir="ltr" style="font-size:.8rem;user-select:all;" data-meta-url>{{ relay_meta_url or ((base or '‹'~t('crm.public_base')~'›') ~ '/wa/webhook/meta') }}</code>{% if relay_meta_url %} <span class="hint" data-relay-on>{{ t('crm.relay_on') }}</span>{% endif %}</div>
         <div><span class="badge badge--role">WaPilot</span>
           <code dir="ltr" style="font-size:.8rem;user-select:all;">{{ (base or '‹'~t('crm.public_base')~'›') }}/wa/webhook/wapilot/{{ secret or '‹secret›' }}</code></div>
       </div>
@@ -649,7 +675,7 @@ function crmTabs(){
       <ol style="margin:0;padding-inline-start:20px;line-height:1.9;">
         <li>{{ t('crm.steps_meta_1') }}</li>
         <li>{{ t('crm.steps_meta_2') }}
-          <div><code dir="ltr" style="font-size:.8rem;user-select:all;">{{ (base or '‹'~t('crm.public_base')~'›') }}/wa/webhook/meta</code></div></li>
+          <div><code dir="ltr" style="font-size:.8rem;user-select:all;" data-meta-url>{{ relay_meta_url or ((base or '‹'~t('crm.public_base')~'›') ~ '/wa/webhook/meta') }}</code>{% if relay_meta_url %} <span class="hint" data-relay-on>{{ t('crm.relay_on') }}</span>{% endif %}</div></li>
         <li>{{ t('crm.steps_meta_3') }}
           {% if values.get('wa_meta_verify_token') %}
           <div><code dir="ltr" style="font-size:.8rem;user-select:all;">{{ values.get('wa_meta_verify_token') }}</code></div>
@@ -663,6 +689,30 @@ function crmTabs(){
 
     <button class="btn btn-primary gc-press gc-ripple" type="submit"><i class="bi bi-check-lg"></i> {{ t('common.save') }}</button>
   </form>
+
+  {# §13 — the clinic's number on the phone app and in the program at once. #}
+  <div id="coexist" data-coexist style="margin-top:16px;border-top:1px dashed var(--line);padding-top:12px;">
+    <h3 style="font-size:0.95rem;margin:0 0 6px;"><i class="bi bi-phone"></i> {{ t('crm.coexist_title') }}</h3>
+    <p class="hint" style="margin-top:0;">{{ t('crm.coexist_hint') }}</p>
+    <ol style="margin:0;padding-inline-start:20px;line-height:1.9;font-size:.9rem;">
+      <li>{% if relay_connect_url %}<a class="btn btn-secondary btn-sm" href="{{ relay_connect_url }}" target="_blank" rel="noopener" data-coexist-connect><i class="bi bi-link-45deg"></i> {{ t('crm.coexist_connect') }}</a>
+          {% else %}<span class="hint" data-coexist-not-ready>{{ t('crm.coexist_not_ready') }}</span>{% endif %}</li>
+      <li>{{ t('crm.coexist_step_ids') }}</li>
+      <li>
+        <form method="post" action="{{ url_for('messages.connection_coexist') }}" style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-secondary btn-sm" name="action" value="subscribe" data-coexist-subscribe
+                  {% if not values.get('wa_waba_id') %}disabled{% endif %}>{{ t('crm.coexist_subscribe') }}</button>
+          {% set c_at = values.get('wa_coexist_contacts_at','') %}{% set h_at = values.get('wa_coexist_history_at','') %}
+          <button class="btn btn-secondary btn-sm" name="action" value="smb_app_state_sync" data-coexist-contacts {% if c_at %}disabled{% endif %}>
+            {{ t('crm.coexist_contacts') }}{% if c_at %} ✓ {{ c_at[:16]|replace('T',' ') }}{% endif %}</button>
+          <button class="btn btn-secondary btn-sm" name="action" value="history" data-coexist-history {% if h_at %}disabled{% endif %}>
+            {{ t('crm.coexist_history') }}{% if h_at %} ✓ {{ h_at[:16]|replace('T',' ') }}{% endif %}</button>
+        </form>
+        <div class="hint">{{ t('crm.coexist_once') }}</div></li>
+    </ol>
+    <div class="hint" style="margin-top:6px;">{{ t('crm.coexist_keep_open') }}</div>
+  </div>
 </details>
 
 <!-- ============ SMS (an added channel — off until switched on) ============ -->

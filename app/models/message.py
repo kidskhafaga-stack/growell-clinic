@@ -468,6 +468,9 @@ class MessageLog(db.Model):
     link = db.Column(db.Text)
     error = db.Column(db.String(200))
     template_type = db.Column(db.String(30))          # which notification type
+    # The values the message was made of (JSON), so on the Cloud API an
+    # automatic one can leave as its type's approved template (§13).
+    template_params = db.Column(db.Text)
     # Which vaccine item a reminder was about. Without it the program can send
     # "your dose is due" and then have no way to answer "who did we tell?" when
     # the stock finally arrives — which is the whole of the call-back feature.

@@ -93,7 +93,12 @@ def wapilot_url(base=None, secret=None):
 
 
 def meta_url(base=None):
-    """The address Meta is meant to be given."""
+    """The address Meta is meant to be given — the Cloudflare relay's when it
+    is set (``utils/wa_relay``), else the clinic's own public address."""
+    from app.utils import wa_relay
+
+    if base is None and wa_relay.configured():
+        return wa_relay.meta_url()
     base = base or base_url()
     return f"{base}/wa/webhook/meta" if base else None
 
@@ -148,6 +153,13 @@ def check_meta():
     token = (Setting.get("wa_meta_verify_token", "") or "").strip()
     if not url or not token:
         return {"verdict": "not_set", "detail": None}
+    from app.utils import wa_relay
+
+    if wa_relay.configured():
+        try:
+            wa_relay.send_word()       # the relay answers with the program's word
+        except wa_relay.RelayError:
+            return {"verdict": "unreachable", "detail": "relay"}
 
     nonce = uuid.uuid4().hex[:12]
     query = urllib.parse.urlencode({"hub.mode": "subscribe",
