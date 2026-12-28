@@ -1957,7 +1957,10 @@ def _meta_templates_ctx():
     from app.utils import wa_meta_templates as wmt
 
     ok, why = wmt.ready()
-    return {"ready": ok, "why": why, "rows": wmt.rows()}
+    told = wmt.news()
+    wmt.seen()       # the bell's «Meta وافقت / رفضت» has done its job
+    return {"ready": ok, "why": why, "rows": wmt.rows(), "news": told,
+            "waiting": wmt.waiting_kinds(), "follow_minutes": wmt.FOLLOW_MINUTES}
 
 
 def _sms_presets():
@@ -2003,7 +2006,8 @@ def connection_save():
 def connection_meta_templates():
     """CONNECTHUB_PLAN §13 — send one automatic message's template to Meta for
     approval («ابعت لـ Meta»), or read Meta's answers back («حدّث الحالة»).
-    A person presses each; nothing goes to Meta on its own."""
+    A person presses «ابعت»; nothing goes to Meta on its own. Reading the
+    answers back also happens by itself while any waits (``maybe_follow``)."""
     from app.utils import wa_meta_templates as wmt
 
     back = redirect(url_for("messages.occasions") + "#meta-templates")

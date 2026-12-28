@@ -777,6 +777,19 @@ function crmTabs(){
   {% if not mt.ready %}
   <p class="hint" style="color:var(--warning);font-weight:600;" data-meta-not-ready="{{ mt.why }}"><i class="bi bi-exclamation-triangle"></i> {{ t('wa_meta.err_' ~ mt.why) }}</p>
   {% endif %}
+  {# What Meta said since anybody last looked — the bell sent them here. #}
+  {% if mt.news and (mt.news.approved or mt.news.rejected) %}
+  <div class="info-note" style="margin:8px 0;" data-meta-news>
+    {% if mt.news.approved %}<div><i class="bi bi-patch-check"></i> {{ t('wa_meta.news_approved') }}
+      {% for k in mt.news.approved %}<b>{{ t('occasions.occ_' ~ k) }}</b>{{ '، ' if not loop.last }}{% endfor %}</div>{% endif %}
+    {% if mt.news.rejected %}<div style="color:var(--danger);"><i class="bi bi-x-octagon"></i> {{ t('wa_meta.news_rejected') }}
+      {% for k in mt.news.rejected %}<b>{{ t('occasions.occ_' ~ k) }}</b>{{ '، ' if not loop.last }}{% endfor %}</div>{% endif %}
+  </div>
+  {% endif %}
+  {% if mt.ready and mt.waiting %}
+  <p class="hint" style="margin:6px 0;" data-meta-following="{{ mt.waiting|length }}"><i class="bi bi-hourglass-split"></i>
+    {{ t('wa_meta.following', n=mt.waiting|length, minutes=mt.follow_minutes) }}</p>
+  {% endif %}
   <div style="overflow-x:auto;"><table class="table" style="min-width:720px;">
     <thead><tr><th>{{ t('wa_meta.col_type') }}</th><th>{{ t('wa_meta.col_text') }}</th><th>{{ t('wa_meta.col_status') }}</th><th></th></tr></thead>
     <tbody>

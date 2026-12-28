@@ -3908,7 +3908,9 @@
     "new_ratings_low": "{count} تقييم جديد — فيهم تقييم ضعيف",
     "new_rating": "وصل تقييم جديد",
     "new_rating_n": "وصل {count} تقييم جديد",
-    "open_ratings": "شوف التقييمات"
+    "open_ratings": "شوف التقييمات",
+    "wa_templates_approved": "Meta وافقت على {count} من قوالب الرسائل — بقت بتتبعت لوحدها",
+    "wa_templates_rejected": "Meta رفضت {count} من قوالب الرسائل — محتاجة تتعدّل"
   },
   "analytics": {
     "title": "تحليل المرضى",
@@ -21011,7 +21013,10 @@
     "with_image": "بصورة فوق",
     "with_buttons": "بزراير",
     "img_own": "صورة القالب",
-    "img_logo": "لوجو العيادة"
+    "img_logo": "لوجو العيادة",
+    "news_approved": "Meta وافقت — وبقت بتتبعت لوحدها:",
+    "news_rejected": "Meta رفضت — عدّل النص وابعته تاني:",
+    "following": "{n} قالب مستني رد Meta. البرنامج بيسأل لوحده كل {minutes} دقيقة، وأول ما ترد هيظهرلك في الجرس."
   },
   "quick_survey": {
     "title": "الاستبيان السريع بالزراير على واتساب",
