@@ -32,6 +32,31 @@ assert.equal(got.status, 200);
 assert.equal(got.headers.get('Access-Control-Allow-Origin'), '*');
 assert.deepEqual(await got.json(), site);
 
+// The privacy policy (م-٢٥): Arabic by default, English on ?lang=en, the
+// clinic's own name and phone, the deletion part Meta points to, and
+// nothing a clinic typed can break out of the page.
+{
+  const pr = await call('/privacy');
+  assert.equal(pr.status, 200);
+  assert.match(pr.headers.get('Content-Type'), /text\/html/);
+  const ar = await pr.text();
+  assert.match(ar, /dir="rtl"/);
+  assert.match(ar, /سياسة الخصوصية/);
+  assert.match(ar, /id="delete"/);
+  assert.match(ar, /٧ أيام/);
+  const named = { version: 'site-1', clinic: { name_ar: 'عيادة <b>تجربة</b>', name_en: 'Try Clinic', phone: '0100 123 4567' } };
+  await env.SITE.put('site', JSON.stringify(named));
+  const ar2 = await (await call('/privacy')).text();
+  assert.match(ar2, /عيادة &lt;b&gt;تجربة&lt;\/b&gt;/);
+  assert.ok(!ar2.includes('<b>تجربة</b>'));
+  assert.match(ar2, /tel:01001234567/);
+  const en = await (await call('/privacy?lang=en')).text();
+  assert.match(en, /dir="ltr"/);
+  assert.match(en, /Privacy policy — Try Clinic/);
+  assert.match(en, /id="delete"/);
+  await env.SITE.put('site', JSON.stringify(site));
+}
+
 // A family's booking: a name and a real number, or nothing.
 const book = (b, ip = '1.1.1.1') => call('/api/booking', { method: 'POST', headers: { 'CF-Connecting-IP': ip }, body: JSON.stringify(b) });
 assert.equal((await book({ name: 'أم علي', phone: '12' })).status, 400);
