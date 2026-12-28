@@ -1670,6 +1670,22 @@
     </div>
     {% endif %}
 
+    {# «أعد تشغيل السيرفر» (utils/restart) — only where serve.bat starts the
+       program again; a copy run by hand is told why there is no button. #}
+    <div class="server-restart" id="restart" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);">
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;"><i class="bi bi-arrow-repeat"></i>
+        <strong>{{ t('restart.button') }}</strong></div>
+      {% if can_restart %}
+      <button type="submit" class="btn btn-secondary gc-press" data-restart
+              formaction="{{ url_for('main.server_restart') }}" formmethod="post" formnovalidate
+              onclick="return confirm({{ t('restart.confirm') | tojson | forceescape }});">
+        <i class="bi bi-arrow-repeat"></i> {{ t('restart.button') }}</button>
+      <div class="hint" style="margin-top:8px;">{{ t('restart.hint') }}</div>
+      {% else %}
+      <div class="hint" data-restart-not-here>{{ t('restart.not_here') }}</div>
+      {% endif %}
+    </div>
+
     {# One control, and only one. This toggle used to live on the policies tab
        as well; two checkboxes posting the same name into the same form means
        `request.form.get` reads whichever comes first, so unticking the other

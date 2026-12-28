@@ -251,10 +251,11 @@ def test_the_health_route_touches_the_database(clinic):
 
 
 def test_the_health_route_says_nothing_about_the_clinic(clinic):
-    """It is open, so it carries a status and a version and nothing that names
-    a clinic or counts its patients."""
+    """It is open, so it carries a status, a version and when the server
+    started (the restart and update popup reads it — ``utils/restart``), and
+    nothing that names a clinic or counts its patients."""
     body = clinic["app"].test_client().get("/healthz").get_json()
-    assert set(body) == {"status", "database", "version"}
+    assert set(body) == {"status", "database", "version", "started"}
 
 
 def test_a_dead_clinic_is_reported_as_dead():
