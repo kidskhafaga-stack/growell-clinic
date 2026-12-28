@@ -109,12 +109,15 @@ async function readBody(req) {
   return buf.byteLength > MAX_BODY ? null : buf;
 }
 
-// The page only opens Meta's own window and shows what Meta answers: the
-// WhatsApp account's id and the number's id, to copy into the program. The
-// one-time code Meta also hands back is not used — the clinic's permanent
-// key is made by the owner himself in Business Settings, so no secret ever
-// passes through here.
-function connectPage(app, config) {
+// The page opens Meta's own window (a QR code the clinic's phone scans) and
+// hands what Meta answers back to the program window that opened it — the
+// WhatsApp account's id, the number's id and Meta's one-time code — so the
+// program finishes on its own (CONNECTHUB_PLAN.md §13). The code is worth
+// nothing without the app's secret, which only the program holds: it is
+// traded there, never here. ``back`` is that window's origin; the answer is
+// posted to it alone. Opened on its own (no ``back``), the page shows the two
+// ids to copy as before.
+function connectPage(app, config, back) {
   return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>اربط رقم العيادة — WhatsApp</title>
@@ -142,12 +145,24 @@ code{direction:ltr;display:inline-block;background:#fff;padding:2px 8px;border-r
 const out = document.getElementById('out');
 function show(html, bad){ out.style.display='block'; out.className='out'+(bad?' bad':''); out.innerHTML=html; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const BACK = ${JSON.stringify(back || '')};
+const got = { code: '', waba_id: '', phone_number_id: '' };
+function handBack() {
+  if (!BACK || !window.opener || !got.code || !got.waba_id) return false;
+  window.opener.postMessage({ type: 'pp-wa-linked', code: got.code, waba_id: got.waba_id,
+    phone_number_id: got.phone_number_id }, BACK);
+  show('✅ اتربط — البرنامج بيكمّل الباقي لوحده، ارجع له.');
+  setTimeout(() => window.close(), 2500);
+  return true;
+}
 window.addEventListener('message', (event) => {
   if (!/(^|\.)facebook\.com$/.test(new URL(event.origin).hostname)) return;
   let data; try { data = JSON.parse(event.data); } catch (e) { return; }
   if (!data || data.type !== 'WA_EMBEDDED_SIGNUP') return;
   const d = data.data || {};
   if (data.event === 'FINISH' || data.event === 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING') {
+    got.waba_id = String(d.waba_id || ''); got.phone_number_id = String(d.phone_number_id || '');
+    if (handBack()) return;
     show('✅ اتربط. اكتب في البرنامج (الرسايل ← الربط ← Cloud API):<br>' +
       'رقم حساب الواتساب (WABA ID): <code>' + esc(d.waba_id) + '</code><br>' +
       (d.phone_number_id ? 'Phone Number ID: <code>' + esc(d.phone_number_id) + '</code>' :
@@ -163,7 +178,7 @@ window.fbAsyncInit = function () {
   document.getElementById('go').disabled = false;
 };
 document.getElementById('go').addEventListener('click', () => {
-  FB.login(() => {}, { config_id: '${config}', response_type: 'code', override_default_response_type: true,
+  FB.login((res) => { got.code = (res && res.authResponse && res.authResponse.code) || ''; handBack(); }, { config_id: '${config}', response_type: 'code', override_default_response_type: true,
     extras: { setup: {}, featureType: 'whatsapp_business_app_onboarding', sessionInfoVersion: '3' } });
 });
 </script>
@@ -211,7 +226,12 @@ async function handle(req, env) {
       if (!/^\d{5,25}$/.test(app) || !/^\d{5,25}$/.test(config)) {
         return new Response('app= and config= (numbers from Meta) are needed', { status: 400 });
       }
-      return new Response(connectPage(app, config), { headers: {
+      // Only a plain origin (scheme, host, port) — the clinic's own program.
+      let back = url.searchParams.get('back') || '';
+      if (back && !/^https?:\/\/[A-Za-z0-9.-]+(:\d{1,5})?$/.test(back)) {
+        return new Response('back= is an origin only', { status: 400 });
+      }
+      return new Response(connectPage(app, config, back), { headers: {
         'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
         'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' } });
     }

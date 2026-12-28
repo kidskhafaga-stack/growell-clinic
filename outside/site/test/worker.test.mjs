@@ -21,6 +21,8 @@ const auth = { Authorization: 'Bearer ' + KEY };
 
 // Nothing published yet.
 assert.equal((await call('/api/site')).status, 404);
+// Before a publish, /occasions.js leaves the page's own dates alone.
+assert.match(await (await call('/occasions.js')).text(), /^\/\*/);
 // Publishing needs the key, and the right version.
 assert.equal((await call('/api/site', { method: 'PUT', body: '{"version":"site-1"}' })).status, 401);
 assert.equal((await call('/api/site', { method: 'PUT', headers: { Authorization: 'Bearer ' + 'x'.repeat(40) }, body: '{"version":"site-1"}' })).status, 401);
@@ -32,6 +34,25 @@ assert.equal(got.status, 200);
 assert.equal(got.headers.get('Access-Control-Allow-Origin'), '*');
 assert.deepEqual(await got.json(), site);
 
+// The seasons' dates, for a site that draws its own decorations (م-٢٣):
+// every kind it knows is sent, so one the clinic took off stops too.
+const withSeasons = { ...site, seasons: [
+  { kind: 'ramadan', on: true, from: '2027-02-07', to: '2027-03-08' },
+  { kind: 'eid_fitr', on: true, from: '2027-03-09', to: '' },
+  { kind: 'eid_adha', on: false, from: '2027-05-15', to: '2027-05-20' },
+  { kind: 'winter', on: true, from: '2027-01-01', to: '2027-01-31' }] };
+assert.equal((await call('/api/site', { method: 'PUT', headers: auth, body: JSON.stringify(withSeasons) })).status, 200);
+const occ = await call('/occasions.js');
+assert.equal(occ.headers.get('Content-Type'), 'application/javascript; charset=utf-8');
+const page = { OCCASIONS: { mode: { ramadan: 'off', newyear: 'auto' }, dates: { newyear: '12-15..01-08' }, previewSwitcher: false } };
+new Function('window', await occ.text())(page);
+assert.deepEqual(page.OCCASIONS.dates, { ramadan: [['2027-02-07', '2027-03-08']], eidFitr: [['2027-03-09', '2027-03-09']], eidAdha: [], newyear: [] });
+assert.equal(page.OCCASIONS.mode.ramadan, 'auto');
+assert.equal(page.OCCASIONS.previewSwitcher, false);
+// A page without its own file still gets a whole object.
+const bare = {}; new Function('window', await (await call('/occasions.js')).text())(bare);
+assert.deepEqual(bare.OCCASIONS.dates.eidAdha, []);
+assert.equal((await call('/api/site', { method: 'PUT', headers: auth, body: JSON.stringify(site) })).status, 200);
 // The privacy policy (م-٢٥): Arabic by default, English on ?lang=en, the
 // clinic's own name and phone, the deletion part Meta points to, and
 // nothing a clinic typed can break out of the page.

@@ -15,6 +15,7 @@ from app.extensions import db
 from app.i18n import t
 from app.models import ActivityLog, User
 from app.models.user import clamp_print_scale
+from app.utils import restart as _restart  # noqa: F401 — stamps STARTED now
 from app.utils.decorators import admin_required, client_ip
 
 ALLOWED_IMG = {"png", "jpg", "jpeg", "webp", "svg", "gif"}
@@ -57,7 +58,10 @@ def healthz():
     except Exception as exc:  # noqa: BLE001 — any failure here is the answer
         current_app.logger.warning("health check failed: %s", exc)
         return jsonify({"status": "error", "database": False}), 503
-    return jsonify({"status": "ok", "database": True, "version": APP_VERSION})
+    # When this process started: the page waiting on a restart or an update
+    # tells the new process from the old one by it (``utils/restart``).
+    return jsonify({"status": "ok", "database": True, "version": APP_VERSION,
+                    "started": _restart.STARTED})
 
 
 # Age groups (upper bound in days, 365-day years) — see clinical reference.
@@ -213,7 +217,10 @@ def dashboard():
     # are separate questions and the same person often has both.
     if current_user.role == "doctor" or getattr(current_user, "is_practitioner", False):
         ctx["home"] = _doctor_home(current_user)
-    ctx["clinic"] = _clinic_now(current_user)
+    # Not «clinic»: that name is the clinic's own identity in every template
+    # (the sidebar's name and logo, ``inject_clinic_settings``), and this card
+    # shadowed it — the dashboard showed the program's default name.
+    ctx["clinic_today"] = _clinic_now(current_user)
     return render_template("main/dashboard.html", **ctx)
 
 
@@ -732,7 +739,29 @@ def update_start():
     db.session.commit()
 
     updates.close_after()
-    return render_template("main/update_started.html")
+    from app.utils.version import APP_VERSION
+    return render_template("main/update_started.html", before=_restart.STARTED,
+                           old_version=APP_VERSION)
+
+
+@main_bp.route("/server/restart", methods=["POST"])
+@admin_required
+def server_restart():
+    """«أعد تشغيل السيرفر»: close, and ``serve.bat`` starts it again at once
+    (``utils/restart``). The page that answers counts until the new process
+    answers and then takes the admin back."""
+    from app.utils.version import APP_VERSION
+
+    if not _restart.supported():
+        flash(t("restart.not_here"), "danger")
+        return redirect(url_for("settings.index", tab="update", _anchor="update"))
+    ActivityLog.record("app.server_restart", user_id=current_user.id,
+                       entity="app", entity_id=None)
+    db.session.commit()
+    before = _restart.STARTED
+    _restart.request()
+    return render_template("main/restart_started.html", before=before,
+                           old_version=APP_VERSION)
 
 
 @main_bp.route("/notifications/dismiss", methods=["POST"])
