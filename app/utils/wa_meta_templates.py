@@ -225,7 +225,11 @@ def rows():
         elif wa.type_is_off(kind):
             continue
         row = draft(kind)
-        row.update(state.get(kind) or {})
+        # What Meta said, over the draft — but not the two flags the entry
+        # keeps (``image`` / ``buttons`` are True/False there; the row's are
+        # the picture and the button titles the screen draws).
+        saved = {k: v for k, v in (state.get(kind) or {}).items() if k not in ("image", "buttons")}
+        row.update(saved)
         row.setdefault("status", "")
         out.append(row)
     return out

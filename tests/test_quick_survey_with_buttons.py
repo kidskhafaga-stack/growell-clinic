@@ -217,6 +217,10 @@ def test_the_quick_template_goes_to_meta_with_its_buttons(clinic, monkeypatch):
     # Meta refuses a button with an emoji, a newline or a variable in it.
     for b in payload["components"][1]["buttons"]:
         assert re.fullmatch(r"[\w\s]+", b["text"]) and "{{" not in b["text"], b["text"]
+    # Once Meta has answered, the screen still draws the row (the entry keeps
+    # True/False for its buttons, the row the titles).
+    after = boss.get("/messages/occasions")
+    assert after.status_code == 200 and 'data-meta-row="feedback_quick:PENDING"' in after.get_data(as_text=True)
 
 
 def test_a_template_with_a_picture_sends_it_as_the_header(clinic, monkeypatch, tmp_path):
