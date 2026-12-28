@@ -5639,6 +5639,15 @@ SECTIONS = [
              "that closes at midday); «Saturday's for every day» fills the rest. The website shows the table "
              "and tells parents «Open now» or «Closed now». All of it reaches the website when you press "
              "«Publish to the website»."),
+            ("<b>صورة الغلاف (٢٨ ديسمبر):</b> في «إدارة موقعك» ← «الشكل والقوالب» اختار «صورة الغلاف»: "
+             "صورة العيادة العريضة، زي اللي على جوجل ويوتيوب (اللوجو وصورة الدكتور). بتظهر فوق صفحات "
+             "العيادة برّه مكان اللوجو، وأولها صفحة سياسة الخصوصية. PNG أو JPEG أو WEBP لحد ٦٠٠ كيلوبايت، "
+             "و«شيل صورة الغلاف» بيرجّع اللوجو. بتوصل لما تدوس «انشر على الموقع».",
+             "<b>Banner (28 Dec):</b> in «Your website» → «Look & templates» choose «Banner»: the clinic's "
+             "wide picture, as on Google and YouTube (the logo and the doctor's photo). It shows at the top "
+             "of the clinic's pages outside in the logo's place, first of all the privacy policy page. PNG, "
+             "JPEG or WEBP up to 600 KB; «Remove the banner» brings the logo back. It goes out when you "
+             "press «Publish to the website»."),
             ("<b>المقالات على موقعك (٢٧ ديسمبر):</b> في «إدارة موقعك» ← «المحتوى» ← «المقالات» دوس "
              "«زوّد مقال»: اكتب العنوان والكلام (عربي وإنجليزي)، واختار <b>صورة للمقال</b> لو حابب. "
              "تحت الخانات بيظهر <b>شكل المقال على موقعك</b> وهو بيتكتب — بالصورة والتاريخ وعلامة "

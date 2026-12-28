@@ -19577,7 +19577,10 @@
     "art_title_here": "The article's title shows here",
     "art_body_here": "The article's text shows here…",
     "art_is_new": "New on the website",
-    "art_hint": "An article shows on your website with its picture and date, newest first, marked «New» for its first {n} days. After adding it, press «Publish to the website»."
+    "art_hint": "An article shows on your website with its picture and date, newest first, marked «New» for its first {n} days. After adding it, press «Publish to the website».",
+    "look_banner": "Banner",
+    "look_banner_hint": "The clinic's wide picture (as on Google and YouTube: the logo and the doctor's photo). It shows at the top of the clinic's pages outside, such as the privacy policy, in the logo's place. PNG, JPEG or WEBP, up to 600 KB.",
+    "look_banner_remove": "Remove the banner"
   },
   "twofa": {
     "title": "Verification code",

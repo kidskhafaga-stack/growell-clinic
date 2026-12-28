@@ -308,6 +308,46 @@ def save_photo(storage):
     return name
 
 
+BANNER_KEY = "site_banner"
+
+
+def banner_name():
+    """The clinic's banner («صورة الغلاف»), when one is kept: its file name."""
+    from app.models import Setting
+    name = (Setting.get(BANNER_KEY) or "").strip()
+    return name if photo_path(name) else ""
+
+
+def save_banner(storage):
+    """Keep the clinic's banner — its logo, its doctor and its words, the
+    picture on its Google and YouTube pages (م-٢٦). The same checks as a
+    photo (png/jpeg/webp, 600 KB); the one it replaces is deleted."""
+    old = banner_name()
+    name = save_photo(storage)
+    from app.models import Setting
+    Setting.set(BANNER_KEY, name)
+    if old and old != name:
+        _drop_file(old)
+    return name
+
+
+def clear_banner():
+    old = banner_name()
+    from app.models import Setting
+    Setting.set(BANNER_KEY, "")
+    if old:
+        _drop_file(old)
+
+
+def _drop_file(name):
+    path = photo_path(name)
+    if path:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
 def _sniff(data):
     if data.startswith(b"\x89PNG\r\n\x1a\n"):
         return "image/png"
@@ -451,6 +491,13 @@ def bundle():
         with open(path, "rb") as fh:
             out["logo"] = (f"data:{mimetypes.guess_type(path)[0]};base64,"
                            + base64.b64encode(fh.read()).decode())
+    # The clinic's banner, when it chose one: the top of its pages outside
+    # (the privacy page first, م-٢٦).
+    banner = banner_name()
+    if banner:
+        uri = _photo_uri(banner)
+        if uri:
+            out["banner"] = uri
     # A season that is over stays on the screen, not on the website.
     today = local_today()
     out["seasons"] = [dict(x, fx=SEASON_FX[x["kind"]] if x["fx"] == "auto" else "none")

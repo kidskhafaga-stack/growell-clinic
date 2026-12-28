@@ -102,7 +102,20 @@ def index():
             flash(t("site.saved"), "success")
         elif action == "look":
             site.save_look(request.form)
-            _log("site.look", detail=",".join(f"{k}={v}" for k, v in site.look().items()))
+            detail = ",".join(f"{k}={v}" for k, v in site.look().items())
+            banner = request.files.get("banner")
+            try:
+                if request.form.get("banner_remove") == "1":
+                    site.clear_banner()
+                    detail += ",banner=removed"
+                elif banner and banner.filename:
+                    site.save_banner(banner)
+                    detail += ",banner=new"
+            except site.SiteError as exc:
+                db.session.rollback()
+                flash(t(f"site.err_{exc.reason}"), "danger")
+                return _back()
+            _log("site.look", detail=detail)
             db.session.commit()
             flash(t("site.saved"), "success")
         elif action == "seasons":
@@ -137,7 +150,7 @@ def index():
         clinic_colour=(Setting.get("clinic_accent") or "").strip(),
         seasons=[(x, site.season_state(x)) for x in site.seasons()],
         season_kinds=site.SEASON_KINDS, season_presets=site.SEASON_PRESETS, max_seasons=site.MAX_SEASONS,
-        hours=site.hours_table(), days=site.DAYS,
+        hours=site.hours_table(), days=site.DAYS, banner=site.banner_name(),
         now_utc=datetime.utcnow(), new_days=site.NEW_DAYS,
         tab=request.args.get("tab") if request.args.get("tab") in TABS else "content")
 
@@ -187,6 +200,14 @@ def preview():
     return render_template("website/preview.html", s=site.bundle(), L=lang,
                            configured=site.configured(),
                            published_at=Setting.get(site.PUBLISHED_KEY))
+
+
+@website_bp.route("/banner")
+@login_required
+@admin_required
+def banner():
+    path = site.photo_path(site.banner_name()) or abort(404)
+    return send_file(path, max_age=0)
 
 
 @website_bp.route("/photo/<int:item_id>")
