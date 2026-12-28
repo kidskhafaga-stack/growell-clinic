@@ -194,6 +194,22 @@
       {% for it in invoice.items %}
       <tr>
         <td>{{ it.description }}
+          {% set dw = (discount_waiting or {}).get(it.id) %}
+          {% if dw %}
+          <div data-discount-waiting="{{ it.id }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px;">
+            <span class="badge badge--warn"><i class="bi bi-hourglass-split"></i> {{ t('discount_ok.waiting_line', amount=dw.amount|money) }}</span>
+            {% if current_user.is_admin %}
+            {% for d in ['approve', 'reject'] %}
+            <form method="post" action="{{ url_for('finance.discount_request_decide', req_id=dw.id) }}" class="no-print" style="display:inline;margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <input type="hidden" name="decision" value="{{ d }}">
+              <input type="hidden" name="next" value="{{ url_for('finance.invoice_view', invoice_id=invoice.id) }}">
+              <button class="btn btn-sm {{ 'btn-primary' if d == 'approve' else 'btn-outline' }} gc-press" type="submit">{{ t('discount_ok.' ~ d) }}</button>
+            </form>
+            {% endfor %}
+            {% endif %}
+          </div>
+          {% endif %}
           {% if it.approval_needed %}
           <div data-approval-missing="{{ it.id }}"><span class="badge badge--danger"><i class="bi bi-exclamation-triangle"></i> {{ t('approvals.missing') }}</span>
             <a class="no-print" href="{{ url_for('finance.approvals', item=it.id) }}#new">{{ t('approvals.ask') }}</a></div>

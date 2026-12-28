@@ -34,8 +34,9 @@ def family(clinic):
                                   direction="in", status="received",
                                   created_at=datetime.utcnow()))
         db.session.commit()
-        yield {"sara": sara.id, "mother": mother.id, "father": father.id,
+        out = {"sara": sara.id, "mother": mother.id, "father": father.id,
                "contact": stranger.id}
+    return out
 
 
 def _msg(clinic, **kw):

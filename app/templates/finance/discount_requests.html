@@ -1,0 +1,92 @@
+{% extends "shell.html" %}
+{% set active_module = 'finance' %}
+{% block title %}{{ t('discount_ok.title') }}{% endblock %}
+{% block page_heading %}{{ t('discount_ok.title') }}{% endblock %}
+
+{# «خصم مستني موافقة» — the refund's twin (`utils/discount_approval`). A manager
+   sees every request and answers it; the desk sees its own and the answers. #}
+{% block content %}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px;">
+  <div>
+    <h1 class="page-title">{{ t('discount_ok.title') }}</h1>
+    <p class="page-sub" style="margin:0;">{{ t('discount_ok.subtitle') }}</p>
+  </div>
+  <a class="btn btn-outline gc-press" href="{{ url_for('finance.cashier') }}"><i class="bi bi-cash-stack"></i> {{ t('cashier.title') }}</a>
+</div>
+
+{% if not is_on %}
+<div class="card gc-scale-in" style="margin-bottom:16px;" data-discount-off>
+  <p style="margin:0;"><i class="bi bi-info-circle"></i> {{ t('discount_ok.off') }}
+    {% if current_user.is_admin %}<a href="{{ url_for('settings.index') }}#discount_approval_required">{{ t('discount_ok.turn_on') }}</a>{% endif %}</p>
+</div>
+{% endif %}
+
+<div class="card gc-scale-in" style="margin-bottom:16px;" data-discount-pending>
+  <h2 class="section-title" style="margin-top:0;"><i class="bi bi-hourglass-split"></i> {{ t('discount_ok.pending', n=pending|length) }}</h2>
+  {% if pending %}
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ t('discount_ok.col_bill') }}</th><th>{{ t('discount_ok.col_line') }}</th>
+      <th class="num">{{ t('discount_ok.col_price') }}</th><th class="num">{{ t('discount_ok.col_discount') }}</th>
+      <th>{{ t('discount_ok.col_by') }}</th><th></th>
+    </tr></thead>
+    <tbody>
+    {% for r in pending %}
+    <tr data-discount-row="{{ r.id }}">
+      <td><a href="{{ url_for('finance.invoice_view', invoice_id=r.invoice_id) }}" dir="ltr">{{ r.invoice.invoice_number }}</a>
+        {% if r.invoice.patient %}<div class="hint" style="margin:0;" dir="auto">{{ r.invoice.patient.full_name }}</div>{% endif %}</td>
+      <td dir="auto">{{ r.item.description if r.item else t('discount_ok.line_gone') }}</td>
+      <td class="num">{{ r.line_gross|money }}</td>
+      <td class="num"><strong>{{ r.amount|money }}</strong> <span style="color:var(--muted);">({{ r.percent }}%)</span></td>
+      <td>{{ r.requester.full_name if r.requester else '—' }}
+        <div class="hint" style="margin:0;">{{ r.created_at|clinic_stamp if r.created_at else '' }}</div></td>
+      <td style="white-space:nowrap;">
+        {% if current_user.is_admin %}
+        {% for d in ['approve', 'reject'] %}
+        <form method="post" action="{{ url_for('finance.discount_request_decide', req_id=r.id) }}" style="display:inline;margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="decision" value="{{ d }}">
+          <button class="btn btn-sm {{ 'btn-primary' if d == 'approve' else 'btn-outline' }} gc-press" type="submit"
+                  data-discount-{{ d }}="{{ r.id }}">{{ t('discount_ok.' ~ d) }}</button>
+        </form>
+        {% endfor %}
+        {% else %}<span class="badge badge--warn">{{ t('discount_ok.waiting') }}</span>{% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="hint" style="margin:0;">{{ t('discount_ok.none') }}</p>
+  {% endif %}
+</div>
+
+{% if history %}
+<div class="card gc-scale-in" data-discount-history>
+  <h2 class="section-title" style="margin-top:0;"><i class="bi bi-clock-history"></i> {{ t('discount_ok.history') }}</h2>
+  <div class="table-wrap">
+  <table class="table">
+    <thead><tr>
+      <th>{{ t('discount_ok.col_bill') }}</th><th>{{ t('discount_ok.col_line') }}</th>
+      <th class="num">{{ t('discount_ok.col_discount') }}</th><th>{{ t('discount_ok.col_answer') }}</th><th>{{ t('discount_ok.col_by') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in history %}
+    <tr>
+      <td><a href="{{ url_for('finance.invoice_view', invoice_id=r.invoice_id) }}" dir="ltr">{{ r.invoice.invoice_number }}</a></td>
+      <td dir="auto">{{ r.item.description if r.item else t('discount_ok.line_gone') }}</td>
+      <td class="num">{{ r.amount|money }} <span style="color:var(--muted);">({{ r.percent }}%)</span></td>
+      <td>{% if r.status == 'approved' %}<span class="badge badge--green">{{ t('discount_ok.was_approved') }}</span>
+          {% else %}<span class="badge badge--muted">{{ t('discount_ok.was_rejected') }}</span>{% endif %}
+          {% if r.decider %}<div class="hint" style="margin:0;">{{ r.decider.full_name }}</div>{% endif %}</td>
+      <td>{{ r.requester.full_name if r.requester else '—' }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

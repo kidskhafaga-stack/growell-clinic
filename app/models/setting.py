@@ -39,7 +39,7 @@ EVERY_PAGE = ("facility_configured", "clinic_timezone", "update_check",
               "update_pending",
               # The complaints book's two times, read by the same rebuild —
               # the room the ratings («تقييم جديد», utils/rating_bell) need.
-              "complaint_contact_hours", "complaint_close_days")
+              "complaint_contact_hours", "complaint_close_days", "discount_approval_required")
 _EVERY_PAGE = "settings:every_page"
 
 

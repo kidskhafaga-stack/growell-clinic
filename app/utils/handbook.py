@@ -3919,6 +3919,22 @@ SECTIONS = [
              "parents with the amount, invoice and method. The receipt stays "
              "reachable from the refund row in the invoice's payments table "
              "(«Refund receipt»)."),
+            ("<b>موافقة المدير على الخصم</b> (مقفولة لحد ما تفتحها من الإعدادات): "
+             "خصم يدوي من حد مش مدير، أكبر من النسبة اللي الاستقبال يقدر يعملها لوحده، "
+             "ما بيتحطش على السطر على طول. السطر بيفضل بسعره الكامل ومكتوب عليه "
+             "«خصم مستني موافقة المدير»، والمدير بيطلعله تنبيه تحت فيه «موافق» و«لا»، "
+             "وفي الجرس «خصومات مستنية موافقتك»، وكمان في شاشة «خصومات مستنية موافقة» "
+             "في الحسابات وعلى الفاتورة نفسها. اللي طلب الخصم بيعرف الرد في الجرس. "
+             "الخصومات المسمّاة وتغطية التأمين مش بتستنى، لأنها قواعد المدير حاططها.",
+             "<b>Manager's discount approval</b> (off until switched on in "
+             "Settings): a manual discount by a non-manager, past the share the "
+             "desk may give alone, does not go on the line at once. The line "
+             "keeps its full price marked «discount waiting for a manager», and "
+             "the manager gets a notice at the bottom with «Approve» and «No», "
+             "«Discounts waiting for you» in the bell, and the «Discounts "
+             "waiting for approval» screen in Finance and on the bill itself. "
+             "Whoever asked hears the answer in their bell. Named discounts and "
+             "insurance cover never wait — they are rules a manager set."),
             ("<b>موافقة المدير على الاسترداد</b>: في «طلبات الاسترداد» تحت كل طلب ٤ "
              "خانات ثابتة: اتدفعت بإيه (ويرجع بإيه لو مختلف)، البنود اللي هترجع، "
              "العيلة استردت كام مرة وكام فلوس الشهر ده (الإخوات بيتحسبوا)، ونصيب الدكتور "

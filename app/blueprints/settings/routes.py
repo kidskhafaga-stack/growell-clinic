@@ -47,6 +47,9 @@ TEXT_KEYS = [
     # always does. Zero makes every refund wait, which is how it behaved
     # before there was a line between them.
     "refund_no_approval_under",
+    # Up to this share of a line (per cent) the desk gives a discount alone;
+    # past it the discount waits for a manager. Blank: every one waits.
+    "discount_no_approval_over",
     # What a refund takes off the doctor when the cashier ticked lines:
     # "lines" (blank) — those lines' own share — or "proportional", the
     # bill's share in proportion to the money (`refunds.share_rule`).
@@ -162,6 +165,9 @@ TOGGLE_KEYS = ["show_logo_login", "show_logo_print", "eta_enabled", "ai_enabled"
                # Workflow policies: doctor privacy + refund manager sign-off
                # + the cashier shift gate (no open shift, no collection).
                "doctors_see_own_only", "refund_approval_required",
+               # A discount past what the desk may give waits for a manager
+               # (`utils/discount_approval`). Off unless switched on.
+               "discount_approval_required",
                # Money taken at the desk for today's booking marks it arrived.
                "arrive_on_payment",
                "require_shift_to_collect",

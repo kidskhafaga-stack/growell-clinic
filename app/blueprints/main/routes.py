@@ -793,8 +793,23 @@ def beat():
             unread = 0
     ratings = next((i["count"] for i in items
                     if i.get("key") in ("new_ratings", "new_ratings_low")), 0)
+    # «طلب خصم» for a manager, with «موافق / لا» on the pop-up itself; and
+    # the answer for whoever asked (``utils/discount_approval``).
+    discounts = next((i["count"] for i in items if i.get("key") == "discount_requests"), 0)
+    answers = next((i["count"] for i in items if i.get("key") == "discount_answered"), 0)
+    dlast = alast = None
+    try:
+        from app.utils import discount_approval
+
+        if discounts:
+            dlast = discount_approval.latest_pending()
+        if answers:
+            alast = discount_approval.latest_answer(current_user)
+    except Exception:  # noqa: BLE001
+        pass
     resp = jsonify({"bell": sum(i.get("count", 0) for i in items), "unread": unread,
-                    "ratings": ratings, "last": last})
+                    "ratings": ratings, "last": last, "discounts": discounts,
+                    "dlast": dlast, "answers": answers, "alast": alast})
     resp.headers["Cache-Control"] = "no-store"
     return heartbeat.after_response(resp)
 

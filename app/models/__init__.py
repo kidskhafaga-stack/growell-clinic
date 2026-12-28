@@ -288,6 +288,7 @@ from app.models.invoice import (
     InvoiceItem,
     Payment,
     RefundRequest,
+    DiscountRequest,
 )
 from app.models.service_change import ServiceChange
 from app.models.pharmacy_intervention import PharmacyIntervention
@@ -944,6 +945,7 @@ __all__ = [
     "CONNECTION_TYPES",
     "IMPORT_MODES",
     "RefundRequest",
+    "DiscountRequest",
     "ServiceChange",
     "PharmacyIntervention",
     "CustomForm",

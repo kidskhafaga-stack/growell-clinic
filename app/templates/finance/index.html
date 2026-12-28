@@ -117,6 +117,13 @@
     <p style="color:var(--muted);margin:0;font-size:0.88rem;">{{ t('refunds.requests_subtitle') }}</p>
   </a>
 
+  {# «خصم مستني موافقة» — the refund's twin (`utils/discount_approval`). #}
+  <a class="card gc-lift" href="{{ url_for('finance.discount_requests') }}" style="text-decoration:none;" data-door-discounts>
+    <div class="hub-ico edge-yellow"><i class="bi bi-percent"></i></div>
+    <h3 style="margin:10px 0 4px;">{{ t('discount_ok.title') }}</h3>
+    <p style="color:var(--muted);margin:0;font-size:0.88rem;">{{ t('discount_ok.door') }}</p>
+  </a>
+
   {# The bills accounts still have to go through. **Shown only to a hospital
      that asked for the audit** — this hub is the same screen in a
      single-doctor clinic, and a card leading to a queue that can never hold

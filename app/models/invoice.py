@@ -773,6 +773,54 @@ class RefundRequest(db.Model):
         return f"<RefundRequest {self.amount} inv={self.invoice_id} {self.status}>"
 
 
+class DiscountRequest(db.Model):
+    """A discount the desk wrote that waits for a manager («موافق / لا»).
+
+    Asked for as the refund's twin: a discount bigger than the clinic lets the
+    desk give alone is not put on the line; the line keeps its full price and
+    this row waits for a manager in the bell. Approving puts the discount on
+    the line as it was written; rejecting leaves the line as it is. Off unless
+    the clinic switches it on (``utils/discount_approval``).
+    """
+    __tablename__ = "discount_requests"
+
+    id = db.Column(db.Integer, primary_key=True)
+    invoice_id = db.Column(db.Integer, db.ForeignKey("invoices.id"),
+                           nullable=False, index=True)
+    # The line it is for. A line deleted meanwhile leaves the request with
+    # nothing to put the discount on, and approving it then does nothing.
+    item_id = db.Column(db.Integer, db.ForeignKey("invoice_items.id",
+                                                  ondelete="SET NULL"),
+                        nullable=True, index=True)
+    # As the desk wrote it — a percentage or a fixed figure — and what that
+    # came to in pounds when it was asked, which is what the manager reads.
+    value = db.Column(db.Float, nullable=False, default=0)
+    is_percent = db.Column(db.Boolean, nullable=False, default=False)
+    amount = db.Column(db.Float, nullable=False, default=0)
+    line_gross = db.Column(db.Float, nullable=False, default=0)
+    reason = db.Column(db.String(200))
+    status = db.Column(db.String(10), default="pending", nullable=False,
+                       index=True)  # pending | approved | rejected
+    requested_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    decided_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    decided_at = db.Column(db.DateTime)
+    # When the person who asked saw the answer — until then it is in their bell.
+    seen_at = db.Column(db.DateTime)
+    created_at = db.Column(db.DateTime, default=datetime.utcnow, nullable=False)
+
+    invoice = db.relationship("Invoice")
+    item = db.relationship("InvoiceItem")
+    requester = db.relationship("User", foreign_keys=[requested_by])
+    decider = db.relationship("User", foreign_keys=[decided_by])
+
+    @property
+    def percent(self):
+        """The discount as a share of the line, for the manager to judge."""
+        if not self.line_gross:
+            return 0.0
+        return round(100.0 * (self.amount or 0) / self.line_gross, 1)
+
+
 class CashDrawerDay(db.Model):
     """The cashier's drawer for one day: the opening change float reception is
     handed at the start of the day. Expected cash = float + cash collected −

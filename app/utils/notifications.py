@@ -19,6 +19,9 @@ _HANDOVER_NEXT = {}
 # The week's ratings (``utils/rating_bell.recent``), worked out with the list
 # and kept beside it for the per-person «تقييم جديد».
 _RATINGS_NEXT = {}
+# «خصم مستني موافقة» (``utils/discount_approval``): how many wait, and the
+# answers each asker has not seen yet.
+_DISCOUNTS_NEXT = {}
 _LOCK = threading.Lock()
 _TTL = 90
 BIRTHDAY_AHEAD_DAYS = 7
@@ -29,6 +32,7 @@ def invalidate():
     _CACHE["data"] = None
     _CACHE["handover"] = {}
     _CACHE["ratings"] = []
+    _CACHE["discounts"] = (0, {})
 
 
 def _compute():
@@ -272,6 +276,12 @@ def _compute():
         _RATINGS_NEXT["v"] = rating_bell.recent()
     except Exception:  # noqa: BLE001
         _RATINGS_NEXT["v"] = []
+    try:
+        from app.utils import discount_approval
+        _DISCOUNTS_NEXT["v"] = (discount_approval.bell_rows()
+                                if discount_approval.on() else (0, {}))
+    except Exception:  # noqa: BLE001
+        _DISCOUNTS_NEXT["v"] = (0, {})
 
     # --- vaccines due + birthdays this week ------------------------------
     # Computed with a handful of bulk queries instead of a per-patient plan
@@ -583,6 +593,7 @@ def _all():
         fresh = _compute()
         _CACHE["handover"] = _HANDOVER_NEXT.pop("v", {})
         _CACHE["ratings"] = _RATINGS_NEXT.pop("v", [])
+        _CACHE["discounts"] = _DISCOUNTS_NEXT.pop("v", (0, {}))
         _CACHE["data"] = fresh
         _CACHE["at"] = time.time()
         return fresh
@@ -773,6 +784,24 @@ def get_notifications(user):
         item = rating_bell.bell_item(user, _CACHE.get("ratings") or [], dismissed)
         if item:
             out.insert(0, item)
+    except Exception:  # noqa: BLE001 — the bell never breaks a page
+        pass
+    # **«خصم مستني موافقة»**: a manager hears what waits; the person who
+    # asked hears the answer until they open it (``utils/discount_approval``).
+    try:
+        _all()
+        waiting, answers = _CACHE.get("discounts") or (0, {})
+        if waiting and getattr(user, "is_admin", False):
+            out.insert(0, {"key": "discount_requests", "module": "finance",
+                           "icon": "percent", "severity": "warning",
+                           "count": waiting, "endpoint": "finance.discount_requests",
+                           "kwargs": {}})
+        mine = answers.get(user.id, 0)
+        if mine:
+            out.insert(0, {"key": "discount_answered", "module": "finance",
+                           "icon": "percent", "severity": "info",
+                           "count": mine, "endpoint": "finance.discount_requests",
+                           "kwargs": {}})
     except Exception:  # noqa: BLE001 — the bell never breaks a page
         pass
     for it in _all():
