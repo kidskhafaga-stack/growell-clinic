@@ -3892,7 +3892,12 @@
     "security_after_hours": "A sign-in outside the clinic's hours",
     "new_message": "A new message arrived",
     "new_messages": "{count} new messages arrived",
-    "open_inbox": "Open messages"
+    "open_inbox": "Open messages",
+    "new_ratings": "{count} new ratings from families",
+    "new_ratings_low": "{count} new ratings — a low one among them",
+    "new_rating": "A new rating arrived",
+    "new_rating_n": "{count} new ratings arrived",
+    "open_ratings": "See the ratings"
   },
   "analytics": {
     "title": "Patient analytics",
