@@ -20823,5 +20823,27 @@
       "patient_vaccines": "Vaccine dose"
     },
     "file_door": "Edits and deletions of this file"
+  },
+  "restart": {
+    "button": "Restart the server",
+    "hint": "The program stops for a few seconds on every device and comes back by itself; the page counts until it is back. Use it after a change, or when the program is slow.",
+    "confirm": "Restart the server?\n\nThe program stops for a few seconds on every device, then comes back by itself and the page refreshes.",
+    "not_here": "This copy was started by hand (start.bat), so once closed it would not come back. The button shows when the program runs as a service (service.bat).",
+    "title_restart": "Restarting the server",
+    "title_update": "Updating",
+    "body": "The server is closing now and comes back by itself in a few seconds.",
+    "seconds_expected": "seconds expected",
+    "closing": "Saving and closing…",
+    "closed": "Closing…",
+    "starting": "Starting again…",
+    "almost": "Almost there… a moment",
+    "late": "Taking longer than expected — if it stays like this, open service.bat and choose «status».",
+    "keep_open": "Keep this page open — it comes back by itself as soon as the server does.",
+    "title_done_restart": "The server is back",
+    "title_done_update": "Updated successfully",
+    "back_restart": "Back in {n} seconds — taking you back to the program.",
+    "back_update": "The program is running version {version} — it took {n} seconds. Taking you back.",
+    "title_odd": "The program is back but the update did not finish",
+    "same_version": "The program came back on the same old version. The black update window says why."
   }
 }

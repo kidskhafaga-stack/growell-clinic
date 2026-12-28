@@ -5914,6 +5914,20 @@ SECTIONS = [
         "icon": "gear",
         "title": ("الإعدادات وأدوات البيانات", "Settings & data tools"),
         "lines": [
+            ("<b>🔄 أعد تشغيل السيرفر (٢٨ ديسمبر):</b> من الإعدادات ← «التحديث والإصدار»، للمدير. البرنامج بيقف "
+             "ثواني على كل الأجهزة وبيرجع لوحده، وبيطلع شباك بيعدّ الثواني لحد ما السيرفر يرجع، ويقول «رجع في ١٤ "
+             "ثانية» ويرجّعك للبرنامج (وبيرن رنّة خفيفة). المرة الجاية العدّ بيبدأ من الوقت اللي أخده آخر مرة. الزرار بيظهر "
+             "بس لما البرنامج شغال كخدمة (service.bat)؛ لو متشغّل بالإيد (start.bat) بيقولك ليه مش موجود. "
+             "<b>ونفس الشباك بعد «اقفل البرنامج وحدّث»</b>: بيعدّ وهو التحديث شغال، ولما البرنامج يرجع بالإصدار الجديد بيقول "
+             "«تم التحديث بنجاح» ورقم الإصدار والوقت. لو رجع على نفس الإصدار القديم بيقولك إن التحديث ماكملش.",
+             "<b>🔄 Restart the server (28 December):</b> Settings → «Update & version», for the admin. The program stops "
+             "for a few seconds on every device and comes back by itself; a window counts the seconds until the server "
+             "answers, says «Back in 14 seconds» and takes you back (with a soft chime). Next time the count starts from "
+             "how long the last one took. The button shows only when the program runs as a service (service.bat); "
+             "started by hand (start.bat) it says why it is not there. <b>The same window after «Close the program and "
+             "update»</b>: it counts while the update runs and, once the new version answers, says «Updated "
+             "successfully» with the version and the time. If it came back on the same old version it says the update "
+             "did not finish."),
             ("<b>🎁 نقاط الولاء (٢٦ ديسمبر):</b> من الإعدادات ← «نقاط الولاء»، للمدير. <b>مقفولة لحد ما تشغّلها</b>. "
              "الأهل بيجمعوا نقاط من الفلوس اللي دفعوها فعلاً على فواتير أطفالهم (ناقص اللي اترجع)، ومن الجرعات "
              "اللي اتسجّلت إنها اتدّت في العيادة (مش برّه). النقاط للعيلة كلها لو الطفل في عيلة، وإلا للطفل لوحده. "
