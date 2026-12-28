@@ -118,3 +118,18 @@ def test_the_guide_has_the_button():
     from app.utils.handbook import SECTIONS
     text = " ".join(" ".join(pair) for sec in SECTIONS for pair in sec.get("lines", []))
     assert "أعد تشغيل السيرفر" in text and "Restart the server" in text
+
+
+def test_the_dashboard_keeps_the_clinics_own_name_in_the_sidebar(clinic):
+    """Found while trying the restart, which lands on the dashboard: its
+    «العيادة النهارده» card was passed as ``clinic`` and hid the clinic's
+    identity, so the sidebar there said the program's default name."""
+    with clinic["app"].app_context():
+        from app.models import Setting
+        Setting.set("clinic_name", "GROWELL CLINIC")
+        Setting.set("clinic_tagline", "Health. Growth. Happiness")
+        clinic["db"].session.commit()
+    page = clinic["sign_in"]().get("/dashboard").get_data(as_text=True)
+    brand = page[page.index('class="sidebar__brand"'):]
+    brand = brand[:brand.index("</aside>")][:600]
+    assert "GROWELL CLINIC" in brand and "Health. Growth. Happiness" in brand

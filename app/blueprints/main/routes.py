@@ -217,7 +217,10 @@ def dashboard():
     # are separate questions and the same person often has both.
     if current_user.role == "doctor" or getattr(current_user, "is_practitioner", False):
         ctx["home"] = _doctor_home(current_user)
-    ctx["clinic"] = _clinic_now(current_user)
+    # Not «clinic»: that name is the clinic's own identity in every template
+    # (the sidebar's name and logo, ``inject_clinic_settings``), and this card
+    # shadowed it — the dashboard showed the program's default name.
+    ctx["clinic_today"] = _clinic_now(current_user)
     return render_template("main/dashboard.html", **ctx)
 
 
