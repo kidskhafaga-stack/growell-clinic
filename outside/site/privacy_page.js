@@ -89,11 +89,14 @@ export function privacyPage(site, lang) {
   const radius = look.corners === 'square' ? '6px' : '18px';
   const logo = typeof site?.logo === 'string' && site.logo.length < 2_000_000 && LOGO.test(site.logo)
     ? `<img class="logo" src="${site.logo}" alt="${c.name}">` : '';
+  // The clinic's banner («صورة الغلاف»: its logo, its doctor, its words — the
+  // one on its Google and YouTube pages), when it published one. It already
+  // carries the logo, so the logo is not shown a second time under it.
+  const banner = typeof site?.banner === 'string' && site.banner.length < 3_000_000 && LOGO.test(site.banner)
+    ? `<img class="banner" src="${site.banner}" alt="${c.name}">` : '';
   const lines = w.contactLines(c).filter(Boolean);
   c.contact = lines.length ? `<p class="contact">${lines.join('<br>')}</p>` : '';
-  const icons = ['🏥', '📩', '🤝', '🔒', '🌐', '✋'];
-  const body = w.sections(c).map(([h, html], n) =>
-    `<section><h2><span class="ic">${icons[n] || '•'}</span>${h}</h2>${html}</section>`).join('\n');
+  const body = w.sections(c).map(([h, html]) => `<section><h2>${h}</h2>${html}</section>`).join('\n');
   return `<!DOCTYPE html>
 <html lang="${lang === 'en' ? 'en' : 'ar'}" dir="${w.dir}"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -104,30 +107,39 @@ export function privacyPage(site, lang) {
 <style>
 :root{--c:${colour};--g:${GREEN};--r:${radius}}
 *{box-sizing:border-box}
-body{margin:0;font-family:Tajawal,Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;color:#1f2d2b;line-height:1.85;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 8%,#fff) 0,#f7faf9 340px)}
-.band{background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 70%,var(--g)));color:#fff;padding:34px 20px 70px;text-align:center;position:relative}
-.band .lang{position:absolute;top:14px;inset-inline-end:18px;color:#fff;font-weight:700;text-decoration:none;
-  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:4px 14px;border-radius:999px;font-size:.9rem}
-.logo{display:block;margin:0 auto 14px;max-height:92px;max-width:240px;background:#fff;padding:12px 18px;border-radius:var(--r);box-shadow:0 8px 24px rgba(0,0,0,.18)}
-h1{font-family:Cairo,Tajawal,sans-serif;font-size:1.75rem;margin:0;font-weight:800}
-.sub{opacity:.9;margin:4px 0 0}
-main{max-width:780px;margin:-46px auto 0;padding:0 16px 30px;position:relative}
-section{background:#fff;border-radius:var(--r);padding:6px 22px 14px;margin:0 0 14px;box-shadow:0 2px 10px rgba(15,60,60,.07);
-  border-inline-start:5px solid var(--g);animation:up .5s ease both}
-section:nth-child(2){animation-delay:.05s}section:nth-child(3){animation-delay:.1s}section:nth-child(4){animation-delay:.15s}
-section:nth-child(5){animation-delay:.2s}section:nth-child(6){animation-delay:.25s}
-@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+body{margin:0;font-family:Tajawal,Cairo,system-ui,-apple-system,"Segoe UI",sans-serif;color:#26403c;background:#f5f8f7;
+  font-size:1.06rem;line-height:1.95}
+header{background:#fff;text-align:center;padding:30px 20px 26px;position:relative;box-shadow:0 1px 0 rgba(0,0,0,.05)}
+header.has-banner{padding:0 0 16px;display:flex;flex-direction:column;align-items:center;
+  background:color-mix(in srgb,var(--g) 8%,#fff)}
+.banner{display:block;width:100%;max-width:1200px;margin:0 auto 10px;height:auto}
+header.has-banner .lang{position:static;order:3;margin-top:10px;background:#fff}
+header::after{content:"";position:absolute;inset-inline:0;bottom:0;height:5px;background:linear-gradient(90deg,var(--c),var(--g))}
+.lang{position:absolute;top:16px;inset-inline-end:18px;color:var(--c);font-weight:700;text-decoration:none;font-size:.92rem;
+  border:1.5px solid color-mix(in srgb,var(--c) 35%,#fff);padding:3px 16px;border-radius:999px}
+.lang:hover{background:color-mix(in srgb,var(--c) 8%,#fff)}
+.logo{display:block;margin:0 auto 12px;max-height:120px;max-width:min(320px,80%);height:auto}
+h1{font-family:Cairo,Tajawal,sans-serif;font-size:1.65rem;margin:0;color:var(--c);font-weight:800}
+.sub{margin:2px 0 0;color:#6b7d79;font-size:1rem}
+main{max-width:740px;margin:26px auto 0;padding:0 16px 20px}
+section{background:#fff;border-radius:var(--r);padding:8px 26px 16px;margin:0 0 16px;box-shadow:0 2px 12px rgba(20,60,60,.06);
+  animation:up .45s ease both}
+section:nth-child(2){animation-delay:.04s}section:nth-child(3){animation-delay:.08s}section:nth-child(4){animation-delay:.12s}
+section:nth-child(5){animation-delay:.16s}section:nth-child(6){animation-delay:.2s}
+@keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){section{animation:none}}
-h2{font-family:Cairo,Tajawal,sans-serif;font-size:1.15rem;margin:16px 0 6px;color:var(--c);display:flex;align-items:center;gap:10px}
-.ic{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:color-mix(in srgb,var(--g) 18%,#fff);font-size:1rem}
-ul{padding-inline-start:22px;margin:6px 0}li{margin:4px 0}li::marker{color:var(--g)}
+h2{font-family:Cairo,Tajawal,sans-serif;font-size:1.2rem;margin:16px 0 8px;color:var(--c);font-weight:700;
+  padding-inline-start:14px;border-inline-start:4px solid var(--g);line-height:1.5}
+p{margin:6px 0 10px}
+ul{padding-inline-start:22px;margin:6px 0 10px}li{margin:6px 0}li::marker{color:var(--g)}
+b{color:#1d3532}
 a{color:var(--c);font-weight:700}
-.contact{background:color-mix(in srgb,var(--c) 7%,#fff);border-radius:calc(var(--r) - 6px);padding:10px 14px}
-footer{text-align:center;color:#5f6f6b;font-size:.85rem;padding:6px 16px 30px}
+.contact{background:color-mix(in srgb,var(--c) 6%,#fff);border-radius:calc(var(--r) - 6px);padding:12px 16px;margin-top:12px}
+footer{text-align:center;color:#71817d;font-size:.86rem;padding:8px 16px 34px}
 footer .made{display:block;margin-top:6px;font-size:.78rem;opacity:.85}
+@media (max-width:520px){body{font-size:1rem}section{padding:6px 18px 12px}h1{font-size:1.4rem}.logo{max-height:96px}}
 </style></head><body>
-<div class="band"><a class="lang" href="${w.otherHref}">${w.other}</a>${logo}<h1>${w.title}</h1><p class="sub">${c.name}</p></div>
+<header${banner ? ' class="has-banner"' : ''}><a class="lang" href="${w.otherHref}">${w.other}</a>${banner || logo}<h1>${w.title}</h1>${banner ? '' : `<p class="sub">${c.name}</p>`}</header>
 <main>
 ${body}
 </main>
