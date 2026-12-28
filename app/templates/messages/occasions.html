@@ -165,7 +165,8 @@ function crmTabs(){
     // panel nobody is looking at. `templates` is here too so that a reload
     // after the watcher has rewritten the hash still lands where it says.
     inside: { types:'types', custom:'templates', templates:'templates',
-              connection:'connection', sms:'connection', coexist:'connection' },
+              connection:'connection', sms:'connection', coexist:'connection',
+              'meta-templates':'connection' },
     init(){
       const asked = (window.location.hash || '').slice(1);
       if (this.inside[asked]) this.tab = this.inside[asked];
@@ -760,6 +761,54 @@ function crmTabs(){
     });
   })();
   </script>{% endif %}
+</details>
+
+<!-- ============ Meta templates: the automatic messages, sent for approval ============ -->
+{# CONNECTHUB_PLAN §13 — each automatic message drafted from the clinic's own
+   wording, sent to Meta by a person's press, and tied to its type once Meta
+   approves (utils/wa_meta_templates). #}
+{% set mt = meta_templates %}
+{% set mt_ok = mt.rows|selectattr('status', 'equalto', 'APPROVED')|list|length %}
+<details class="card gc-scale-in" id="meta-templates" style="animation-delay:0.22s;margin-top:14px;" x-show="tab==='connection'" x-cloak data-meta-templates x-init="if (window.location.hash === '#meta-templates') $el.open = true">
+  <summary class="section-title" style="cursor:pointer;display:flex;align-items:center;gap:8px;"><i class="bi bi-patch-check"></i> {{ t('wa_meta.title') }}
+    <span class="badge {{ 'badge--green' if mt_ok and mt_ok == mt.rows|length else 'badge--muted' }}" data-meta-approved="{{ mt_ok }}:{{ mt.rows|length }}">{{ t('wa_meta.count', ok=mt_ok, total=mt.rows|length) }}</span></summary>
+  <p class="hint" style="margin-top:4px;max-width:78ch;">{{ t('wa_meta.hint') }}</p>
+  {% if not mt.ready %}
+  <p class="hint" style="color:var(--warning);font-weight:600;" data-meta-not-ready="{{ mt.why }}"><i class="bi bi-exclamation-triangle"></i> {{ t('wa_meta.err_' ~ mt.why) }}</p>
+  {% endif %}
+  <div style="overflow-x:auto;"><table class="table" style="min-width:720px;">
+    <thead><tr><th>{{ t('wa_meta.col_type') }}</th><th>{{ t('wa_meta.col_text') }}</th><th>{{ t('wa_meta.col_status') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for r in mt.rows %}
+    <tr data-meta-row="{{ r.kind }}:{{ r.status or 'new' }}">
+      <td><b>{{ t('occasions.occ_' ~ r.kind) }}</b>
+        <div class="hint" dir="ltr">{{ r.name }} · {{ t('wa_meta.cat_' ~ r.category|lower) }}</div></td>
+      <td style="max-width:440px;">
+        {% if r.image %}<img src="{{ r.image.url }}" alt="" data-meta-image="{{ r.image.source }}"
+             style="display:block;width:100%;max-width:260px;max-height:140px;object-fit:cover;border-radius:10px;margin-bottom:6px;border:1px solid var(--border);">{% endif %}
+        <div style="white-space:pre-wrap;font-size:.85rem;" dir="auto">{{ r.body }}</div>
+        {% if r.buttons %}<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;" data-meta-buttons>{% for b in r.buttons %}<span class="badge badge--muted" style="border-radius:999px;">{{ b }}</span>{% endfor %}</div>{% endif %}
+        {% if r.image %}<div class="hint"><i class="bi bi-image"></i> {{ t('wa_meta.with_image') }}: {{ t('wa_meta.img_' ~ r.image.source) }}</div>{% endif %}
+        {% for f in r.fixes or [] %}<div class="hint" style="color:var(--success,#12855f);" data-meta-fix="{{ f }}"><i class="bi bi-magic"></i> {{ t('wa_meta.fix_' ~ f) }}</div>{% endfor %}
+        {% if r.vars %}<div class="hint" dir="ltr">{% for v in r.vars %}{{ '{{' ~ loop.index ~ '}}' }} = {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
+        {% if r.problem %}<div class="hint" style="color:var(--danger);font-weight:600;" data-meta-problem="{{ r.problem }}"><i class="bi bi-pencil"></i> {{ t('wa_meta.problem_' ~ r.problem) }}</div>{% endif %}</td>
+      <td>{% set st = r.status or 'new' %}
+        <span class="badge {{ 'badge--green' if st == 'APPROVED' else ('badge--danger' if st in ('REJECTED','FAILED','DISABLED','PAUSED') else ('badge--warn' if st in ('PENDING','IN_APPEAL') else 'badge--muted')) }}">{{ t('wa_meta.st_' ~ st|lower) }}</span>
+        {% if r.reason %}<div class="hint" dir="auto" style="max-width:220px;">{{ r.reason }}</div>{% endif %}
+        {% if r.at %}<div class="hint" dir="ltr">{{ r.at }}</div>{% endif %}</td>
+      <td>{% if st not in ('APPROVED', 'PENDING', 'IN_APPEAL') %}
+        <form method="post" action="{{ url_for('messages.connection_meta_templates') }}" style="margin:0;">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="kind" value="{{ r.kind }}">
+          <button class="btn btn-outline btn-sm gc-press" type="submit" {% if not mt.ready or r.problem %}disabled{% endif %} data-meta-submit="{{ r.kind }}"><i class="bi bi-send"></i> {{ t('wa_meta.send_again') if st in ('REJECTED','FAILED') else t('wa_meta.send') }}</button>
+        </form>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+  <form method="post" action="{{ url_for('messages.connection_meta_templates') }}" style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="refresh">
+    <button class="btn btn-primary btn-sm gc-press" type="submit" {% if not mt.ready %}disabled{% endif %} data-meta-refresh><i class="bi bi-arrow-repeat"></i> {{ t('wa_meta.refresh') }}</button>
+    <span class="hint">{{ t('wa_meta.refresh_hint') }}</span>
+  </form>
 </details>
 
 <!-- ============ SMS (an added channel — off until switched on) ============ -->
