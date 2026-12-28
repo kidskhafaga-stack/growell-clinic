@@ -3,7 +3,10 @@
 The refund's twin (``utils/discount_approval``). The desk sees what it asked
 and what was answered; a manager sees everything waiting and decides it.
 """
-from flask import abort, flash, redirect, render_template, request, url_for
+from functools import wraps
+
+from flask import (abort, current_app, flash, redirect, render_template,
+                   request, url_for)
 from flask_login import current_user
 
 from app.blueprints.finance import finance_bp
@@ -11,15 +14,37 @@ from app.extensions import db
 from app.i18n import t
 from app.models import ActivityLog, DiscountRequest
 from app.utils import discount_approval
-from app.utils.decorators import cashier_access, client_ip
+from app.utils.decorators import client_ip
 from app.utils.money import format_money
 
 
+def _desk(user):
+    return user.can_access("finance") or user.can("cashier")
+
+
+def _desk_or_approver(view):
+    """The till's people — and whoever the clinic named to say «موافق», who
+    may be its doctor with no till of their own (``discount_approvers``)."""
+
+    @wraps(view)
+    def wrapped(*args, **kwargs):
+        if not current_user.is_authenticated:
+            return current_app.login_manager.unauthorized()
+        from app.utils.facility import module_enabled
+        if not module_enabled("finance"):
+            abort(404)
+        if _desk(current_user) or discount_approval.can_decide(current_user):
+            return view(*args, **kwargs)
+        abort(403, description=t("auth.no_permission"))
+
+    return wrapped
+
+
 @finance_bp.route("/discount-requests")
-@cashier_access
+@_desk_or_approver
 def discount_requests():
     q = DiscountRequest.query
-    if not current_user.is_admin:
+    if not discount_approval.can_decide(current_user):
         q = q.filter(DiscountRequest.requested_by == current_user.id)
     pending = q.filter(DiscountRequest.status == "pending") \
                .order_by(DiscountRequest.created_at).all()
@@ -36,9 +61,9 @@ def discount_requests():
 
 
 @finance_bp.route("/discount-requests/<int:req_id>/decide", methods=["POST"])
-@cashier_access
+@_desk_or_approver
 def discount_request_decide(req_id):
-    if not current_user.is_admin:
+    if not discount_approval.can_decide(current_user):
         abort(403)
     req = db.get_or_404(DiscountRequest, req_id)
     from app.blueprints.finance import routes as fin
@@ -46,7 +71,7 @@ def discount_request_decide(req_id):
 
     # Back to where the answer came from — the bill, or this list. Said as a
     # word, never as an address from the form, so nobody is sent elsewhere.
-    if request.form.get("back") == "bill":
+    if request.form.get("back") == "bill" and _desk(current_user):
         back = url_for("finance.invoice_view", invoice_id=req.invoice_id)
     else:
         back = url_for("finance.discount_requests")

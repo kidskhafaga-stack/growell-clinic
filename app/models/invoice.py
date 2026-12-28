@@ -799,6 +799,12 @@ class DiscountRequest(db.Model):
     amount = db.Column(db.Float, nullable=False, default=0)
     line_gross = db.Column(db.Float, nullable=False, default=0)
     reason = db.Column(db.String(200))
+    # A named discount (the automatic one, or one picked from the list) that
+    # waits instead of a line's own discount: the whole rule goes on the bill
+    # when approved, as it would have without the wait. ``item_id`` is empty.
+    discount_id = db.Column(db.Integer, db.ForeignKey("named_discounts.id",
+                                                      ondelete="SET NULL"),
+                            nullable=True)
     status = db.Column(db.String(10), default="pending", nullable=False,
                        index=True)  # pending | approved | rejected
     requested_by = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
@@ -810,6 +816,7 @@ class DiscountRequest(db.Model):
 
     invoice = db.relationship("Invoice")
     item = db.relationship("InvoiceItem")
+    discount = db.relationship("NamedDiscount")
     requester = db.relationship("User", foreign_keys=[requested_by])
     decider = db.relationship("User", foreign_keys=[decided_by])
 

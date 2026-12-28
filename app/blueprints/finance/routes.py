@@ -2872,7 +2872,8 @@ def _auto_apply_best(invoice, patient, doctor_id=None):
     best = _best_discount(invoice, patient, doctor_id)
     if best is None:
         return None
-    _apply_named_discount(invoice, best)
+    if not _named_discount_with_approval(invoice, best):
+        return None
     flash(t("discounts.auto_applied")
           .replace("{name}", best.display_name(getattr(g, "lang", "ar"))),
           "info")
@@ -3997,7 +3998,7 @@ def _checkout_screen(appt, patient):
         care_charges.apply(invoice, lang=lang)
         disc, auto = _chosen_discount()
         if disc is not None:
-            _apply_named_discount(invoice, disc)
+            _named_discount_with_approval(invoice, disc)
         _apply_coverage(invoice, patient, auto_discount=auto)
         # LOYALTY_PLAN.md ن-٣ — points taken as a discount on this very bill,
         # after the cover and the named discount, so it comes off what the
@@ -4363,6 +4364,22 @@ def _chosen_discount():
         if disc is not None and disc.is_active:
             return disc, False
     return None, True
+
+
+def _named_discount_with_approval(invoice, disc):
+    """Put a named discount on — or, where the clinic asked for it, leave it
+    waiting for whoever says «موافق» (``utils/discount_approval``). True when
+    it went on."""
+    from app.utils import discount_approval
+
+    before = discount_approval.before_named(invoice)
+    _apply_named_discount(invoice, disc)
+    req = discount_approval.hold_named(invoice, disc, current_user, before)
+    if req is None:
+        return True
+    flash(t("discount_ok.named_sent").replace(
+        "{name}", disc.display_name(getattr(g, "lang", "ar"))), "info")
+    return False
 
 
 def _apply_named_discount(invoice, disc):
@@ -4800,6 +4817,7 @@ def invoice_view(invoice_id):
         "finance/invoice_view.html", invoice=invoice, methods=PAYMENT_METHODS,
         # «خصم مستني موافقة» on the lines that wait (`utils/discount_approval`).
         discount_waiting=_discount_waiting(invoice),
+        discount_waiting_named=_discount_waiting_named(invoice),
         reference_methods=REFERENCE_METHODS,
         refund_ctx=_refund_ctx(invoice) if (invoice.paid or 0) > 0 else None,
         refund_made=_refund_just_made(invoice=invoice),
@@ -5463,6 +5481,15 @@ def invoice_item_edit(invoice_id, item_id):
     if waits:
         _discount_sent(waits)
     return redirect(url_for("finance.invoice_view", invoice_id=invoice.id))
+
+
+def _discount_waiting_named(invoice):
+    try:
+        from app.utils import discount_approval
+
+        return discount_approval.waiting_named(invoice)
+    except Exception:  # noqa: BLE001 — the bill opens whatever this says
+        return []
 
 
 def _discount_waiting(invoice):

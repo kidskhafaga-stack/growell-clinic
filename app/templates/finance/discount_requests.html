@@ -36,13 +36,13 @@
     <tr data-discount-row="{{ r.id }}">
       <td><a href="{{ url_for('finance.invoice_view', invoice_id=r.invoice_id) }}" dir="ltr">{{ r.invoice.invoice_number }}</a>
         {% if r.invoice.patient %}<div class="hint" style="margin:0;" dir="auto">{{ r.invoice.patient.full_name }}</div>{% endif %}</td>
-      <td dir="auto">{{ r.item.description if r.item else t('discount_ok.line_gone') }}</td>
+      <td dir="auto">{{ r.item.description if r.item else (t('discount_ok.named_line', name=r.reason) if r.discount_id else t('discount_ok.line_gone')) }}</td>
       <td class="num">{{ r.line_gross|money }}</td>
       <td class="num"><strong>{{ r.amount|money }}</strong> <span style="color:var(--muted);">({{ r.percent }}%)</span></td>
       <td>{{ r.requester.full_name if r.requester else '—' }}
         <div class="hint" style="margin:0;">{{ r.created_at|clinic_stamp if r.created_at else '' }}</div></td>
       <td style="white-space:nowrap;">
-        {% if current_user.is_admin %}
+        {% if discount_can_decide(current_user) %}
         {% for d in ['approve', 'reject'] %}
         <form method="post" action="{{ url_for('finance.discount_request_decide', req_id=r.id) }}" style="display:inline;margin:0;">
           <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -76,7 +76,7 @@
     {% for r in history %}
     <tr>
       <td><a href="{{ url_for('finance.invoice_view', invoice_id=r.invoice_id) }}" dir="ltr">{{ r.invoice.invoice_number }}</a></td>
-      <td dir="auto">{{ r.item.description if r.item else t('discount_ok.line_gone') }}</td>
+      <td dir="auto">{{ r.item.description if r.item else (t('discount_ok.named_line', name=r.reason) if r.discount_id else t('discount_ok.line_gone')) }}</td>
       <td class="num">{{ r.amount|money }} <span style="color:var(--muted);">({{ r.percent }}%)</span></td>
       <td>{% if r.status == 'approved' %}<span class="badge badge--green">{{ t('discount_ok.was_approved') }}</span>
           {% else %}<span class="badge badge--muted">{{ t('discount_ok.was_rejected') }}</span>{% endif %}

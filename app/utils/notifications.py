@@ -791,7 +791,9 @@ def get_notifications(user):
     try:
         _all()
         waiting, answers = _CACHE.get("discounts") or (0, {})
-        if waiting and getattr(user, "is_admin", False):
+        from app.utils import discount_approval
+
+        if waiting and discount_approval.notified(user):
             out.insert(0, {"key": "discount_requests", "module": "finance",
                            "icon": "percent", "severity": "warning",
                            "count": waiting, "endpoint": "finance.discount_requests",

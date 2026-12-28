@@ -806,6 +806,28 @@
              value="{{ values.get('discount_no_approval_over', '') }}" placeholder="0">
     </div>
     <p class="hint">{{ t('discount_ok.setting_hint') }}</p>
+    <div class="form-row checkbox" data-discount-named>
+      <input type="checkbox" id="discount_named_needs_approval" name="discount_named_needs_approval" value="1"
+             {{ 'checked' if values.get('discount_named_needs_approval','0') == '1' else '' }}>
+      <label for="discount_named_needs_approval" style="margin:0;font-weight:400;">{{ t('discount_ok.named_setting') }}</label>
+    </div>
+    <p class="hint">{{ t('discount_ok.named_hint') }}</p>
+    {# Who says «موافق» — ticked by name; none ticked means the admins. #}
+    <fieldset class="form-row" data-discount-approvers style="border:1px solid var(--border, #e5e7eb);border-radius:10px;padding:10px 14px;">
+      <legend style="font-size:.95em;padding:0 6px;">{{ t('discount_ok.who_label') }}</legend>
+      <input type="hidden" name="discount_approvers__present" value="1">
+      {% set _chosen = (values.get('discount_approvers') or '').split(',') %}
+      <div style="display:flex;flex-wrap:wrap;gap:6px 18px;">
+      {% for u in discount_people %}
+        <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;" data-discount-approver="{{ u.id }}">
+          <input type="checkbox" name="discount_approvers" value="{{ u.id }}" {{ 'checked' if u.id|string in _chosen else '' }}>
+          <span>{{ u.full_name or u.username }}</span>
+          <span class="muted" style="font-size:.85em;">({{ t('roles.' ~ u.role) }})</span>
+        </label>
+      {% endfor %}
+      </div>
+    </fieldset>
+    <p class="hint">{{ t('discount_ok.who_hint') }}</p>
     <div class="form-row" data-patient-credit-mode>
       <label for="patient_credit_mode">{{ t('credit.setting') }}</label>
       <select class="select" id="patient_credit_mode" name="patient_credit_mode">

@@ -167,7 +167,7 @@ TOGGLE_KEYS = ["show_logo_login", "show_logo_print", "eta_enabled", "ai_enabled"
                "doctors_see_own_only", "refund_approval_required",
                # A discount past what the desk may give waits for a manager
                # (`utils/discount_approval`). Off unless switched on.
-               "discount_approval_required",
+               "discount_approval_required", "discount_named_needs_approval",
                # Money taken at the desk for today's booking marks it arrived.
                "arrive_on_payment",
                "require_shift_to_collect",
@@ -648,6 +648,12 @@ def _er_places():
     # The number is built in the bed setup, a screen of the beds module.
     return {"n": len(emergency.partitions()["rows"]), "door": module_enabled("beds")}
 
+def _discount_people():
+    from app.utils import discount_approval
+
+    return discount_approval.people()
+
+
 @settings_bp.route("/", methods=["GET", "POST"])
 @admin_required
 def index():
@@ -690,6 +696,15 @@ def index():
         for key in TOGGLE_KEYS:
             Setting.set(key, "1" if request.form.get(key) else "0")
 
+        # Who says «موافق» on a discount — written whenever the box list was
+        # on the form, so unticking everyone hands it back to the admins.
+        if request.form.get("discount_approvers__present"):
+            from app.models import User as _U
+
+            picked = {int(x) for x in request.form.getlist("discount_approvers") if x.isdigit()}
+            real = {u.id for u in _U.query.filter(_U.id.in_(picked or {0}),
+                                                  _U.is_active.is_(True))}
+            Setting.set("discount_approvers", ",".join(str(i) for i in sorted(real)))
         # «ترتيب الكشف» — written only when the form says one of the two, so
         # a save from anywhere that does not carry it leaves it alone.
         if request.form.get("queue_mode") in ("number", "time"):
@@ -786,6 +801,8 @@ def index():
 
     return render_template(
         "settings/index.html", values=values, ai_providers=AI_PROVIDERS,
+        # «مين يقول موافق على الخصم» — everyone who could be named.
+        discount_people=_discount_people(),
         tab_doors=SETTINGS_TAB_DOORS, tab_ids=SETTINGS_TABS,
         # The full book of changes before closing: a hospital's choice.
         trail_offered=open_month_trail.offered(),

@@ -186,6 +186,10 @@ def create_app(config_name="default"):
     app.jinja_env.globals["password_min_length"] = _pw_min
     from app.utils.owner_lock import active as _owner_lock_active
     app.jinja_env.globals["owner_lock_active"] = _owner_lock_active
+    # Who may say «موافق / لا» on a discount (``utils/discount_approval``):
+    # the pop-up's buttons and the bill's are drawn for them only.
+    from app.utils.discount_approval import can_decide as _discount_can_decide
+    app.jinja_env.globals["discount_can_decide"] = _discount_can_decide
     # The licence guard. Armed here rather than in a before_request, because
     # what it protects is the database session and not the request: eighteen
     # of this program's screens write on a plain GET.

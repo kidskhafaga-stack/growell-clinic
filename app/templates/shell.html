@@ -436,9 +436,10 @@
     var ratings = {% if current_user.can_access('messages') %}"{{ url_for('messages.satisfaction_answers') }}"{% else %}""{% endif %};
     var rOne = {{ t('notif.new_rating')|tojson }}, rMany = {{ t('notif.new_rating_n', count='__N__')|tojson }};
     var rOpen = {{ t('notif.open_ratings')|tojson }};
-    {% set _may_disc = current_user.can_access('finance') or current_user.can('cashier') %}
+    {% set _may_ok = discount_can_decide(current_user) %}
+    {% set _may_disc = current_user.can_access('finance') or current_user.can('cashier') or _may_ok %}
     var discountsUrl = {% if _may_disc %}"{{ url_for('finance.discount_requests') }}"{% else %}""{% endif %};
-    var decideUrl = {% if current_user.is_admin %}"{{ url_for('finance.discount_request_decide', req_id=0) }}"{% else %}""{% endif %};
+    var decideUrl = {% if _may_ok %}"{{ url_for('finance.discount_request_decide', req_id=0) }}"{% else %}""{% endif %};
     var csrf = "{{ csrf_token() }}";
     var dOne = {{ t('notif.new_discount')|tojson }}, dMany = {{ t('notif.new_discount_n', count='__N__')|tojson }};
     var dOpen = {{ t('notif.open_discounts')|tojson }}, dBy = {{ t('notif.discount_by')|tojson }};
