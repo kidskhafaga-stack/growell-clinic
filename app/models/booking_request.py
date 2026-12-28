@@ -69,6 +69,7 @@ class BookingRequest(db.Model):
     # possible, any doctor" is a request too.
     doctor_id = db.Column(db.Integer, db.ForeignKey("users.id"), index=True)
     wanted_date = db.Column(db.Date)
+    wanted_time = db.Column(db.String(5))   # «HH:MM» a family picked online
     appt_type = db.Column(db.String(20))
     # The family's words, as they came. The desk decides from these, and
     # stage two's triage will read them.

@@ -61,7 +61,8 @@ def rate(token):
     from app.utils import survey_flow
     if survey_flow.ensure_seeded():
         db.session.commit()
-    done = fb.status == "submitted"
+    from app.utils.feedback import long_open
+    done = fb.status == "submitted" and not long_open(fb)
     low = done and any(v is not None and v <= 2 for v in (
         fb.doctor_rating, fb.service_rating, fb.finance_rating))
     return render_template(
@@ -83,7 +84,8 @@ def submit(token):
     if fb is None:
         return render_template("feedback/rate.html", fb=None,
                                clinic=_clinic_name(getattr(g, "lang", "ar"))), 404
-    if fb.status != "submitted":  # ignore double submissions
+    from app.utils.feedback import long_open
+    if fb.status != "submitted" or long_open(fb):  # ignore double submissions
         # Every answer, built-in or the clinic's own, kept only if it lies on
         # the path the answers themselves draw (``utils/survey_flow``).
         from app.utils import survey_flow

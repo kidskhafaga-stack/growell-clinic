@@ -43,6 +43,10 @@ def _beat():
     if module_enabled("labs"):
         from app.utils import lab_device_import
         lab_device_import.maybe_scan()
+    # The website's free places (WEBSITE_PLAN م-١٧): its requests in, what
+    # is still free out, every few minutes — only when the clinic turned it on.
+    from app.utils import site_outside
+    site_outside.maybe_sync()
     if social.instagram_mode() == "login" and social.instagram_ready():
         social.instagram_token()
         from app.extensions import db

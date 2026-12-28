@@ -392,7 +392,8 @@ def _pull(lang, where):
         token = str(item.get("token") or "")
         taken.append(token)
         fb = Feedback.query.filter_by(token=token).first()
-        if fb is None or fb.status == "submitted":
+        from app.utils.feedback import long_open
+        if fb is None or (fb.status == "submitted" and not long_open(fb)):
             continue
         survey_flow.save(fb, _form(item.get("payload")), lang)
         fb.status = "submitted"

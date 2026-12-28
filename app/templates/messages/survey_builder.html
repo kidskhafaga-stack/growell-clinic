@@ -102,6 +102,38 @@
     </div>
   </div>
 
+  <!-- The quick survey: one question, three buttons on WhatsApp (utils/quick_survey) -->
+  <div class="card gc-scale-in" id="quick" style="margin-bottom:14px;" data-quick-survey="{{ 'active' if quick.active else ('on' if quick.on else 'off') }}">
+    <h2 style="margin-top:0;font-size:1.05rem;"><i class="bi bi-hand-index-thumb"></i> {{ t('quick_survey.title') }}</h2>
+    <p class="hint" style="margin-top:-4px;">{{ t('quick_survey.hint') }}</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;" aria-hidden="true">
+      <span class="badge" style="padding:6px 12px;border-radius:999px;">ممتاز</span>
+      <span class="badge" style="padding:6px 12px;border-radius:999px;">كويس</span>
+      <span class="badge" style="padding:6px 12px;border-radius:999px;">مش كويس</span>
+    </div>
+    <label style="display:flex;gap:8px;align-items:start;font-weight:400;cursor:pointer;margin-bottom:10px;">
+      <input type="checkbox" name="survey_quick" value="1" {{ 'checked' if quick.on }} data-quick-on>
+      <span><strong>{{ t('quick_survey.on') }}</strong><br><span class="hint">{{ t('quick_survey.on_hint') }}</span></span></label>
+    <div class="form-row" style="margin-bottom:8px;">
+      <label>{{ t('quick_survey.long') }}</label>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;">
+        {% for c in ('first', 'all', 'never') %}
+        <label style="display:flex;gap:6px;align-items:center;font-weight:400;cursor:pointer;">
+          <input type="radio" name="survey_quick_long" value="{{ c }}" {{ 'checked' if quick.long == c }}> {{ t('quick_survey.long_' ~ c) }}</label>
+        {% endfor %}
+      </div>
+    </div>
+    {% if quick.on and not quick.active %}
+    <p class="hint" style="margin:0;color:var(--warning,#b7791f);" data-quick-waiting>
+      <i class="bi bi-hourglass-split"></i>
+      {% if not quick.cloud %}{{ t('quick_survey.need_cloud') }}{% elif quick.status in ('PENDING', 'IN_APPEAL') %}{{ t('quick_survey.pending') }}{% else %}{{ t('quick_survey.need_template') }}{% endif %}
+      {% if current_user.is_admin %}<a href="{{ url_for('messages.occasions') }}#meta-templates">{{ t('quick_survey.go_templates') }}</a>{% endif %}
+    </p>
+    {% elif quick.active %}
+    <p class="hint" style="margin:0;color:var(--success,#12855f);" data-quick-live><i class="bi bi-check-circle"></i> {{ t('quick_survey.live') }}</p>
+    {% endif %}
+  </div>
+
   <!-- «شكل الصفحة»: the family's page — a template, a way of moving, corners, a colour -->
   <div class="card gc-scale-in" style="margin-bottom:14px;" data-survey-look
        x-data="{ theme: '{{ look.theme }}', motion: '{{ look.motion }}', corners: '{{ look.corners }}',
