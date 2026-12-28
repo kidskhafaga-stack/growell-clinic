@@ -44,6 +44,33 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
+// Cloudflare's free plan gives the whole account 1,000 KV «list» calls a day,
+// shared with the clinic's other Workers, and the program asks every few
+// minutes. So a queue is listed only when something was put in it since it
+// was last seen empty: a put marks it (`dirty:<q>`), an empty listing notes
+// when (`empty:<q>`). KV can take up to a minute to show a new key
+// everywhere, so a mark within SETTLE_MS of the last empty listing still
+// lists. Two reads instead of a list; reads are 100,000 a day.
+const SETTLE_MS = 60000;
+
+async function markQueue(ns, q) {
+  // Same key twice in a second is refused by KV; that mark is just as fresh.
+  try { await ns.put('dirty:' + q, String(Date.now())); } catch (e) { /* see above */ }
+}
+
+async function listQueue(ns, q, opts) {
+  if (!opts.cursor) {
+    const [m, e] = await Promise.all([ns.get('dirty:' + q), ns.get('empty:' + q)]);
+    if (e && Number(m || 0) <= Number(e) - SETTLE_MS) return { keys: [], list_complete: true };
+  }
+  const started = Date.now();
+  const l = await ns.list(opts);
+  if (!opts.cursor && !l.keys.length) {
+    try { await ns.put('empty:' + q, String(started)); } catch (e) { /* noted a second ago */ }
+  }
+  return l;
+}
+
 function json(body, status = 200, extra = {}) {
   return new Response(JSON.stringify(body), {
     status,
@@ -102,7 +129,7 @@ async function liveAvailability(env) {
   const live = JSON.parse(kept);
   const today = new Date().toISOString().slice(0, 10);
   live.days = live.days.filter((x) => x.d >= today);
-  const listed = await env.SITE.list({ prefix: 'bk:' });
+  const listed = await listQueue(env.SITE, 'bk', { prefix: 'bk:' });
   for (const k of listed.keys) {
     const v = await env.SITE.get(k.name);
     if (!v) continue;
@@ -182,6 +209,7 @@ async function survey(req, env, path) {
     const left = Math.max(60, Math.floor((new Date(row.expires_at) - Date.now()) / 1000));
     await env.SITE.put(`ans:${t}`, JSON.stringify({ token: t, payload: answers,
       submitted_at: new Date().toISOString() }), { expirationTtl: left });
+    await markQueue(env.SITE, 'ans');
     return json({ ok: true });
   }
   if (path === '/api/survey/sync' && req.method === 'POST') {
@@ -201,7 +229,7 @@ async function survey(req, env, path) {
       return json({ ok: true, pushed });
     }
     if (body.action === 'pull') {
-      const listed = await env.SITE.list({ prefix: 'ans:' });
+      const listed = await listQueue(env.SITE, 'ans', { prefix: 'ans:' });
       const answers = [];
       for (const k of listed.keys.slice(0, 500)) {
         const v = await env.SITE.get(k.name);
@@ -349,12 +377,13 @@ export default {
       booking.id = id;
       booking.at = new Date().toISOString();
       await env.SITE.put(`bk:${id}`, JSON.stringify(booking), { expirationTtl: BOOKING_DAYS * 86400 });
+      await markQueue(env.SITE, 'bk');
       return json({ ok: true }, 200, CORS);
     }
 
     if (path === '/api/bookings' && req.method === 'GET') {
       if (!authed(req, env)) return json({ ok: false }, 401);
-      const listed = await env.SITE.list({ prefix: 'bk:' });
+      const listed = await listQueue(env.SITE, 'bk', { prefix: 'bk:' });
       const out = [];
       for (const k of listed.keys) {
         const v = await env.SITE.get(k.name);

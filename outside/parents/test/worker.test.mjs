@@ -198,4 +198,28 @@ await test('the child page draws a rate button only for a well-formed code', asy
   assert.ok(VIEWER.includes('/^[A-Za-z0-9_-]{8,64}$/.test(String(r.t'))
 })
 
+await test('an empty queue is not listed again and again (1,000 lists a day for the account)', async () => {
+  const before = env.CERTS.list.bind(env.CERTS)
+  let lists = 0
+  env.CERTS.list = async (o) => { lists++; return before(o) }
+  try {
+    for (const q of ['q', 'hm', 'ak', 'up']) {
+      await env.CERTS.put('empty:' + q, String(Date.now() - 120000))
+      await env.CERTS.put('dirty:' + q, String(Date.now() - 300000))
+    }
+    for (const k of [...env.CERTS.m.keys()]) if (/^(q|hm|ak|up):/.test(k)) env.CERTS.m.delete(k)
+    for (let i = 0; i < 3; i++) {
+      for (const p of ['/api/reqs', '/api/reads', '/api/asks', '/api/ups']) {
+        const r = await call('GET', p, undefined, true)
+        assert.equal(r.status, 200)
+      }
+    }
+    assert.equal(lists, 0)
+    // Something put: listed.
+    await env.CERTS.put('dirty:q', String(Date.now()))
+    await call('GET', '/api/reqs', undefined, true)
+    assert.equal(lists, 1)
+  } finally { env.CERTS.list = before }
+})
+
 console.log(`${passed} passed`)
