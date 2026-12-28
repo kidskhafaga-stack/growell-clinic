@@ -20,4 +20,7 @@
   <p class="hint" style="margin-top:12px;">
     <i class="bi bi-info-circle"></i> {{ t('update.started_note') }}</p>
 </div>
+{# The same popup as «أعد تشغيل السيرفر»: it counts while update.bat works and
+   says «تم التحديث بنجاح» once the new version answers (utils/restart). #}
+{% if before %}{% with mode='update' %}{% include "main/_server_comeback.html" %}{% endwith %}{% endif %}
 {% endblock %}

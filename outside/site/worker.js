@@ -16,6 +16,7 @@ import SITE_JS from './site_js.js';
 //
 //   GET  /rate/?t=<code>      → the family's page (rate_page.js)
 //   GET  /site.js             → the script the clinic's pages load (site_js.js)
+//   GET  /occasions.js        → the seasons' dates for a site with its own decorations
 //   GET  /api/survey?t=<code> → the clinic's name and logo, the questions
 //   POST /api/survey          → {t, answers}; once per code (public)
 //   POST /api/survey/sync     → {action: push | pull | done} (key)
@@ -165,6 +166,25 @@ async function survey(req, env, path) {
   return null;
 }
 
+// The program's season kinds, by the names a site's own decorations use.
+const OCCASION_KEYS = { ramadan: 'ramadan', eid_fitr: 'eidFitr', eid_adha: 'eidAdha', newyear: 'newyear' };
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+// {ramadan: [[from, to], ...], eidFitr: [...], ...} — every kind present, so
+// a season the clinic took off (or switched off) stops on the site too. A
+// season with no end lasts a day; one with no start is not sent.
+function occasionDates(seasons) {
+  const out = {};
+  for (const k of Object.values(OCCASION_KEYS)) out[k] = [];
+  for (const x of Array.isArray(seasons) ? seasons : []) {
+    const k = x && OCCASION_KEYS[x.kind];
+    if (!k || x.on === false || !DAY.test(String(x.from || ''))) continue;
+    const to = DAY.test(String(x.to || '')) ? x.to : x.from;
+    out[k].push([x.from, to]);
+  }
+  return out;
+}
+
 function newId() {
   const b = new Uint8Array(12);
   crypto.getRandomValues(b);
@@ -186,6 +206,23 @@ export default {
     // the same day.
     if (path === '/site.js' && req.method === 'GET') {
       return new Response(SITE_JS, { headers: {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': 'public, max-age=300', ...CORS } });
+    }
+
+    // The seasons' dates for a website that draws its own decorations (WEBSITE
+    // م-٢٣): its pages load assets/occasions.js (their own dates) and then
+    // this, which replaces the dates with the ones written in the program —
+    // the program decides how long each greeting shows, the site keeps its
+    // look and its wording. Kept apart at publish time, so this never reads
+    // the whole site. Before the first publish it changes nothing.
+    if (path === '/occasions.js' && req.method === 'GET') {
+      const dates = await env.SITE.get('occasions');
+      const body = dates
+        ? '(function(){var d=' + dates + ',O=window.OCCASIONS||{};O.dates=O.dates||{};O.mode=O.mode||{};' +
+          'for(var k in d){O.dates[k]=d[k];O.mode[k]="auto";}O.fromProgram=true;window.OCCASIONS=O;})();\n'
+        : '/* nothing published yet: the page keeps its own dates */\n';
+      return new Response(body, { headers: {
         'Content-Type': 'application/javascript; charset=utf-8',
         'Cache-Control': 'public, max-age=300', ...CORS } });
     }
@@ -215,6 +252,7 @@ export default {
         if (got.tooBig) return json({ ok: false, error: 'too_big' }, 413);
         if (got.bad || !got.value || got.value.version !== VERSION) return json({ ok: false, error: 'bad' }, 400);
         await env.SITE.put('site', JSON.stringify(got.value));
+        await env.SITE.put('occasions', JSON.stringify(occasionDates(got.value.seasons)));
         return json({ ok: true });
       }
       return json({ ok: false }, 405);

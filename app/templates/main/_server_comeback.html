@@ -1,0 +1,107 @@
+{# The popup that waits for the server (utils/restart): a counter, a bar,
+   and the moment the new process answers — «رجع في ١٤ ثانية», or after an
+   update «تم التحديث بنجاح». Shared by the restart and the update pages.
+   Needs: mode ('restart' | 'update'), before (STARTED of the old process),
+   old_version. #}
+<div class="comeback" id="comeback" role="dialog" aria-modal="true" aria-labelledby="comeback-title"
+     data-mode="{{ mode }}" data-before="{{ before }}" data-old="{{ old_version }}"
+     data-health="{{ url_for('main.healthz') }}" data-home="{{ url_for('main.dashboard') }}">
+  <div class="comeback__box gc-scale-in">
+    <div class="comeback__icon" data-comeback-icon><i class="bi bi-arrow-repeat"></i></div>
+    <h2 id="comeback-title" class="comeback__title" data-comeback-title>
+      {{ t('restart.title_' ~ mode) }}</h2>
+    <div class="comeback__num" data-comeback-num dir="ltr">—</div>
+    <div class="comeback__unit">{{ t('restart.seconds_expected') }}</div>
+    <div class="comeback__bar"><span data-comeback-bar></span></div>
+    <p class="comeback__msg" data-comeback-msg role="status" aria-live="polite">{{ t('restart.closing') }}</p>
+    <p class="hint comeback__keep">{{ t('restart.keep_open') }}</p>
+  </div>
+</div>
+<style>
+  .comeback{position:fixed;inset:0;z-index:2000;display:grid;place-items:center;
+    background:color-mix(in srgb, var(--ink) 45%, transparent);backdrop-filter:blur(3px);padding:16px}
+  .comeback__box{background:var(--card);color:var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);
+    width:min(420px,100%);padding:26px 22px;text-align:center;border:1px solid var(--line)}
+  .comeback__icon{font-size:2.4rem;color:var(--green-700);line-height:1}
+  .comeback__icon .bi-arrow-repeat{display:inline-block;animation:comeback-spin 1.2s linear infinite}
+  .comeback.is-done .comeback__icon{color:var(--green-600)}
+  .comeback.is-odd .comeback__icon{color:var(--warning)}
+  @keyframes comeback-spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion: reduce){.comeback__icon .bi-arrow-repeat{animation:none}}
+  .comeback__title{font-size:1.15rem;margin:10px 0 4px}
+  .comeback__num{font-size:3.2rem;font-weight:800;color:var(--green-700);line-height:1.1;font-variant-numeric:tabular-nums}
+  .comeback__unit{font-size:.8rem;color:var(--muted);margin-bottom:12px}
+  .comeback__bar{height:10px;background:var(--surface-2);border-radius:6px;overflow:hidden;margin:0 6px}
+  .comeback__bar span{display:block;height:100%;width:0;border-radius:6px;
+    background:linear-gradient(90deg,var(--green-700),var(--green-500));transition:width 1s linear}
+  .comeback__msg{margin:14px 0 4px;font-weight:700}
+  .comeback__keep{margin:0}
+</style>
+<script>
+(function () {
+  const box = document.getElementById('comeback');
+  if (!box) return;
+  const L = {{ {'closing': t('restart.closing'), 'closed': t('restart.closed'), 'starting': t('restart.starting'),
+               'almost': t('restart.almost'), 'late': t('restart.late'),
+               'back_restart': t('restart.back_restart'), 'back_update': t('restart.back_update'),
+               'same_version': t('restart.same_version'),
+               'title_done_restart': t('restart.title_done_restart'), 'title_done_update': t('restart.title_done_update'),
+               'title_odd': t('restart.title_odd')}|tojson }};
+  const mode = box.dataset.mode, before = box.dataset.before, oldVersion = box.dataset.old;
+  const KEY = 'pp_comeback_secs_' + mode;
+  let expected = mode === 'update' ? 60 : 15;
+  try { const s = parseInt(localStorage.getItem(KEY) || '', 10); if (s) expected = Math.min(300, Math.max(8, s)); } catch (e) {}
+  const $ = (k) => box.querySelector('[data-comeback-' + k + ']');
+  const t0 = Date.now(); let gone = false, back = false;
+
+  function chime() {   // two soft notes; quiet failure where sound is not allowed
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [[880, 0], [1320, 0.18]].forEach(([f, at]) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + at);
+        g.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + at + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + at + 0.5);
+        o.connect(g).connect(ctx.destination); o.start(ctx.currentTime + at); o.stop(ctx.currentTime + at + 0.55);
+      });
+    } catch (e) {}
+  }
+  function tick() {
+    if (back) return;
+    const s = (Date.now() - t0) / 1000, left = Math.ceil(expected - s);
+    $('num').textContent = left > 0 ? left : '…';
+    $('bar').style.width = Math.min(97, s / expected * 100) + '%';
+    $('msg').textContent = s < 3 ? L.closing : (left > 0 ? (gone ? L.starting : L.closed)
+                                                : (s < expected + 90 ? L.almost : L.late));
+    setTimeout(tick, 500);
+  }
+  function done(j) {
+    back = true;
+    const took = Math.round((Date.now() - t0) / 1000);
+    try { localStorage.setItem(KEY, String(took + 3)); } catch (e) {}
+    const odd = mode === 'update' && j.version === oldVersion;
+    box.classList.add(odd ? 'is-odd' : 'is-done');
+    $('icon').innerHTML = odd ? '<i class="bi bi-exclamation-triangle"></i>' : '<i class="bi bi-check-circle-fill"></i>';
+    $('title').textContent = odd ? L.title_odd : L['title_done_' + mode];
+    $('num').textContent = took;
+    $('bar').style.width = '100%';
+    $('msg').textContent = odd ? L.same_version
+      : L['back_' + mode].replace('{n}', took).replace('{version}', j.version || '');
+    if (!odd) chime();
+    setTimeout(() => { location.href = box.dataset.home; }, odd ? 8000 : 3500);
+  }
+  async function poll() {
+    if (back) return;
+    try {
+      const r = await fetch(box.dataset.health, { cache: 'no-store' });
+      if (r.ok) {
+        const j = await r.json();
+        if (j.started && j.started !== before) { done(j); return; }
+      } else gone = true;
+    } catch (e) { gone = true; }
+    setTimeout(poll, 1500);
+  }
+  tick(); setTimeout(poll, 2500);
+})();
+</script>

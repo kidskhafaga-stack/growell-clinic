@@ -101,7 +101,8 @@ def take_meta(raw, signature):
     # before the signature holds.
     if payload.get("object") in ("page", "instagram"):
         return _take_social(raw, signature, payload)
-    if not meta_signature_ok(raw, signature, Setting.get("wa_meta_app_secret", "")):
+    from app.utils.wa_coexist import app_secret
+    if not meta_signature_ok(raw, signature, app_secret()):
         return "forged"
     if Setting.get("wa_inbound_enabled", "0") != "1":
         return "off"

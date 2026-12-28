@@ -182,3 +182,80 @@ def subscribe_app(waba_id):
     except Exception as exc:  # noqa: BLE001
         return False, str(exc)[:120]
     return (True, None) if 200 <= status < 300 else (False, f"http_{status}")
+
+
+# ----------------------------------------------------- one press, linked
+def app_secret():
+    """The Meta app's secret: WhatsApp's own box, else the one the clinic
+    already wrote for Facebook — one Meta app serves all three, so the owner
+    writes it once."""
+    from app.models import Setting
+
+    for key in ("wa_meta_app_secret", "meta_app_secret"):
+        value = (Setting.get(key, "") or "").strip()
+        if value:
+            return value
+    return ""
+
+
+def _trade_code(app_id, secret, code):
+    """Meta's one-time code from Embedded Signup → the clinic's own lasting
+    key (a business-integration token). (token, reason)."""
+    import json
+    import urllib.parse
+    import urllib.request
+
+    from app.utils import whatsapp as wa
+
+    query = urllib.parse.urlencode({"client_id": app_id, "client_secret": secret, "code": code})
+    url = f"https://graph.facebook.com/{wa.GRAPH_VERSION}/oauth/access_token?{query}"
+    try:
+        with urllib.request.urlopen(url, timeout=15) as resp:  # TLS verified
+            body = json.loads(resp.read().decode("utf-8") or "{}")
+    except urllib.error.HTTPError as exc:
+        try:
+            err = (json.loads(exc.read().decode("utf-8", "replace") or "{}").get("error") or {}).get("message")
+        except ValueError:
+            err = None
+        return None, (err or f"http_{exc.code}")[:160]
+    except Exception as exc:  # noqa: BLE001 — network
+        return None, str(exc)[:120]
+    token = (body or {}).get("access_token") or ""
+    return (token, None) if token else (None, "no_token")
+
+
+def finish_link(code, waba_id, phone_id):
+    """After the QR code is scanned: keep the key and the two ids, take the
+    WhatsApp messages in, tie the app to the account, and ask Meta at once
+    for the phone's contacts and old chats (each allowed once, within 24
+    hours — asking now is asking in time). Returns a dict for the screen."""
+    import re
+
+    from app.models import Setting
+
+    code = (code or "").strip()
+    waba_id, phone_id = (waba_id or "").strip(), (phone_id or "").strip()
+    if not code or len(code) > 2000 or not re.fullmatch(r"\d{5,25}", waba_id):
+        return {"ok": False, "why": "bad_answer"}
+    if phone_id and not re.fullmatch(r"\d{5,25}", phone_id):
+        return {"ok": False, "why": "bad_answer"}
+    app_id = (Setting.get("wa_meta_app_id", "") or "").strip()
+    secret = app_secret()
+    if not app_id or not secret:
+        return {"ok": False, "why": "no_app_secret"}
+    token, why = _trade_code(app_id, secret, code)
+    if not token:
+        return {"ok": False, "why": why}
+    Setting.set("wa_cloud_token", token)
+    Setting.set("wa_waba_id", waba_id)
+    if phone_id:
+        Setting.set("wa_cloud_phone_id", phone_id)
+    Setting.set("wa_inbound_enabled", "1")
+    # Sending goes the Cloud way — it only counts in «automatic»; «manual»
+    # stays click-to-send whatever this says (whatsapp.resolve_provider).
+    Setting.set("wa_provider", "cloud_api")
+    db.session.commit()
+    out = {"ok": True, "subscribed": subscribe_app(waba_id)[0]}
+    for kind in SYNC_KEYS:
+        out[kind] = sync(kind)[0] if phone_id or Setting.get("wa_cloud_phone_id", "") else False
+    return out

@@ -293,6 +293,10 @@
     setTimeout(function () { cf.remove(); }, 3000);
   }
   function season(site) {
+    // A site that draws its own decorations (assets/occasions.js, its dates
+    // from /occasions.js) shows them itself: a second greeting from here
+    // would sit on top of it (م-٢٣).
+    if (window.OCCASIONS) return;
     var x = liveSeason(site.seasons || []);
     var boxes = document.querySelectorAll('[data-pp="season"]');
     var old = document.querySelector('.pp-season-top'); if (old) old.remove();

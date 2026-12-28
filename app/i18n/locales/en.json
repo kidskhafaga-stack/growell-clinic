@@ -3774,9 +3774,9 @@
     "waba_id": "WhatsApp account ID (WABA ID)",
     "coexist_title": "The clinic's number on the phone and in the program at once",
     "coexist_hint": "The number keeps working on the WhatsApp Business app on the clinic's phone, and the program sends and receives on it. What reception sends from the phone shows in the conversations here too.",
-    "coexist_connect": "Link the clinic's number",
+    "coexist_connect": "Link WhatsApp",
     "coexist_not_ready": "Enter the App ID and Configuration ID and save; the relay must be set (WA_RELAY_URL and WA_RELAY_KEY).",
-    "coexist_step_ids": "After linking: enter the WhatsApp account ID and the Phone Number ID shown, and your permanent token, and save.",
+    "coexist_step_ids": "Once the code is scanned the program writes the account ID, the line ID and the clinic's key itself. If it was linked outside the program, write them by hand and save.",
     "coexist_subscribe": "Tie the app to the WhatsApp account",
     "coexist_contacts": "Bring in the contacts",
     "coexist_history": "Bring in the old chats",
@@ -3785,7 +3785,15 @@
     "coexist_ok_subscribe": "The app is tied to the WhatsApp account.",
     "coexist_ok_smb_app_state_sync": "Contacts requested — they arrive within minutes.",
     "coexist_ok_history": "Old chats requested — they arrive in the conversations over minutes to hours.",
-    "coexist_failed": "Meta refused: {why}"
+    "coexist_failed": "Meta refused: {why}",
+    "coexist_qr_hint": "Meta's window opens: choose to connect the WhatsApp Business app, type the clinic's number, scan the QR code that appears with the clinic's phone and approve in WhatsApp Business. The program does the rest.",
+    "coexist_wait": "Scan the code with the clinic's phone; this page tells you as soon as it is linked.",
+    "coexist_linking": "Code scanned — the program is finishing the link…",
+    "coexist_done": "✅ Linked: the number works in the program and on the phone together.",
+    "coexist_synced": "The contacts and old chats were requested and will show in the conversations within minutes.",
+    "coexist_not_synced": "The old chats were not requested on their own — press «Pull old chats» below (within 24 hours).",
+    "coexist_link_failed": "The link did not finish — press «Link WhatsApp» again; the reason is in the activity log.",
+    "coexist_no_secret": "The App Secret must be written first (here or in the Facebook settings) for the program to finish the link."
   },
   "update": {
     "do_it": "Close the program and update",
@@ -20853,5 +20861,27 @@
       "patient_vaccines": "Vaccine dose"
     },
     "file_door": "Edits and deletions of this file"
+  },
+  "restart": {
+    "button": "Restart the server",
+    "hint": "The program stops for a few seconds on every device and comes back by itself; the page counts until it is back. Use it after a change, or when the program is slow.",
+    "confirm": "Restart the server?\n\nThe program stops for a few seconds on every device, then comes back by itself and the page refreshes.",
+    "not_here": "This copy was started by hand (start.bat), so once closed it would not come back. The button shows when the program runs as a service (service.bat).",
+    "title_restart": "Restarting the server",
+    "title_update": "Updating",
+    "body": "The server is closing now and comes back by itself in a few seconds.",
+    "seconds_expected": "seconds expected",
+    "closing": "Saving and closing…",
+    "closed": "Closing…",
+    "starting": "Starting again…",
+    "almost": "Almost there… a moment",
+    "late": "Taking longer than expected — if it stays like this, open service.bat and choose «status».",
+    "keep_open": "Keep this page open — it comes back by itself as soon as the server does.",
+    "title_done_restart": "The server is back",
+    "title_done_update": "Updated successfully",
+    "back_restart": "Back in {n} seconds — taking you back to the program.",
+    "back_update": "The program is running version {version} — it took {n} seconds. Taking you back.",
+    "title_odd": "The program is back but the update did not finish",
+    "same_version": "The program came back on the same old version. The black update window says why."
   }
 }
