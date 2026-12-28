@@ -467,42 +467,50 @@
       var box = document.createElement('div');
       box.setAttribute(rating ? 'data-new-rating' : 'data-new-message', n);
       box.setAttribute('role', 'status');
-      box.style.cssText = 'position:fixed;bottom:20px;inset-inline-end:20px;z-index:9999;display:flex;align-items:center;gap:12px;' +
-        'margin-bottom:' + (rating ? '76px;' : '0;') + 'padding:12px 16px;border-radius:12px;background:var(--surface,#fff);color:var(--text,#0f172a);' +
-        'box-shadow:0 10px 30px rgba(15,23,42,.18);border:1px solid var(--border,#e2e8f0);font-size:.95rem;';
-      var txt = document.createElement('span');
-      txt.innerHTML = '<i class="bi bi-' + (rating ? 'star-fill' : 'chat-dots') + '" style="color:' +
-        (rating ? '#f59e0b' : 'var(--primary,#1e6091)') + ';margin-inline-end:6px;"></i>';
-      if (!rating && last && last.ch) {
-        // «رسالة جديدة على واتساب» and, under it, «الأم · سارة أحمد».
-        txt.innerHTML = '<i class="bi ' + (last.icon || 'bi-chat-dots') + '" style="color:var(--primary,#1e6091);margin-inline-end:6px;"></i>';
-        var head = document.createElement('strong');
-        head.textContent = (n > 1 ? many.replace('__N__', n) : one) + ' — ' + last.ch;
-        txt.appendChild(head);
-        if (last.who) {
-          var sub = document.createElement('div');
-          sub.setAttribute('data-new-message-who', '');
-          sub.style.cssText = 'font-size:.85rem;opacity:.8;margin-top:2px;';
-          sub.setAttribute('dir', 'auto');
-          sub.textContent = last.who;
-          txt.appendChild(sub);
-        }
-      } else {
-        txt.appendChild(document.createTextNode(rating ? (n > 1 ? rMany.replace('__N__', n) : rOne)
-                                                       : (n > 1 ? many.replace('__N__', n) : one)));
+      box.className = 'popup-card';
+      box.style.borderInlineStartColor = rating ? '#f59e0b' : 'var(--primary,#1e6091)';
+      // Laid out like the refund pop-up beside it: the title and × on top,
+      // who it is under it, the button at the foot.
+      var head = document.createElement('div'); head.className = 'popup-head';
+      var ic = document.createElement('i');
+      ic.className = 'bi ' + (rating ? 'bi-star-fill' : ((last && last.icon) || 'bi-chat-dots'));
+      ic.style.color = rating ? '#f59e0b' : 'var(--primary,#1e6091)';
+      head.appendChild(ic);
+      var title = document.createElement('strong');
+      var said = rating ? (n > 1 ? rMany.replace('__N__', n) : rOne) : (n > 1 ? many.replace('__N__', n) : one);
+      title.textContent = (!rating && last && last.ch) ? said + ' — ' + last.ch : said;
+      head.appendChild(title);
+      var x = document.createElement('button'); x.type = 'button'; x.className = 'popup-x';
+      x.innerHTML = '<i class="bi bi-x"></i>'; x.setAttribute('aria-label', 'close');
+      x.onclick = function () { box.remove(); };
+      head.appendChild(x);
+      box.appendChild(head);
+      if (!rating && last && last.who) {
+        // «الأم · سارة أحمد»
+        var sub = document.createElement('div'); sub.className = 'popup-body';
+        sub.setAttribute('data-new-message-who', ''); sub.setAttribute('dir', 'auto');
+        sub.textContent = last.who;
+        box.appendChild(sub);
       }
-      box.appendChild(txt);
       var href = rating ? ratings : inbox;
       if (href) {
-        var a = document.createElement('a'); a.href = href; a.className = 'btn btn-primary btn-sm';
-        a.textContent = rating ? rOpen : openTxt; box.appendChild(a);
+        var foot = document.createElement('div'); foot.className = 'popup-foot';
+        if (!(last && last.who) || rating) foot.style.marginTop = '8px';
+        var a = document.createElement('a'); a.href = href; a.className = 'btn btn-primary btn-sm gc-press';
+        a.textContent = rating ? rOpen : openTxt; foot.appendChild(a);
+        box.appendChild(foot);
       }
-      var x = document.createElement('button'); x.type = 'button'; x.innerHTML = '&times;';
-      x.setAttribute('aria-label', 'close');
-      x.style.cssText = 'background:none;border:0;font-size:1.3rem;line-height:1;cursor:pointer;color:inherit;opacity:.6;';
-      x.onclick = function () { box.remove(); };
-      box.appendChild(x);
-      document.body.appendChild(box);
+      // One stack in the corner for everything that pops up: the doctor's
+      // refund pop-up (``utils/popups``) is already there on its page, and a
+      // message or a rating joins it above, never on top of it.
+      var stack = document.querySelector('.popup-stack');
+      if (!stack) {
+        stack = document.createElement('div');
+        stack.className = 'popup-stack';
+        stack.setAttribute('data-live-stack', '');
+        document.body.appendChild(stack);
+      }
+      stack.insertBefore(box, stack.firstChild);
       setTimeout(function () { if (box.parentNode) box.remove(); }, 15000);
     }
     function look() {
