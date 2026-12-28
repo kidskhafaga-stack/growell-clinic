@@ -26,6 +26,11 @@ chose to run it.
 
 # (table, column, column DDL type) introduced by later phases.
 ADDITIONS = [
+    # «مين اللي بعت» (utils/who_wrote): حساب ماسنجر أو إنستجرام بتاع مين في
+    # العيلة، والأب أو الأم اللي في الملف لو هو. فاضيين على كل حساب قديم:
+    # محدّش قال لسه.
+    ("crm_contacts", "relation", "VARCHAR(20)"),
+    ("crm_contacts", "parent_id", "INTEGER"),
     # «موافق» على اقتراح مدى بيحفظ المدى (أ-١٢ «من… لحد…»). فاضي على كل
     # رد قديم، وده معناه يوم واحد زي ما كان.
     ("cardio_followup_decisions", "final_due_to", "DATE"),
