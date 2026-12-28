@@ -207,6 +207,12 @@ def _installed_now():
             "source": "git" if is_clone else ("stamp" if revision else "none")}
 
 
+def _can_restart():
+    from app.utils import restart
+
+    return restart.supported()
+
+
 def _can_hand_off():
     """Read through the module rather than imported by name, so a test that
     patches `updates.can_hand_off` patches what this reads. Importing the
@@ -827,6 +833,8 @@ def index():
         # `{% if can_hand_off %}` is an undefined name — falsy, silent, and
         # the button simply never appears on the machines that can use it.
         can_hand_off=_can_hand_off(),
+        # «أعد تشغيل السيرفر»: only where serve.bat starts it again.
+        can_restart=_can_restart(),
         # Handed over rather than written into the template, so adding a
         # reference is one edit and not two — a picker that has drifted from
         # the list the engine reads offers a clinic a policy it will not get.

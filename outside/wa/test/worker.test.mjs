@@ -79,6 +79,13 @@ const html = await page.text();
 assert.ok(html.includes("appId: '123456789'") && html.includes("config_id: '987654321'"));
 assert.ok(html.includes("featureType: 'whatsapp_business_app_onboarding'"));
 assert.ok(!html.includes(KEY));
+// Opened from the program: the answer goes back to that window's origin only.
+assert.ok(html.includes('const BACK = "";'));
+const back = await (await call('/connect?app=123456789&config=987654321&back=' + encodeURIComponent('http://localhost:5000'))).text();
+assert.ok(back.includes('const BACK = "http://localhost:5000";'));
+assert.ok(back.includes("type: 'pp-wa-linked'") && back.includes('res.authResponse.code'));
+assert.equal((await call('/connect?app=123456789&config=987654321&back=' + encodeURIComponent('javascript:alert(1)'))).status, 400);
+assert.equal((await call('/connect?app=123456789&config=987654321&back=' + encodeURIComponent('http://x/";alert(1);"'))).status, 400);
 // A week-old delivery (the program off that long) is dropped when collecting.
 env.DB.raw.exec('DELETE FROM events');
 env.DB.raw.prepare("INSERT INTO events (id, at, sig, body) VALUES ('aaaaaaaaaa000000000000', '2020-01-01T00:00:00Z', 's', 'b')").run();
