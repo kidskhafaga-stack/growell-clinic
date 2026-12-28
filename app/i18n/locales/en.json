@@ -3924,7 +3924,9 @@
     "discount_answer": "Your discount was answered",
     "discount_answer_n": "{count} discounts answered",
     "discount_said_yes": "Discount approved",
-    "discount_said_no": "Discount rejected"
+    "discount_said_no": "Discount rejected",
+    "wa_templates_approved": "Meta approved {count} message templates — they now send on their own",
+    "wa_templates_rejected": "Meta rejected {count} message templates — they need editing"
   },
   "analytics": {
     "title": "Patient analytics",
@@ -21027,7 +21029,10 @@
     "with_image": "with a picture on top",
     "with_buttons": "with buttons",
     "img_own": "the template's picture",
-    "img_logo": "the clinic's logo"
+    "img_logo": "the clinic's logo",
+    "news_approved": "Meta approved — these now send on their own:",
+    "news_rejected": "Meta rejected — edit the text and send it again:",
+    "following": "{n} templates are waiting for Meta. The program asks by itself every {minutes} minutes and puts the answer in the bell."
   },
   "quick_survey": {
     "title": "Quick survey with buttons on WhatsApp",

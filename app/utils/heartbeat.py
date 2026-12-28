@@ -8,6 +8,8 @@ answers — never before, so no screen waits on a mail server — this:
   (``mail_channel.maybe_poll``, its turn taken with ``Setting.swap``);
 * sends the saved reports that send themselves, each period once
   (``report_schedule.maybe_send``, REPORTS_PLAN.md ت-٤);
+* reads Meta's answer on the WhatsApp templates still waiting for one,
+  every half hour while any waits (``wa_meta_templates.maybe_follow``);
 * renews Instagram's 60-day token when it is near its end
   (``social.instagram_token``), so an account nobody answered for a month
   does not quietly go dark.
@@ -28,6 +30,10 @@ def _beat():
     if routing.sweep()["assigned"] or routing.config()["mode"] == "auto":
         from app.extensions import db
         db.session.commit()
+    # The templates waiting for Meta's answer (CONNECTHUB_PLAN §13): read
+    # back every half hour while any waits, the answer put in the bell.
+    from app.utils import wa_meta_templates
+    wa_meta_templates.maybe_follow()
     # Saved reports that send themselves, each period once.
     from app.utils import report_schedule
     report_schedule.maybe_send()

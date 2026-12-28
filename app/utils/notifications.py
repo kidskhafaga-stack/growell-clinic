@@ -167,6 +167,24 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # Meta answered on a WhatsApp template (wa_meta_templates.maybe_follow):
+    # approved ones send themselves from now on; a rejected one needs a look.
+    try:
+        from app.utils import wa_meta_templates
+        told = wa_meta_templates.news()
+        if told["rejected"]:
+            items.append({"key": "wa_templates_rejected", "module": "messages",
+                          "icon": "x-octagon", "severity": "warning",
+                          "count": len(told["rejected"]), "endpoint": "messages.occasions",
+                          "kwargs": {"_anchor": "meta-templates"}})
+        if told["approved"]:
+            items.append({"key": "wa_templates_approved", "module": "messages",
+                          "icon": "patch-check", "severity": "info",
+                          "count": len(told["approved"]), "endpoint": "messages.occasions",
+                          "kwargs": {"_anchor": "meta-templates"}})
+    except Exception:  # noqa: BLE001
+        pass
+
     try:
         from app.models import StoreItem
         low = sum(1 for i in StoreItem.query.filter_by(is_active=True).all() if i.is_low)
