@@ -203,7 +203,7 @@
             <form method="post" action="{{ url_for('finance.discount_request_decide', req_id=dw.id) }}" class="no-print" style="display:inline;margin:0;">
               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
               <input type="hidden" name="decision" value="{{ d }}">
-              <input type="hidden" name="next" value="{{ url_for('finance.invoice_view', invoice_id=invoice.id) }}">
+              <input type="hidden" name="back" value="bill">
               <button class="btn btn-sm {{ 'btn-primary' if d == 'approve' else 'btn-outline' }} gc-press" type="submit">{{ t('discount_ok.' ~ d) }}</button>
             </form>
             {% endfor %}

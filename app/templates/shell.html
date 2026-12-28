@@ -483,10 +483,11 @@
                 one: aOne, many: aMany, href: discountsUrl, open: dOpen }
     };
     function decideForm(id, decision, label, primary) {
-      // «موافق / لا» from the pop-up itself — the same form the list posts.
+      // «موافق / لا» from the pop-up itself — the same form the list posts;
+      // the answer lands on the bill, where the discount shows.
       var f = document.createElement('form');
       f.method = 'post'; f.action = decideUrl.replace('/0/', '/' + id + '/'); f.style.margin = '0';
-      [['csrf_token', csrf], ['decision', decision], ['next', location.pathname + location.search]].forEach(function (kv) {
+      [['csrf_token', csrf], ['decision', decision], ['back', 'bill']].forEach(function (kv) {
         var h = document.createElement('input'); h.type = 'hidden'; h.name = kv[0]; h.value = kv[1]; f.appendChild(h);
       });
       var b = document.createElement('button'); b.type = 'submit';

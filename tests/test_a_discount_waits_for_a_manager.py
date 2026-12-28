@@ -169,5 +169,19 @@ def test_the_answer_never_sends_anyone_to_another_site(clinic, bill):
     with clinic["app"].app_context():
         req_id = DiscountRequest.query.one().id
     r = boss.post(f"/finance/discount-requests/{req_id}/decide",
-                  data={"decision": "reject", "next": "//evil.example/x"})
+                  data={"decision": "reject", "next": "//evil.example/x", "back": "//evil.example/y"})
     assert r.status_code == 302 and "evil" not in r.headers["Location"]
+    assert r.headers["Location"].endswith("/finance/discount-requests")
+
+
+def test_from_the_bill_the_answer_lands_on_the_bill(clinic, bill):
+    from app.models import DiscountRequest
+
+    acct = clinic["sign_in"]("acct")
+    _edit(acct, bill, 50)
+    boss = clinic["sign_in"]("boss")
+    with clinic["app"].app_context():
+        req_id = DiscountRequest.query.one().id
+    r = boss.post(f"/finance/discount-requests/{req_id}/decide",
+                  data={"decision": "approve", "back": "bill"})
+    assert r.headers["Location"].endswith(f"/finance/invoices/{bill['invoice']}")
