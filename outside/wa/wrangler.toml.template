@@ -1,0 +1,16 @@
+# Copy to wrangler.toml and deploy (`npx wrangler deploy`). The queue is the
+# Worker's own Durable Object (SQLite), so there is nothing to create first.
+# The key is NOT written here: the clinic's owner puts WA_RELAY_KEY himself
+# (`npx wrangler secret put WA_RELAY_KEY`, or the Worker's «Variables and
+# Secrets» in Cloudflare's dashboard).
+name = "clinic-wa"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[durable_objects.bindings]]
+name = "RELAY"
+class_name = "Relay"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Relay"]

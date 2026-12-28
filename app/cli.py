@@ -398,6 +398,20 @@ def register_commands(app):
             f"Dispatched {res['sent']} (skipped {res['skipped']}) "
             f"of {res['considered']} due.", fg="green")
 
+    @app.cli.command("wa-relay-pull")
+    def wa_relay_pull_cmd():
+        """Collect WhatsApp deliveries waiting on the Cloudflare relay."""
+        from app.utils import wa_relay
+        if not wa_relay.configured():
+            click.secho("WA_RELAY_URL / WA_RELAY_KEY are not set in clinic.env.", fg="yellow")
+            return
+        try:
+            res = wa_relay.pull()
+        except wa_relay.RelayError as exc:
+            click.secho(f"Relay pull failed: {exc.reason}", fg="red")
+            raise SystemExit(1)
+        click.secho(f"Taken {res['taken']}, forged {res['forged']}, off {res['off']}.", fg="green")
+
     @app.cli.command("survey-sync")
     def survey_sync_cmd():
         """Send waiting surveys to the page outside, and collect answers."""

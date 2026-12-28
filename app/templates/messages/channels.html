@@ -82,6 +82,7 @@
       <p class="hint" style="margin:8px 0 0;">{{ t('social.callback') }} <code dir="ltr" data-social-hook>{{ social_hook }}</code>
         · {{ t('social.verify_token') }} <code dir="ltr">{{ meta.verify_token or '—' }}</code>
         <label style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:6px;"><input type="checkbox" name="regen_meta" value="1"> {{ t('social.regen') }}</label></p>
+      {% if social_via_relay %}<p class="hint" style="margin:6px 0 0;max-width:72ch;" data-social-via-relay><i class="bi bi-cloud-arrow-down"></i> {{ t('social.via_relay') }}</p>{% endif %}
       <p class="hint" style="margin:6px 0 0;max-width:72ch;">{{ t('social.meta_steps') }}</p>
     </fieldset>
     <fieldset style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;scroll-margin-top:80px;" id="connect-instagram" data-ig-fields>

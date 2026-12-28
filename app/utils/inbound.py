@@ -36,7 +36,10 @@ def normalize_meta(payload):
 
 def _meta_message(m):
     mtype = m.get("type")
-    item = {"from_phone": m.get("from"), "text": None, "button_id": None, "media": None}
+    # The id too: Meta delivers again when it is not sure it was taken, and
+    # the old chats (``wa_coexist``) can carry a message already filed.
+    item = {"from_phone": m.get("from"), "text": None, "button_id": None, "media": None,
+            "msg_id": m.get("id")}
     if mtype == "text":
         item["text"] = (m.get("text") or {}).get("body")
     elif mtype == "interactive":

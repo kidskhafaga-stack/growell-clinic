@@ -46,21 +46,15 @@ def meta_verify():
 @limit("webhook", WEBHOOK_PER_MINUTE)
 def meta_receive():
     # Proved first, read second. The signature covers the raw bytes, so it has
-    # to be checked before anything parses or re-serialises them.
-    if not meta_signature_ok(request.get_data(),
-                             request.headers.get("X-Hub-Signature-256"),
-                             Setting.get("wa_meta_app_secret", "")):
+    # to be checked before anything parses or re-serialises them. The same
+    # path takes what the Cloudflare relay collects (``utils/wa_relay``).
+    from app.utils.wa_relay import take_meta
+
+    verdict = take_meta(request.get_data(), request.headers.get("X-Hub-Signature-256"))
+    if verdict == "forged":
         abort(403)
-    if not _enabled():
+    if verdict == "off":
         return "", 200
-    payload = request.get_json(silent=True) or {}
-    for item in inbound.normalize_meta(payload):
-        inbound.handle_inbound(item, "cloud_api")
-    # The same webhook carries delivery receipts for what the clinic sent.
-    # They were being dropped, which is why no message here could ever say
-    # more than "the provider accepted it".
-    for item in inbound.normalize_meta_statuses(payload):
-        inbound.apply_status(item)
     db.session.commit()
     return jsonify(ok=True)
 
