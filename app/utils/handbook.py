@@ -4998,6 +4998,19 @@ SECTIONS = [
              "says so in red and the program does not send it (it is logged as "
              "not sent). Any change to the questions goes up at once to the "
              "surveys not answered yet."),
+            ("<b>سياسة الخصوصية:</b> الـ Worker بتاع الموقع بيقدّم سياسة "
+             "خصوصية العيادة على ‎/privacy‎ (عربي) و‎/privacy?lang=en‎ "
+             "(إنجليزي)، باسم العيادة وعنوانها وتليفونها من آخر «انشر على "
+             "الموقع». ده العنوان اللي بيتكتب في Meta في «Privacy policy URL»، "
+             "و‎/privacy#delete‎ في «User data deletion»، قبل مراجعة التطبيق "
+             "اللي بيشيل رسايل واتساب وماسنجر وإنستجرام.",
+             "<b>Privacy policy:</b> the website's Worker serves the clinic's "
+             "privacy policy at /privacy (Arabic) and /privacy?lang=en "
+             "(English), with the clinic's name, address and phone from the "
+             "last «Publish to the website». That address goes in Meta's "
+             "«Privacy policy URL», and /privacy#delete in «User data "
+             "deletion», before the review of the app that carries the "
+             "clinic's WhatsApp, Messenger and Instagram messages."),
             ("<b>التقييم على صفحة الأهل:</b> لعيادة رافعة «الأهل أونلاين»: في "
              "شاشة الاستبيان (الرسائل ← الاستبيان) اختار «زرار ⭐ قيّم الزيارة على "
              "صفحة الأهل». الاستبيان بيترفع على نفس صفحة الأهل (‎/rate/‎) بمفاتيحها "
