@@ -163,4 +163,35 @@ assert.equal((await call('/api/site', { method: 'PUT', headers: auth, body: JSON
 assert.equal((await (await call('/api/availability')).json()).mode, 'number');
 assert.equal((await call('/api/site', { method: 'PUT', headers: auth, body: JSON.stringify(site) })).status, 200);
 assert.equal((await (await call('/api/availability')).json()).off, true);
+
+// The free plan's 1,000 «list» calls a day: an empty queue is listed once,
+// then not again until something is put in it (or within a minute of that).
+{
+  const ns = kv();
+  let lists = 0;
+  const realList = ns.list;
+  ns.list = async (o) => { lists++; return realList(o); };
+  const e2 = { SITE: ns, SITE_SYNC_KEY: KEY };
+  const c2 = (path, init = {}) => worker.fetch(new Request('https://site.example' + path, init), e2);
+  const pull = async () => (await (await c2('/api/bookings', { headers: auth })).json()).bookings;
+  assert.equal((await pull()).length, 0);
+  assert.equal(lists, 1);
+  // Long after: the program asks again and again — no list.
+  ns.m.set('empty:bk', String(Date.now() - 120000));
+  ns.m.set('dirty:bk', String(Date.now() - 300000));
+  for (let i = 0; i < 5; i++) assert.equal((await pull()).length, 0);
+  assert.equal(lists, 1);
+  // A family books: listed, taken, cleared — then quiet again.
+  assert.equal((await c2('/api/booking', { method: 'POST', headers: { 'CF-Connecting-IP': '9.9.9.9' },
+    body: JSON.stringify({ name: 'أم سلمى', phone: '01001234579' }) })).status, 200);
+  const got = await pull();
+  assert.equal(got.length, 1);
+  await c2('/api/bookings/done', { method: 'POST', headers: auth, body: JSON.stringify({ ids: got.map((b) => b.id) }) });
+  assert.equal((await pull()).length, 0);
+  const n = lists;
+  ns.m.set('empty:bk', String(Date.now() + 1));
+  ns.m.set('dirty:bk', String(Date.now() - 61000));
+  assert.equal((await pull()).length, 0);
+  assert.equal(lists, n);
+}
 console.log('site worker: ok');
