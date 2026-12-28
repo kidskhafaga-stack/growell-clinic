@@ -57,7 +57,7 @@ REASON_MAX = 200
 def take(user, patient_id=None, contact_name=None, contact_phone=None,
          doctor_id=None, wanted_date=None, appt_type=None, message=None,
          source="desk", ip_address=None, conversation_key=None,
-         lead_id=None, campaign=None):
+         lead_id=None, campaign=None, wanted_time=None):
     """Record a request. Raises ``ValueError`` when it names nobody — a
     request nobody can be booked for or called back about is not one."""
     name = (contact_name or "").strip()[:NAME_MAX] or None
@@ -69,6 +69,7 @@ def take(user, patient_id=None, contact_name=None, contact_phone=None,
         contact_name=None if patient_id else name,
         contact_phone=None if patient_id else phone,
         doctor_id=doctor_id or None, wanted_date=wanted_date,
+        wanted_time=wanted_time or None,
         appt_type=appt_type or None,
         message=(message or "").strip() or None,
         source=source if source in REQUEST_SOURCES else "desk",

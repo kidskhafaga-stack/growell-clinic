@@ -271,6 +271,19 @@ SECTIONS = [
              "الكشف.",
              "<b>First available slot</b> is computed from the doctors' "
              "schedules and the consultation length."),
+            ("<b>منهم أونلاين:</b> في «جداول عمل الأطباء» جنب «أقصى عدد مرضى» تقدر تكتب كام مكان "
+             "منهم للحجز من الموقع وبوابة الأهل (مثلاً أقصى ٣٠، منهم ١٠ أونلاين). الاستقبال بيحجز "
+             "الباقي (٢٠)، وطلب الأهل الأونلاين بيتحجز في أماكن الأونلاين. ويوم الكشف نفسه، اللي "
+             "فضل من أماكن الأونلاين بيتفتح للاستقبال والحالات اللي بتيجي من غير حجز علشان ما يضيعش "
+             "مكان. وجنبها «الأونلاين يبدأ من»: الطبيب بيحدد الأهل يحجزوا أونلاين من أنهي ساعة (لو الحجز بالتوقيت، مثلاً من ٥:٠٠) أو من أنهي رقم (لو بالدور، مثلاً من رقم ١١)، واللي قبله للعيادة. سيبهم فاضيين لو مش عايز تقسيم — الحجز بيفضل زي ما هو.",
+             "<b>Of them online:</b> in «Doctor schedules», next to «Max patients», write how many of "
+             "those places are for booking from the website and the family's page (say max 30, of them "
+             "10 online). The desk books the rest (20), and a family's online request books into the "
+             "online places. On the day itself, whatever online left unused opens to the desk and the "
+             "walk-ins, so no place is lost. Next to it, «Online starts at»: the doctor sets the time families "
+             "book online from (booking by time, say from 5:00) or the turn number (booking by turn, say "
+             "from turn 11); what comes before is the clinic's. Leave both empty for no split — booking "
+             "stays as it was."),
             ("الترتيب <b>بالدور (رقم)</b> أو <b>بالتوقيت المحجوز</b> — اختيار "
              "المدير من الإعدادات؛ وفيه أولوية حجز للحالات الخاصة.",
              "Order by <b>queue number</b> or <b>booked time</b> — the admin "
@@ -5130,6 +5143,19 @@ SECTIONS = [
              "Instagram, Telegram, TikTok and the clinic's e-mail — each "
              "conversation shows its channel, and a reply goes out on the "
              "channel the family last wrote from."),
+            ("<b>الجرس بيتحدّث لوحده</b>: أي صفحة مفتوحة في البرنامج بتسأل كل دقيقة "
+             "(وهي قدامك على الشاشة)، فعدد الجرس بيتغيّر من غير ما تعمل تحديث، ولما "
+             "توصل رسالة جديدة من واتساب أو ماسنجر أو إنستجرام بيطلع تحت «وصلت رسالة "
+             "جديدة» بزرار «افتح الرسايل» وصوت خفيف. ونفس السؤال ده بيجيب الرسايل "
+             "اللي مستنية على الوسيط (Cloudflare)، فطول ما البرنامج مفتوح على أي "
+             "جهاز الرسالة بتوصل في حدود دقيقة.",
+             "<b>The bell updates itself</b>: any open page of the program asks "
+             "once a minute (while it is on screen), so the bell's count changes "
+             "without a reload, and when a new WhatsApp, Messenger or Instagram "
+             "message arrives «A new message arrived» shows at the bottom with an "
+             "«Open messages» button and a soft chime. The same look collects "
+             "what waits on the relay (Cloudflare), so while the program is open "
+             "on any computer a message arrives within about a minute."),
             ("<b>توزيع المحادثات</b> (الصندوق ← «إعدادات التوزيع»): يدوي، أو البرنامج "
              "يقترح مين ياخد المحادثة وحد يوافق بدوسة، أو يوزّع لوحده — بقواعد "
              "بتعدّلها: مين بياخد محادثات، ولموضوع معيّن (شكوى، نتيجة، سعر…) أو "
@@ -5783,6 +5809,23 @@ SECTIONS = [
              "that closes at midday); «Saturday's for every day» fills the rest. The website shows the table "
              "and tells parents «Open now» or «Closed now». All of it reaches the website when you press "
              "«Publish to the website»."),
+            ("<b>الحجز من الموقع بالمواعيد الفاضية بس:</b> في «إدارة موقعك» ← «مواعيد العمل» علّم "
+             "«اعرض المواعيد الفاضية بس على الموقع» (مقفولة لحد ما تفتحها). لو العيادة بتحجز بالتوقيت "
+             "(«ترتيب الكشف» في الإعدادات) الأهل بيشوفوا الأيام وبعدين الساعات الفاضية بس؛ ولو بالدور "
+             "بيشوفوا الأيام وكام مكان فاضل في كل يوم، واليوم الكامل بيظهر مشطوب. ده محسوب من جداول "
+             "عمل الأطباء والإجازات والمحجوز و«أقصى عدد مرضى» و«منهم أونلاين». البرنامج كل كام "
+             "دقيقة بيسحب طلبات الموقع لـ«طلبات المواعيد» (بالساعة اللي الأهل اختاروها) ويبعت "
+             "الفاضي من جديد، والموقع نفسه مش بيدّي نفس المكان لاتنين. الشاشة بتوريك أول ٧ أيام "
+             "زي ما الأهل شايفينها.",
+             "<b>Booking from the website with free places only:</b> under «Your website» → «Opening "
+             "hours» tick «Show only the free places on the website» (off until you turn it on). When "
+             "the clinic books by time («Queue order» in the settings) families see the days, then only "
+             "the free times; by turn, they see the days and how many places are left on each, a full "
+             "day crossed out. It is worked out from the doctors' schedules, their time off, what is "
+             "booked, «Max patients» and «Of them online». Every few minutes the program brings the "
+             "site's requests into «Booking requests» (with the time the family picked) and sends what "
+             "is free again, and the site itself never gives one place to two families. The screen "
+             "shows the first 7 days as families see them."),
             ("<b>موقع ليه زينة مناسبات خاصة بيه:</b> لو صفحات موقعك فيها زينتها هي (زي موقع GROWELL: "
              "فانوس رمضان وبلالين العيد وتلج رأس السنة)، المواسم اللي في البرنامج بتتحكم في "
              "<b>مدة الظهور</b> بس — من إمتى لإمتى — والشكل والكلام بيفضلوا بتوع الموقع. رمضان "
