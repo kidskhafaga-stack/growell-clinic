@@ -2367,6 +2367,20 @@ def _save_app_icon(file, po):
     return name
 
 
+def _link_ask_ctx():
+    """أ-١٨ — the WhatsApp «بوابة الأهل» card: the mode, whether messages go
+    out on their own, and the clinic's number for the website's button."""
+    from app.utils import parents_link_ask as pla
+    from app.utils import parents_outside as po
+    from app.utils import whatsapp as wa
+
+    number = "".join(ch for ch in (Setting.get(po.WHATSAPP_KEY) or "") if ch.isdigit())
+    if number.startswith("0"):
+        number = "20" + number[1:]
+    return {"link_mode": pla.mode(), "wa_number": number,
+            "wa_auto": wa.resolve_provider(wa.get_config(), "parents_link") != "web"}
+
+
 @settings_bp.route("/parents-online", methods=["GET", "POST"])
 @admin_required
 def parents_online():
@@ -2506,6 +2520,16 @@ def parents_online():
             db.session.commit()
             flash(t("parents_online.saved"), "success")
             return redirect(url_for("settings.parents_online") + "#uploads")
+        if action == "link_ask":
+            from app.utils import parents_link_ask as pla
+            before, after = pla.mode(), request.form.get("link_mode", "off")
+            pla.save(after)
+            if pla.mode() != before:
+                ActivityLog.record("parents_online.link_ask", user_id=current_user.id,
+                                   entity="setting", detail=f"{before} → {pla.mode()}", ip_address=client_ip())
+            db.session.commit()
+            flash(t("parents_online.saved"), "success")
+            return redirect(url_for("settings.parents_online") + "#link-ask")
         if action == "questions":
             from app.utils import parents_questions as pq
             before, after = pq.on(), request.form.get("qa_on") == "1"
@@ -2559,7 +2583,7 @@ def parents_online():
                            pay_cfg=pr.pay_config(),
                            req_module={k: pr._module_on(k) for k in pr.KINDS}, services=services,
                            read_kinds=prd.KINDS, read_cfg=prd.config(), read_module=prd.module_on(),
-                           read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on(), qa_on=_qa_on(), qa_module=_qa_module(),
+                           read_labels=prd.labels(getattr(g, "lang", "ar")), ups_on=pu.on(), qa_on=_qa_on(), qa_module=_qa_module(), **_link_ask_ctx(),
                            app_form={k: Setting.get(k) or "" for k in (po.SHORT_KEY, po.SHORT_EN_KEY)},
                            logo_size=po.logo_size(), app_numbers=app_numbers,
                            custom_icon=bool(po.custom_icon_path()),
