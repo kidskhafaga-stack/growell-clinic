@@ -22,6 +22,49 @@
   </div>
 </div>
 
+{# أ-١٨ — «بوابة الأهل» from WhatsApp that the program did not send by itself. #}
+{% if link_mode != 'off' or link_asks %}
+<div class="card gc-scale-in" id="link-asks" style="margin-bottom:16px;" data-link-asks>
+  <div style="display:flex;gap:10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;margin-bottom:6px;">
+    <h3 style="margin:0;"><i class="bi bi-link-45deg"></i> {{ t('parents_link.list_title') }}
+      {% if link_asks %}<span class="badge badge--warning">{{ link_asks|length }}</span>{% endif %}</h3>
+    <span class="hint">{{ t('parents_link.mode_' ~ link_mode) }}{% if current_user.is_admin %} ·
+      <a href="{{ url_for('settings.parents_online') }}#link-ask">{{ t('parents_req.settings') }}</a>{% endif %}</span>
+  </div>
+  {% if link_asks %}
+  <table class="table pr-table" style="min-width:760px;">
+    <colgroup><col style="width:18%"><col style="width:30%"><col style="width:22%"><col style="width:30%"></colgroup>
+    <thead><tr><th>{{ t('parents_link.col_number') }}</th><th>{{ t('parents_link.col_family') }}</th>
+      <th>{{ t('parents_link.col_why') }}</th><th></th></tr></thead>
+    <tbody>
+    {% for a in link_asks %}
+    <tr data-link-ask="{{ a.id }}">
+      <td class="one" dir="ltr" style="text-align:start;">{{ a.phone }}
+        <span class="sub">{{ a.asked_at|clinic_stamp if a.asked_at else '' }}</span></td>
+      <td class="one who">{% if a.family %}{{ a.family.display_name(current_lang) }}
+        <span class="sub">{{ a.family.patients|map(attribute='full_name')|join(' · ') }}</span>
+        {% else %}<span class="hint">{{ t('parents_link.no_family') }}</span>{% endif %}</td>
+      <td class="one"><span class="sub" style="font-size:.85rem;">{{ t('parents_link.why_' ~ (a.why or 'approve')) }}</span></td>
+      <td><div class="pr-acts">
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="ask_id" value="{{ a.id }}">
+          {% if a.family %}
+          <button class="btn btn-sm btn-primary gc-press pr-main" name="action" value="link_send"><i class="bi bi-send"></i> {{ t('parents_link.send') }}</button>
+          {% else %}
+          <button class="btn btn-sm btn-outline gc-press pr-main" name="action" value="link_rematch"><i class="bi bi-arrow-repeat"></i> {{ t('parents_link.rematch') }}</button>
+          {% endif %}
+          <button class="btn btn-sm btn-outline gc-press pr-side" name="action" value="link_close" title="{{ t('parents_link.close') }}"><i class="bi bi-x-lg"></i></button>
+        </form></div></td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint" style="margin:8px 0 0;">{{ t('parents_link.list_hint') }}</p>
+  {% else %}
+  <p class="placeholder-soft" style="margin:4px 0 0;">{{ t('parents_link.list_empty') }}</p>
+  {% endif %}
+</div>
+{% endif %}
+
 {% if not offered %}
 <div class="alert alert--info" data-none-offered>{{ t('parents_req.none_offered') }}</div>
 {% endif %}

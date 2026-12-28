@@ -104,6 +104,20 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # A family wrote «بوابة الأهل» on WhatsApp and the program could not send
+    # the page on its own (أ-١٨): a person sends it or closes it.
+    try:
+        from app.utils import parents_link_ask
+        if parents_link_ask.mode() != "off":
+            n = parents_link_ask.waiting_count()
+            if n:
+                items.append({"key": "parents_link_asks", "module": "patients",
+                              "icon": "link-45deg", "severity": "warning",
+                              "count": n, "endpoint": "patients.parents_requests",
+                              "kwargs": {"_anchor": "link-asks"}})
+    except Exception:  # noqa: BLE001
+        pass
+
     # A family asked the doctor from its page (أ-١٣) and nobody has answered.
     # Counted while the clinic offers it (the switch is read with every page,
     # so an off clinic pays nothing); once it is off, the patients list still

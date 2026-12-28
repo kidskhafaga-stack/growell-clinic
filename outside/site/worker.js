@@ -1,5 +1,6 @@
 import RATE_PAGE from './rate_page.js';
 import SITE_JS from './site_js.js';
+import { privacyPage } from './privacy_page.js';
 
 // The clinic's website side (WEBSITE_PLAN.md م-٤): a Cloudflare Worker with
 // one KV namespace (binding SITE) and one secret (SITE_SYNC_KEY).
@@ -16,6 +17,7 @@ import SITE_JS from './site_js.js';
 // page and the same moves as the survey page on Vercel (outside/survey), so
 // the program talks to either the same way:
 //
+//   GET  /privacy[?lang=en]   → the clinic's privacy policy (privacy_page.js, م-٢٥)
 //   GET  /rate/?t=<code>      → the family's page (rate_page.js)
 //   GET  /site.js             → the script the clinic's pages load (site_js.js)
 //   GET  /occasions.js        → the seasons' dates for a site with its own decorations
@@ -289,6 +291,15 @@ export default {
       return new Response(RATE_PAGE, { headers: {
         'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store',
         'Referrer-Policy': 'no-referrer', 'X-Robots-Tag': 'noindex, nofollow' } });
+    }
+    // The clinic's privacy policy (م-٢٥): the address Meta asks for before it
+    // reviews the app that carries the clinic's messages, and the page a
+    // family reads. The clinic's name and phone are what it last published.
+    if (path === '/privacy' && req.method === 'GET') {
+      let site = null;
+      try { site = JSON.parse((await env.SITE.get('site')) || 'null'); } catch (e) { site = null; }
+      return new Response(privacyPage(site, url.searchParams.get('lang') === 'en' ? 'en' : 'ar'), {
+        headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=300' } });
     }
     if (path.startsWith('/api/survey')) {
       const answered = await survey(req, env, path);
