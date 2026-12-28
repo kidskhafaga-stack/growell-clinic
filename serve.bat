@@ -52,8 +52,28 @@ REM --- Serve, in the foreground ---
 REM The task must stay attached to this process: the Scheduler decides the
 REM task has ended when this window exits, and "restart on failure" is only
 REM meaningful while it is still holding on to it.
+REM --- "Restart the server" from the settings (app/utils/restart.py) ---
+REM The program says it was started here, so it offers the button; asked to
+REM restart, it leaves logs\restart.request and closes. Finding that note we
+REM match the database again and serve again at once, instead of waiting for
+REM the watchdog's next look. A program that stops without the note stops
+REM exactly as before.
+set "PEDIAPRO_SERVICE=1"
+:serve
 echo [%date% %time%] serving >> "%LOG%"
 "%PY%" run.py >> "%LOG%" 2>&1
+set "CODE=!errorlevel!"
 
-echo [%date% %time%] stopped with code %errorlevel% >> "%LOG%"
-exit /b %errorlevel%
+if exist "%~dp0logs\restart.request" (
+  del /q "%~dp0logs\restart.request" >nul 2>nul
+  echo [%date% %time%] restart asked from the program - starting again >> "%LOG%"
+  "%PY%" -m flask --app run sync-db >> "%LOG%" 2>&1
+  if errorlevel 1 (
+    echo [%date% %time%] SCHEMA UPGRADE FAILED - not starting >> "%LOG%"
+    exit /b 1
+  )
+  goto serve
+)
+
+echo [%date% %time%] stopped with code !CODE! >> "%LOG%"
+exit /b !CODE!

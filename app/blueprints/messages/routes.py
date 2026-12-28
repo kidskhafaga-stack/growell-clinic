@@ -57,7 +57,9 @@ WA_CONFIG_KEYS = [
     # decides; it has to stay under the archiving window.
     "recall_after_months",
     "wa_meta_verify_token", "wa_meta_app_secret",
-    "wa_approved_templates",
+    "wa_approved_templates", "wa_type_templates",
+    # §13 — the number on the phone app too: Meta's ids, none of them secret.
+    "wa_meta_app_id", "wa_signup_config_id", "wa_waba_id",
 ]
 WA_TOGGLE_KEYS = ["wa_inbound_enabled"]
 
@@ -1899,8 +1901,13 @@ def occasions():
     return render_template(
         "messages/occasions.html",
         wa_samples=wa_preview.samples(clinic),
+        relay_meta_url=_relay_meta_url(),
+        relay_connect_url=_relay_connect_url(values),
         approved_templates=wa_templates.parse(
             values.get("wa_approved_templates", "")),
+        type_links=wa_templates.type_links(
+            values.get("wa_type_templates", ""),
+            wa_templates.parse(values.get("wa_approved_templates", ""))),
         system_templates=system_templates,
         custom_templates=custom_templates,
         occasion_types=OCCASION_TYPES,
@@ -1957,6 +1964,59 @@ def connection_save():
     return redirect(url_for("messages.occasions") + "#connection")
 
 
+@messages_bp.route("/connection/coexist", methods=["POST"])
+@admin_required
+def connection_coexist():
+    """§13 — the number on the phone app and in the program: tie the app to
+    the WhatsApp account, and ask Meta once for the phone's contacts and its
+    old chats (Meta allows each once, within 24 hours of linking)."""
+    from app.models import ActivityLog
+    from app.utils import wa_coexist
+
+    action = request.form.get("action", "")
+    if action == "subscribe":
+        ok, why = wa_coexist.subscribe_app(Setting.get("wa_waba_id", ""))
+    elif action in ("smb_app_state_sync", "history"):
+        ok, why = wa_coexist.sync(action)
+    else:
+        abort(400)
+    ActivityLog.record("wa.coexist." + action, user_id=current_user.id, entity="whatsapp",
+                       detail="ok" if ok else (why or "")[:120], ip_address=request.remote_addr)
+    db.session.commit()
+    flash(t("crm.coexist_ok_" + action) if ok else t("crm.coexist_failed", why=why or ""),
+          "success" if ok else "danger")
+    return redirect(url_for("messages.occasions") + "#coexist")
+
+
+@messages_bp.route("/connection/coexist/finish", methods=["POST"])
+@admin_required
+def connection_coexist_finish():
+    """§13 — the QR code was scanned: the linking page handed Meta's answer
+    back to this window, and the program finishes on its own (the key, the
+    WhatsApp messages in, the app tied to the account, the contacts and the
+    old chats asked for). JSON for the screen that pressed «اربط»."""
+    from app.models import ActivityLog
+    from app.utils import wa_coexist
+
+    out = wa_coexist.finish_link(request.form.get("code"), request.form.get("waba_id"),
+                                 request.form.get("phone_number_id"))
+    ActivityLog.record("wa.coexist.linked" if out.get("ok") else "wa.coexist.link_failed",
+                       user_id=current_user.id, entity="whatsapp",
+                       detail="ok" if out.get("ok") else str(out.get("why") or "")[:120],
+                       ip_address=request.remote_addr)
+    db.session.commit()
+    # The screen gets a fixed reason only; Meta's or the network's own words
+    # stay in the activity log above (CodeQL: no error text to the browser).
+    answer = {"ok": bool(out.get("ok"))}
+    for key in ("subscribed", "smb_app_state_sync", "history"):
+        if key in out:
+            answer[key] = bool(out[key])
+    if not answer["ok"]:
+        answer["why"] = {"bad_answer": "bad_answer",
+                         "no_app_secret": "no_app_secret"}.get(out.get("why"), "link_failed")
+    return jsonify(answer)
+
+
 @messages_bp.route("/connection/test", methods=["POST"])
 @admin_required
 def connection_test():
@@ -1968,7 +2028,30 @@ def connection_test():
     """
     from app.utils import wa_connect
 
-    return jsonify(wa_connect.check())
+    out = wa_connect.check()
+    from app.utils import wa_relay
+    out["relay"] = wa_relay.status()
+    return jsonify(out)
+
+
+def _relay_meta_url():
+    from app.utils import wa_relay
+
+    return wa_relay.meta_url()
+
+
+def _relay_connect_url(values):
+    """«اربط رقم العيادة» on the relay, with Meta's two ids, when all are set."""
+    import re
+
+    from app.utils import wa_relay
+
+    app_id = (values.get("wa_meta_app_id") or "").strip()
+    config = (values.get("wa_signup_config_id") or "").strip()
+    if not (wa_relay.configured() and re.fullmatch(r"\d{5,25}", app_id)
+            and re.fullmatch(r"\d{5,25}", config)):
+        return None
+    return f"{wa_relay.base_url()}/connect?app={app_id}&config={config}"
 
 
 @messages_bp.route("/sms", methods=["POST"])

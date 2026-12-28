@@ -111,3 +111,80 @@ def available(provider=None):
 
     provider = provider or wa.resolve_provider(wa.get_config())
     return provider == "cloud_api"
+
+
+# ------------------------------------------------- the automatic messages
+# CONNECTHUB_PLAN §13. The program's automatic messages (reminders, the
+# survey after a visit, birthdays…) are business-initiated: on the Cloud API
+# Meta refuses free text to anybody who has not written to the clinic in the
+# last 24 hours, so without this almost every one of them came back failed.
+# Each type the clinic got a template approved for is tied to it here, one
+# line each:
+#
+#     appointment_reminder | clinic_appt_reminder | clinic, patient, date, time, doctor
+#
+# the type, the approved template's name (from the list above), and which of
+# the type's own variables (``TEMPLATE_VARIABLES``) fill {{1}}, {{2}}… in
+# order. A line whose template is not in the approved list, or whose count of
+# variables is not the template's count of parameters, is not used — the
+# screen shows why — so a mistake reads as «not linked», never as a message
+# Meta refuses with a reason nobody can act on.
+TYPE_KEY = "wa_type_templates"
+
+
+def type_links(raw=None, templates=None):
+    """``type | name | vars`` lines → {type: {"tpl", "vars", "ok", "why"}}."""
+    from app.models import TEMPLATE_VARIABLES
+
+    raw = Setting.get(TYPE_KEY, "") if raw is None else raw
+    templates = approved() if templates is None else templates
+    by_name = {tpl["name"]: tpl for tpl in templates}
+    out = {}
+    for line in (raw or "").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        parts = [p.strip() for p in line.split("|")]
+        if len(parts) < 2:
+            continue
+        kind, name = parts[0].lower(), parts[1].lower()
+        names = [v.strip().lower() for v in (parts[2] if len(parts) > 2 else "").split(",") if v.strip()]
+        tpl = by_name.get(name)
+        why = None
+        if kind not in TEMPLATE_VARIABLES:
+            why = "unknown_type"
+        elif tpl is None:
+            why = "not_approved"
+        elif len(names) != tpl["params"]:
+            why = "count"
+        elif any(n not in TEMPLATE_VARIABLES[kind] for n in names):
+            why = "unknown_variable"
+        out[kind] = {"type": kind, "name": name, "tpl": tpl, "vars": names,
+                     "ok": why is None, "why": why}
+    return out
+
+
+def for_type(kind):
+    """The usable link for one automatic type, or None."""
+    link = type_links().get((kind or "").lower())
+    return link if link and link["ok"] else None
+
+
+def param_text(value):
+    """Meta refuses a parameter with a line break, a tab or more than four
+    spaces in a row (error 132018), and an empty one."""
+    text = re.sub(r"\s*[\r\n\t]+\s*", " — ", str(value if value is not None else "").strip())
+    text = re.sub(r" {4,}", "   ", text)
+    return text[:900] or "—"
+
+
+def values_for(link, mapping):
+    """The parameters for one message, or None when one is missing."""
+    if not link or not isinstance(mapping, dict):
+        return None
+    out = []
+    for name in link["vars"]:
+        if name not in mapping:
+            return None
+        out.append(param_text(mapping[name]))
+    return out

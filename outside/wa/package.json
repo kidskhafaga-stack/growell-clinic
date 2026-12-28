@@ -1,0 +1,7 @@
+{
+  "name": "clinic-wa-relay",
+  "private": true,
+  "type": "module",
+  "description": "Holds what Meta sends for the clinic's WhatsApp until the program inside the clinic collects it. No dependencies.",
+  "engines": { "node": ">=18" }
+}
