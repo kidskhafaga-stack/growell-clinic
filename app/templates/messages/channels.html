@@ -74,8 +74,8 @@
         <span class="badge {{ 'badge--green' if meta_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if meta_ready else t('social.not_set') }}</span></legend>
       <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
         <div class="form-row" style="margin:0;"><label for="mt_p">{{ t('social.page_id') }}</label><input class="input" id="mt_p" name="meta_page_id" value="{{ meta.page_id }}" dir="ltr" maxlength="120"></div>
-        <div class="form-row" style="margin:0;"><label for="mt_t">{{ t('social.page_token') }}</label><input class="input" id="mt_t" name="meta_page_token" type="password" autocomplete="off" dir="ltr" placeholder="{{ t('social.kept') if has_page_token else '' }}"></div>
-        <div class="form-row" style="margin:0;"><label for="mt_s">{{ t('social.app_secret') }}</label><input class="input" id="mt_s" name="meta_app_secret" type="password" autocomplete="off" dir="ltr" placeholder="{{ t('social.kept') if has_app_secret else '' }}"></div>
+        <div class="form-row" style="margin:0;"><label for="mt_t">{{ t('social.page_token') }}</label><input class="input" id="mt_t" name="meta_page_token" type="password" autocomplete="new-password" dir="ltr" placeholder="{{ t('social.kept') if has_page_token else '' }}"></div>
+        <div class="form-row" style="margin:0;"><label for="mt_s">{{ t('social.app_secret') }}</label><input class="input" id="mt_s" name="meta_app_secret" type="password" autocomplete="new-password" dir="ltr" placeholder="{{ t('social.kept') if has_app_secret else '' }}"></div>
         <div class="form-row" style="margin:0;"><label for="mt_v">{{ t('social.graph_version') }}</label><input class="input" id="mt_v" name="meta_graph_version" value="{{ meta.version }}" dir="ltr" maxlength="10"></div>
       </div>
       <label style="display:flex;gap:8px;align-items:center;margin:8px 0 0;"><input type="checkbox" name="meta_human_agent" value="1" {% if meta.human_agent %}checked{% endif %}> {{ t('social.human_agent_ok') }}</label>
@@ -91,7 +91,7 @@
       <label style="display:flex;gap:8px;align-items:center;margin:0 0 8px;"><input type="radio" name="ig_mode" value="login" {% if ig_mode == 'login' %}checked{% endif %}> {{ t('social.ig_mode_login') }}</label>
       <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
         <div class="form-row" style="margin:0;"><label for="ig_a">{{ t('social.ig_app_id') }}</label><input class="input" id="ig_a" name="ig_app_id" value="{{ ig.app_id }}" dir="ltr" maxlength="120"></div>
-        <div class="form-row" style="margin:0;"><label for="ig_s">{{ t('social.ig_app_secret') }}</label><input class="input" id="ig_s" name="ig_app_secret" type="password" autocomplete="off" dir="ltr" placeholder="{{ t('social.kept') if ig.has_secret else '' }}"></div>
+        <div class="form-row" style="margin:0;"><label for="ig_s">{{ t('social.ig_app_secret') }}</label><input class="input" id="ig_s" name="ig_app_secret" type="password" autocomplete="new-password" dir="ltr" placeholder="{{ t('social.kept') if ig.has_secret else '' }}"></div>
       </div>
       <p class="hint" style="margin:8px 0 0;">{{ t('social.tt_redirect_is') }} <code dir="ltr" data-ig-redirect>{{ ig_redirect }}</code>
         {% if ig.user_id %} · {{ t('social.tt_account') }} <code dir="ltr" data-ig-account>{{ ig.user_id }}</code>{% if ig.until %} · {{ t('social.ig_until', d=ig.until) }}{% endif %}{% endif %}</p>
@@ -100,7 +100,7 @@
     <fieldset style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;scroll-margin-top:80px;" id="connect-telegram" data-tg-fields>
       <legend style="padding:0 6px;"><i class="bi bi-telegram"></i> {{ t('channels.ch_telegram') }}
         <span class="badge {{ 'badge--green' if tg_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if tg_ready else t('social.not_set') }}</span></legend>
-      <div class="form-row" style="margin:0;max-width:420px;"><label for="tg_t">{{ t('social.bot_token') }}</label><input class="input" id="tg_t" name="tg_bot_token" type="password" autocomplete="off" dir="ltr" placeholder="{{ t('social.kept') if has_tg_token else '' }}"></div>
+      <div class="form-row" style="margin:0;max-width:420px;"><label for="tg_t">{{ t('social.bot_token') }}</label><input class="input" id="tg_t" name="tg_bot_token" type="password" autocomplete="new-password" dir="ltr" placeholder="{{ t('social.kept') if has_tg_token else '' }}"></div>
       <p class="hint" style="margin:8px 0 0;">{{ t('social.tg_hook_is') }} <code dir="ltr" data-tg-hook>{{ tg_hook }}</code>
         <label style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:6px;"><input type="checkbox" name="regen_tg" value="1"> {{ t('social.regen_secret') }}</label></p>
       <p class="hint" style="margin:6px 0 0;max-width:72ch;">{{ t('social.tg_steps') }}</p>
@@ -110,7 +110,7 @@
         <span class="badge {{ 'badge--green' if tt_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if tt_ready else t('social.not_set') }}</span></legend>
       <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
         <div class="form-row" style="margin:0;"><label for="tt_a">{{ t('social.tt_app_id') }}</label><input class="input" id="tt_a" name="tt_app_id" value="{{ tiktok.app_id }}" dir="ltr" maxlength="120"></div>
-        <div class="form-row" style="margin:0;"><label for="tt_s">{{ t('social.tt_secret') }}</label><input class="input" id="tt_s" name="tt_app_secret" type="password" autocomplete="off" dir="ltr" placeholder="{{ t('social.kept') if tiktok.secret else '' }}"></div>
+        <div class="form-row" style="margin:0;"><label for="tt_s">{{ t('social.tt_secret') }}</label><input class="input" id="tt_s" name="tt_app_secret" type="password" autocomplete="new-password" dir="ltr" placeholder="{{ t('social.kept') if tiktok.secret else '' }}"></div>
         <div class="form-row" style="margin:0;grid-column:1/-1;"><label for="tt_u">{{ t('social.tt_auth_url') }}</label><input class="input" id="tt_u" name="tt_auth_url" value="{{ tiktok.auth_url }}" dir="ltr" maxlength="600" type="url"></div>
       </div>
       <p class="hint" style="margin:8px 0 0;">{{ t('social.tt_redirect_is') }} <code dir="ltr" data-tt-redirect>{{ tt_redirect }}</code> · {{ t('social.tt_hook_is') }} <code dir="ltr" data-tt-hook>{{ tt_hook }}</code></p>
@@ -127,7 +127,7 @@
       <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));">
         <div class="form-row" style="margin:0;"><label for="ml_a">{{ t('social.mail_address') }}</label><input class="input" id="ml_a" name="mail_address" value="{{ mail.address }}" dir="ltr" type="email" maxlength="160"></div>
         <div class="form-row" style="margin:0;"><label for="ml_u">{{ t('social.mail_user') }}</label><input class="input" id="ml_u" name="mail_user" value="{{ mail.user }}" dir="ltr" maxlength="160" autocomplete="off"></div>
-        <div class="form-row" style="margin:0;"><label for="ml_p">{{ t('social.mail_password') }}</label><input class="input" id="ml_p" name="mail_password" type="password" autocomplete="off" dir="ltr" placeholder="{{ t('social.kept') if mail.has_password else '' }}"></div>
+        <div class="form-row" style="margin:0;"><label for="ml_p">{{ t('social.mail_password') }}</label><input class="input" id="ml_p" name="mail_password" type="password" autocomplete="new-password" dir="ltr" placeholder="{{ t('social.kept') if mail.has_password else '' }}"></div>
         <div class="form-row" style="margin:0;"><label for="ml_ih">{{ t('social.imap_host') }}</label><input class="input" id="ml_ih" name="mail_imap_host" value="{{ mail.imap_host }}" dir="ltr" maxlength="160" placeholder="imap.example.com"></div>
         <div class="form-row" style="margin:0;"><label for="ml_ip">{{ t('social.imap_port') }}</label><input class="input" id="ml_ip" name="mail_imap_port" value="{{ mail.imap_port }}" dir="ltr" inputmode="numeric" maxlength="5"></div>
         <div class="form-row" style="margin:0;"><label for="ml_sh">{{ t('social.smtp_host') }}</label><input class="input" id="ml_sh" name="mail_smtp_host" value="{{ mail.smtp_host }}" dir="ltr" maxlength="160" placeholder="smtp.example.com"></div>
@@ -136,7 +136,7 @@
       {% if mail.auth != 'password' %}
       <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:8px;" data-mail-oauth-fields>
         <div class="form-row" style="margin:0;"><label for="ml_ci">{{ t('social.mail_client_id') }}</label><input class="input" id="ml_ci" name="mail_oauth_client_id" value="{{ mail.client_id }}" dir="ltr" maxlength="200" autocomplete="off"></div>
-        <div class="form-row" style="margin:0;"><label for="ml_cs">{{ t('social.mail_client_secret') }}</label><input class="input" id="ml_cs" name="mail_oauth_client_secret" type="password" autocomplete="off" dir="ltr" placeholder="{{ t('social.kept') if mail.has_client_secret else '' }}"></div>
+        <div class="form-row" style="margin:0;"><label for="ml_cs">{{ t('social.mail_client_secret') }}</label><input class="input" id="ml_cs" name="mail_oauth_client_secret" type="password" autocomplete="new-password" dir="ltr" placeholder="{{ t('social.kept') if mail.has_client_secret else '' }}"></div>
         {% if mail.auth == 'microsoft' %}
         <div class="form-row" style="margin:0;"><label for="ml_tn">{{ t('social.mail_tenant') }}</label><input class="input" id="ml_tn" name="mail_oauth_tenant" value="{{ mail.tenant }}" dir="ltr" maxlength="80" placeholder="common"></div>
         {% endif %}
