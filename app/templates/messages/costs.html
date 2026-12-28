@@ -1,0 +1,157 @@
+{% extends "shell.html" %}
+{% set active_module = 'messages' %}
+{% block title %}{{ t('wa_costs.title') }}{% endblock %}
+{% block page_heading %}{{ t('wa_costs.title') }}{% endblock %}
+
+{% macro kind_name(kind) -%}
+  {%- if kind in ('approved', 'feedback_reply', 'other') -%}{{ t('wa_costs.kind_' ~ kind) }}
+  {%- else -%}{{ t('occasions.occ_' ~ kind) }}{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+{% set tot = data.total %}
+{% set b = data.budget %}
+<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:6px;">
+  <h1 class="page-title" style="margin:0;">{{ t('wa_costs.title') }}</h1>
+  {% if current_user.can_access('messages') %}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+    <a class="btn btn-outline gc-press" href="{{ url_for('messages.occasions') }}#connection"><i class="bi bi-whatsapp"></i> {{ t('wa_costs.to_connection') }}</a>
+    <a class="btn btn-outline gc-press" href="{{ url_for('messages.index') }}"><i class="bi bi-clock-history"></i> {{ t('messages_mod.log') }}</a>
+  </div>
+  {% endif %}
+</div>
+<p class="muted" style="margin:0 0 16px;">{{ t('wa_costs.lead') }}</p>
+
+{# The month #}
+<div class="gc-animate" style="display:flex;align-items:center;gap:10px;margin-bottom:14px;" data-cost-month="{{ data.start.strftime('%Y-%m') }}">
+  <a class="btn btn-outline btn-sm gc-press" href="{{ url_for('messages.costs', m=prev.strftime('%Y-%m')) }}" aria-label="{{ t('wa_costs.prev') }}"><i class="bi bi-chevron-{{ 'right' if current_lang == 'ar' else 'left' }}"></i></a>
+  <strong style="min-width:110px;text-align:center;">{{ data.start.strftime('%Y-%m') }}</strong>
+  {% if nxt %}<a class="btn btn-outline btn-sm gc-press" href="{{ url_for('messages.costs', m=nxt.strftime('%Y-%m')) }}" aria-label="{{ t('wa_costs.next') }}"><i class="bi bi-chevron-{{ 'left' if current_lang == 'ar' else 'right' }}"></i></a>{% endif %}
+</div>
+
+{% if not data.priced %}
+<div class="card gc-scale-in" data-cost-unpriced style="border-inline-start:4px solid var(--warning, #f59e0b);">
+  <i class="bi bi-calculator"></i> {{ t('wa_costs.need_prices') }}
+  <a href="{{ pricing_url }}" target="_blank" rel="noopener">{{ t('wa_costs.meta_prices') }}</a>
+</div>
+{% endif %}
+{% if not cloud %}
+<div class="card gc-scale-in muted" data-cost-not-cloud><i class="bi bi-info-circle"></i> {{ t('wa_costs.not_cloud') }}</div>
+{% endif %}
+
+{# Four figures #}
+<div class="gc-animate" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:14px;">
+  <div class="card" style="margin:0;" data-cost-total>
+    <div class="muted" style="font-size:.85rem;">{{ t('wa_costs.month_total') }}</div>
+    <div style="font-size:1.7rem;font-weight:700;">{{ money(tot.egp) }} <small class="muted" style="font-size:.9rem;">{{ t('wa_costs.egp') }}</small></div>
+    <div class="muted" style="font-size:.85rem;" dir="ltr">${{ '%.2f' % tot.usd }} × {{ cfg.rate if cfg.rate is not none else '—' }} + {{ '%g' % cfg.fee }}%</div>
+  </div>
+  <div class="card" style="margin:0;">
+    <div class="muted" style="font-size:.85rem;">{{ t('wa_costs.charged') }}</div>
+    <div style="font-size:1.7rem;font-weight:700;">{{ tot.charged }}</div>
+    <div class="muted" style="font-size:.85rem;">{{ t('wa_costs.of_sent', n=tot.count) }}</div>
+  </div>
+  <div class="card" style="margin:0;">
+    <div class="muted" style="font-size:.85rem;">{{ t('wa_costs.free') }}</div>
+    <div style="font-size:1.7rem;font-weight:700;color:var(--success, #16a34a);">{{ tot.free }}</div>
+    <div class="muted" style="font-size:.85rem;">{{ t('wa_costs.free_hint') }}</div>
+  </div>
+  <div class="card" style="margin:0;" data-cost-forecast>
+    <div class="muted" style="font-size:.85rem;">{{ t('wa_costs.forecast', days=data.forecast.days) }}</div>
+    <div style="font-size:1.7rem;font-weight:700;">{{ money(data.forecast.egp) }} <small class="muted" style="font-size:.9rem;">{{ t('wa_costs.egp') }}</small></div>
+    <div class="muted" style="font-size:.85rem;">{{ t('wa_costs.forecast_hint', n=data.forecast.count) }}</div>
+  </div>
+</div>
+
+{# The budget #}
+{% if b %}
+<div class="card gc-scale-in" data-cost-budget="{{ b.level }}">
+  <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+    <strong>{{ t('wa_costs.budget_line', spent=money(b.spent), budget=money(b.budget)) }}</strong>
+    <span class="badge {{ 'badge--danger' if b.level == 'over' else 'badge--warn' if b.level == 'near' else 'badge--green' }}">{{ b.percent }}%</span>
+  </div>
+  <div style="height:10px;border-radius:999px;background:var(--border, #e5e7eb);margin-top:10px;overflow:hidden;">
+    <div style="height:100%;width:{{ [b.percent, 100]|min }}%;background:{{ '#dc2626' if b.level == 'over' else '#f59e0b' if b.level == 'near' else 'var(--primary, #0ea5e9)' }};"></div>
+  </div>
+  {% if b.level != 'ok' %}<p style="margin:10px 0 0;">{{ t('wa_costs.budget_' ~ b.level) }}{% if b.level == 'over' and cfg.pause %} {{ t('wa_costs.paused_now') }}{% endif %}</p>{% endif %}
+</div>
+{% endif %}
+
+{# Type by type #}
+<div class="card gc-scale-in">
+  <h3 style="margin-top:0;"><i class="bi bi-list-ol"></i> {{ t('wa_costs.by_type') }}</h3>
+  {% if not data.rows %}
+  <div class="empty-state" data-cost-empty><i class="bi bi-whatsapp"></i>{{ t('wa_costs.none_yet') }}</div>
+  {% else %}
+  <div class="table-wrap"><table class="table">
+    <thead><tr>
+      <th>{{ t('wa_costs.col_type') }}</th><th>{{ t('wa_costs.col_sent') }}</th><th>{{ t('wa_costs.col_charged') }}</th>
+      <th>{{ t('wa_costs.col_free') }}</th><th dir="ltr">USD</th><th>{{ t('wa_costs.egp') }}</th><th>{{ t('wa_costs.col_share') }}</th>
+    </tr></thead>
+    <tbody>
+    {% for r in data.rows %}
+    <tr data-cost-row="{{ r.kind }}">
+      <td>{{ kind_name(r.kind) }}
+        {% if r.marketing %}<span class="badge badge--warn" style="margin-inline-start:6px;">{{ t('wa_costs.marketing') }}</span>{% endif %}
+        {% if data.heavy == r.kind %}<span class="badge badge--danger" style="margin-inline-start:6px;" data-cost-heavy>{{ t('wa_costs.heavy') }}</span>{% endif %}</td>
+      <td>{{ r.count }}</td><td>{{ r.charged }}</td><td>{{ r.free }}</td>
+      <td dir="ltr">{{ '%.2f' % r.usd }}</td><td>{{ money(r.egp) }}</td><td>{{ r.share }}%</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if data.heavy %}
+  <p style="margin:12px 0 0;" data-cost-advice><i class="bi bi-lightbulb"></i>
+    {{ t('wa_costs.heavy_advice', kind=kind_name(data.heavy)) }}
+    {% if current_user.can_access('messages') %}<a href="{{ url_for('messages.occasions') }}#types">{{ t('wa_costs.to_types') }}</a>{% endif %}</p>
+  {% endif %}
+  {% endif %}
+  {% if cloud and current_user.is_admin %}
+  <form method="post" style="margin-top:12px;">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="meta"><input type="hidden" name="m" value="{{ data.start.strftime('%Y-%m') }}">
+    <button class="btn btn-outline gc-press" type="submit" data-cost-meta><i class="bi bi-cloud-arrow-down"></i> {{ t('wa_costs.ask_meta') }}</button>
+    <span class="muted" style="font-size:.85rem;">{{ t('wa_costs.ask_meta_hint') }}</span>
+  </form>
+  {% endif %}
+</div>
+
+{# How to save #}
+<div class="card gc-scale-in">
+  <h3 style="margin-top:0;"><i class="bi bi-piggy-bank"></i> {{ t('wa_costs.save_title') }}</h3>
+  <ul style="margin:0;padding-inline-start:20px;line-height:1.9;">
+    <li>{{ t('wa_costs.tip_window') }}</li>
+    <li>{{ t('wa_costs.tip_marketing') }}</li>
+    <li>{{ t('wa_costs.tip_cap') }}</li>
+    <li>{{ t('wa_costs.tip_manual') }}</li>
+  </ul>
+</div>
+
+{# Prices, rate, fee, budget — the admin's #}
+{% if current_user.is_admin %}
+<form method="post" class="card gc-scale-in" id="prices" data-cost-form>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h3 style="margin-top:0;"><i class="bi bi-sliders"></i> {{ t('wa_costs.settings') }}</h3>
+  <p class="muted" style="margin-top:0;">{{ t('wa_costs.settings_hint') }} <a href="{{ pricing_url }}" target="_blank" rel="noopener">{{ t('wa_costs.meta_prices') }}</a></p>
+  <div class="form-grid">
+    <div class="form-row"><label>{{ t('wa_costs.price_marketing') }}</label>
+      <input class="input" name="marketing" dir="ltr" inputmode="decimal" value="{{ ('%g' % cfg.marketing) if cfg.marketing is not none else '' }}" placeholder="0.0000"></div>
+    <div class="form-row"><label>{{ t('wa_costs.price_utility') }}</label>
+      <input class="input" name="utility" dir="ltr" inputmode="decimal" value="{{ ('%g' % cfg.utility) if cfg.utility is not none else '' }}" placeholder="0.0000"></div>
+    <div class="form-row"><label>{{ t('wa_costs.rate') }}</label>
+      <input class="input" name="rate" dir="ltr" inputmode="decimal" value="{{ ('%g' % cfg.rate) if cfg.rate is not none else '' }}"></div>
+    <div class="form-row"><label>{{ t('wa_costs.fee') }}</label>
+      <input class="input" name="fee" dir="ltr" inputmode="decimal" value="{{ '%g' % cfg.fee }}"></div>
+    <div class="form-row"><label>{{ t('wa_costs.budget') }}</label>
+      <input class="input" name="budget" dir="ltr" inputmode="decimal" value="{{ ('%g' % cfg.budget) if cfg.budget is not none else '' }}"></div>
+    <div class="form-row"><label>{{ t('wa_costs.notify') }}</label>
+      <select class="select" name="notify">
+        <option value="admin_doctor" {{ 'selected' if cfg.notify == 'admin_doctor' else '' }}>{{ t('wa_costs.notify_admin_doctor') }}</option>
+        <option value="admin" {{ 'selected' if cfg.notify == 'admin' else '' }}>{{ t('wa_costs.notify_admin') }}</option>
+      </select></div>
+  </div>
+  <label style="display:flex;gap:8px;align-items:center;margin:6px 0 12px;"><input type="checkbox" name="pause" {{ 'checked' if cfg.pause else '' }}> {{ t('wa_costs.pause') }}</label>
+  <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-check2"></i> {{ t('common.save') }}</button>
+</form>
+{% endif %}
+{% endblock %}

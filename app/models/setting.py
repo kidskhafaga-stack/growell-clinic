@@ -33,7 +33,9 @@ EVERY_PAGE = ("facility_configured", "clinic_timezone", "update_check",
               # instead of a round trip each: the security alerts (أ-٥ (٤))
               # and the update the last launch found (`updates.remembered`).
               "alert_failed_burst", "alert_device_locked", "alert_new_device", "alert_after_hours",
-              "update_pending")
+              "update_pending",
+              # The WhatsApp budget the bell checks (``utils/wa_costs``).
+              "wa_cost")
 _EVERY_PAGE = "settings:every_page"
 
 
