@@ -447,6 +447,14 @@
     var aOne = {{ t('notif.discount_answer')|tojson }}, aMany = {{ t('notif.discount_answer_n', count='__N__')|tojson }};
     var aYes = {{ t('notif.discount_said_yes')|tojson }}, aNo = {{ t('notif.discount_said_no')|tojson }};
     var seen = null, seenR = null, seenD = null, seenA = null, busy = false;
+    function once(key, last) {
+      if (!last || !last.id) return false;
+      try { return sessionStorage.getItem(key) !== String(last.id); } catch (e) { return false; }
+    }
+    function mark(key, last) {
+      if (!last || !last.id) return;
+      try { sessionStorage.setItem(key, String(last.id)); } catch (e) { /* private mode */ }
+    }
     function badge(n) {
       var btn = document.querySelector('[data-bell]');
       if (!btn) return;
@@ -576,6 +584,12 @@
           if (seenR !== null && d.ratings > seenR) { notice(d.ratings - seenR, 'rating'); chime(); }
           if (seenD !== null && d.discounts > seenD) { notice(d.discounts - seenD, 'discount', d.dlast); chime(); }
           if (seenA !== null && d.answers > seenA) { notice(d.answers - seenA, 'answer', d.alast); chime(); }
+          // A request already waiting when the program is opened — the
+          // doctor's morning — pops up too, once per request, and not again
+          // on every page they open after.
+          if (seenD === null && d.discounts && once('gc-disc-seen', d.dlast)) notice(d.discounts, 'discount', d.dlast);
+          if (seenA === null && d.answers && once('gc-ans-seen', d.alast)) notice(d.answers, 'answer', d.alast);
+          mark('gc-disc-seen', d.dlast); mark('gc-ans-seen', d.alast);
           seen = d.unread; seenR = d.ratings || 0; seenD = d.discounts || 0; seenA = d.answers || 0;
         })
         .catch(function () { /* the next look tries again */ })

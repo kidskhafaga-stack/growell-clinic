@@ -822,7 +822,7 @@
         <label style="display:flex;align-items:center;gap:6px;font-weight:400;margin:0;" data-discount-approver="{{ u.id }}">
           <input type="checkbox" name="discount_approvers" value="{{ u.id }}" {{ 'checked' if u.id|string in _chosen else '' }}>
           <span>{{ u.full_name or u.username }}</span>
-          <span class="muted" style="font-size:.85em;">({{ t('roles.' ~ u.role) }})</span>
+          <span class="muted" style="font-size:.85em;">({{ u.role_label(current_lang) }})</span>
         </label>
       {% endfor %}
       </div>
