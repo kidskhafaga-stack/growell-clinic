@@ -19837,7 +19837,8 @@
     "family": "The family page carries",
     "family_live": "Only children whose own page is up",
     "family_days": "Every child of the family, for a number of days",
-    "family_days_label": "Days the family page stays up"
+    "family_days_label": "Days the family page stays up",
+    "hours_from_clinic": "The parents' page takes its hours from the clinic's week — the two boxes below are used only while that is empty. Change it at:"
   },
   "cardio_dec": {
     "by_decision": "the doctor's answer to the suggestion",
@@ -21025,5 +21026,28 @@
     "pending": "Waiting for Meta to approve the «quick survey» template.",
     "go_templates": "Meta templates →",
     "live": "Live: the survey after a visit goes with buttons."
+  },
+  "clinic_hours": {
+    "title": "Clinic hours and address",
+    "sub": "One place: what you change here changes on the website, the parents' page and the printouts, and the WhatsApp reply if you choose.",
+    "where": "Shows on:",
+    "w_site": "Website",
+    "w_parents": "Parents' page",
+    "w_desk": "WhatsApp «outside our hours» reply",
+    "w_print": "Prescriptions and printouts (address)",
+    "week": "Days and hours",
+    "reads": "Families will read:",
+    "follow": "The WhatsApp «we're closed now» reply follows these hours",
+    "follow_hint": "Unticked, the reply keeps its own hours under «Quick replies». It takes each day from the first opening to the last closing.",
+    "address": "Address",
+    "save": "Save",
+    "clear": "Clear the table",
+    "saved": "Hours and address saved.",
+    "parents_later": "Saved here; the parents' page gets them with its next update.",
+    "site_publish": "The website shows them once you press «Publish» on the website screen.",
+    "same_everywhere": "These are the clinic's hours — change them here or at:",
+    "closed": "Closed",
+    "desk_follows": "These hours follow the clinic's — change them at:",
+    "settings_door": "Clinic hours — one place for everything"
   }
 }

@@ -39,8 +39,11 @@ DEFAULT_AWAY_BODY = (
 
 
 def hours_config():
-    """The clinic's answering hours, as the settings hold them."""
-    return {
+    """The clinic's answering hours, as the settings hold them — or the
+    clinic's own week, when it chose «نفس مواعيد العيادة» (utils/clinic_hours)."""
+    from app.utils import clinic_hours
+
+    return clinic_hours.for_desk({
         "enabled": Setting.get("wa_away_enabled", "0") == "1",
         "days": _parse_days(Setting.get("wa_open_days", DEFAULT_OPEN_DAYS)),
         "from": Setting.get("wa_open_from", DEFAULT_OPEN_FROM),
@@ -48,7 +51,7 @@ def hours_config():
         # A day with hours of its own — Friday is not Wednesday.
         "per_day": parse_per_day(Setting.get(PER_DAY_KEY, "")),
         "body": Setting.get(AWAY_TEMPLATE_KEY, "") or DEFAULT_AWAY_BODY,
-    }
+    })
 
 
 #: ``{"4": ["18:00", "21:00"]}`` — the days whose hours differ from the rest.

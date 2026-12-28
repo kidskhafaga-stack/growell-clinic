@@ -5831,6 +5831,19 @@ SECTIONS = [
              "that touch joined into one, Ramadan windows left out — so the hours are not typed twice. It "
              "only fills: check and press «Save the hours». The address on the website already comes from "
              "the clinic's details in the settings."),
+            ("<b>مواعيد العيادة والعنوان في مكان واحد (٢٨ ديسمبر):</b> «الإعدادات» ← «مواعيد العيادة والعنوان» "
+             "(أو الزرار تحت العنوان في بيانات العيادة). جدول يوم بيوم بفترتين، و«هات مواعيد الطبيب من البرنامج»، "
+             "والعنوان عربي وإنجليزي. اللي تحفظه هنا هو نفس جدول الموقع، وصفحة الأهل بتاخده على طول بدل سطورها، "
+             "والموقع بيعرضه بعد «انشر». ولو علّمت «رد الواتساب يمشي على نفس المواعيد» الرد الأوتوماتيك «إحنا خارج "
+             "المواعيد» بياخد من أول ما تفتح لآخر ما تقفل كل يوم. الشاشة بتقول فوق هيظهر فين، وتحت بتوري الأهل "
+             "هيقروه إزاي.",
+             "<b>Clinic hours and address in one place (28 Dec):</b> Settings → «Clinic hours and address» "
+             "(or the button under the address in the clinic's details). A day-by-day table with two spans, "
+             "«Get the doctor's hours from the program», and the address in Arabic and English. What you save "
+             "is the website's own table; the parents' page takes it straight away in place of its own lines, "
+             "and the website shows it after «Publish». Tick «The WhatsApp reply follows these hours» and the "
+             "automatic «we're closed now» reply runs from each day's first opening to its last closing. The "
+             "screen says at the top where it shows, and below how families will read it."),
             ("<b>المقالات على موقعك (٢٧ ديسمبر):</b> في «إدارة موقعك» ← «المحتوى» ← «المقالات» دوس "
              "«زوّد مقال»: اكتب العنوان والكلام (عربي وإنجليزي)، واختار <b>صورة للمقال</b> لو حابب. "
              "تحت الخانات بيظهر <b>شكل المقال على موقعك</b> وهو بيتكتب — بالصورة والتاريخ وعلامة "
