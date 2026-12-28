@@ -1361,6 +1361,11 @@ def survey_builder():
             Setting.set(PARENTS_USED, "1")
         Setting.set("survey_external_url",
                     (request.form.get("survey_external_url") or "").strip())
+        # The quick survey with buttons (``utils/quick_survey``).
+        from app.utils import quick_survey
+        Setting.set(quick_survey.SETTING, "on" if request.form.get("survey_quick") else "off")
+        long_pick = (request.form.get("survey_quick_long") or "first").strip()
+        Setting.set(quick_survey.LONG, long_pick if long_pick in quick_survey.LONG_CHOICES else "first")
         # Where a delighted family is invited to say so publicly — offered on
         # the thank-you screen only to those who scored us 9 or 10.
         review = (request.form.get("survey_review_url") or "").strip()[:500]
@@ -1398,9 +1403,22 @@ def survey_builder():
         cfg={lang: survey_config(lang) for lang in langs},
         looks=survey_outside.LOOKS, look=survey_outside.look(),
         clinic_colour=(Setting.get("clinic_accent") or "").strip(),
+        quick=_quick_survey_ctx(),
         questions=SURVEY_QUESTIONS,
         values={s.key: s.value for s in Setting.query.filter(
             Setting.key.like("survey_%")).all()})
+
+
+def _quick_survey_ctx():
+    """Where the quick survey stands, for its card on the builder."""
+    from app.utils import quick_survey
+    from app.utils import wa_meta_templates as wmt
+    from app.utils import whatsapp as wa
+    entry = wmt.rows_state().get(quick_survey.KIND) or {}
+    return {"on": (Setting.get(quick_survey.SETTING, "off") or "off") == "on",
+            "long": quick_survey.long_choice(), "active": quick_survey.active(),
+            "cloud": wa.resolve_provider(wa.get_config(), "feedback") == "cloud_api",
+            "status": entry.get("status") or ""}
 
 
 @messages_bp.route("/survey/look-preview")

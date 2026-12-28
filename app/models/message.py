@@ -176,6 +176,9 @@ TEMPLATE_VARIABLES = {
     "questionnaire_link": ["patient", "first_name", "questionnaire", "clinic", "link", "days"],
     "birthday": ["patient", "first_name", "clinic"],
     "feedback": ["patient", "first_name", "clinic", "doctor", "link"],
+    # The quick survey's own question (``utils/quick_survey``): the program's
+    # wording, sent on the template Meta approved for it.
+    "feedback_quick": ["patient", "clinic"],
     "complaint_received": ["patient", "first_name", "clinic", "number", "hours"],
     "complaint_answered": ["patient", "first_name", "clinic", "number",
                            "answer", "link"],

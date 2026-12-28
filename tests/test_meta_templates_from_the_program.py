@@ -76,8 +76,9 @@ def test_meta_s_rules_are_kept_without_changing_the_sentence(clinic):
         bday = wmt.draft("birthday")
     # Ending on a variable: the clinic's name signs it, as a fixed word.
     assert lab["body"] == "النتيجة جاهزة: {{1}}\n— عيادة تجربة" and lab["problem"] is None
-    # Starting on one: shown for the clinic to fix, never rewritten.
-    assert bday["problem"] == "starts_with_param" and bday["category"] == "MARKETING"
+    # Starting on one: «أهلاً،» goes before it in Meta's copy, and the screen says so.
+    assert bday["problem"] is None and bday["body"].startswith("أهلاً، {{1}} كل سنة")
+    assert bday["fixes"] == ["prefixed"] and bday["category"] == "MARKETING"
 
 
 # --------------------------------------------------------------- sending

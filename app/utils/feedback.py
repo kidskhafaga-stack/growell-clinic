@@ -214,6 +214,47 @@ def deliver(fb, patient, doctor=None, user_id=None, lang="ar"):
     from app.utils import whatsapp as wa
 
     tpl = wa.template_for("feedback")
+    from app.utils import quick_survey
+    if quick_survey.active():
+        # The quick question with three buttons (the owner, 28 Dec 2026):
+        # one tap, and the long survey only for whom the clinic chose.
+        return quick_survey.ask(fb, patient, doctor=doctor, user_id=user_id, lang=lang,
+                                scheduled_at=_template_schedule(tpl) if tpl is not None else None)
+    link = survey_link(fb, patient, lang)
+    if link is None:
+        return unsent(patient, "link_internal", user_id)
+    mode, _ext = survey_delivery()
+    body = wa.render(wa.template_body("feedback"), {
+        "patient": patient.display_name(lang) if patient else "",
+        "clinic": Setting.get("clinic_name_ar") or Setting.get("clinic_name") or "",
+        "doctor": doctor.display_name(lang) if doctor else "",
+        "link": link,
+    }).strip()
+    if mode == "inline":
+        body = f"{body}\n\n{inline_survey_text(lang)}"
+    schedule_at = _template_schedule(tpl) if tpl is not None else None
+    return wa.send(body, patient.contact_phone, patient_id=patient.id,
+                   user_id=user_id, template_type="feedback",
+                   image_url=wa.template_image("feedback"),
+                   scheduled_at=schedule_at)
+
+
+def long_open(fb):
+    """Whether a survey answered with the quick buttons may still take the
+    long one it was offered (``quick_survey``)."""
+    from app.utils import survey_flow
+
+    quick = survey_flow.answers_of(fb).get("quick") or {}
+    return fb.status == "submitted" and bool(quick.get("long")) and not quick.get("long_done")
+
+
+def survey_link(fb, patient, lang="ar", for_message=True):
+    """The link the family opens for survey ``fb`` in the clinic's delivery
+    mode ("" for the numbered-in-the-message mode), pushed out first when the
+    page lives outside; None when the only page is inside the clinic and a
+    family at home could not open it."""
+    from app.utils import whatsapp as wa
+
     mode, ext_url = survey_delivery()
     if mode in ("outside", "website", "parents"):
         from app.utils import survey_outside
@@ -238,22 +279,10 @@ def deliver(fb, patient, doctor=None, user_id=None, lang="ar"):
         # sent to a family at home: it is written down as not sent, and why,
         # the way a file with no number is (the owner, 19 Dec 2026: «وقّف
         # اللينك الداخلي»). A message with no {link} in it is still sent.
-        if link_reach() and "{link}" in (wa.template_body("feedback") or ""):
-            return unsent(patient, "link_internal", user_id)
+        if link_reach() and (not for_message or "{link}" in (wa.template_body("feedback") or "")):
+            return None
         link = wa.feedback_link(fb.token)
-    body = wa.render(wa.template_body("feedback"), {
-        "patient": patient.display_name(lang) if patient else "",
-        "clinic": Setting.get("clinic_name_ar") or Setting.get("clinic_name") or "",
-        "doctor": doctor.display_name(lang) if doctor else "",
-        "link": link,
-    }).strip()
-    if mode == "inline":
-        body = f"{body}\n\n{inline_survey_text(lang)}"
-    schedule_at = _template_schedule(tpl) if tpl is not None else None
-    return wa.send(body, patient.contact_phone, patient_id=patient.id,
-                   user_id=user_id, template_type="feedback",
-                   image_url=wa.template_image("feedback"),
-                   scheduled_at=schedule_at)
+    return link
 
 
 def unsent(patient, reason, user_id=None):

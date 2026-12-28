@@ -47,6 +47,12 @@ def _meta_message(m):
         reply = inter.get("button_reply") or inter.get("list_reply") or {}
         item["button_id"] = reply.get("id")
         item["text"] = reply.get("title")
+    elif mtype == "button":
+        # A tap on a template's quick-reply button (the quick survey): Meta
+        # sends the payload the program set when it sent the message.
+        tap = m.get("button") or {}
+        item["button_id"] = tap.get("payload")
+        item["text"] = tap.get("text")
     elif mtype in ("image", "document", "audio", "video"):
         media = m.get(mtype) or {}
         item["media"] = {"id": media.get("id"), "mime": media.get("mime_type"), "kind": mtype}
@@ -310,7 +316,8 @@ def handle_inbound(item, provider):
         from app.utils.wa_media import capture
         db.session.flush()
         attachment = capture(item, log)
-    captured = _capture_rating(patients, item)
+    from app.utils import quick_survey
+    captured = quick_survey.on_reply(patients, item) or _capture_rating(patients, item)
     # Who takes it, by the clinic's own rules — nothing when routing is off.
     from app.utils.routing import on_inbound
     db.session.flush()

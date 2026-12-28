@@ -783,7 +783,13 @@ function crmTabs(){
     <tr data-meta-row="{{ r.kind }}:{{ r.status or 'new' }}">
       <td><b>{{ t('occasions.occ_' ~ r.kind) }}</b>
         <div class="hint" dir="ltr">{{ r.name }} · {{ t('wa_meta.cat_' ~ r.category|lower) }}</div></td>
-      <td style="max-width:440px;"><div style="white-space:pre-wrap;font-size:.85rem;" dir="auto">{{ r.body }}</div>
+      <td style="max-width:440px;">
+        {% if r.image %}<img src="{{ r.image.url }}" alt="" data-meta-image="{{ r.image.source }}"
+             style="display:block;width:100%;max-width:260px;max-height:140px;object-fit:cover;border-radius:10px;margin-bottom:6px;border:1px solid var(--border);">{% endif %}
+        <div style="white-space:pre-wrap;font-size:.85rem;" dir="auto">{{ r.body }}</div>
+        {% if r.buttons %}<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;" data-meta-buttons>{% for b in r.buttons %}<span class="badge badge--muted" style="border-radius:999px;">{{ b }}</span>{% endfor %}</div>{% endif %}
+        {% if r.image %}<div class="hint"><i class="bi bi-image"></i> {{ t('wa_meta.with_image') }}: {{ t('wa_meta.img_' ~ r.image.source) }}</div>{% endif %}
+        {% for f in r.fixes or [] %}<div class="hint" style="color:var(--success,#12855f);" data-meta-fix="{{ f }}"><i class="bi bi-magic"></i> {{ t('wa_meta.fix_' ~ f) }}</div>{% endfor %}
         {% if r.vars %}<div class="hint" dir="ltr">{% for v in r.vars %}{{ '{{' ~ loop.index ~ '}}' }} = {{ v }}{{ ' · ' if not loop.last }}{% endfor %}</div>{% endif %}
         {% if r.problem %}<div class="hint" style="color:var(--danger);font-weight:600;" data-meta-problem="{{ r.problem }}"><i class="bi bi-pencil"></i> {{ t('wa_meta.problem_' ~ r.problem) }}</div>{% endif %}</td>
       <td>{% set st = r.status or 'new' %}

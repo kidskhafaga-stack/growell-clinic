@@ -3549,7 +3549,8 @@
     "occ_assessment_report_file": "Assessment report to the family (file)",
     "occ_questionnaire_link": "Questionnaire for the parent or teacher",
     "occ_suggestion_decided": "Suggestion decision to whoever made it",
-    "occ_cardio_followup_due": "Heart follow-up reminder"
+    "occ_cardio_followup_due": "Heart follow-up reminder",
+    "occ_feedback_quick": "Quick survey (buttons)"
   },
   "feedback": {
     "title": "Rate your visit",
@@ -20934,6 +20935,28 @@
     "err_starts_with_param": "Meta refuses a message that starts on a name or a date — start it with a word under «Templates».",
     "err_ends_with_param": "Meta refuses a message that ends on a name or a link — add a word at its end under «Templates».",
     "err_unknown_word": "A word between {} the program does not know — fix it under «Templates».",
-    "err_too_long": "The text is longer than 1024 characters — shorten it under «Templates»."
+    "err_too_long": "The text is longer than 1024 characters — shorten it under «Templates».",
+    "fix_prefixed": "«أهلاً،» added at the start (Meta refuses a message that starts on a variable)",
+    "fix_signed": "The clinic's name added at the end (Meta refuses a message that ends on a variable)",
+    "fix_blank_lines": "Extra blank lines removed",
+    "with_image": "with a picture on top",
+    "with_buttons": "with buttons",
+    "img_own": "the template's picture",
+    "img_logo": "the clinic's logo"
+  },
+  "quick_survey": {
+    "title": "Quick survey with buttons on WhatsApp",
+    "hint": "After the visit the family gets one question, «How was the visit?», with three buttons. One tap is the rating. A short second question with buttons follows (what they liked most, or what to improve), then a thank-you. «Excellent» is offered the Google page; «Not good» lands in the inbox as a complaint.",
+    "on": "Send the quick survey instead of the full one",
+    "on_hint": "Needs WhatsApp Cloud API and the «quick survey» template approved by Meta. Until then the usual survey goes.",
+    "long": "Who is offered the full survey after the buttons?",
+    "long_first": "First-time families only",
+    "long_all": "Everyone",
+    "long_never": "No one",
+    "need_cloud": "Waiting: the quick survey needs WhatsApp Cloud API in automatic mode.",
+    "need_template": "Waiting: send the «quick survey» template to Meta from «Meta templates».",
+    "pending": "Waiting for Meta to approve the «quick survey» template.",
+    "go_templates": "Meta templates →",
+    "live": "Live: the survey after a visit goes with buttons."
   }
 }

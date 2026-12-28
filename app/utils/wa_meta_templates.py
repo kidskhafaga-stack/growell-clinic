@@ -13,11 +13,19 @@ that type (``whatsapp.template_body``): ``{patient}`` becomes ``{{1}}``,
 answers back, and a template Meta approved is added to the approved list and
 tied to its type, so the type starts leaving by itself.
 
-What the program never does is change the clinic's sentence to get it past
-Meta. Meta refuses a body that starts or ends on a variable; the clinic's name
-is added after one that ends on one (as a signature line, it is a fixed word),
-and one that starts on one is shown as «ابدأ الرسالة بكلمة» for the clinic to
-fix in its own template.
+Meta's rules are kept in the copy that goes to Meta, and the screen says
+what was changed: a body that starts on a variable gets «أهلاً،» before it, one
+that ends on a variable is signed with the clinic's name, more than one blank
+line in a row becomes one. The clinic's own template is not touched.
+
+A template can carry a picture on top (Meta's IMAGE header): the type's own
+image if the clinic attached one (the birthday card), else the clinic's logo.
+The picture is uploaded to Meta as the template's example, and every message
+on that template carries it.
+
+The survey after a visit (``feedback``) carries three quick-reply buttons
+(«ممتاز» / «كويس» / «مش كويس»): one tap is a rating (``inbound``), for the
+family that will not open the whole survey.
 """
 import json
 import re
@@ -37,14 +45,33 @@ KINDS = (
     "appointment_confirm", "appointment_reminder", "queue_near", "no_show_followup",
     "followup_due", "patient_recall", "visit_instructions", "vaccine_due",
     "vaccine_given", "lab_result", "rx_copy", "assessment_report", "feedback",
-    "birthday",
+    "birthday", "feedback_quick",
 )
+# Kinds whose wording is the program's own (no clinic template behind them).
+BUILT_IN = {
+    "feedback_quick": ("أهلاً 👋 إزاي كانت زيارة {patient} النهاردة في {clinic}؟\n"
+                       "دوسة واحدة على زرار من تحت تفرق معانا كتير 💚"),
+}
+BUILT_IN_VARS = {"feedback_quick": ["patient", "clinic"]}
 # Meta's own two kinds: a message about something the family has going on
 # with the clinic is UTILITY; a greeting is MARKETING (and Meta would move it
 # there anyway, after a rejection).
 MARKETING = {"birthday", "patient_recall"}
 
 _TOKEN = re.compile(r"\{([a-z_]+)\}")
+# Meta's reviewers read the example values: one that is the variable's own
+# name («ahead») reads as a broken template.
+EXTRA_SAMPLES = {
+    "ahead": "2", "months": "6", "days": "7", "followup": "المتابعة يوم 2027-01-20",
+    "instructions": "اشرب سوائل كتير وكمّل العلاج ٥ أيام", "assessment": "تقييم النمو",
+    "questionnaire": "استبيان النوم", "procedure": "الختان", "about": "بيحمي من الإسهال الشديد",
+    "age": "شهرين", "payer": "شركة التأمين", "expiry_date": "2027-03-01", "numbers": "Hb 11.2",
+}
+# The quick replies on the survey: (Arabic, English, rating). The tap comes
+# back as the button's payload, ``rate_<n>`` (``inbound._extract_rating``).
+FEEDBACK_BUTTONS = (("ممتاز 😍", "Excellent 😍", 5), ("كويس 🙂", "Good 🙂", 4), ("مش كويس 😕", "Not good 😕", 2))
+IMAGE_TYPES = ("image/jpeg", "image/png")
+MAX_IMAGE = 5 * 1024 * 1024
 
 
 def _state():
@@ -53,6 +80,11 @@ def _state():
     except (TypeError, ValueError):
         out = {}
     return out if isinstance(out, dict) else {}
+
+
+def rows_state():
+    """What Meta said about each kind, as stored."""
+    return _state()
 
 
 def _save_state(state):
@@ -71,8 +103,11 @@ def draft(kind):
     from app.utils import wa_preview
     from app.utils import whatsapp as wa
 
-    allowed = TEMPLATE_VARIABLES.get(kind, [])
-    text = (wa.template_body(kind) or "").strip()
+    if kind in BUILT_IN:
+        allowed, text = BUILT_IN_VARS[kind], BUILT_IN[kind]
+    else:
+        allowed = TEMPLATE_VARIABLES.get(kind, [])
+        text = (wa.template_body(kind) or "").strip()
     order = []
 
     def number(match):
@@ -84,27 +119,84 @@ def draft(kind):
         return "{{%d}}" % (order.index(name) + 1)
 
     body = _TOKEN.sub(number, text)
+    # Meta's rules, kept in the copy that goes to Meta (the screen lists them).
+    body = "\n".join(line.rstrip() for line in body.replace("\r\n", "\n").replace("\r", "\n").split("\n"))
+    fixes = []
+    squeezed = re.sub(r"\n{3,}", "\n\n", body).strip()
+    if squeezed != body.strip():
+        fixes.append("blank_lines")
+    body = squeezed
     problem = None
     if not text:
         problem = "empty"
-    elif re.match(r"^\s*\{\{\d+\}\}", body):
-        problem = "starts_with_param"
     elif _TOKEN.search(body):
         problem = "unknown_word"
-    elif re.search(r"\{\{\d+\}\}\s*$", body):
-        clinic = _clinic_name()
-        if clinic:
-            body = body.rstrip() + "\n— " + clinic
-        else:
-            problem = "ends_with_param"
+    else:
+        if re.match(r"^\{\{\d+\}\}", body):
+            body = "أهلاً، " + body
+            fixes.append("prefixed")
+        if re.search(r"\{\{\d+\}\}[\s.،!؟?]*$", body):
+            body = body + "\n— " + (_clinic_name() or "مع تحيات العيادة")
+            fixes.append("signed")
     if len(body) > 1024:
         problem = problem or "too_long"
-    samples = wa_preview.samples(_clinic_name() or None)
+    samples = dict(EXTRA_SAMPLES, **wa_preview.samples(_clinic_name() or None))
     example = [str(samples.get(name) or name) for name in order]
     entry = _state().get(kind) or {}
+    image = image_for(kind)
     return {"kind": kind, "name": entry.get("name") or PREFIX + kind, "lang": "ar",
             "category": "MARKETING" if kind in MARKETING else "UTILITY",
-            "body": body, "vars": order, "example": example, "problem": problem}
+            "body": body, "vars": order, "example": example, "problem": problem,
+            "fixes": fixes, "image": image,
+            "buttons": [b[0] for b in FEEDBACK_BUTTONS] if kind == "feedback_quick" else []}
+
+
+def extras(name):
+    """What a message on approved template ``name`` must carry besides its
+    words: ``{"image": path or None, "ratings": [5, 4, 2] or []}``. Empty for
+    a template the program did not send to Meta itself."""
+    for kind, entry in _state().items():
+        if entry.get("name") == name and entry.get("status") == "APPROVED":
+            image = image_for(kind) if entry.get("image") else None
+            return {"image": image["path"] if image else None,
+                    "ratings": [b[2] for b in FEEDBACK_BUTTONS] if entry.get("buttons") else []}
+    return {}
+
+
+def approved(kind):
+    """The approved entry for ``kind`` as ``{"name", "lang", "body"}``, or None."""
+    entry = _state().get(kind) or {}
+    if entry.get("status") == "APPROVED" and entry.get("name"):
+        return {"name": entry["name"], "lang": entry.get("lang") or "ar", "body": entry.get("body") or ""}
+    return None
+
+
+def image_for(kind):
+    """``{"path", "url", "source"}`` of the picture a template of ``kind`` would
+    carry — the type's own image, else the clinic's logo — or None."""
+    import mimetypes
+    import os
+
+    from app.data_home import stored_path, upload_dir
+    from app.utils import whatsapp as wa
+
+    if kind == "feedback_quick":
+        return None     # a question, read in a second: no picture on top
+    candidates = []
+    own = wa.template_image(kind) if kind not in BUILT_IN else None
+    if own and not own.startswith(("http://", "https://")):
+        candidates.append((stored_path(own), "/" + own.lstrip("/"), "own"))
+    logo = Setting.get("clinic_logo", "") or ""
+    if logo:
+        name = os.path.basename(logo)
+        candidates.append((os.path.join(upload_dir("clinic"), name),
+                           "/static/uploads/clinic/" + name, "logo"))
+    for path, url, source in candidates:
+        if not path or not os.path.isfile(path):
+            continue
+        if mimetypes.guess_type(path)[0] in IMAGE_TYPES and os.path.getsize(path) <= MAX_IMAGE:
+            return {"path": path, "url": url, "source": source}
+    return None
 
 
 def ready():
@@ -125,7 +217,10 @@ def rows():
     state = _state()
     out = []
     for kind in KINDS:
-        if wa.type_is_off(kind):
+        if kind == "feedback_quick":
+            if wa.type_is_off("feedback"):
+                continue
+        elif wa.type_is_off(kind):
             continue
         row = draft(kind)
         row.update(state.get(kind) or {})
@@ -153,6 +248,38 @@ def _graph(method, path, payload=None, query=None):
             return exc.code, json.loads(exc.read().decode("utf-8", "replace") or "{}")
         except ValueError:
             return exc.code, {}
+
+
+def _upload_example(path):
+    """The handle Meta wants for a template's example picture (its resumable
+    upload: a session on the clinic's app, then the bytes), or None — a
+    template whose picture did not go up is sent without it rather than not
+    at all."""
+    import mimetypes
+    import os
+
+    from app.utils import whatsapp as wa
+
+    app_id = (Setting.get("wa_meta_app_id", "") or "").strip()
+    if not re.fullmatch(r"\d{5,25}", app_id) or not os.path.isfile(path):
+        return None
+    mime = mimetypes.guess_type(path)[0] or "image/jpeg"
+    with open(path, "rb") as fh:
+        data = fh.read()
+    status, answer = _graph("POST", f"{app_id}/uploads",
+                            query={"file_length": len(data), "file_type": mime,
+                                   "file_name": os.path.basename(path)})
+    session = (answer or {}).get("id") if 200 <= status < 300 else None
+    if not session:
+        return None
+    req = urllib.request.Request(
+        f"https://graph.facebook.com/{wa.GRAPH_VERSION}/{session}", data=data, method="POST",
+        headers={"Authorization": f"OAuth {wa.get_config().get('cloud_token')}", "file_offset": "0"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310 — TLS verified
+            return (json.loads(resp.read().decode("utf-8", "replace") or "{}") or {}).get("h")
+    except (urllib.error.URLError, ValueError, OSError):
+        return None
 
 
 def _meta_words(answer):
@@ -192,8 +319,19 @@ def submit(kind, user=None):
     component = {"type": "BODY", "text": row["body"]}
     if row["example"]:
         component["example"] = {"body_text": [row["example"]]}
+    components = [component]
+    if row["image"]:
+        handle = _upload_example(row["image"]["path"])
+        if handle:
+            components.insert(0, {"type": "HEADER", "format": "IMAGE",
+                                  "example": {"header_handle": [handle]}})
+    if row["buttons"]:
+        components.append({"type": "BUTTONS", "buttons": [
+            {"type": "QUICK_REPLY", "text": title} for title in row["buttons"]]})
     payload = {"name": name, "language": row["lang"], "category": row["category"],
-               "components": [component]}
+               "components": components}
+    entry["image"] = any(c.get("format") == "IMAGE" for c in components)
+    entry["buttons"] = bool(row["buttons"])
     waba = Setting.get("wa_waba_id", "").strip()
     status, answer = _graph("POST", f"{waba}/message_templates", payload)
     entry.update({"name": name, "lang": row["lang"], "body": row["body"],
