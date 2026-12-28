@@ -134,7 +134,7 @@
 </div>
 {% endif %}
 
-{% if clinic %}
+{% if clinic_today %}
 {# ---------------- The clinic, for whoever runs it ------------------------
    Separate from the panel above and deliberately so. That one answers "who
    is my next patient"; this one answers "what is my clinic doing", and the
@@ -151,28 +151,28 @@
     <h2 style="margin:0;font-size:1.1rem;">
       <i class="bi bi-hospital"></i> {{ t('dashboard.clinic_now') }}</h2>
     <a class="btn btn-outline btn-sm gc-press"
-       href="{{ url_for('appointments.index', date=clinic.date.isoformat()) }}">
+       href="{{ url_for('appointments.index', date=clinic_today.date.isoformat()) }}">
       <i class="bi bi-calendar2-week"></i> {{ t('dashboard.open_whole_board') }}</a>
   </div>
 
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;">
-    <span class="stat-chip"><strong>{{ clinic.counts.doctors }}</strong> {{ t('dashboard.doctors_in') }}</span>
-    <span class="stat-chip"><strong>{{ clinic.counts.waiting }}</strong> {{ t('appointments.stat_waiting') }}</span>
-    <span class="stat-chip"><strong>{{ clinic.counts.in_progress }}</strong> {{ t('appointments.stat_in_progress') }}</span>
-    <span class="stat-chip"><strong>{{ clinic.counts.completed }}</strong> {{ t('appointments.stat_done') }}</span>
-    <span class="stat-chip"><strong>{{ clinic.counts.total }}</strong> {{ t('appointments.stat_total') }}</span>
+    <span class="stat-chip"><strong>{{ clinic_today.counts.doctors }}</strong> {{ t('dashboard.doctors_in') }}</span>
+    <span class="stat-chip"><strong>{{ clinic_today.counts.waiting }}</strong> {{ t('appointments.stat_waiting') }}</span>
+    <span class="stat-chip"><strong>{{ clinic_today.counts.in_progress }}</strong> {{ t('appointments.stat_in_progress') }}</span>
+    <span class="stat-chip"><strong>{{ clinic_today.counts.completed }}</strong> {{ t('appointments.stat_done') }}</span>
+    <span class="stat-chip"><strong>{{ clinic_today.counts.total }}</strong> {{ t('appointments.stat_total') }}</span>
     {# Not a count among counts. A child who should not be sitting in a
        waiting room is the one thing on this card worth interrupting for. #}
-    {% if clinic.urgent %}
+    {% if clinic_today.urgent %}
     <span class="stat-chip" style="background:#fdecea;color:#b42318;border-color:#f5c2c7;">
       <i class="bi bi-exclamation-octagon-fill"></i>
-      <strong>{{ clinic.urgent }}</strong> {{ t('redflags.in_queue') }}</span>
+      <strong>{{ clinic_today.urgent }}</strong> {{ t('redflags.in_queue') }}</span>
     {% endif %}
   </div>
 
-  {% if clinic.clinics %}
+  {% if clinic_today.clinics %}
   <div style="margin-top:14px;">
-    {{ clinics_strip(clinic.clinics, clinic.date.isoformat()) }}
+    {{ clinics_strip(clinic_today.clinics, clinic_today.date.isoformat()) }}
   </div>
   {% else %}
   <p class="placeholder-soft" style="margin:12px 0 0;">{{ t('dashboard.clinic_quiet') }}</p>
