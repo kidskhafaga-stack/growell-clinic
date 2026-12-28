@@ -115,6 +115,33 @@ const PAGE_HEADERS = {
   'X-Frame-Options': 'DENY',
 }
 
+// Cloudflare's free plan gives the whole account 1,000 KV «list» calls a day,
+// shared with the clinic's other Workers, and the program asks every few
+// minutes. So a queue is listed only when something was put in it since it
+// was last seen empty: a put marks it (`dirty:<q>`), an empty listing notes
+// when (`empty:<q>`). KV can take up to a minute to show a new key
+// everywhere, so a mark within SETTLE_MS of the last empty listing still
+// lists. Two reads instead of a list; reads are 100,000 a day.
+const SETTLE_MS = 60000
+
+async function markQueue(ns, q) {
+  // Same key twice in a second is refused by KV; that mark is just as fresh.
+  try { await ns.put('dirty:' + q, String(Date.now())); } catch (e) { /* see above */ }
+}
+
+async function listQueue(ns, q, opts) {
+  if (!opts.cursor) {
+    const [m, e] = await Promise.all([ns.get('dirty:' + q), ns.get('empty:' + q)])
+    if (e && Number(m || 0) <= Number(e) - SETTLE_MS) return { keys: [], list_complete: true }
+  }
+  const started = Date.now()
+  const l = await ns.list(opts)
+  if (!opts.cursor && !l.keys.length) {
+    try { await ns.put('empty:' + q, String(started)); } catch (e) { /* noted a second ago */ }
+  }
+  return l
+}
+
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...SEC_HEADERS } })
 }
@@ -268,6 +295,7 @@ async function survey(req, env, p) {
     const left = Math.max(60, Math.floor((new Date(row.expires_at) - Date.now()) / 1000))
     await env.CERTS.put('rt:' + t, JSON.stringify({ token: t, payload: answers,
       submitted_at: new Date().toISOString() }), { expirationTtl: left })
+    await markQueue(env.CERTS, 'rt')
     return json({ ok: true })
   }
   if (p === '/api/survey/sync' && req.method === 'POST') {
@@ -287,7 +315,7 @@ async function survey(req, env, p) {
       return json({ ok: true, pushed })
     }
     if (body.action === 'pull') {
-      const listed = await env.CERTS.list({ prefix: 'rt:' })
+      const listed = await listQueue(env.CERTS, 'rt', { prefix: 'rt:' })
       const answers = []
       for (const k of listed.keys.slice(0, 500)) {
         const v = await env.CERTS.get(k.name)
@@ -338,7 +366,7 @@ export default {
         const out = []
         let cursor
         for (let i = 0; i < 10; i++) {
-          const l = await env.CERTS.list({ prefix: 'q:', cursor })
+          const l = await listQueue(env.CERTS, 'q', { prefix: 'q:', cursor })
           for (const k of l.keys) {
             const v = await env.CERTS.get(k.name)
             const [, kind, id] = k.name.split(':')
@@ -362,7 +390,7 @@ export default {
         const out = []
         let cursor
         for (let i = 0; i < 10; i++) {
-          const l = await env.CERTS.list({ prefix: 'hm:', cursor })
+          const l = await listQueue(env.CERTS, 'hm', { prefix: 'hm:', cursor })
           for (const k of l.keys) {
             const v = await env.CERTS.get(k.name)
             const [, kind, id] = k.name.split(':')
@@ -386,7 +414,7 @@ export default {
         const out = []
         let cursor
         for (let i = 0; i < 10; i++) {
-          const l = await env.CERTS.list({ prefix: 'ak:', cursor })
+          const l = await listQueue(env.CERTS, 'ak', { prefix: 'ak:', cursor })
           for (const k of l.keys) {
             const v = await env.CERTS.get(k.name)
             const [, kind, id] = k.name.split(':')
@@ -411,7 +439,7 @@ export default {
         const out = []
         let cursor
         for (let i = 0; i < 10; i++) {
-          const l = await env.CERTS.list({ prefix: 'up:', cursor })
+          const l = await listQueue(env.CERTS, 'up', { prefix: 'up:', cursor })
           for (const k of l.keys) {
             const [, kind, id] = k.name.split(':')
             out.push({ key: k.name, kind, id, ...(k.metadata || {}) })
@@ -596,6 +624,7 @@ export default {
       const item = { t, k: kid, at: now }
       if (vx) item.v = vx
       await env.CERTS.put(key, JSON.stringify(item), { expirationTtl: REQ_TTL })
+      await markQueue(env.CERTS, 'q')
       return json({ ok: true })
     }
     if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/pay$/)) && req.method === 'POST') {
@@ -639,6 +668,7 @@ export default {
       if (pays >= MAX_REQS) return json({ error: 'too_many' }, 429)
       const key = 'q:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
       await env.CERTS.put(key, JSON.stringify({ t: 'pay', k: kid, rq, m: mth, ref, at: now }), { expirationTtl: REQ_TTL })
+      await markQueue(env.CERTS, 'q')
       return json({ ok: true })
     }
     if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/read$/)) && req.method === 'POST') {
@@ -674,6 +704,7 @@ export default {
       await env.CERTS.put(dayKey, String(sentToday + 1), { expirationTtl: 86400 * 2 })
       const key = 'hm:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
       await env.CERTS.put(key, JSON.stringify({ ...r, k: kid, at: now }), { expirationTtl: REQ_TTL })
+      await markQueue(env.CERTS, 'hm')
       return json({ ok: true })
     }
     if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/ask$/)) && req.method === 'POST') {
@@ -714,6 +745,7 @@ export default {
       await env.CERTS.put(dayKey, String(sentToday + 1), { expirationTtl: 86400 * 2 })
       const key = 'ak:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
       await env.CERTS.put(key, JSON.stringify({ k: q.k, iv: q.iv, ct: q.ct, at: now }), { expirationTtl: ASK_TTL })
+      await markQueue(env.CERTS, 'ak')
       return json({ ok: true })
     }
     if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/up$/)) && req.method === 'POST') {
@@ -753,6 +785,7 @@ export default {
       // المحتوى في القيمة، والباقي في الـ metadata علشان القايمة تتسحب من غير ما الملفات تتقري.
       await env.CERTS.put(key, JSON.stringify({ mt: u.mt, iv: u.iv, ct: u.ct }), {
         expirationTtl: UP_TTL, metadata: { k: kid, o: u.o, n: u.n, of: u.of, mt: u.mt, at: now } })
+      await markQueue(env.CERTS, 'up')
       return json({ ok: true })
     }
     if ((m = p.match(/^\/([a-z]+)\/([^/]+)$/)) && KINDS.includes(m[1]) && req.method === 'GET') {
