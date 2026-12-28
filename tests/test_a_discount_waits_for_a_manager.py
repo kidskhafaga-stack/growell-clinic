@@ -158,3 +158,16 @@ def test_the_setting_and_the_guide():
     from app.utils import handbook
 
     assert "موافقة المدير على الخصم" in repr(handbook.__dict__)
+
+
+def test_the_answer_never_sends_anyone_to_another_site(clinic, bill):
+    from app.models import DiscountRequest
+
+    acct = clinic["sign_in"]("acct")
+    _edit(acct, bill, 50)
+    boss = clinic["sign_in"]("boss")
+    with clinic["app"].app_context():
+        req_id = DiscountRequest.query.one().id
+    r = boss.post(f"/finance/discount-requests/{req_id}/decide",
+                  data={"decision": "reject", "next": "//evil.example/x"})
+    assert r.status_code == 302 and "evil" not in r.headers["Location"]

@@ -44,9 +44,11 @@ def discount_request_decide(req_id):
     from app.blueprints.finance import routes as fin
     from app.utils import holds
 
-    back = request.form.get("next") or url_for("finance.discount_requests")
-    if not back.startswith("/"):
-        back = url_for("finance.discount_requests")
+    # Back to the page the answer came from — a page of this program only,
+    # never another site (``utils/safe_redirect``).
+    from app.utils.safe_redirect import same_site_path
+
+    back = same_site_path(request.form.get("next")) or url_for("finance.discount_requests")
     if req.invoice is not None and fin._period_blocked(req.invoice.invoice_date):
         return redirect(back)
     # Two managers on one request take turns; the second finds it decided.
