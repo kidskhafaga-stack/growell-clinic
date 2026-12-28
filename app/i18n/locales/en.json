@@ -19613,7 +19613,10 @@
     "art_title_here": "The article's title shows here",
     "art_body_here": "The article's text shows here…",
     "art_is_new": "New on the website",
-    "art_hint": "An article shows on your website with its picture and date, newest first, marked «New» for its first {n} days. After adding it, press «Publish to the website»."
+    "art_hint": "An article shows on your website with its picture and date, newest first, marked «New» for its first {n} days. After adding it, press «Publish to the website».",
+    "h_from_program": "Get the doctor's hours from the program",
+    "h_filled": "Filled from the doctors' schedules in the program (Ramadan windows left out). Check them and press «Save the hours» — nothing is saved yet.",
+    "h_no_schedule": "No doctor has a schedule in the program yet. Write it under «Appointments» → «Doctor schedules», or fill the table here by hand."
   },
   "twofa": {
     "title": "Verification code",
