@@ -26,6 +26,9 @@ chose to run it.
 
 # (table, column, column DDL type) introduced by later phases.
 ADDITIONS = [
+    # «تكلفة واتساب» (utils/wa_costs): الرسالة اتحاسبت على أنهي نوع عند Meta.
+    # فاضي على كل رسالة قديمة، والحاسبة بتعدّها من نوع القالب.
+    ("message_logs", "billing", "VARCHAR(14)"),
     # «موافق» على اقتراح مدى بيحفظ المدى (أ-١٢ «من… لحد…»). فاضي على كل
     # رد قديم، وده معناه يوم واحد زي ما كان.
     ("cardio_followup_decisions", "final_due_to", "DATE"),
