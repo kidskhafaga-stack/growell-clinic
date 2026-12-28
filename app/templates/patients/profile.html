@@ -273,22 +273,16 @@
           {% if current_user.can('patient_medical') %}
           <a href="{{ url_for('patients.report', patient_id=patient.id) }}" target="_blank">
             <i class="bi bi-file-medical"></i> {{ t('report.title') }}</a>
-          {# The child's operations — POD worked out in the visit (10 Dec). #}
+          {# The child's operations — the ones the child HAD, wherever they
+             were done (a tonsillectomy last year), so the visit can work out
+             the post-operative day (10 Dec). Not the hospital's theatre, and
+             so a clinic sees it too — worded so it does not read as one
+             («ليه ظاهر العمليات مع ان دي عيادة؟», the owner, 28 Dec). #}
           <a data-to-surgeries-file href="{{ url_for('patients.surgeries', patient_id=patient.id) }}">
-            <i class="bi bi-scissors"></i> {{ t('surgeries.title') }}</a>
-          <a data-fhir-export href="{{ url_for('patients.fhir_export', patient_id=patient.id) }}" title="{{ t('fhir.export_hint') }}">
-            <i class="bi bi-filetype-json"></i> {{ t('fhir.export') }}</a>
-          <a data-ips-export href="{{ url_for('patients.fhir_export', patient_id=patient.id, format='ips') }}" title="{{ t('fhir.ips_hint') }}">
-            <i class="bi bi-globe2"></i> {{ t('fhir.ips') }}</a>
+            <i class="bi bi-bandaid"></i> {{ t('surgeries.menu') }}</a>
           {# The newborn screen and the emergency plan (10 Dec 2026). #}
           <a data-to-metabolic-file href="{{ url_for('patients.metabolic', patient_id=patient.id) }}">
             <i class="bi bi-droplet-half"></i> {{ t('metabolic.title') }}</a>
-          {# Read by another system over the FHIR interface — only once the
-             administrator turned it on (utils/fhir_api). #}
-          {% if fhir_api_on() %}
-          <a data-fhir-share href="{{ url_for('interop.patient', patient_id=patient.id) }}">
-            <i class="bi bi-diagram-3"></i> {{ t('interop.share_door') }}</a>
-          {% endif %}
           {% endif %}
           {# The rounds, from the file — only where the clinic switched the module on. #}
           {% if module_enabled('observations') and current_user.can_access('observations') %}
@@ -349,6 +343,24 @@
         <p class="hint ph2-item" style="margin:0;">{{ t('beds.no_free_bed') }}</p>
         {% endif %}
       {% endif %}
+          {% if current_user.can('patient_medical') %}
+          {# For a hospital or a doctor elsewhere: the two files, under one
+             heading that says who they are for, each saying what it is. #}
+          <div class="ph2-sep"></div>
+          <div class="ph2-group" data-file-share>{{ t('fhir.menu_group') }}</div>
+          <a data-ips-export href="{{ url_for('patients.fhir_export', patient_id=patient.id, format='ips') }}" title="{{ t('fhir.ips_hint') }}">
+            <i class="bi bi-file-earmark-medical"></i>
+            <span>{{ t('fhir.menu_ips') }}<small>{{ t('fhir.menu_ips_sub') }}</small></span></a>
+          <a data-fhir-export href="{{ url_for('patients.fhir_export', patient_id=patient.id) }}" title="{{ t('fhir.export_hint') }}">
+            <i class="bi bi-filetype-json"></i>
+            <span>{{ t('fhir.menu_full') }}<small>{{ t('fhir.menu_full_sub') }}</small></span></a>
+          {# Read by another system over the FHIR interface — only once the
+             administrator turned it on (utils/fhir_api). #}
+          {% if fhir_api_on() %}
+          <a data-fhir-share href="{{ url_for('interop.patient', patient_id=patient.id) }}">
+            <i class="bi bi-diagram-3"></i> {{ t('interop.share_door') }}</a>
+          {% endif %}
+          {% endif %}
           <div class="ph2-sep"></div>
           {% if patient.is_active %}
           <form method="post" action="{{ url_for('patients.archive_one', patient_id=patient.id) }}"

@@ -4547,7 +4547,10 @@
     "file_whatsapp_only": "Files go on WhatsApp only for now — this conversation is on another channel.",
     "file_sent_label": "Sent to the family on WhatsApp",
     "file_attach_by_hand": "The chat is open — attach the file ({name}) yourself before sending.",
-    "siblings_one_thread": "One number writing about more than one child — their conversations are together here, each message with the child's name:"
+    "siblings_one_thread": "One number writing about more than one child — their conversations are together here, each message with the child's name:",
+    "side_conv": "Conversation",
+    "note_staff": "staff only, never sent",
+    "link_short": "Pick the child: this conversation, and every later message, moves onto their file."
   },
   "journal": {
     "title": "Journal",
@@ -5575,7 +5578,7 @@
     "msg_investigate": "The result has been reviewed, and one more test is needed:"
   },
   "triage": {
-    "topic": "topic",
+    "topic": "Topic",
     "topic_none": "— not set —",
     "topic_urgent": "urgent",
     "topic_result": "result",
@@ -9414,7 +9417,12 @@
     "export": "Full FHIR file",
     "export_hint": "The child's whole record as a FHIR R4 file — for the hospital or whoever asked. Recorded in the audit log.",
     "ips": "IPS summary",
-    "ips_hint": "International Patient Summary: problems, allergies, current medicines, immunisations and results — for a hospital meeting the child for the first time. Recorded in the audit log."
+    "ips_hint": "International Patient Summary: problems, allergies, current medicines, immunisations and results — for a hospital meeting the child for the first time. Recorded in the audit log.",
+    "menu_group": "For another hospital or doctor",
+    "menu_ips": "Child's summary",
+    "menu_ips_sub": "Allergies, conditions, medicines, vaccines — one page",
+    "menu_full": "The whole file",
+    "menu_full_sub": "Everything, in the format hospital systems read (FHIR)"
   },
   "arrival": {
     "marked": "And marked arrived — now in the waiting queue.",
@@ -15170,7 +15178,9 @@
     "id_telegram_id": "Telegram id",
     "id_facebook_user": "Facebook account (from a comment)",
     "id_tiktok_uid": "TikTok id",
-    "id_tiktok_conversation": "TikTok conversation"
+    "id_tiktok_conversation": "TikTok conversation",
+    "thread_short": "Asking but not ready to book? Log it so nobody forgets.",
+    "log_btn": "Log"
   },
   "channels": {
     "how_parents_page": "The parents' page outside the clinic: families ask for a certificate, a report or an appointment there, and their requests reach «Parents' requests» by themselves once the page is connected.",
@@ -19025,7 +19035,8 @@
     "err_no_name": "Write the operation's name.",
     "err_no_date": "Write the date of the operation.",
     "err_bad_date": "The date could not be read.",
-    "err_future": "The date is after today — a planned operation goes in the panel's «Planned procedure» box."
+    "err_future": "The date is after today — a planned operation goes in the panel's «Planned procedure» box.",
+    "menu": "Past operations"
   },
   "metabolic": {
     "title": "Newborn screen and emergency plan",

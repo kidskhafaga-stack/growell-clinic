@@ -518,6 +518,14 @@ a:hover { color: var(--green-900); }
 .popform { z-index: 60 !important; }
 .card { position: relative; }
 .card:has(details[open]) { z-index: 1; }
+/* The same lift for a search list that hangs out of its card — the patient
+   picker most of all. «البحث بيختفى ورا الحته اللي تحتيه» (the owner, 28 Dec,
+   from the inbox and more than one other screen): the list is drawn inside
+   its card's stacking context, so the next card down painted over it. A card
+   the user is typing in, or whose list is open, rises by the same one layer —
+   never into the chrome. */
+.card:focus-within,
+.card:has(.gc-picker:not([x-cloak]):not([style*="none"])) { z-index: 1; }
 .info-note { background: var(--green-050); border: 1px solid var(--green-100); color: var(--green-900);
   border-radius: 10px; padding: 10px 14px; font-size: 0.85rem; line-height: 1.7; }
 .alert-pill { border-radius: 10px; padding: 9px 13px; font-size: 0.85rem; display: flex; align-items: center; gap: 8px; }
@@ -836,6 +844,9 @@ img.patient-avatar.gender-female { border: 2px solid #ec4899; }
 .ph2-menu > a .bi, .ph2-menu > form > button .bi { color: var(--muted); }
 .ph2-menu > form { margin: 0; }
 .ph2-menu .ph2-sep { height: 1px; background: var(--line); margin: 4px 2px; }
+.ph2-menu .ph2-group { font-size: .72rem; font-weight: 700; color: var(--muted); padding: 4px 10px 2px;
+  text-transform: uppercase; letter-spacing: .02em; }
+.ph2-menu > a small { display: block; font-size: .72rem; color: var(--muted); font-weight: 400; line-height: 1.4; }
 .ph2-menu .ph2-danger, .ph2-menu .ph2-danger .bi { color: var(--danger); }
 .ph2-menu > form > button.ph2-danger:hover { background: color-mix(in srgb, var(--danger) 10%, transparent); }
 .ph2-menu .ph2-admit { display: grid; gap: 6px; padding: 6px 8px; }
