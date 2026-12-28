@@ -318,10 +318,16 @@ def handle_inbound(item, provider):
     # Outside working hours, say so — a parent writing at 1 a.m. shouldn't be
     # left wondering whether the message arrived at all. At most once a day
     # per conversation, and never for a reply that just answered a survey.
-    away = None
+    # «بوابة الأهل» (أ-١٨): the family asked for its page — answered here,
+    # so the away reply does not answer it a second time.
+    link_ask = None
     if not captured:
+        from app.utils import parents_link_ask
+        link_ask = parents_link_ask.handle(log)
+    away = None
+    if not captured and link_ask is None:
         from app.utils.service_desk import maybe_send_away_reply
         away = maybe_send_away_reply(log)
     return {"matched": bool(patients), "captured": captured,
             "away": away is not None, "attachment": attachment is not None,
-            "duplicate": False}
+            "duplicate": False, "link_ask": link_ask is not None}

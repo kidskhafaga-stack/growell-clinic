@@ -468,6 +468,7 @@ from app.models.interop import FhirReceiver, FhirShare
 from app.models.surgery_history import PatientSurgery
 from app.models.parent_page import ParentPage
 from app.models.parent_page_stat import ParentPageStat
+from app.models.parent_link_ask import ParentLinkAsk
 from app.models.parent_request import ParentRequest
 from app.models.parent_reading import ParentReading
 from app.models.parent_card import CARD_TEXT_STATUSES, ParentCardText
@@ -1066,6 +1067,7 @@ __all__ = [
     "PatientSurgery",
     "ParentPage",
     "ParentPageStat",
+    "ParentLinkAsk",
     "ParentRequest", "ParentReading", "CARD_TEXT_STATUSES", "ParentCardText",
     "QUESTION_STATUSES", "ParentQuestion", "SugarReport",
     "BackupCode",
