@@ -1,15 +1,77 @@
 {% extends "shell.html" %}
 {% import "_pickers.html" as pickers with context %}
 {% set active_module = 'messages' %}
-{% block title %}{{ t('channels.title') }}{% endblock %}
-{% block page_heading %}{{ t('channels.title') }}{% endblock %}
+{% block title %}{{ t('channels.title') }}<script>
+  // «اربطها» on a card, or an address ending in #connect-…, opens that fold.
+  (function () {
+    function openFold(id) {
+      var el = id && document.getElementById(id.replace(/^#/, ''));
+      if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-open-fold]');
+      if (a) { e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); openFold(a.getAttribute('href')); }
+    });
+    if (location.hash.indexOf('#connect-') === 0) openFold(location.hash);
+  })();
+</script>
+{% endblock %}
+{% block page_heading %}{{ t('channels.title') }}<script>
+  // «اربطها» on a card, or an address ending in #connect-…, opens that fold.
+  (function () {
+    function openFold(id) {
+      var el = id && document.getElementById(id.replace(/^#/, ''));
+      if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-open-fold]');
+      if (a) { e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); openFold(a.getAttribute('href')); }
+    });
+    if (location.hash.indexOf('#connect-') === 0) openFold(location.hash);
+  })();
+</script>
+{% endblock %}
 
 {# CONNECTHUB_PLAN.md stage one — which channels this clinic uses, how each
    reaches the program (honestly: connected, or entered by hand until its
    adapter exists), the public request page, and links that carry their
    campaign. Behind messages_setup, like the WhatsApp connection. #}
 {% block content %}
-<div class="gc-animate" style="display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+{# The page reads top to bottom as the clinic sets it up: a line that says
+   where things stand, the channels as cards (status + one next step each),
+   then the accounts (folded, each opens on its own «اربطها»), the request
+   page and the campaign links. Every channel's settings are one click away. #}
+<style>
+  .ch-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+  .ch-sum{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  .ch-sum span{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);font-size:13px}
+  .ch-sum b{font-size:15px}
+  .ch-nav{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px;position:sticky;top:0;z-index:3;padding:6px 0;background:var(--bg)}
+  .ch-nav a{padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-decoration:none;font-size:13px}
+  .ch-nav a:hover{border-color:var(--green-500)}
+  .ch-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .ch-card{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:var(--radius,12px);background:var(--card);padding:14px;transition:border-color .15s,box-shadow .15s}
+  .ch-card:hover{border-color:var(--green-500);box-shadow:var(--shadow)}
+  .ch-card.is-off{background:var(--surface-2)}
+  .ch-card.is-off .ch-name,.ch-card.is-off .ch-how{opacity:.7}
+  .ch-top{display:flex;align-items:center;gap:10px}
+  .ch-ico{width:38px;height:38px;flex:0 0 38px;border-radius:10px;display:grid;place-items:center;font-size:19px;background:var(--green-050);color:var(--green-700)}
+  .ch-name{font-weight:600;flex:1;margin:0}
+  .ch-how{font-size:13px;color:var(--muted);margin:0;flex:1}
+  .ch-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
+  .ch-use{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:13px;cursor:pointer}
+  .ch-step{font-size:13px;display:inline-flex;align-items:center;gap:4px}
+  .ch-foot .hint{font-size:12px;margin:0;color:var(--muted)}
+  .ch-fold{border:1px solid var(--line);border-radius:10px;margin:0;scroll-margin-top:70px;background:var(--card)}
+  .ch-fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:12px 14px;font-weight:600}
+  .ch-fold>summary::-webkit-details-marker{display:none}
+  .ch-fold>summary::after{content:"\F282";font-family:bootstrap-icons;margin-inline-start:auto;transition:transform .15s}
+  .ch-fold[open]>summary::after{transform:rotate(180deg)}
+  .ch-fold>fieldset{border:0;border-top:1px solid var(--line);padding:12px 14px;margin:0}
+  .ch-save{position:sticky;bottom:0;background:var(--card);padding:10px 0 2px;display:flex;gap:10px;align-items:center}
+</style>
+
+<div class="ch-head gc-animate">
   <div>
     <h1 class="page-title"><i class="bi bi-diagram-3"></i> {{ t('channels.title') }}</h1>
     <p class="page-sub" style="margin:0;max-width:72ch;">{{ t('channels.sub') }}</p>
@@ -17,61 +79,93 @@
   <a class="btn btn-outline gc-press" href="{{ url_for('messages.leads_board') }}"><i class="bi bi-person-lines-fill"></i> {{ t('leads.title') }}</a>
 </div>
 
-<form method="post" action="{{ url_for('messages.channels_setup') }}" class="card gc-scale-in" style="margin-bottom:14px;" data-channels-form>
+{% set ns = namespace(total=0, on=0, conn=0) %}
+{% for k in all_channels if k != 'page' %}{% set ns.total = ns.total + 1 %}{% if k in on %}{% set ns.on = ns.on + 1 %}{% if connection[k] == 'connected' %}{% set ns.conn = ns.conn + 1 %}{% endif %}{% endif %}{% endfor %}
+<div class="ch-sum gc-animate" data-channels-summary="{{ ns.on }}:{{ ns.conn }}">
+  <span><i class="bi bi-check2-circle" style="color:var(--green-600)"></i> <b>{{ ns.conn }}</b> {{ t('channels.sum_connected') }}</span>
+  <span><i class="bi bi-pencil"></i> <b>{{ ns.on - ns.conn }}</b> {{ t('channels.sum_manual') }}</span>
+  <span><i class="bi bi-dash-circle" style="color:var(--muted)"></i> <b>{{ ns.total - ns.on }}</b> {{ t('channels.sum_off') }}</span>
+  <span><i class="bi bi-globe2"></i> {{ t('channels.page') }}: <b>{{ t('channels.conn_open') if page_open else t('channels.conn_closed') }}</b></span>
+</div>
+
+<nav class="ch-nav" aria-label="{{ t('channels.title') }}" data-channels-nav>
+  <a href="#ch-list"><i class="bi bi-grid"></i> {{ t('channels.nav_list') }}</a>
+  {% if current_user.is_admin %}<a href="#connect"><i class="bi bi-plug"></i> {{ t('channels.nav_connect') }}</a>{% endif %}
+  <a href="#ch-page"><i class="bi bi-globe2"></i> {{ t('channels.nav_page') }}</a>
+  <a href="#ch-links"><i class="bi bi-link-45deg"></i> {{ t('channels.nav_links') }}</a>
+</nav>
+
+<form method="post" action="{{ url_for('messages.channels_setup') }}" class="card gc-scale-in" style="margin-bottom:14px;" data-channels-form id="ch-list">
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <div style="overflow-x:auto;"><table class="table" style="min-width:620px;">
-    <thead><tr><th>{{ t('channels.used') }}</th><th>{{ t('channels.channel') }}</th><th>{{ t('channels.reaches') }}</th></tr></thead>
-    <tbody>
+  <h2 class="section-title" style="margin-top:0;"><i class="bi bi-grid"></i> {{ t('channels.nav_list') }}</h2>
+  <p class="hint" style="margin:0 0 12px;max-width:72ch;">{{ t('channels.cards_hint') }}</p>
+  <div class="ch-grid">
     {% for k, c in all_channels.items() if k != 'page' %}
-    <tr data-channel-row="{{ k }}:{{ connection[k] }}">
-      <td><input type="checkbox" name="channel" value="{{ k }}" id="ch_{{ k }}" {% if k in on %}checked{% endif %}></td>
-      <td><label for="ch_{{ k }}" style="margin:0;"><i class="bi {{ c.icon }}"></i> {{ t('channels.ch_' ~ k) }}</label></td>
-      <td><span class="badge {{ 'badge--green' if connection[k] == 'connected' else 'badge--muted' }}">{{ t('channels.conn_' ~ connection[k]) }}</span>
-        <div class="hint">{{ t('channels.how_' ~ k) }}</div>
-        {# Where each channel is set up: WhatsApp has its own screen, the
-           accounts the clinic connects are in «connect» below (admin only),
-           and the phone and the walk-in need nothing — they are logged. #}
-        {% if k == 'whatsapp' %}<a class="hint" href="{{ url_for('messages.occasions') }}" data-channel-settings="whatsapp"><i class="bi bi-gear"></i> {{ t('channels.wa_settings') }}</a>
+    {% set st = connection[k] %}
+    <div class="ch-card{{ '' if k in on else ' is-off' }}" data-channel-row="{{ k }}:{{ st }}">
+      <div class="ch-top">
+        <span class="ch-ico"><i class="bi {{ c.icon }}"></i></span>
+        <p class="ch-name">{{ t('channels.ch_' ~ k) }}</p>
+        <span class="badge {{ 'badge--green' if st == 'connected' else 'badge--muted' }}">{{ t('channels.conn_' ~ st) }}</span>
+      </div>
+      <p class="ch-how">{{ t('channels.how_' ~ k) }}
+        {%- if k == 'whatsapp' and current_user.is_admin %}<br><a href="{{ url_for('messages.occasions') }}#meta-templates" data-channel-meta-templates><i class="bi bi-patch-check"></i> {{ t('wa_meta.title') }}</a>{% endif %}</p>
+      <div class="ch-foot">
+        <label class="ch-use" for="ch_{{ k }}"><input type="checkbox" name="channel" value="{{ k }}" id="ch_{{ k }}" {% if k in on %}checked{% endif %}> {{ t('channels.used') }}</label>
+        {# One next step per channel: WhatsApp has its own screen, the accounts
+           the clinic connects are folded below (admin only), the phone has its
+           switchboard, and the walk-in needs nothing — it is logged. #}
+        {% if k == 'whatsapp' %}<a class="ch-step" href="{{ url_for('messages.occasions') }}" data-channel-settings="whatsapp"><i class="bi {{ 'bi-gear' if st == 'connected' else 'bi-plug' }}"></i> {{ t('channels.wa_settings') if st == 'connected' else t('channels.step_connect_wa') }}</a>
         {% elif k in ('messenger', 'instagram', 'telegram', 'tiktok', 'email') %}
-          {% if current_user.is_admin %}<a class="hint" href="#connect-{{ k }}" data-channel-settings="{{ k }}"><i class="bi bi-gear"></i> {{ t('channels.connect_settings') }}</a>
+          {% if current_user.is_admin %}<a class="ch-step" href="#connect-{{ k }}" data-channel-settings="{{ k }}" data-open-fold><i class="bi {{ 'bi-gear' if st == 'connected' else 'bi-plug' }}"></i> {{ t('channels.step_settings') if st == 'connected' else t('channels.step_connect') }}</a>
           {% else %}<span class="hint" data-channel-settings="{{ k }}">{{ t('channels.connect_by_admin') }}</span>{% endif %}
-        {% elif k == 'phone' %}<a class="hint" href="{{ url_for('messages.calls_setup') }}" data-channel-settings="phone"><i class="bi bi-gear"></i> {{ t('calls.setup') }}</a>
-        {% else %}<span class="hint" data-channel-settings="{{ k }}">{{ t('channels.no_settings') }}</span>{% endif %}</td>
-    </tr>
+        {% elif k == 'phone' %}<a class="ch-step" href="{{ url_for('messages.calls_setup') }}" data-channel-settings="phone"><i class="bi bi-gear"></i> {{ t('calls.setup') }}</a>
+        {% elif k == 'parents_page' and current_user.is_admin %}<a class="ch-step" href="{{ url_for('settings.parents_online') }}" data-channel-settings="parents_page"><i class="bi bi-gear"></i> {{ t('channels.step_settings') }}</a>
+        {% else %}<span class="hint" data-channel-settings="{{ k }}">{{ t('channels.no_settings') }}</span>{% endif %}
+      </div>
+    </div>
     {% endfor %}
     {# SMS — one more way out, beside WhatsApp (utils/sms). Not a way in, so
-       it is not one of the lead channels above it; its settings are on the
-       messages screen, behind the admin like WhatsApp's connection. #}
-    <tr data-channel-row="sms:{{ sms.state }}">
-      <td><input type="hidden" name="sms_row" value="1"><input type="checkbox" name="sms_on" value="1" id="ch_sms" {% if sms.enabled %}checked{% endif %} {% if not current_user.is_admin %}disabled{% endif %}></td>
-      <td><label for="ch_sms" style="margin:0;"><i class="bi bi-chat-left-text"></i> {{ t('channels.ch_sms') }}</label></td>
-      <td><span class="badge {{ 'badge--green' if sms.state == 'on' else ('badge--warn' if sms.state == 'setup' else 'badge--muted') }}" data-sms-state="{{ sms.state }}">{{ t('channels.sms_' ~ sms.state) }}</span>
-        <div class="hint">{{ t('channels.how_sms') }}</div>
-        <div class="hint" data-sms-fallback="{{ 'on' if sms.fallback else 'off' }}"><i class="bi bi-arrow-return-right"></i> {{ t('channels.sms_fallback_on') if sms.fallback else t('channels.sms_fallback_off') }}</div>
-        {% if current_user.is_admin %}<a class="hint" href="{{ url_for('messages.occasions') }}#sms" data-channel-settings="sms"><i class="bi bi-gear"></i> {{ t('channels.sms_settings') }}</a>
-        {% else %}<span class="hint" data-channel-settings="sms">{{ t('channels.connect_by_admin') }}</span>{% endif %}</td>
-    </tr>
-    </tbody></table></div>
+       it is not one of the lead channels; its settings are on the messages
+       screen, behind the admin like WhatsApp's connection. #}
+    <div class="ch-card{{ '' if sms.enabled else ' is-off' }}" data-channel-row="sms:{{ sms.state }}">
+      <div class="ch-top">
+        <span class="ch-ico"><i class="bi bi-chat-left-text"></i></span>
+        <p class="ch-name">{{ t('channels.ch_sms') }}</p>
+        <span class="badge {{ 'badge--green' if sms.state == 'on' else ('badge--warn' if sms.state == 'setup' else 'badge--muted') }}" data-sms-state="{{ sms.state }}">{{ t('channels.sms_' ~ sms.state) }}</span>
+      </div>
+      <p class="ch-how">{{ t('channels.how_sms') }}<br><span data-sms-fallback="{{ 'on' if sms.fallback else 'off' }}"><i class="bi bi-arrow-return-right"></i> {{ t('channels.sms_fallback_on') if sms.fallback else t('channels.sms_fallback_off') }}</span></p>
+      <div class="ch-foot">
+        <label class="ch-use" for="ch_sms"><input type="hidden" name="sms_row" value="1"><input type="checkbox" name="sms_on" value="1" id="ch_sms" {% if sms.enabled %}checked{% endif %} {% if not current_user.is_admin %}disabled{% endif %}> {{ t('channels.used') }}</label>
+        {% if current_user.is_admin %}<a class="ch-step" href="{{ url_for('messages.occasions') }}#sms" data-channel-settings="sms"><i class="bi bi-gear"></i> {{ t('channels.sms_settings') }}</a>
+        {% else %}<span class="hint" data-channel-settings="sms">{{ t('channels.connect_by_admin') }}</span>{% endif %}
+      </div>
+    </div>
+  </div>
 
-  <h2 class="section-title" style="margin:14px 0 6px;"><i class="bi bi-globe2"></i> {{ t('channels.page') }}</h2>
-  <p class="hint" style="margin:0 0 6px;max-width:72ch;">{{ t('channels.page_hint') }}</p>
-  <label style="display:flex;gap:8px;align-items:center;margin:0 0 10px;"><input type="checkbox" name="page" value="on" {% if page_open %}checked{% endif %} data-page-toggle>
-    {{ t('channels.page_open') }}</label>
-  {% if page_open %}<p style="margin:0 0 10px;"><a href="{{ url_for('booking_page.form') }}" target="_blank" rel="noopener" data-page-preview><i class="bi bi-box-arrow-up-right"></i> {{ t('channels.page_preview') }}</a></p>{% endif %}
-  <button class="btn btn-primary btn-sm gc-press" type="submit">{{ t('common.save') }}</button>
+  <div id="ch-page" style="scroll-margin-top:70px;margin-top:18px;border-top:1px solid var(--line);padding-top:14px;">
+    <h2 class="section-title" style="margin:0 0 6px;"><i class="bi bi-globe2"></i> {{ t('channels.page') }}</h2>
+    <p class="hint" style="margin:0 0 8px;max-width:72ch;">{{ t('channels.page_hint') }}</p>
+    <label style="display:flex;gap:8px;align-items:center;margin:0 0 8px;"><input type="checkbox" name="page" value="on" {% if page_open %}checked{% endif %} data-page-toggle>
+      {{ t('channels.page_open') }}</label>
+    {% if page_open %}<p style="margin:0 0 8px;"><a href="{{ url_for('booking_page.form') }}" target="_blank" rel="noopener" data-page-preview><i class="bi bi-box-arrow-up-right"></i> {{ t('channels.page_preview') }}</a></p>{% endif %}
+  </div>
+  <div class="ch-save"><button class="btn btn-primary gc-press" type="submit"><i class="bi bi-check2"></i> {{ t('common.save') }}</button>
+    <span class="hint">{{ t('channels.save_hint') }}</span></div>
 </form>
 
 {# Stage two — the clinic's own accounts. Admin only (the keys to them);
    a saved secret is never shown again, only whether one is there. #}
 {% if current_user.is_admin %}
-<div class="card gc-scale-in" id="connect" style="margin-bottom:14px;" data-connect>
+<div class="card gc-scale-in" id="connect" style="margin-bottom:14px;scroll-margin-top:70px;" data-connect>
   <h2 class="section-title" style="margin-top:0;"><i class="bi bi-plug"></i> {{ t('social.connect_title') }}</h2>
   <p class="hint" style="margin:0 0 10px;max-width:72ch;">{{ t('social.connect_sub') }}</p>
-  <form method="post" action="{{ url_for('messages.channels_connect') }}" style="display:grid;gap:14px;">
+  <form method="post" action="{{ url_for('messages.channels_connect') }}" style="display:grid;gap:10px;">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <fieldset style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;scroll-margin-top:80px;" id="connect-messenger" data-meta-fields>
-      <legend style="padding:0 6px;"><i class="bi bi-messenger"></i> <i class="bi bi-instagram"></i> {{ t('social.meta') }}
-        <span class="badge {{ 'badge--green' if meta_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if meta_ready else t('social.not_set') }}</span></legend>
+    <details class="ch-fold" id="connect-messenger" data-meta-fields>
+      <summary><i class="bi bi-messenger"></i> <i class="bi bi-instagram"></i> {{ t('social.meta') }}
+        <span class="badge {{ 'badge--green' if meta_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if meta_ready else t('social.not_set') }}</span></summary>
+      <fieldset>
       <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
         <div class="form-row" style="margin:0;"><label for="mt_p">{{ t('social.page_id') }}</label><input class="input" id="mt_p" name="meta_page_id" value="{{ meta.page_id }}" dir="ltr" maxlength="120"></div>
         <div class="form-row" style="margin:0;"><label for="mt_t">{{ t('social.page_token') }}</label><input class="input" id="mt_t" name="meta_page_token" type="password" autocomplete="new-password" dir="ltr" placeholder="{{ t('social.kept') if has_page_token else '' }}"></div>
@@ -84,10 +178,12 @@
         <label style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:6px;"><input type="checkbox" name="regen_meta" value="1"> {{ t('social.regen') }}</label></p>
       {% if social_via_relay %}<p class="hint" style="margin:6px 0 0;max-width:72ch;" data-social-via-relay><i class="bi bi-cloud-arrow-down"></i> {{ t('social.via_relay') }}</p>{% endif %}
       <p class="hint" style="margin:6px 0 0;max-width:72ch;">{{ t('social.meta_steps') }}</p>
-    </fieldset>
-    <fieldset style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;scroll-margin-top:80px;" id="connect-instagram" data-ig-fields>
-      <legend style="padding:0 6px;"><i class="bi bi-instagram"></i> {{ t('channels.ch_instagram') }}
-        <span class="badge {{ 'badge--green' if ig_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if ig_ready else t('social.not_set') }}</span></legend>
+      </fieldset>
+    </details>
+    <details class="ch-fold" id="connect-instagram" data-ig-fields>
+      <summary><i class="bi bi-instagram"></i> {{ t('channels.ch_instagram') }}
+        <span class="badge {{ 'badge--green' if ig_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if ig_ready else t('social.not_set') }}</span></summary>
+      <fieldset>
       <label style="display:flex;gap:8px;align-items:center;margin:0 0 4px;"><input type="radio" name="ig_mode" value="page" {% if ig_mode != 'login' %}checked{% endif %}> {{ t('social.ig_mode_page') }}</label>
       <label style="display:flex;gap:8px;align-items:center;margin:0 0 8px;"><input type="radio" name="ig_mode" value="login" {% if ig_mode == 'login' %}checked{% endif %}> {{ t('social.ig_mode_login') }}</label>
       <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
@@ -97,18 +193,22 @@
       <p class="hint" style="margin:8px 0 0;">{{ t('social.tt_redirect_is') }} <code dir="ltr" data-ig-redirect>{{ ig_redirect }}</code>
         {% if ig.user_id %} · {{ t('social.tt_account') }} <code dir="ltr" data-ig-account>{{ ig.user_id }}</code>{% if ig.until %} · {{ t('social.ig_until', d=ig.until) }}{% endif %}{% endif %}</p>
       <p class="hint" style="margin:6px 0 0;max-width:72ch;">{{ t('social.ig_steps') }}</p>
-    </fieldset>
-    <fieldset style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;scroll-margin-top:80px;" id="connect-telegram" data-tg-fields>
-      <legend style="padding:0 6px;"><i class="bi bi-telegram"></i> {{ t('channels.ch_telegram') }}
-        <span class="badge {{ 'badge--green' if tg_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if tg_ready else t('social.not_set') }}</span></legend>
+      </fieldset>
+    </details>
+    <details class="ch-fold" id="connect-telegram" data-tg-fields>
+      <summary><i class="bi bi-telegram"></i> {{ t('channels.ch_telegram') }}
+        <span class="badge {{ 'badge--green' if tg_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if tg_ready else t('social.not_set') }}</span></summary>
+      <fieldset>
       <div class="form-row" style="margin:0;max-width:420px;"><label for="tg_t">{{ t('social.bot_token') }}</label><input class="input" id="tg_t" name="tg_bot_token" type="password" autocomplete="new-password" dir="ltr" placeholder="{{ t('social.kept') if has_tg_token else '' }}"></div>
       <p class="hint" style="margin:8px 0 0;">{{ t('social.tg_hook_is') }} <code dir="ltr" data-tg-hook>{{ tg_hook }}</code>
         <label style="display:inline-flex;gap:4px;align-items:center;margin-inline-start:6px;"><input type="checkbox" name="regen_tg" value="1"> {{ t('social.regen_secret') }}</label></p>
       <p class="hint" style="margin:6px 0 0;max-width:72ch;">{{ t('social.tg_steps') }}</p>
-    </fieldset>
-    <fieldset style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;scroll-margin-top:80px;" id="connect-tiktok" data-tt-fields>
-      <legend style="padding:0 6px;"><i class="bi bi-tiktok"></i> {{ t('channels.ch_tiktok') }}
-        <span class="badge {{ 'badge--green' if tt_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if tt_ready else t('social.not_set') }}</span></legend>
+      </fieldset>
+    </details>
+    <details class="ch-fold" id="connect-tiktok" data-tt-fields>
+      <summary><i class="bi bi-tiktok"></i> {{ t('channels.ch_tiktok') }}
+        <span class="badge {{ 'badge--green' if tt_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if tt_ready else t('social.not_set') }}</span></summary>
+      <fieldset>
       <div style="display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));">
         <div class="form-row" style="margin:0;"><label for="tt_a">{{ t('social.tt_app_id') }}</label><input class="input" id="tt_a" name="tt_app_id" value="{{ tiktok.app_id }}" dir="ltr" maxlength="120"></div>
         <div class="form-row" style="margin:0;"><label for="tt_s">{{ t('social.tt_secret') }}</label><input class="input" id="tt_s" name="tt_app_secret" type="password" autocomplete="new-password" dir="ltr" placeholder="{{ t('social.kept') if tiktok.secret else '' }}"></div>
@@ -117,10 +217,12 @@
       <p class="hint" style="margin:8px 0 0;">{{ t('social.tt_redirect_is') }} <code dir="ltr" data-tt-redirect>{{ tt_redirect }}</code> · {{ t('social.tt_hook_is') }} <code dir="ltr" data-tt-hook>{{ tt_hook }}</code></p>
       {% if tiktok.business_id %}<p class="hint" style="margin:6px 0 0;" data-tt-account>{{ t('social.tt_account') }} <code dir="ltr">{{ tiktok.business_id }}</code></p>{% endif %}
       <p class="hint" style="margin:6px 0 0;max-width:72ch;">{{ t('social.tt_steps') }}</p>
-    </fieldset>
-    <fieldset style="border:1px solid var(--line);border-radius:10px;padding:12px;margin:0;scroll-margin-top:80px;" id="connect-email" data-mail-fields>
-      <legend style="padding:0 6px;"><i class="bi bi-envelope"></i> {{ t('channels.ch_email') }}
-        <span class="badge {{ 'badge--green' if mail_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if mail_ready else t('social.not_set') }}</span></legend>
+      </fieldset>
+    </details>
+    <details class="ch-fold" id="connect-email" data-mail-fields>
+      <summary><i class="bi bi-envelope"></i> {{ t('channels.ch_email') }}
+        <span class="badge {{ 'badge--green' if mail_ready else 'badge--muted' }}">{{ t('channels.conn_connected') if mail_ready else t('social.not_set') }}</span></summary>
+      <fieldset>
       <div class="form-row" style="margin:0 0 8px;max-width:320px;"><label for="ml_auth">{{ t('social.mail_auth') }}</label>
         <select class="select" id="ml_auth" name="mail_auth" data-mail-auth>
           {% for m in ('password', 'google', 'microsoft') %}<option value="{{ m }}" {{ 'selected' if mail.auth == m else '' }}>{{ t('social.mail_auth_' ~ m) }}</option>{% endfor %}
@@ -152,8 +254,10 @@
       {% else %}
       <p class="hint" style="margin:6px 0 0;max-width:72ch;">{{ t('social.mail_steps') }}</p>
       {% endif %}
-    </fieldset>
-    <div><button class="btn btn-primary btn-sm gc-press" type="submit">{{ t('common.save') }}</button></div>
+      </fieldset>
+    </details>
+    <div class="ch-save"><button class="btn btn-primary gc-press" type="submit"><i class="bi bi-check2"></i> {{ t('common.save') }}</button>
+      <span class="hint">{{ t('channels.connect_save_hint') }}</span></div>
   </form>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
   {% if ig_mode == 'login' and ig.app_id and ig.has_secret %}
@@ -193,7 +297,7 @@
 </div>
 {% endif %}
 
-<div class="card gc-scale-in" data-campaign-links>
+<div class="card gc-scale-in" data-campaign-links id="ch-links" style="scroll-margin-top:70px;">
   <h2 class="section-title" style="margin-top:0;"><i class="bi bi-link-45deg"></i> {{ t('channels.links') }}</h2>
   <p class="hint" style="margin:0 0 8px;max-width:72ch;">{{ t('channels.links_hint') }}</p>
   {% if not page_open %}<p style="margin:0 0 8px;"><span class="badge badge--warn" data-page-closed>{{ t('channels.page_closed_note') }}</span></p>{% endif %}
@@ -212,4 +316,18 @@
   </div>
   {% endif %}
 </div>
+<script>
+  // «اربطها» on a card, or an address ending in #connect-…, opens that fold.
+  (function () {
+    function openFold(id) {
+      var el = id && document.getElementById(id.replace(/^#/, ''));
+      if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('a[data-open-fold]');
+      if (a) { e.preventDefault(); history.replaceState(null, '', a.getAttribute('href')); openFold(a.getAttribute('href')); }
+    });
+    if (location.hash.indexOf('#connect-') === 0) openFold(location.hash);
+  })();
+</script>
 {% endblock %}
