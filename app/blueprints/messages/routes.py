@@ -1240,6 +1240,11 @@ def satisfaction():
 
     start, end = cs_board.period(request.args.get("from"), request.args.get("to"))
     centre_id = request.args.get("centre", type=int)
+    from app.utils import service_types
+    service = (request.args.get("service") or "").strip() or None
+    if service and not service_types.valid_key(service):
+        service = None
+    cs_board.only_service(service)
     tab = request.args.get("tab") or "all"
     from app.utils.facility import module_enabled
 
@@ -1252,6 +1257,8 @@ def satisfaction():
     ctx = {"start": first, "last": last,
            "prev": list(cs_board.dates(*cs_board.previous(start, end))),
            "centre_id": centre_id, "tab": tab, "can_complaints": can_complaints,
+           "service": service, "service_kinds": service_types.active_types(),
+           "service_label": lambda k: service_types.label(k, getattr(g, "lang", "ar")),
            "centres": cost_centres.listing(), "colour": cs_board.colour,
            "min_colour": cs_board.MIN_TO_COLOUR,
            "min_doctor": cs_board.MIN_FOR_DOCTOR}
@@ -1267,6 +1274,8 @@ def satisfaction():
                                               getattr(g, "lang", "ar")))
     elif tab == "units":
         ctx.update(units=cs_board.by_centre(start, end),
+                   services=cs_board.by_service(start, end, centre_id,
+                                                getattr(g, "lang", "ar")),
                    doctors=cs_board.by_doctor(start, end, centre_id))
     else:
         ctx.update(c=cs_board.complaints(start, end, centre_id))
@@ -1288,7 +1297,8 @@ def satisfaction_answers():
                            centre_id=request.args.get("centre", type=int),
                            side=side, low=bool(request.args.get("low")),
                            concern=(request.args.get("concern") or "").strip() or None,
-                           doctor_id=request.args.get("doctor", type=int))
+                           doctor_id=request.args.get("doctor", type=int),
+                           service=(request.args.get("service") or "").strip() or None)
     lang = getattr(g, "lang", "ar")
     if request.args.get("format") == "csv":
         import csv
@@ -1455,7 +1465,7 @@ def survey_sync():
 def survey_questions():
     """The questions in order, the clinic's own among the built-in ones, and
     where each answer leads. See ``utils/survey_flow``."""
-    from app.utils import cost_centres, survey_flow
+    from app.utils import cost_centres, service_types, survey_flow, survey_services
     from app.models.survey_question import KINDS
 
     lang = getattr(g, "lang", "ar")
@@ -1470,7 +1480,27 @@ def survey_questions():
         groups={r.key: _labels_for(r, lang) for r in all_rows},
         problems=survey_flow.problems(lang),
         happy=survey_flow.plain_path_length(lang),
-        centres=cost_centres.listing())
+        centres=cost_centres.listing(),
+        service_kinds=service_types.active_types(),
+        service_label=lambda k: service_types.label(k, lang),
+        presets=survey_services.presets_left(lang))
+
+
+@messages_bp.route("/survey/questions/preset", methods=["POST"])
+@admin_required
+def survey_question_preset():
+    """One of the ready-made questions (WEBSITE_PLAN م-٢٢), added with its
+    services already chosen; edited afterwards like any of the clinic's own."""
+    from app.utils import survey_services
+
+    row = survey_services.add_preset((request.form.get("preset") or "").strip())
+    if row is None:
+        flash(t("survey.preset_none"), "warning")
+        return redirect(url_for("messages.survey_questions"))
+    db.session.commit()
+    _survey_changed()
+    flash(t("survey.q_added"), "success")
+    return redirect(url_for("messages.survey_questions", _anchor=f"q-{row.key}"))
 
 
 def _jumps_from(form, row):
@@ -1504,6 +1534,9 @@ def _question_from(form, row):
         row.branch_only = bool(form.get("branch_only"))
         keys = [k for k in form.getlist("centres") if k]
         row.centre_keys = ",".join(keys)[:255] or None
+        from app.utils import service_types
+        kinds = [k for k in form.getlist("services") if k and service_types.valid_key(k)]
+        row.service_keys = ",".join(dict.fromkeys(kinds))[:255] or None
 
 
 @messages_bp.route("/survey/questions/new", methods=["POST"])

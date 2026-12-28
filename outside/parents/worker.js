@@ -39,7 +39,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-18'
+export const VERSION = 'pp-19'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -850,6 +850,9 @@ function viewerMain() {
       bio_cant: 'الموبايل ده مايدعمش الفتح بالبصمة للصفحة. تقدر تعلّم «افتكرني» بدالها.',
       app_save: '📲 احفظ على الموبايل', app_ios1: 'دوس زرار المشاركة (المربع اللي طالع منه سهم ⬆) في Safari.', app_ios2: 'اختار «إضافة إلى الشاشة الرئيسية».', app_ios3: 'دوس «إضافة»: الأيقونة هتظهر جنب تطبيقاتك.',
       app_inapp: 'افتح الصفحة في Chrome الأول (⋮ ← افتح في المتصفح)، وبعدها احفظها.', app_inapp_ios: 'افتح الصفحة في Safari الأول (⋯ ← فتح في Safari)، وبعدها احفظها.',
+      // The program's own credit and rights line (shell.html: copyright_notice), word for word.
+      credit1: 'برنامج PediaPro · تطوير Eng. Mohamed Khafaga',
+      credit2: '© 2026 Eng. Mohamed Khafaga · جميع الحقوق محفوظة · محمي بموجب القانون المصري رقم 82 لسنة 2002.',
       safe: 'الصفحة متشفّرة ومحدش يقدر يقراها غير بالبيانات دي، ومتاحة لفترة محدودة. بنعدّ مرات الفتح والبلد بشكل تقريبي من غير أي بيانات شخصية.',
       pick: 'اختار اليوم والشهر والسنة.', need4: 'اكتب آخر ٤ أرقام.', need6: 'الكود ٦ أرقام.',
       bad: 'البيانات مش مطابقة.', left: n => 'فاضل ' + n + ' محاولات.', many: n => 'محاولات كتير. جرّب تاني بعد ' + n + ' دقيقة.', day: 'محاولات كتير النهارده. جرّب بكرة أو كلّم العيادة.',
@@ -929,6 +932,8 @@ function viewerMain() {
       bio_cant: 'This phone cannot open the page with a fingerprint. You can tick «Remember me» instead.',
       app_save: '📲 Save to phone', app_ios1: 'Tap the Share button (the square with an arrow ⬆) in Safari.', app_ios2: 'Choose «Add to Home Screen».', app_ios3: 'Tap «Add»: the icon appears with your apps.',
       app_inapp: 'Open the page in Chrome first (⋮ → Open in browser), then save it.', app_inapp_ios: 'Open the page in Safari first (⋯ → Open in Safari), then save it.',
+      credit1: 'PediaPro · Developed by Eng. Mohamed Khafaga',
+      credit2: '© 2026 Eng. Mohamed Khafaga · All rights reserved · Protected under Egyptian Law No. 82 of 2002.',
       safe: 'This page is encrypted and opens only with these details, for a limited time. We count openings and the approximate country, with no personal data.',
       pick: 'Choose the day, month and year.', need4: 'Enter the last 4 digits.', need6: 'The code is 6 digits.',
       bad: "The details don't match.", left: n => n + ' attempts left.', many: n => 'Too many attempts. Try again in ' + n + ' minutes.', day: 'Too many attempts today. Try tomorrow or call the clinic.',
@@ -2198,7 +2203,7 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 #acts a{display:flex;flex-direction:column;text-decoration:none;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;color:var(--ink)}
 #acts a small{color:var(--muted);font-size:11px}#acts .wa{grid-column:1/-1;background:#16a34a;color:#fff;border:0;text-align:center;font-weight:700}
 #addr{font-size:12.5px;color:#475569;margin:10px 0 0}#addr a{color:var(--brand);font-weight:700}
-footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px}
+footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px;line-height:1.7}
 .nxh{background:linear-gradient(135deg,#ecfeff,#fff);border:1.5px solid #7dd3fc;border-radius:18px;padding:12px 14px;margin:4px 0 12px;box-shadow:0 6px 18px -12px rgba(10,94,120,.45);animation:fdIn .45s ease both}
 .nxl{font-size:12.5px;font-weight:800;color:#0891b2;margin-bottom:6px}
 .nxv{display:flex;align-items:center;gap:12px}.nxv>div{flex:1;min-width:0}.nxv b{display:block;font-size:18px;line-height:1.35;color:var(--ink)}
@@ -2281,7 +2286,7 @@ footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px}
 <section id="view" hidden></section>
 <section id="ad" hidden><h2 data-t="hours"></h2><div id="ann" hidden></div><ul id="hrs"></ul><div id="acts"></div><p id="addr"></p></section>
 </main>
-<footer>PediaPro</footer>
+<footer><div data-t="credit1" dir="auto"></div><div data-t="credit2" dir="auto"></div></footer>
 <script>
 ${ppDerive.toString()}
 ${ppDecrypt.toString()}

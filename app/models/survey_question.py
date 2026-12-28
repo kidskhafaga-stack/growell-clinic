@@ -61,6 +61,11 @@ class SurveyQuestion(db.Model):
     # Which parts of the clinic it is asked about: cost-centre keys, comma
     # separated. Empty is everywhere.
     centre_keys = db.Column(db.String(255))
+    # Which kinds of service it is asked after: service-type keys
+    # (``vaccination``, ``consultation`` …), comma separated. Empty is after
+    # every visit. A stay has no services, so a question tied to one is not
+    # asked after a stay (``utils/survey_services``).
+    service_keys = db.Column(db.String(255))
     # {"no": "q7", "low": "end"} — answer group → question key or "end".
     jumps = db.Column(db.Text)
     sort_order = db.Column(db.Integer, nullable=False, default=0)
@@ -91,6 +96,9 @@ class SurveyQuestion(db.Model):
 
     def centres(self):
         return [k.strip() for k in (self.centre_keys or "").split(",") if k.strip()]
+
+    def services(self):
+        return [k.strip() for k in (self.service_keys or "").split(",") if k.strip()]
 
     def __repr__(self):
         return f"<SurveyQuestion {self.key}>"
