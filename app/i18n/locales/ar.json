@@ -3889,7 +3889,10 @@
     "security_failed_burst": "اسم دخلوا عليه ٣ باسوردات غلط في ربع ساعة",
     "security_device_locked": "جهاز اتقفل من المحاولات الغلط",
     "security_new_device": "دخول من جهاز جديد",
-    "security_after_hours": "دخول برّه مواعيد العيادة"
+    "security_after_hours": "دخول برّه مواعيد العيادة",
+    "new_message": "وصلت رسالة جديدة",
+    "new_messages": "وصلت {count} رسايل جديدة",
+    "open_inbox": "افتح الرسايل"
   },
   "analytics": {
     "title": "تحليل المرضى",

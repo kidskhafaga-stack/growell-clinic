@@ -3889,7 +3889,10 @@
     "security_failed_burst": "A name took 3 wrong passwords in a quarter of an hour",
     "security_device_locked": "A device was locked for too many wrong tries",
     "security_new_device": "A sign-in from a new device",
-    "security_after_hours": "A sign-in outside the clinic's hours"
+    "security_after_hours": "A sign-in outside the clinic's hours",
+    "new_message": "A new message arrived",
+    "new_messages": "{count} new messages arrived",
+    "open_inbox": "Open messages"
   },
   "analytics": {
     "title": "Patient analytics",
