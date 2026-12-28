@@ -19631,7 +19631,10 @@
     "free_n_times": "{n} free times",
     "free_n_left": "{n} left",
     "free_full": "Full",
-    "free_open": "Open"
+    "free_open": "Open",
+    "h_from_program": "Get the doctor's hours from the program",
+    "h_filled": "Filled from the doctors' schedules in the program (Ramadan windows left out). Check them and press «Save the hours» — nothing is saved yet.",
+    "h_no_schedule": "No doctor has a schedule in the program yet. Write it under «Appointments» → «Doctor schedules», or fill the table here by hand."
   },
   "twofa": {
     "title": "Verification code",
