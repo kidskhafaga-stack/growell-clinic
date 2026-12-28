@@ -302,7 +302,7 @@
         {% endif %}
 
         <div class="notif-wrap" x-data="{ open: false }" x-on:keydown.escape.window="open=false">
-          <button type="button" class="theme-toggle" x-on:click="open=!open"
+          <button type="button" class="theme-toggle" x-on:click="open=!open" data-bell
                   title="{{ t('notif.title') }}" aria-label="notifications" style="position:relative;">
             <i class="bi bi-bell"></i>
             {% if notif_count %}<span class="notif-badge">{{ notif_count if notif_count < 100 else '99+' }}</span>{% endif %}
@@ -425,6 +425,81 @@
       .then(function () { location.reload(); })
       .catch(function () { location.reload(); });
   }
+  // The live bell: once a minute while the page is on screen, the bell's
+  // count, and «a new message arrived» when the inbox has more unread than
+  // the last look (main.beat — which also collects the relay's messages).
+  (function () {
+    var url = "{{ url_for('main.beat') }}";
+    var inbox = {% if current_user.can_access('messages') %}"{{ url_for('messages.inbox') }}"{% else %}""{% endif %};
+    var one = {{ t('notif.new_message')|tojson }}, many = {{ t('notif.new_messages', count='__N__')|tojson }};
+    var openTxt = {{ t('notif.open_inbox')|tojson }};
+    var seen = null, busy = false;
+    function badge(n) {
+      var btn = document.querySelector('[data-bell]');
+      if (!btn) return;
+      var b = btn.querySelector('.notif-badge');
+      if (!n) { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement('span'); b.className = 'notif-badge'; btn.appendChild(b); }
+      b.textContent = n < 100 ? n : '99+';
+    }
+    function chime() {
+      try {
+        var C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+        var ctx = new C();
+        [880, 1320].forEach(function (f, i) {
+          var o = ctx.createOscillator(), g = ctx.createGain();
+          o.frequency.value = f; o.type = 'sine';
+          g.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.18);
+          g.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + i * 0.18 + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.18 + 0.35);
+          o.connect(g); g.connect(ctx.destination);
+          o.start(ctx.currentTime + i * 0.18); o.stop(ctx.currentTime + i * 0.18 + 0.4);
+        });
+        setTimeout(function () { ctx.close(); }, 1200);
+      } catch (e) { /* a page without sound still shows the notice */ }
+    }
+    function notice(n) {
+      var old = document.querySelector('[data-new-message]'); if (old) old.remove();
+      var box = document.createElement('div');
+      box.setAttribute('data-new-message', n);
+      box.setAttribute('role', 'status');
+      box.style.cssText = 'position:fixed;bottom:20px;inset-inline-start:20px;z-index:9999;display:flex;align-items:center;gap:12px;' +
+        'padding:12px 16px;border-radius:12px;background:var(--surface,#fff);color:var(--text,#0f172a);' +
+        'box-shadow:0 10px 30px rgba(15,23,42,.18);border:1px solid var(--border,#e2e8f0);font-size:.95rem;';
+      var txt = document.createElement('span');
+      txt.innerHTML = '<i class="bi bi-chat-dots" style="color:var(--primary,#1e6091);margin-inline-end:6px;"></i>';
+      txt.appendChild(document.createTextNode(n > 1 ? many.replace('__N__', n) : one));
+      box.appendChild(txt);
+      if (inbox) {
+        var a = document.createElement('a'); a.href = inbox; a.className = 'btn btn-primary btn-sm';
+        a.textContent = openTxt; box.appendChild(a);
+      }
+      var x = document.createElement('button'); x.type = 'button'; x.innerHTML = '&times;';
+      x.setAttribute('aria-label', 'close');
+      x.style.cssText = 'background:none;border:0;font-size:1.3rem;line-height:1;cursor:pointer;color:inherit;opacity:.6;';
+      x.onclick = function () { box.remove(); };
+      box.appendChild(x);
+      document.body.appendChild(box);
+      setTimeout(function () { if (box.parentNode) box.remove(); }, 15000);
+    }
+    function look() {
+      if (busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { 'Accept': 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (!d) return;
+          badge(d.bell);
+          if (seen !== null && d.unread > seen) { notice(d.unread - seen); chime(); }
+          seen = d.unread;
+        })
+        .catch(function () { /* the next look tries again */ })
+        .then(function () { busy = false; });
+    }
+    setTimeout(look, 4000);
+    setInterval(look, 60 * 1000);
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') look(); });
+  })();
   function _markThemeActive(mode) {
     document.querySelectorAll('.theme-switch button').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-mode') === mode);

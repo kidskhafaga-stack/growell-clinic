@@ -195,6 +195,10 @@ def pull():
         if not got.get("more"):
             break
     if counts["taken"]:
+        # The bell keeps its list for a minute and a half; a message just
+        # collected is counted on the next look, not after that.
+        from app.utils import notifications
+        notifications.invalidate()
         # A photo a family sent on Messenger or Instagram is fetched once
         # its message is kept (``utils/social_media``), as /webhooks/social does.
         try:

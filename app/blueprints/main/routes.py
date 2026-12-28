@@ -764,6 +764,33 @@ def server_restart():
                            old_version=APP_VERSION)
 
 
+@main_bp.route("/beat")
+@login_required
+def beat():
+    """Once a minute from any open page, while it is on screen: the bell's
+    count now, and the messages nobody opened — so the bell moves and «a new
+    message arrived» shows without a reload. After answering, the same work
+    the day board's refresh does (``utils/heartbeat``): the relay's messages
+    are collected wherever the program is open, not only on two screens."""
+    from app.utils import heartbeat, notifications
+
+    try:
+        items = notifications.get_notifications(current_user)
+    except Exception:  # noqa: BLE001 — the bell never breaks a page
+        items = []
+    unread = 0
+    if current_user.can_access("messages"):
+        try:
+            from app.utils.inbox import unread_count
+
+            unread = unread_count()
+        except Exception:  # noqa: BLE001
+            unread = 0
+    resp = jsonify({"bell": sum(i.get("count", 0) for i in items), "unread": unread})
+    resp.headers["Cache-Control"] = "no-store"
+    return heartbeat.after_response(resp)
+
+
 @main_bp.route("/notifications/dismiss", methods=["POST"])
 @login_required
 def notif_dismiss():
