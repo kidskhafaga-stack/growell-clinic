@@ -438,7 +438,8 @@
         if (!this.doctorId || !this.date) { this.slots = []; return; }
         this.loading = true;
         try {
-          const res = await fetch(`${this.url}?doctor_id=${this.doctorId}&date=${this.date}`);
+          const fr = document.querySelector('[data-booking-form] [name=from_request]');
+          const res = await fetch(`${this.url}?doctor_id=${this.doctorId}&date=${this.date}` + (fr ? `&from_request=${fr.value}` : ''));
           const data = await res.json();
           this.slots = data.slots || [];
         } catch (e) { this.slots = []; }

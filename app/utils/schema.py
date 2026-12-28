@@ -1315,6 +1315,9 @@ ADDITIONS = [
     # The clinic's «potent topical steroid» mark (9 Dec 2026).
     ("drugs", "potent_topical_steroid", "BOOLEAN DEFAULT 0"),
     ("message_logs", "template_params", "TEXT"),
+    ("doctor_schedules", "online_patients", "INTEGER"),
+    ("booking_requests", "wanted_time", "VARCHAR(5)"),
+    ("doctor_schedules", "online_from", "VARCHAR(5)"),
 ]
 
 SPLIT_IMAGING_KEY = "split_done:imaging"

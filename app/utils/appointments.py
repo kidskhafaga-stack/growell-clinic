@@ -138,6 +138,56 @@ def day_capacity(schedules):
     return None
 
 
+#: Where a family books by itself, without the desk (WEBSITE_PLAN م-١٧).
+ONLINE_SOURCES = ("website", "parents")
+
+
+def online_capacity(schedules):
+    """How many of the day's places are kept for online booking, or ``None``
+    when no window sets a number (online then simply shares the day)."""
+    nums = [s.online_patients for s in schedules if s.online_patients is not None]
+    return sum(nums) if nums else None
+
+
+def online_count(doctor_id, on_date, exclude_id=None):
+    """The doctor's appointments that day that were booked from an online
+    request — the places of the online share already used."""
+    from app.models import BookingRequest
+
+    query = (Appointment.query
+             .join(BookingRequest, BookingRequest.appointment_id == Appointment.id)
+             .filter(Appointment.doctor_id == doctor_id,
+                     Appointment.appt_date == on_date,
+                     Appointment.status.in_(ACTIVE_STATUSES),
+                     BookingRequest.source.in_(ONLINE_SOURCES)))
+    if exclude_id:
+        query = query.filter(Appointment.id != exclude_id)
+    return query.count()
+
+
+def day_is_full(doctor_id, on_date, schedules, exclude_id=None, online=False):
+    """Whether this booking finds the day full.
+
+    With no online share it is the daily cap, as it always was. With one
+    («أقصى ٣٠، منهم ١٠ أونلاين»), an online booking may take the online
+    places and the desk the rest — until the day itself, when what online
+    left unused opens to the desk and the walk-ins too (صاحب العيادة، ٢٧
+    ديسمبر: «تتفتح للعيادة يوم الكشف»). The day's whole cap holds always."""
+    cap = day_capacity(schedules)
+    used = active_count(doctor_id, on_date, exclude_id) if cap is not None else None
+    if cap is not None and used >= cap:
+        return True
+    share = online_capacity(schedules)
+    if share is None:
+        return False
+    online_used = online_count(doctor_id, on_date, exclude_id)
+    if online:
+        return online_used >= share
+    if cap is None or on_date <= local_today():
+        return False
+    return used - online_used >= max(cap - share, 0)
+
+
 def schedules_for(doctor_id, on_date):
     """The doctor's working windows that apply on ``on_date`` for its weekday.
 
@@ -156,14 +206,15 @@ def schedules_for(doctor_id, on_date):
     return [r for r in rows if not r.is_seasonal]
 
 
-def available_slots(doctor_id, on_date, exclude_id=None):
+def available_slots(doctor_id, on_date, exclude_id=None, online=False):
     """Return ordered available ``HH:MM`` slots for a doctor on a date.
 
     Slots come from the doctor's schedule windows for that weekday, minus:
     times already booked (active statuses), past times when the date is today,
     times blocked by schedule exceptions (time off / breaks), and everything
     once the daily capacity is reached. This is the core of conflict-free
-    smart booking.
+    smart booking. ``online`` is a booking from a family's online request,
+    which may take the places kept for online (``day_is_full``).
     """
     schedules = schedules_for(doctor_id, on_date)
     if not schedules:
@@ -173,9 +224,8 @@ def available_slots(doctor_id, on_date, exclude_id=None):
     if any(e.is_full_day for e in exceptions):
         return []  # doctor off the whole day (vacation / holiday)
 
-    # Daily capacity check (whole-day cap across windows).
-    cap = day_capacity(schedules)
-    if cap is not None and active_count(doctor_id, on_date, exclude_id) >= cap:
+    # Daily capacity check (whole-day cap across windows, and the online share).
+    if day_is_full(doctor_id, on_date, schedules, exclude_id, online=online):
         return []
 
     taken = taken_times(doctor_id, on_date, exclude_id=exclude_id)
@@ -190,7 +240,11 @@ def available_slots(doctor_id, on_date, exclude_id=None):
     slots = []
     seen = set()
     for sched in schedules:
+        # Online books only from where the doctor opened it in this window.
+        start = sched.online_start() if online else None
         for slot in sched.iter_slots():
+            if start is not None and slot < start:
+                continue
             label = slot.strftime("%H:%M")
             if label in seen or label in taken:
                 continue
