@@ -3901,7 +3901,12 @@
     "security_after_hours": "دخول برّه مواعيد العيادة",
     "new_message": "وصلت رسالة جديدة",
     "new_messages": "وصلت {count} رسايل جديدة",
-    "open_inbox": "افتح الرسايل"
+    "open_inbox": "افتح الرسايل",
+    "new_ratings": "{count} تقييم جديد من الأهل",
+    "new_ratings_low": "{count} تقييم جديد — فيهم تقييم ضعيف",
+    "new_rating": "وصل تقييم جديد",
+    "new_rating_n": "وصل {count} تقييم جديد",
+    "open_ratings": "شوف التقييمات"
   },
   "analytics": {
     "title": "تحليل المرضى",

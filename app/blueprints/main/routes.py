@@ -786,7 +786,10 @@ def beat():
             unread = unread_count()
         except Exception:  # noqa: BLE001
             unread = 0
-    resp = jsonify({"bell": sum(i.get("count", 0) for i in items), "unread": unread})
+    ratings = next((i["count"] for i in items
+                    if i.get("key") in ("new_ratings", "new_ratings_low")), 0)
+    resp = jsonify({"bell": sum(i.get("count", 0) for i in items), "unread": unread,
+                    "ratings": ratings})
     resp.headers["Cache-Control"] = "no-store"
     return heartbeat.after_response(resp)
 

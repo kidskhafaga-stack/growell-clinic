@@ -16,6 +16,9 @@ _CACHE = {"at": 0.0, "data": None, "handover": {}}
 # What ``_compute`` found for the per-person handover bell, handed to
 # ``_all`` to store beside the shared list once the list is stored.
 _HANDOVER_NEXT = {}
+# The week's ratings (``utils/rating_bell.recent``), worked out with the list
+# and kept beside it for the per-person «تقييم جديد».
+_RATINGS_NEXT = {}
 _LOCK = threading.Lock()
 _TTL = 90
 BIRTHDAY_AHEAD_DAYS = 7
@@ -25,6 +28,7 @@ def invalidate():
     _CACHE["at"] = 0.0
     _CACHE["data"] = None
     _CACHE["handover"] = {}
+    _CACHE["ratings"] = []
 
 
 def _compute():
@@ -263,6 +267,11 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
     _HANDOVER_NEXT["v"] = handover
+    try:
+        from app.utils import rating_bell
+        _RATINGS_NEXT["v"] = rating_bell.recent()
+    except Exception:  # noqa: BLE001
+        _RATINGS_NEXT["v"] = []
 
     # --- vaccines due + birthdays this week ------------------------------
     # Computed with a handful of bulk queries instead of a per-patient plan
@@ -573,6 +582,7 @@ def _all():
             return _CACHE["data"]
         fresh = _compute()
         _CACHE["handover"] = _HANDOVER_NEXT.pop("v", {})
+        _CACHE["ratings"] = _RATINGS_NEXT.pop("v", [])
         _CACHE["data"] = fresh
         _CACHE["at"] = time.time()
         return fresh
@@ -752,6 +762,17 @@ def get_notifications(user):
                                "icon": "alarm", "severity": "danger",
                                "count": over, "endpoint": "messages.inbox",
                                "kwargs": {"view": "open"}})
+    except Exception:  # noqa: BLE001 — the bell never breaks a page
+        pass
+    # **«وصل تقييم جديد»**: the ratings since this person last opened the
+    # answers (``utils/rating_bell``) — red when one of them is low.
+    try:
+        from app.utils import rating_bell
+
+        _all()
+        item = rating_bell.bell_item(user, _CACHE.get("ratings") or [], dismissed)
+        if item:
+            out.insert(0, item)
     except Exception:  # noqa: BLE001 — the bell never breaks a page
         pass
     for it in _all():
