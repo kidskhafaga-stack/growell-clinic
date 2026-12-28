@@ -2007,10 +2007,13 @@ def connection_coexist_finish():
     db.session.commit()
     # The screen gets a fixed reason only; Meta's or the network's own words
     # stay in the activity log above (CodeQL: no error text to the browser).
-    answer = {k: v for k, v in out.items() if k != "why"}
-    if not out.get("ok"):
-        why = out.get("why")
-        answer["why"] = why if why in ("bad_answer", "no_app_secret") else "link_failed"
+    answer = {"ok": bool(out.get("ok"))}
+    for key in ("subscribed", "smb_app_state_sync", "history"):
+        if key in out:
+            answer[key] = bool(out[key])
+    if not answer["ok"]:
+        answer["why"] = {"bad_answer": "bad_answer",
+                         "no_app_secret": "no_app_secret"}.get(out.get("why"), "link_failed")
     return jsonify(answer)
 
 
