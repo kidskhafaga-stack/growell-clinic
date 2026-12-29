@@ -39,7 +39,7 @@
 //     POST /api/survey/sync          { action: push | pull | done } (Authorization: Bearer <UPLOAD_TOKEN>)
 //     GET  /<kind>/<id>              الصفحة نفسها (عربي/إنجليزي)
 
-export const VERSION = 'pp-19'
+export const VERSION = 'pp-20'
 
 // صفحة التقييم (أ-٦) جوّه الملف ده نفسه، علشان الـ IT يلصق ملف واحد بس. ماتعدّلهاش
 // بإيدك: بتتعمل من outside/survey بـ `node outside/site/build-rate.mjs`.
@@ -150,6 +150,31 @@ function html(body, status = 200) {
 }
 
 // مقارنة المفتاح في وقت ثابت.
+// The clinic's website (pp-20): its address and the links under the clinic's
+// name, from the program's brand, else from the Worker's own settings
+// SITE_HOME (https://…), SITE_LINKS (JSON: [{ar, en, href}]) and SITE_HOURS
+// (JSON: {ar: [lines], en: [lines]}). Links only https.
+function withSite(raw, env) {
+  let b = {}
+  try { b = JSON.parse(raw || '{}') || {} } catch (e) { b = {} }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) b = {}
+  const https = v => typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v)
+  if (!https(b.site) && https((env && env.SITE_HOME) || '')) b.site = env.SITE_HOME
+  if (!Array.isArray(b.links) && env && env.SITE_LINKS) {
+    try { const l = JSON.parse(env.SITE_LINKS); if (Array.isArray(l)) b.links = l } catch (e) {}
+  }
+  if (!(Array.isArray(b.hours) && b.hours.length) && env && env.SITE_HOURS) {
+    try {
+      const h = JSON.parse(env.SITE_HOURS)
+      const lines = v => Array.isArray(v) ? v.filter(x => typeof x === 'string').slice(0, 14).map(x => x.slice(0, 80)) : []
+      if (h && lines(h.ar).length) { b.hours = lines(h.ar); b.hours_en = lines(h.en) }
+    } catch (e) {}
+  }
+  if (Array.isArray(b.links)) b.links = b.links.filter(x => x && https(x.href) && (x.ar || x.en)).slice(0, 8)
+    .map(x => ({ ar: String(x.ar || x.en).slice(0, 40), en: String(x.en || x.ar).slice(0, 40), href: x.href }))
+  return JSON.stringify(b)
+}
+
 function authed(req, env) {
   const t = env.UPLOAD_TOKEN || ''
   if (t.length < 24) return false
@@ -475,7 +500,7 @@ export default {
         await env.CERTS.put('brand', JSON.stringify(b))
         return json({ ok: true })
       }
-      return new Response(await env.CERTS.get('brand') || '{}', {
+      return new Response(withSite(await env.CERTS.get('brand'), env), {
         headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' } })
     }
     if ((m = p.match(/^\/api\/([a-z]+)\/([^/]+)$/)) && KINDS.includes(m[1])) {
@@ -871,7 +896,11 @@ function viewerMain() {
   const $ = s => document.getElementById(s)
   const T = {
     ar: {
-      other: 'English', t_p: '🔒 ملف طفلك', t_f: '🔒 ملف أولادك', t_c: '🔒 شهادة التطعيمات', t_rx: '🔒 الروشتة', t_r: '🔒 التقرير الطبي',
+      other: 'English', back_site: 'ارجع للموقع', ad_tag: 'إعلان', offer_tag: 'عرض', close: 'إغلاق',
+      snow_off: 'إيقاف التلج', snow_on: 'تشغيل التلج', occ_from: 'من أسرة ', ph: 'تليفون',
+      occ_ramadan: 'رمضان كريم يا أبطال، وكل عام وأنتم بخير', occ_eidFitr: 'عيد سعيد! كل عام وأطفالنا في فرحة وصحة',
+      occ_eidAdha: 'عيد أضحى مبارك! كل سنة وأطفالنا بصحة وسعادة', occ_newyear: 'عام سعيد! نتمنى لأطفالكم سنة جديدة مليئة بالصحة واللعب',
+      t_p: '🔒 ملف طفلك', t_f: '🔒 ملف أولادك', t_c: '🔒 شهادة التطعيمات', t_rx: '🔒 الروشتة', t_r: '🔒 التقرير الطبي',
       lead: 'اكتب تاريخ ميلاد الطفل وآخر ٤ أرقام من موبايل حد من أهله المسجّل في العيادة.',
       lead_f: 'اكتب تاريخ ميلاد أي طفل من أولادك وآخر ٤ أرقام من موبايل حد من الأهل المسجّل في العيادة.',
       lead_dob: 'اكتب تاريخ ميلاد الطفل.', lead_code: 'اكتب الكود (٦ أرقام) اللي وصلك في رسالة العيادة.',
@@ -953,7 +982,11 @@ function viewerMain() {
       months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
     },
     en: {
-      other: 'عربي', t_p: "🔒 Your child's record", t_f: "🔒 Your children's record", t_c: '🔒 Vaccination certificate', t_rx: '🔒 Prescription', t_r: '🔒 Medical report',
+      other: 'عربي', back_site: 'Back to the website', ad_tag: 'Notice', offer_tag: 'Offer', close: 'Close',
+      snow_off: 'Turn snow off', snow_on: 'Turn snow on', occ_from: 'From all of us at ', ph: 'Phone',
+      occ_ramadan: 'Ramadan Kareem, little heroes! Wishing you a blessed month', occ_eidFitr: 'Happy Eid! Wishing every child a sweet and joyful Eid',
+      occ_eidAdha: 'Eid al-Adha Mubarak! Health and happiness to every child', occ_newyear: 'Happy New Year! Wishing your children a year full of health and play',
+      t_p: "🔒 Your child's record", t_f: "🔒 Your children's record", t_c: '🔒 Vaccination certificate', t_rx: '🔒 Prescription', t_r: '🔒 Medical report',
       lead: "Enter your child's date of birth and the last 4 digits of a family mobile number registered at the clinic.",
       lead_f: "Enter the date of birth of any of your children and the last 4 digits of a family mobile number registered at the clinic.",
       lead_dob: "Enter your child's date of birth.", lead_code: 'Enter the 6-digit code from the clinic\'s message.',
@@ -1259,10 +1292,246 @@ function viewerMain() {
     if (wa.length >= 8) { const a = el('a', 'wa', t('wa')); a.href = 'https://wa.me/' + wa; a.target = '_blank'; a.rel = 'noopener'; acts.appendChild(a) }
     const addr = pick(b, 'address'); $('addr').textContent = addr ? '📍 ' + addr + ' ' : ''
     if (addr && /^https:\/\//.test(b.map || '')) { const a = el('a', '', t('map')); a.href = b.map; a.target = '_blank'; a.rel = 'noopener'; $('addr').appendChild(a) }
-    const ann = pick(b, 'announce'); $('ann').textContent = ann; $('ann').hidden = !ann
-    $('ad').hidden = !(list.length || acts.childNodes.length || addr || ann)
+    const ann = pick(b, 'announce'); $('ann').textContent = ''; $('ann').hidden = true
+    $('ad').hidden = !(list.length || acts.childNodes.length || addr)
     document.title = (t('t_' + KIND) || '').replace('🔒 ', '') + (pick(b, 'name') ? ' | ' + pick(b, 'name') : '')
+    renderSite(b, list, addr)
   }
+  // ── شكل الموقع (pp-20): رأس الصفحة زي الموقع، الإعلان، المناسبات، آخر الصفحة ──
+  // صاحب العيادة (٢٩ ديسمبر): «نفس النمط ونفس العين» — the family should not feel
+  // they left the clinic's website. Everything here is text or a checked https link.
+  const httpsOk = v => typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v)
+  const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+  const reduceMo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)
+  function renderSite(b, hours, addr) {
+    const site = httpsOk(b.site) ? b.site : ''
+    const bb = $('brandb'); if (site) bb.href = site; else bb.removeAttribute('href')
+    const back = $('back'); back.hidden = !site; back.textContent = t('back_site'); if (site) back.href = site
+    const nav = $('links'); nav.textContent = ''
+    ;(Array.isArray(b.links) ? b.links : []).filter(x => x && httpsOk(x.href)).slice(0, 8).forEach(x => {
+      const a = el('a', '', String((L === 'en' ? x.en : x.ar) || x.ar || x.en || '')); a.href = x.href; nav.appendChild(a)
+    })
+    nav.hidden = !nav.childNodes.length
+    // The clinic's notice («الإعلان» in the program) as the website's offer strip.
+    const ann = pick(b, 'announce'), of = $('offer'); of.textContent = ''
+    let closed = false; try { closed = sessionStorage.getItem('pp_offer_x') === ann } catch (e) {}
+    of.hidden = !ann || closed
+    if (ann && !closed) {
+      const w = el('div', 'offer-in')
+      w.appendChild(el('span', 'offer-tag', t('ad_tag'))); w.appendChild(el('span', 'offer-txt', ann))
+      const x = el('button', 'offer-x', '×'); x.type = 'button'; x.setAttribute('aria-label', t('close'))
+      x.onclick = () => { try { sessionStorage.setItem('pp_offer_x', ann) } catch (e) {}; of.hidden = true }
+      w.appendChild(x); of.appendChild(w)
+      if (!reduceMo && !of.dataset.shown) { of.classList.add('anim'); of.dataset.shown = '1' }
+    }
+    // The footer, as on the website.
+    $('fname').textContent = pick(b, 'name') || ''
+    $('faddr').textContent = addr || ''
+    const fp = $('fph'); fp.textContent = ''
+    ;(Array.isArray(b.phones) ? b.phones : []).slice(0, 4).forEach(ph => {
+      const n = digits(ph); if (n.length < 6) return
+      const p = el('p', '', t('ph') + ': '); const a = el('a', '', n); a.href = 'tel:' + n; a.dir = 'ltr'; p.appendChild(a); fp.appendChild(p)
+    })
+    const wa = digits(b.whatsapp)
+    if (wa.length >= 8) { const p = el('p'); const a = el('a', '', t('wa')); a.href = 'https://wa.me/' + wa; a.target = '_blank'; a.rel = 'noopener'; p.appendChild(a); fp.appendChild(p) }
+    if (site) { const p = el('p'); const a = el('a', '', t('back_site')); a.href = site; p.appendChild(a); fp.appendChild(p) }
+    showOcc(activeOcc(b))
+  }
+
+  // ── زينة المناسبات: نفس شريط الموقع ورسومه، والتلج في رأس السنة ──
+  // The dates are the program's seasons when it sends them (b.seasons), else the
+  // website's own (assets/occasions.js): the new year every 15 Dec – 8 Jan.
+  const OCC_DEFAULT = {
+    ramadan: [['2027-02-07', '2027-03-08'], ['2028-01-27', '2028-02-25']],
+    eidFitr: [['2027-03-09', '2027-03-12'], ['2028-02-26', '2028-02-29']],
+    eidAdha: [['2027-05-15', '2027-05-20'], ['2028-05-04', '2028-05-09']],
+    newyear: '12-15..01-08'
+  }
+  const OCC_KIND = { ramadan: 'ramadan', eid_fitr: 'eidFitr', eid_adha: 'eidAdha', newyear: 'newyear', winter: 'newyear' }
+  function activeOcc(b) {
+    const day = isoDay(new Date())
+    if (Array.isArray(b.seasons)) {
+      for (const x of b.seasons) {
+        const k = x && OCC_KIND[x.kind]; if (!k || x.on === false) continue
+        const f = String(x.from || ''), to = String(x.to || x.from || '')
+        if (/^\d{4}-\d\d-\d\d$/.test(f) && day >= f && day <= to) return { k, ar: x.ar, en: x.en }
+      }
+      return null
+    }
+    for (const k of ['ramadan', 'eidFitr', 'eidAdha', 'newyear']) {
+      const r = OCC_DEFAULT[k]
+      if (typeof r === 'string') { const [a, z] = r.split('..'), md = day.slice(5); if (a <= z ? (md >= a && md <= z) : (md >= a || md <= z)) return { k } }
+      else if (r.some(([a, z]) => day >= a && day <= z)) return { k }
+    }
+    return null
+  }
+  const OCC_ART = {
+    ramadan: '<svg viewBox="0 0 220 90" aria-hidden="true"><path class="o-string" d="M0 6 Q110 30 220 6" fill="none"/><g class="o-moonface"><path class="o-moon" d="M52 26a26 26 0 1 0 22 40A21 21 0 1 1 52 26z"/><path d="M31 45q3 3 6 0" class="o-line"/><path d="M30 57q5 4 10 0" class="o-line"/><circle cx="33" cy="52" r="2.4" class="o-cheek"/></g><g class="o-lan"><line x1="168" y1="14" x2="168" y2="26" class="o-wire"/><path d="M158 28h20l-4 7h-12z" class="o-gold"/><path d="M156 35h24l-2 30h-20z" class="o-body"/><path d="M162 38h4v24h-4zM170 38h4v24h-4z" class="o-glass"/><path d="M156 65h24l-5 6h-14z" class="o-gold"/><path d="M164 71h8l-4 8z" class="o-gold"/><circle cx="168" cy="50" r="5" class="o-flame"/></g><g class="o-st"><path d="M112 40l2 4 4.4.6-3.2 3 .8 4.4-4-2.2-4 2.2.8-4.4-3.2-3 4.4-.6z"/><circle cx="96" cy="64" r="2"/><circle cx="132" cy="70" r="1.6"/><circle cx="205" cy="48" r="1.8"/></g></svg>',
+    eidFitr: '<svg viewBox="0 0 220 90" aria-hidden="true"><g class="o-bal b1"><path d="M40 62 Q36 74 42 88" class="o-str"/><ellipse cx="40" cy="38" rx="15" ry="19"/><ellipse cx="34" cy="30" rx="4" ry="6" class="o-shine"/></g><g class="o-bal b2"><path d="M68 54 Q72 70 66 88" class="o-str"/><ellipse cx="68" cy="30" rx="14" ry="18"/><ellipse cx="62" cy="23" rx="4" ry="5.5" class="o-shine"/></g><g class="o-bal b3"><path d="M94 60 Q90 74 96 88" class="o-str"/><ellipse cx="94" cy="38" rx="13" ry="17"/><ellipse cx="89" cy="31" rx="3.5" ry="5" class="o-shine"/></g><path d="M130 18a12 12 0 1 0 10 18A9.5 9.5 0 1 1 130 18z" class="o-moon"/><g class="o-st"><path d="M196 14l1.8 3.6 4 .6-2.9 2.8.7 4-3.6-1.9-3.6 1.9.7-4-2.9-2.8 4-.6z"/><circle cx="116" cy="40" r="1.8"/></g></svg>',
+    eidAdha: '<svg viewBox="0 0 220 90" aria-hidden="true"><circle cx="196" cy="20" r="11" class="o-sun"/><path d="M0 78 Q55 62 110 74 T220 72 V90 H0z" class="o-grass"/><g class="o-sheep"><rect x="80" y="62" width="5" height="14" rx="2" class="o-leg"/><rect x="96" y="63" width="5" height="13" rx="2" class="o-leg"/><rect x="112" y="62" width="5" height="14" rx="2" class="o-leg"/><g class="o-wool"><circle cx="84" cy="50" r="10"/><circle cx="96" cy="44" r="10"/><circle cx="109" cy="47" r="10"/><circle cx="118" cy="55" r="10"/><circle cx="108" cy="62" r="10"/><circle cx="94" cy="63" r="10"/><circle cx="82" cy="59" r="10"/><circle cx="90" cy="53" r="10"/><circle cx="104" cy="54" r="10"/></g><ellipse cx="128" cy="47" rx="10" ry="12" class="o-head"/><circle cx="124" cy="45" r="2.4" class="o-eye"/><circle cx="132" cy="45" r="2.4" class="o-eye"/><circle cx="124.6" cy="44.4" r=".9" class="o-pupil"/><circle cx="132.6" cy="44.4" r=".9" class="o-pupil"/><path d="M118 60l8 4 8-4-8 8z" class="o-bow"/></g><path d="M40 16a11 11 0 1 0 9 17A8.5 8.5 0 1 1 40 16z" class="o-moon"/></svg>',
+    newyear: '<svg viewBox="0 0 220 90" aria-hidden="true"><g class="o-tree"><path d="M110 8l20 24h-10l16 20h-11l14 19H81l14-19H84l16-20h-10z"/><rect x="105" y="71" width="10" height="9" rx="1" class="o-trunk"/></g><path class="o-star2" d="M110 0l2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.8 2.5.9-5.3-3.8-3.7 5.3-.8z"/><g class="o-orn"><circle cx="104" cy="30" r="2.8" class="f0"/><circle cx="117" cy="42" r="2.8" class="f1"/><circle cx="99" cy="50" r="2.8" class="f2"/><circle cx="121" cy="60" r="2.8" class="f3"/><circle cx="106" cy="64" r="2.8" class="f0"/></g><g class="o-gift"><rect x="140" y="62" width="22" height="18" rx="2" class="f1"/><rect x="149" y="62" width="4" height="18" class="o-rib"/><path d="M151 62c-6-8-12-2-6 0m6 0c6-8 12-2 6 0" class="o-ribl"/></g><g class="o-gift g2"><rect x="166" y="68" width="16" height="12" rx="2" class="f2"/><rect x="172" y="68" width="4" height="12" class="o-rib"/></g><g class="o-snowman"><circle cx="44" cy="68" r="13" class="o-snow"/><circle cx="44" cy="46" r="9.5" class="o-snow"/><circle cx="41" cy="44" r="1.3" class="o-pupil"/><circle cx="47" cy="44" r="1.3" class="o-pupil"/><path d="M44 47l6 1.6-6 1z" class="o-carrot"/><path d="M33 54h22v4H33z" class="f0"/><rect x="36" y="33" width="16" height="4" rx="1" class="o-hat"/><rect x="39" y="24" width="10" height="10" rx="1" class="o-hat"/><circle cx="44" cy="64" r="1.4" class="o-pupil"/><circle cx="44" cy="71" r="1.4" class="o-pupil"/></g></svg>'
+  }
+  const LOGO_ACC = {
+    newyear: '<svg viewBox="0 0 40 30" aria-hidden="true"><path d="M4 24 C8 8 22 0 34 8 C28 9 26 14 27 20z" fill="#d62f3f"/><rect x="1" y="21" width="30" height="7" rx="3.5" fill="#fff"/><circle cx="35" cy="9" r="4" fill="#fff"/></svg>',
+    eidFitr: '<svg viewBox="0 0 24 46" aria-hidden="true"><path d="M12 25 Q9 34 13 46" fill="none" stroke="#9a7b8a" stroke-width="1"/><ellipse cx="12" cy="12" rx="10" ry="12" fill="#ff6f9a"/></svg>',
+    ramadan: '<svg viewBox="0 0 20 44" aria-hidden="true"><line x1="10" y1="0" x2="10" y2="9" stroke="#c99a2e" stroke-width="1.2"/><path d="M5 9h10l-2 4H7z" fill="#e9b949"/><path d="M3.5 13h13l-1.2 17H4.7z" fill="#c0392b"/><path d="M7 15h2.4v13H7zM10.6 15H13v13h-2.4z" fill="#ffe6a6"/><path d="M3.5 30h13l-3 3.6H6.5z" fill="#e9b949"/></svg>',
+    eidAdha: ''
+  }
+  // The pictures above are fixed text written here, never anything the clinic or a page sent.
+  const svgNode = txt => { const d = new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement; return document.importNode(d, true) }
+  let occShown = ''
+  function showOcc(o) {
+    const k = o ? o.k : '', words = o && (L === 'en' ? o.en : o.ar)
+    const key = k + '|' + L + '|' + (words || '')
+    if (key === occShown) return
+    occShown = key
+    const box = $('occ'); box.textContent = ''
+    document.querySelectorAll('.logo-acc,.occ-fall').forEach(e => e.remove())
+    if (k === 'newyear') SNOW.on(); else SNOW.off()
+    if (!k) return
+    if (LOGO_ACC[k] && !$('logo').hidden) { const a = el('span', 'logo-acc acc-' + k); a.setAttribute('aria-hidden', 'true'); a.appendChild(svgNode(LOGO_ACC[k])); $('brandb').appendChild(a) }
+    let closed = false; try { closed = sessionStorage.getItem('pp_occ_x') === k } catch (e) {}
+    if (closed) return
+    const band = el('div', 'occ-band occ-' + k); band.setAttribute('role', 'note')
+    const w = el('div', 'ow'), art = el('span', 'occ-art'); art.appendChild(svgNode(OCC_ART[k])); w.appendChild(art)
+    const tx = el('span', 'occ-txt')
+    const said = String(words || '').split('|')
+    tx.appendChild(el('b', '', (said[0] || '').trim() || t('occ_' + k)))
+    tx.appendChild(el('small', '', (said[1] || '').trim() || (pick(brand, 'name') ? t('occ_from') + pick(brand, 'name') : '')))
+    w.appendChild(tx)
+    const x = el('button', 'occ-x', '×'); x.type = 'button'; x.setAttribute('aria-label', t('close'))
+    x.onclick = () => { try { sessionStorage.setItem('pp_occ_x', k) } catch (e) {}; band.remove() }
+    w.appendChild(x); band.appendChild(w); box.appendChild(band)
+    if (!reduceMo && k !== 'newyear') {
+      const fall = el('div', 'occ-fall'); fall.setAttribute('aria-hidden', 'true')
+      for (let i = 0; i < 22; i++) {
+        const p = el('i')
+        if (k === 'ramadan') { p.className = 'pf'; p.textContent = ['✦', '✧', '★'][i % 3]; p.style.cssText = 'left:' + ((i * 53) % 100) + '%;animation-delay:' + ((i % 6) * .4) + 's;animation-duration:' + (5 + (i % 5) * .7) + 's;font-size:' + (10 + (i % 4) * 4) + 'px' }
+        else if (k === 'eidFitr') { p.className = 'pc c' + (i % 4); p.style.cssText = 'left:' + ((i * 53) % 100) + '%;animation-delay:' + ((i % 6) * .3) + 's;animation-duration:' + (3.5 + (i % 5) * .6) + 's' }
+        else { p.className = 'pu c' + (i % 3); p.textContent = ['✿', '♥', '❀'][i % 3]; p.style.cssText = 'left:' + ((i * 41) % 100) + '%;animation-delay:' + ((i % 6) * .45) + 's;animation-duration:' + (5 + (i % 4) * .7) + 's;font-size:' + (12 + (i % 3) * 5) + 'px' }
+        fall.appendChild(p)
+      }
+      document.body.appendChild(fall); setTimeout(() => fall.remove(), 9000)
+    }
+  }
+  // تلج رأس السنة — the website's own snow, made smaller: it falls quietly, moves
+  // away from the finger or the mouse, and settles in a thin layer on the cards.
+  // One canvas that takes no taps; it stops when the tab hides; a small button
+  // turns it off (remembered on this phone); never with reduced motion.
+  const SNOW = (() => {
+    const KEY = 'snow-off', SEL = '.card, .bar, .sec, #ad, .btn, .snow-btn'
+    let cv, cx, btn, raf = 0, running = false, W = 0, H = 0, flakes = [], caps = [], lastT = 0, scanT = 0
+    const P = { x: -1e4, y: -1e4, at: 0, touch: false }
+    const rnd = (a, z) => a + Math.random() * (z - a)
+    const isOff = () => { try { return localStorage.getItem(KEY) === '1' } catch (e) { return false } }
+    const size = () => { const dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0) }
+    const count = () => Math.round(Math.min(70, Math.max(28, W / 20)))
+    const flake = top => ({ x: rnd(0, W), y: top ? rnd(-H, 0) : rnd(-40, -8), r: rnd(2, 5.2), vy: rnd(30, 62), vx: 0, ph: rnd(0, 6.3), sw: rnd(.6, 1.4), sticky: Math.random() < .45, rot: rnd(0, 6.3) })
+    const scan = () => {
+      const els = [...document.querySelectorAll(SEL)].slice(0, 80)
+      caps = caps.filter(c => els.includes(c.el))
+      for (const e of els) if (!caps.some(c => c.el === e)) caps.push({ el: e, max: e.matches('.btn, .snow-btn') ? 8 : 14, h: null, x0: 0, x1: 0, top: 0, vis: false })
+    }
+    const measure = () => {
+      for (const c of caps) {
+        const r = c.el.getBoundingClientRect(), ins = Math.min(14, r.height * .4)
+        c.x0 = r.left + ins; c.x1 = r.right - ins; c.top = r.top
+        c.vis = r.width > 36 && r.height > 0 && r.top > 2 && r.top < H + 20
+        const n = Math.max(3, Math.round((c.x1 - c.x0) / 6))
+        if (!c.h || c.h.length !== n) c.h = new Array(n).fill(0).map((_, i) => 4 * Math.min(1, Math.sqrt((Math.min(i, n - 1 - i) + .5) / 3)))
+      }
+    }
+    const land = (c, x) => {
+      const n = c.h.length, i = Math.max(0, Math.min(n - 1, Math.floor((x - c.x0) / (c.x1 - c.x0) * n)))
+      const add = (j, v) => { if (j >= 0 && j < n) c.h[j] = Math.min(c.max * Math.min(1, Math.sqrt((Math.min(j, n - 1 - j) + .5) / 3)), c.h[j] + v) }
+      add(i, 1.1); add(i - 1, .6); add(i + 1, .6); add(i - 2, .25); add(i + 2, .25)
+    }
+    const drawCap = c => {
+      const n = c.h.length, w = (c.x1 - c.x0) / n, y = c.top
+      cx.beginPath(); cx.moveTo(c.x0 - 2, y + .5)
+      let px = c.x0, py = y - c.h[0]
+      cx.lineTo(px, py)
+      for (let i = 1; i < n; i++) { const nx = c.x0 + (i + .5) * w, ny = y - c.h[i]; cx.quadraticCurveTo(px, py, (px + nx) / 2, (py + ny) / 2); px = nx; py = ny }
+      cx.quadraticCurveTo(px, py, c.x1, y - c.h[n - 1] * .5); cx.lineTo(c.x1 + 2, y + .5); cx.closePath()
+      const g = cx.createLinearGradient(0, y - c.max, 0, y); g.addColorStop(0, '#fff'); g.addColorStop(.6, '#fdfeff'); g.addColorStop(1, '#dcecf5')
+      cx.fillStyle = g; cx.shadowColor = 'rgba(15,92,102,.38)'; cx.shadowBlur = 7; cx.shadowOffsetY = 2; cx.fill()
+      cx.shadowColor = 'transparent'; cx.strokeStyle = 'rgba(85,140,175,.9)'; cx.lineWidth = 1.3; cx.stroke()
+    }
+    const drawFlake = f => {
+      if (f.r > 3.9) {
+        cx.save(); cx.translate(f.x, f.y); cx.rotate(f.rot); cx.lineCap = 'round'; cx.beginPath()
+        const Ln = f.r * 1.6
+        for (let k = 0; k < 3; k++) {
+          const a = k * Math.PI / 3, dx = Math.cos(a) * Ln, dy = Math.sin(a) * Ln; cx.moveTo(-dx, -dy); cx.lineTo(dx, dy)
+          for (const sg of [-1, 1]) {
+            const bx = dx * .55 * sg, by = dy * .55 * sg
+            cx.moveTo(bx, by); cx.lineTo(bx + Math.cos(a + .6) * Ln * .35 * sg, by + Math.sin(a + .6) * Ln * .35 * sg)
+            cx.moveTo(bx, by); cx.lineTo(bx + Math.cos(a - .6) * Ln * .35 * sg, by + Math.sin(a - .6) * Ln * .35 * sg)
+          }
+        }
+        cx.strokeStyle = 'rgba(70,125,165,.75)'; cx.lineWidth = 3.2; cx.stroke(); cx.strokeStyle = '#fff'; cx.lineWidth = 1.6; cx.stroke(); cx.restore()
+      } else {
+        cx.beginPath(); cx.arc(f.x, f.y, f.r + 1.6, 0, 6.283); cx.fillStyle = 'rgba(90,145,185,.16)'; cx.fill()
+        cx.beginPath(); cx.arc(f.x, f.y, f.r, 0, 6.283); cx.fillStyle = '#fff'; cx.fill(); cx.strokeStyle = 'rgba(75,130,170,.8)'; cx.lineWidth = 1; cx.stroke()
+      }
+    }
+    const frame = now => {
+      raf = requestAnimationFrame(frame)
+      const dt = Math.min(.05, (now - (lastT || now)) / 1000); lastT = now
+      if (now - scanT > 1500) { scanT = now; scan() }
+      measure(); cx.clearRect(0, 0, W, H)
+      for (const c of caps) if (c.vis) drawCap(c)
+      const pOn = now - P.at < (P.touch ? 700 : 1800), R = P.touch ? 90 : 110, want = count()
+      for (let i = flakes.length - 1; i >= 0; i--) {
+        const f = flakes[i], oy = f.y
+        f.ph += dt * f.sw; f.rot += dt * .4
+        if (pOn) { const dx = f.x - P.x, dy = f.y - P.y, d2 = dx * dx + dy * dy; if (d2 < R * R && d2 > 1) { const d = Math.sqrt(d2), k = (1 - d / R) * 900 * dt; f.vx += dx / d * k } }
+        f.vx *= Math.pow(.2, dt); f.x += (Math.sin(f.ph) * 14 + f.vx) * dt; f.y += f.vy * dt
+        let gone = f.y > H + 10 || f.x < -30 || f.x > W + 30
+        if (!gone && f.sticky) for (const c of caps) {
+          if (!c.vis || f.x < c.x0 || f.x > c.x1) continue
+          const n = c.h.length, j = Math.max(0, Math.min(n - 1, Math.floor((f.x - c.x0) / (c.x1 - c.x0) * n))), ty = c.top - c.h[j]
+          if (oy < ty && f.y >= ty) { land(c, f.x); gone = true; break }
+        }
+        if (gone) { if (flakes.length > want) flakes.splice(i, 1); else flakes[i] = flake(false); continue }
+        drawFlake(f)
+      }
+      while (flakes.length < want) flakes.push(flake(true))
+    }
+    const play = () => { if (running && !raf && !document.hidden) { lastT = 0; raf = requestAnimationFrame(frame) } }
+    const pause = () => { if (raf) cancelAnimationFrame(raf); raf = 0 }
+    const mv = (x, y, touch) => { P.x = x; P.y = y; P.at = performance.now(); P.touch = touch }
+    const Lh = { pm: e => mv(e.clientX, e.clientY, e.pointerType !== 'mouse'), rs: () => size(), vis: () => { if (document.hidden) pause(); else play() } }
+    const start = () => {
+      if (running) return; running = true
+      cv = el('canvas', 'snow-cv'); cv.setAttribute('aria-hidden', 'true'); cx = cv.getContext && cv.getContext('2d')
+      if (!cx) { running = false; cv = null; return }
+      document.body.appendChild(cv); size()
+      caps = []; scan(); flakes = Array.from({ length: count() }, () => flake(true))
+      addEventListener('pointermove', Lh.pm, { passive: true }); addEventListener('pointerdown', Lh.pm, { passive: true })
+      addEventListener('resize', Lh.rs); document.addEventListener('visibilitychange', Lh.vis); play()
+    }
+    const stop = () => {
+      if (!running) return; running = false; pause()
+      removeEventListener('pointermove', Lh.pm); removeEventListener('pointerdown', Lh.pm); removeEventListener('resize', Lh.rs); document.removeEventListener('visibilitychange', Lh.vis)
+      if (cv) cv.remove(); cv = null; flakes = []; caps = []
+    }
+    const ICON_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 3.5l3 2.5 3-2.5M9 20.5l3-2.5 3 2.5"/></svg>'
+    const ICON_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/><path class="sl" d="M3 3l18 18"/></svg>'
+    const paint = () => { const off = isOff(); btn.textContent = ''; btn.appendChild(svgNode(off ? ICON_OFF : ICON_ON)); btn.setAttribute('aria-pressed', String(!off)); btn.setAttribute('aria-label', t(off ? 'snow_on' : 'snow_off')); btn.title = t(off ? 'snow_on' : 'snow_off'); btn.classList.toggle('is-off', off) }
+    return {
+      on() {
+        if (reduceMo || !window.HTMLCanvasElement) return
+        if (!btn) {
+          btn = el('button', 'snow-btn'); btn.type = 'button'
+          btn.onclick = () => { const off = !isOff(); try { off ? localStorage.setItem(KEY, '1') : localStorage.removeItem(KEY) } catch (e) {}; paint(); off ? stop() : start() }
+          document.body.appendChild(btn)
+        }
+        paint(); if (!isOff()) start()
+      },
+      off() { stop(); if (btn) { btn.remove(); btn = null } }
+    }
+  })()
   function render() {
     const v = $('view'); v.textContent = ''
     const info = el('div', 'bar')
@@ -2160,7 +2429,9 @@ function viewerMain() {
 
 export const VIEWER = `<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0f4c6b">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1b1f" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="/icon.png"><link rel="apple-touch-icon" href="/icon.png">
 <title>PediaPro</title>
@@ -2293,12 +2564,153 @@ footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px;lin
 @media (prefers-reduced-motion:reduce){.nxh,.kpan,.fold[open]>.fbd{animation:none!important}.fold>summary .cv,.kt,.ptbar i{transition:none}}
 @media print{.fold.np,.ktabs{display:none!important}.fold{box-shadow:none;break-inside:avoid}.fold>summary .cv{display:none}}
 @media print{.hero,#lang,.bar .btn,.lnk,#ad,.safe,footer,.asks,.vx,.rate{display:none}#view{margin:0}body{background:#fff}.chart{break-inside:avoid;box-shadow:none;border:1px solid #d8dde2}.chart .reads{display:none}}
+
+/* ── شكل الموقع (pp-20): نفس ألوان موقع العيادة وخطوطه، نهاري وليلي ── */
+:root{color-scheme:light;--teal:#0f5c66;--teal-2:#137784;--green:#7bbf3f;--green-d:#4f9a2a;--mint:#eef7ea;--gold:#e9b949;
+  --brand:var(--teal-2);--ink:#17323a;--muted:#5d7178;--line:#e1ebe6;--bg:#f4f8f6;--card:#fff;--hd:var(--teal);--lk:var(--teal-2);--r:18px;--sh:0 10px 30px rgba(15,92,102,.08)}
+body{font:16px/1.75 "Tajawal","Cairo",system-ui,'Segoe UI',Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
+h1,h2,h3,.card h2,.sec h2,#ad h2{font-family:"Cairo",system-ui,sans-serif;color:var(--hd)}
+a{color:var(--lk)}
+.offer{background:linear-gradient(90deg,var(--teal),var(--teal-2));color:#fff;font-size:.92rem;position:relative;overflow:hidden}
+.offer-in{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.35rem .7rem;padding:.45rem 2.6rem;text-align:center;line-height:1.5;max-width:1180px;margin:0 auto}
+.offer-tag{display:inline-block;background:var(--gold);color:#3b2c06;border-radius:99px;padding:.05rem .65rem;font:800 .74rem/1.7 "Cairo",sans-serif;white-space:nowrap}
+.offer-txt{font-weight:700}
+.offer-btn{display:inline-flex;align-items:center;min-height:32px;background:#fff;color:var(--teal);border-radius:99px;padding:.1rem .85rem;font:700 .8rem "Cairo",sans-serif;white-space:nowrap;text-decoration:none}
+.offer-x{position:absolute;inset-inline-end:10px;top:50%;transform:translateY(-50%);background:rgba(255,255,255,.18);border:0;color:inherit;border-radius:99px;width:30px;height:30px;font-size:18px;line-height:1;cursor:pointer}
+.offer.anim{animation:offerin .55s cubic-bezier(.2,.7,.2,1) both}
+.offer.anim::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.38) 50%,transparent 70%);transform:translateX(-110%);animation:offershine 1.4s .75s ease-out forwards}
+[dir="rtl"] .offer.anim::after{transform:translateX(110%);animation-name:offershine-rtl}
+@keyframes offerin{from{transform:translateY(-100%);opacity:0}}
+@keyframes offershine{to{transform:translateX(110%)}}
+@keyframes offershine-rtl{to{transform:translateX(-110%)}}
+header.site{background:rgba(255,255,255,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+.hwrap{max-width:1180px;margin:0 auto;padding:.5rem 4%;display:flex;align-items:center;gap:.8rem}
+.brandb{position:relative;display:flex;align-items:center;gap:.65rem;min-width:0;color:inherit;text-decoration:none;flex:1}
+header.site #logo{width:auto;height:48px;max-width:150px;object-fit:contain;border-radius:12px;background:#fff;padding:3px 6px;box-shadow:none}
+.cnb{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+header.site #cn{margin:0;font:800 1.05rem "Cairo",sans-serif;color:var(--hd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.site #tag{margin:0;font-size:.8rem;color:var(--muted);opacity:1}
+.hact{display:flex;align-items:center;gap:.45rem;flex:none}
+#lang{position:static;font:700 13px "Cairo",sans-serif;color:var(--lk);background:transparent;border:1.5px solid var(--line);border-radius:99px;padding:.3rem .9rem;min-height:38px;cursor:pointer}
+.back{display:inline-flex;align-items:center;min-height:38px;border-radius:99px;padding:.25rem 1rem;background:var(--teal);color:#fff!important;font:700 13.5px "Cairo",sans-serif;text-decoration:none;white-space:nowrap}
+nav.links{max-width:1180px;margin:0 auto;padding:0 4% .5rem;display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;align-items:center;font:600 14.5px "Cairo",sans-serif}
+nav.links a{color:var(--ink);text-decoration:none;position:relative;padding:.15rem 0}
+nav.links a::after{content:"";position:absolute;inset-inline:0;bottom:-2px;height:2px;background:var(--green);transform:scaleX(0);transition:transform .25s}
+nav.links a:hover::after{transform:scaleX(1)}
+@media(max-width:600px){header.site #logo{height:40px}header.site #cn{font-size:.95rem}header.site #tag{display:none}.back{padding:.2rem .75rem;font-size:12.5px}
+  nav.links{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;gap:1rem;padding-bottom:.45rem}nav.links::-webkit-scrollbar{display:none}nav.links a{white-space:nowrap}}
+main{padding:0 16px}
+.card,#view{margin-top:22px}
+.card{border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);background:var(--card)}
+.card h2{font-size:1.2rem;margin:0 0 4px}
+select,input{border-color:#cfdcd6;border-radius:12px;background:var(--card);color:var(--ink)}
+select:focus,input:focus{border-color:var(--teal-2);outline:2px solid #cde6e9}
+.btn{border-radius:999px;font-family:"Cairo",sans-serif;background:var(--teal);min-height:46px}
+.btn.bio,.btn.alt,.btn.ghost{background:var(--card);color:var(--teal);border-color:var(--teal)}
+.bar,.sec,.appbar,.stat,details.kid>summary{border-radius:var(--r)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#ad{max-width:460px;margin:0 auto 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px 20px}
+#ad h2{font-size:1.1rem;margin:0 0 8px}
+#hrs{list-style:none;padding:0;margin:0 0 10px}#hrs li{padding:.4rem 0;border-bottom:1px solid var(--line)}#hrs li:last-child{border-bottom:0}
+footer.site{background:#0b3f46;color:#cfe3e2;padding:1.6rem 4% 1rem;margin-top:26px;font-size:.92rem;text-align:start}
+footer.site a{color:#fff}
+.fgrid{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1rem 2rem}
+.fgrid p{margin:.2rem 0}.fname{font:800 1.05rem "Cairo",sans-serif;color:#fff}
+.copy{max-width:1180px;margin:1.2rem auto 0;border-top:1px solid rgba(255,255,255,.15);padding-top:.8rem;font-size:.8rem;color:#a9c6c5}
+.copy div{margin:.1rem 0}
+/* زينة المناسبات: نفس شريط الموقع */
+.occ-band{position:relative;overflow:hidden;color:#fff;animation:bandin .6s cubic-bezier(.2,.7,.2,1)}
+.occ-band .ow{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:1rem;padding:.45rem 4%;position:relative}
+.occ-art svg{width:150px;height:62px;display:block;overflow:visible}
+.occ-txt{display:flex;flex-direction:column;line-height:1.45}
+.occ-txt b{font:800 clamp(15px,2.3vw,20px) "Cairo",sans-serif}
+.occ-txt small{opacity:.85;font-size:.85rem}
+.occ-x{margin-inline-start:auto;background:rgba(255,255,255,.22);border:0;color:inherit;border-radius:99px;min-width:36px;min-height:36px;font-size:20px;cursor:pointer}
+.occ-art .f0{fill:#ff7aa2}.occ-art .f1{fill:#ffd166}.occ-art .f2{fill:#5ad1c6}.occ-art .f3{fill:#9b8cff}
+.occ-ramadan{background:radial-gradient(120% 140% at 80% 0%,#3b3a8f 0%,#22225e 45%,#14163d 100%)}
+.occ-ramadan .o-string{stroke:#f3d27a;stroke-width:1.4}.occ-ramadan .o-moon{fill:#ffd97a}
+.occ-ramadan .o-line{fill:none;stroke:#7a5a10;stroke-width:1.8;stroke-linecap:round}.occ-ramadan .o-cheek{fill:#ff9db5;opacity:.75}
+.occ-ramadan .o-lan{transform-origin:168px 14px;animation:swing 3s ease-in-out infinite}.occ-ramadan .o-wire{stroke:#f3d27a;stroke-width:1.4}
+.occ-ramadan .o-gold{fill:#e9b949}.occ-ramadan .o-body{fill:#c0392b}.occ-ramadan .o-glass{fill:#ffe6a6;opacity:.9}
+.occ-ramadan .o-flame{fill:#fff2b0;animation:glow 1.6s ease-in-out infinite}.occ-ramadan .o-st{fill:#fff3c4;animation:twinkle 2.2s ease-in-out infinite}
+.occ-eidFitr{background:linear-gradient(105deg,#ffe3ec 0%,#fff3c9 50%,#d9f6f1 100%);color:#5a1f3a}
+.occ-eidFitr .o-bal{transform-box:fill-box;transform-origin:bottom center;animation:bob 3.2s ease-in-out infinite}
+.occ-eidFitr .b1{fill:#ff6f9a}.occ-eidFitr .b2{fill:#ffc23d;animation-delay:.5s}.occ-eidFitr .b3{fill:#3cc5b8;animation-delay:1s}
+.occ-eidFitr .o-str{fill:none;stroke:#9a7b8a;stroke-width:1}.occ-eidFitr .o-shine{fill:#fff;opacity:.55}
+.occ-eidFitr .o-moon{fill:#ffb703}.occ-eidFitr .o-st{fill:#ff6f9a}
+.occ-eidAdha{background:linear-gradient(180deg,#cdeeff 0%,#e9f8ff 55%,#e3f5d3 100%);color:#0f4d55}
+.occ-eidAdha .o-sun{fill:#ffd45c}.occ-eidAdha .o-grass{fill:#7bbf3f}.occ-eidAdha .o-moon{fill:#f0b429}
+.occ-eidAdha .o-sheep{transform-box:fill-box;transform-origin:bottom center;animation:hop 1.6s cubic-bezier(.3,.6,.4,1) infinite}
+.occ-eidAdha .o-wool circle{fill:#fff;stroke:#dfe7ea;stroke-width:1}.occ-eidAdha .o-head,.occ-eidAdha .o-leg{fill:#5b4a48}
+.occ-eidAdha .o-eye{fill:#fff}.occ-eidAdha .o-pupil{fill:#222}.occ-eidAdha .o-bow{fill:#ff5d8f}
+.occ-newyear{background:linear-gradient(110deg,#0c3b44,#11515b 50%,#1c6a4c)}
+.occ-newyear .o-tree{fill:#5fbf5a}.occ-newyear .o-trunk{fill:#8a5a3b}
+.occ-newyear .o-star2{fill:#ffd45c;transform-box:fill-box;transform-origin:center;animation:spin 6s linear infinite}
+.occ-newyear .o-orn circle{animation:twinkle 1.6s ease-in-out infinite}.occ-newyear .o-orn circle:nth-child(2n){animation-delay:.6s}
+.occ-newyear .o-rib{fill:#fff}.occ-newyear .o-ribl{fill:none;stroke:#fff;stroke-width:2}
+.occ-newyear .o-gift{transform-box:fill-box;transform-origin:bottom center;animation:jiggle 2.8s ease-in-out infinite}.occ-newyear .g2{animation-delay:.8s}
+.occ-newyear .o-snow{fill:#fff}.occ-newyear .o-pupil{fill:#1f2a30}.occ-newyear .o-carrot{fill:#ff8a3d}.occ-newyear .o-hat{fill:#1f2a30}
+.occ-newyear .o-snowman{transform-box:fill-box;transform-origin:bottom center;animation:wobble 3.4s ease-in-out infinite}
+.occ-fall{position:fixed;inset:0;pointer-events:none;z-index:15;overflow:hidden}
+.occ-fall i{position:absolute;font-style:normal}
+.occ-fall .pf{top:-30px;color:#ffd45c;animation:fall linear forwards}
+.occ-fall .pc{top:-20px;width:8px;height:12px;border-radius:2px;animation:confetti linear forwards}
+.occ-fall .pu{bottom:-30px;animation:rise ease-in forwards}
+.occ-fall .c0{background:#ff6f9a;color:#ff6f9a}.occ-fall .c1{background:#ffc23d;color:#ffb703}.occ-fall .c2{background:#3cc5b8;color:#ff8fb1}.occ-fall .c3{background:#9b8cff}
+.occ-fall .pu.c0,.occ-fall .pu.c1,.occ-fall .pu.c2{background:none}
+.logo-acc{position:absolute;display:block;pointer-events:none;animation:accin .5s cubic-bezier(.3,1.4,.5,1) both}
+.logo-acc svg{display:block;width:100%;height:auto;overflow:visible}
+.acc-newyear{width:26px;inset-inline-start:-8px;top:-10px;transform:rotate(-20deg)}
+.acc-ramadan,.acc-eidFitr{width:14px;inset-inline-start:-6px;top:-4px}
+.acc-eidAdha{width:30px;inset-inline-start:-10px;bottom:-4px}
+@keyframes accin{from{opacity:0;scale:.4}}
+@keyframes bandin{from{opacity:0;transform:translateY(-12px)}}
+@keyframes swing{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes glow{0%,100%{opacity:.7}50%{opacity:1}}
+@keyframes twinkle{0%,100%{opacity:.45}50%{opacity:1}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes hop{0%,55%,100%{transform:translateY(0)}25%{transform:translateY(-9px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes jiggle{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-6deg)}90%{transform:rotate(6deg)}95%{transform:rotate(-3deg)}}
+@keyframes wobble{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(200deg);opacity:0}}
+@keyframes confetti{to{transform:translateY(110vh) rotate(540deg) translateX(30px);opacity:.2}}
+@keyframes rise{to{transform:translateY(-115vh) translateX(20px);opacity:0}}
+.snow-cv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:15}
+.snow-btn{position:fixed;bottom:18px;inset-inline-start:16px;z-index:30;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.95);box-shadow:var(--sh);display:grid;place-items:center;cursor:pointer;padding:0}
+.snow-btn svg{width:22px;height:22px;fill:none;stroke:#5aa3c8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.snow-btn.is-off svg{stroke:#9fb3ba}.snow-btn.is-off svg .sl{stroke:#c0392b}
+@media(max-width:600px){.offer{font-size:12.5px}.offer-in{padding:.4rem 2.4rem}.occ-art svg{width:78px;height:32px}.occ-txt b{font-size:14px}.occ-txt small{font-size:11.5px}}
+@media (prefers-reduced-motion: reduce){.offer,.offer *,.offer::after,.occ-band,.occ-band *,.logo-acc,.logo-acc *{animation:none!important}.offer::after{display:none}.occ-fall,.snow-cv,.snow-btn{display:none!important}}
+@media print{.offer,header.site,.occ-band,.occ-fall,.snow-cv,.snow-btn,footer.site{display:none!important}}
+/* الوضع الليلي: بيمشي مع إعداد الموبايل أو الكمبيوتر لوحده، زي الموقع */
+@media (prefers-color-scheme: dark){
+  :root{color-scheme:dark;--bg:#0d1b1f;--soft:#11242a;--mint:#14302c;--line:#24423f;--ink:#e3eeec;--muted:#a3b9bb;--card:#132a2f;--hd:#93d8cc;--lk:#7fd0db;--brand:#13808b;--sh:0 10px 30px rgba(0,0,0,.35)}
+  header.site{background:rgba(13,27,31,.92)}
+  .snow-btn{background:rgba(19,42,47,.95)}
+  .btn{background:#13808b}
+  .btn.bio,.btn.alt,.btn.ghost{background:transparent;color:var(--lk);border-color:var(--lk)}
+  .back{background:#13808b}
+  footer.site{background:#08262b}
+  select,input,textarea{background:#0f2226;border-color:#2c4a4b;color:var(--ink)}
+  select:focus,input:focus{outline-color:#1f4d52}
+  .card,.bar,.appbar,.stat,.sec,.doc,details.kid>summary,.fold,.fbw>summary,.opw>summary,.upw>summary,.kt,.kspec,.ptnx,.ptleft,.ptsoon,.ptw>summary .ic,.fold>summary .ic,.fbw>summary .ic,.opw>summary .ic,.uprow,.qaitem,.vxcard{background:var(--card)!important;color:var(--ink);border-color:var(--line)}
+  .kt[aria-selected=true]{background:#13808b!important;color:#fff}
+  .qaa{background:#16302a}.qawarn,.sec.warn,.sec.late{background:#3a2a14!important;color:#f5c27a}
+  .paybox{background:#102a33;border-color:#2c6d80}
+  #ann,.br,.kb1,.ks.lt,.ptbar,.pthow ul.ptsum,.ptrw li.can{background:var(--soft)!important;color:var(--ink)}
+  .sec td,.chart .gl{border-color:var(--line);stroke:#24423f}
+  .chart .ax{fill:#a3b9bb}
+  .msg.err{color:#ff8a80}
+  #hints .hn b,.bar .meta b{color:var(--ink)}
+}
 </style></head><body>
-<header class="hero">
-  <button id="lang" type="button">English</button>
-  <img id="logo" alt="" hidden>
-  <h1 id="cn"></h1><p id="tag"></p>
-</header>
+<div id="offer" class="offer" hidden></div>
+<header class="site"><div class="hwrap">
+  <a class="brandb" id="brandb"><img id="logo" alt="" hidden><span class="cnb"><h1 id="cn"></h1><p id="tag"></p></span></a>
+  <span class="hact"><a class="back" id="back" hidden></a><button id="lang" type="button">English</button></span>
+</div><nav class="links" id="links" hidden></nav></header>
+<div id="occ"></div>
 <main>
 <section id="ask">
  <div class="card">
@@ -2319,7 +2731,8 @@ footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px;lin
 <section id="view" hidden></section>
 <section id="ad" hidden><h2 data-t="hours"></h2><div id="ann" hidden></div><ul id="hrs"></ul><div id="acts"></div><p id="addr"></p></section>
 </main>
-<footer><div data-t="credit1" dir="auto"></div><div data-t="credit2" dir="auto"></div></footer>
+<footer class="site"><div class="fgrid"><div><p class="fname" id="fname"></p><p id="faddr"></p></div><div id="fph"></div></div>
+<div class="copy"><div data-t="credit1" dir="auto"></div><div data-t="credit2" dir="auto"></div></div></footer>
 <script>
 // wrangler bundles with esbuild's keepNames, which puts __name(fn, "fn") calls
 // inside these functions. The page has no __name of its own, so without this

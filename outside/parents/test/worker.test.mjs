@@ -225,4 +225,23 @@ await test('an empty queue is not listed again and again (1,000 lists a day for 
   } finally { env.CERTS.list = before }
 })
 
+await test('the website: its address, links and hours from the Worker settings, only https', async () => {
+  const e3 = { CERTS: new KV(), UPLOAD_TOKEN: TOKEN, SITE_HOME: 'https://www.example-clinic.com/',
+    SITE_LINKS: JSON.stringify([{ ar: 'الخدمات', en: 'Services', href: 'https://www.example-clinic.com/services.html' },
+      { ar: 'x', href: 'javascript:alert(1)' }, { ar: 'y', href: 'http://plain.example/' }]),
+    SITE_HOURS: JSON.stringify({ ar: ['السبت: 3:00 م – 6:00 م'], en: ['Saturday: 3:00 PM – 6:00 PM'] }) }
+  await e3.CERTS.put('brand', JSON.stringify({ name: 'C' }))
+  const b = await (await worker.fetch(new Request('https://x/api/brand'), e3)).json()
+  assert.equal(b.site, 'https://www.example-clinic.com/')
+  assert.deepEqual(b.links, [{ ar: 'الخدمات', en: 'Services', href: 'https://www.example-clinic.com/services.html' }])
+  assert.deepEqual(b.hours, ['السبت: 3:00 م – 6:00 م'])
+  // What the program sent wins.
+  await e3.CERTS.put('brand', JSON.stringify({ name: 'C', site: 'https://own.example/', hours: ['كل يوم'] }))
+  const b2 = await (await worker.fetch(new Request('https://x/api/brand'), e3)).json()
+  assert.equal(b2.site, 'https://own.example/'); assert.deepEqual(b2.hours, ['كل يوم'])
+  // No settings: the brand as it was.
+  const b3 = await (await worker.fetch(new Request('https://x/api/brand'), { CERTS: e3.CERTS })).json()
+  assert.equal(b3.links, undefined)
+})
+
 console.log(`${passed} passed`)

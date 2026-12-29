@@ -79,7 +79,7 @@ def test_the_worker_draws_the_answer_first_and_folds_the_rest():
 
 def test_the_program_asks_for_pp16():
     from app.utils import parents_outside as po
-    assert po.WORKER_VERSION in ("pp-16", "pp-17", "pp-18", "pp-19")
+    assert po.WORKER_VERSION in ("pp-16", "pp-17", "pp-18", "pp-19", "pp-20")
 
 
 def test_a_specialty_child_gets_the_follow_up_first_and_open():
