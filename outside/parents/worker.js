@@ -1760,14 +1760,17 @@ function viewerMain() {
   // The pictures above are fixed text written here, never anything the clinic or a page sent.
   const svgNode = txt => { const d = new DOMParser().parseFromString(txt, 'text/html').body.firstElementChild; return document.importNode(d, true) }
   let occShown = ''
+  // رجل التلج: بيقف على كارت الدخول في موسم رأس السنة بس (صاحب العيادة، ٢٩ ديسمبر)
+  const SNOWMAN = '<svg viewBox="0 0 64 84" aria-hidden="true"><g class="sm-arm sm-wave"><path d="M15 50 4 38" class="sm-stick"/><path d="M7 41 3 35M7 41 1 42" class="sm-stick"/></g><g class="sm-arm"><path d="M49 50 61 44" class="sm-stick"/></g><circle cx="32" cy="64" r="18" class="sm-snow"/><circle cx="32" cy="36" r="13" class="sm-snow"/><circle cx="32" cy="59" r="1.8" class="sm-dot"/><circle cx="32" cy="67" r="1.8" class="sm-dot"/><circle cx="32" cy="75" r="1.8" class="sm-dot"/><circle cx="27.5" cy="33" r="1.7" class="sm-dot"/><circle cx="36.5" cy="33" r="1.7" class="sm-dot"/><path d="M32 37.5 41 40 32 41z" class="sm-nose"/><path d="M27 43q5 3.4 10 0" class="sm-smile"/><path d="M19.5 46.5h25v5h-25z" class="sm-scarf"/><path d="M37 50l4 11h-5l-3-10z" class="sm-scarf"/><rect x="21" y="22" width="22" height="4" rx="1.5" class="sm-hat"/><rect x="25" y="9" width="14" height="14" rx="2" class="sm-hat"/><rect x="25" y="18" width="14" height="3" class="sm-band"/></svg>'
   function showOcc(o) {
     const k = o ? o.k : '', words = o && (L === 'en' ? o.en : o.ar)
     const key = k + '|' + L + '|' + (words || '')
     if (key === occShown) return
     occShown = key
     const box = $('occ'); box.textContent = ''
-    document.querySelectorAll('.logo-acc,.occ-fall').forEach(e => e.remove())
+    document.querySelectorAll('.logo-acc,.occ-fall,.sman').forEach(e => e.remove())
     if (k === 'newyear') SNOW.on(); else SNOW.off()
+    if (k === 'newyear') document.querySelectorAll('#ask .card,#home .card').forEach(c => { const m = el('span', 'sman'); m.setAttribute('aria-hidden', 'true'); m.appendChild(svgNode(SNOWMAN)); c.appendChild(m) })
     if (!k) return
     if (LOGO_ACC[k] && !$('logo').hidden) { const a = el('span', 'logo-acc acc-' + k); a.setAttribute('aria-hidden', 'true'); a.appendChild(svgNode(LOGO_ACC[k])); $('brandb').appendChild(a) }
     let closed = false; try { closed = sessionStorage.getItem('pp_occ_x') === k } catch (e) {}
@@ -3125,6 +3128,7 @@ footer.site a{color:#fff}
 .snow-btn{position:fixed;bottom:18px;inset-inline-start:16px;z-index:30;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.95);box-shadow:var(--sh);display:grid;place-items:center;cursor:pointer;padding:0}
 .snow-btn svg{width:22px;height:22px;fill:none;stroke:#5aa3c8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .snow-btn.is-off svg{stroke:#9fb3ba}.snow-btn.is-off svg .sl{stroke:#c0392b}
+.sman{position:absolute;top:-34px;inset-inline-end:16px;width:54px;height:71px;pointer-events:none;z-index:3;animation:smIn .7s cubic-bezier(.2,1.4,.4,1) .4s both}.sman svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 3px 4px rgba(15,47,69,.18))}.sman .sm-snow{fill:#fff;stroke:#cfe3ea;stroke-width:1.2}.sman .sm-dot{fill:#1f2d3a}.sman .sm-nose{fill:#f08a24}.sman .sm-smile{fill:none;stroke:#1f2d3a;stroke-width:1.4;stroke-linecap:round}.sman .sm-scarf{fill:#d62f3f}.sman .sm-hat{fill:#1f2d3a}.sman .sm-band{fill:#d62f3f}.sman .sm-stick{fill:none;stroke:#7a4b2a;stroke-width:2.2;stroke-linecap:round}.sman svg>*:not(.sm-arm){transform-box:view-box}.sman svg{transform-origin:50% 100%;animation:smSway 4s ease-in-out 1.2s infinite}.sman .sm-wave{transform-box:view-box;transform-origin:15px 50px;animation:smWave 2.6s ease-in-out 1.4s infinite}@keyframes smIn{from{opacity:0;transform:translateY(14px) scale(.7)}to{opacity:1;transform:none}}@keyframes smSway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}@keyframes smWave{0%,60%,100%{transform:rotate(0)}15%,45%{transform:rotate(-16deg)}30%{transform:rotate(6deg)}}@media(max-width:600px){.sman{width:44px;height:58px;top:-28px;inset-inline-end:12px}}@media(prefers-reduced-motion:reduce){.sman,.sman svg,.sman .sm-wave{animation:none}}
 @media(max-width:600px){.offer{font-size:12.5px}.offer-in{padding:.4rem 2.4rem}.occ-art svg{width:78px;height:32px}.occ-txt b{font-size:14px}.occ-txt small{font-size:11.5px}}
 @media (prefers-reduced-motion: reduce){.offer,.offer *,.offer::after,.occ-band,.occ-band *,.logo-acc,.logo-acc *{animation:none!important}.offer::after{display:none}.occ-fall,.snow-cv,.snow-btn{display:none!important}}
 @media print{.offer,header.site,.occ-band,.occ-fall,.snow-cv,.snow-btn,footer.site{display:none!important}}
