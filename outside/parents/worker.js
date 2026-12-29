@@ -295,8 +295,11 @@ async function issueCode(env, K, id, now) {
   if (cur && now - cur.at < 60) return { sent: 1 }
   const n = parseInt(await env.CERTS.get(hk) || '0', 10)
   if (n >= CODES_PER_HOUR) return { many: 1 }
-  const r = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000
-  const code = String(r).padStart(6, '0')
+  // من غير ميل: أي رقم فوق أكبر مضاعف لمليون بيترمي ويتسحب غيره.
+  const LIM = Math.floor(0x100000000 / 1000000) * 1000000
+  let r
+  do { r = crypto.getRandomValues(new Uint32Array(1))[0] } while (r >= LIM)
+  const code = String(r % 1000000).padStart(6, '0')
   await env.CERTS.put(ok, JSON.stringify({ h: await sha256hex(id + ':' + code), at: now, tries: 0 }), { expirationTtl: CODE_TTL })
   await env.CERTS.put('oq:' + K + ':' + id + ':' + now.toString(36), JSON.stringify({ code, at: now }), { expirationTtl: CODE_TTL })
   await env.CERTS.put(hk, String(n + 1), { expirationTtl: 3600 })
