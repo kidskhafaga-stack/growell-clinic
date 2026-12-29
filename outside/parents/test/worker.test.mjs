@@ -239,6 +239,17 @@ await test('the website: its address, links and hours from the Worker settings, 
   await e3.CERTS.put('brand', JSON.stringify({ name: 'C', site: 'https://own.example/', hours: ['كل يوم'] }))
   const b2 = await (await worker.fetch(new Request('https://x/api/brand'), e3)).json()
   assert.equal(b2.site, 'https://own.example/'); assert.deepEqual(b2.hours, ['كل يوم'])
+  // The doctor and the night logo; the logo's own site, and only it, may send pictures.
+  const e4 = { ...e3, SITE_DOCTOR: JSON.stringify({ ar: 'د/ أ', en: 'Dr A', title_ar: 'استشاري', title_en: 'Consultant', x: '<b>' }),
+    SITE_LOGO_DARK: 'https://www.example-clinic.com/assets/logo-dark.png' }
+  await e4.CERTS.put('brand', JSON.stringify({ name: 'C' }))
+  const b4 = await (await worker.fetch(new Request('https://x/api/brand'), e4)).json()
+  assert.deepEqual(b4.doctor, { ar: 'د/ أ', en: 'Dr A', title_ar: 'استشاري', title_en: 'Consultant' })
+  assert.equal(b4.logo_dark, 'https://www.example-clinic.com/assets/logo-dark.png')
+  const pg = await worker.fetch(new Request('https://x/p/abcdefgh12'), e4)
+  assert.match(pg.headers.get('Content-Security-Policy'), /img-src data: 'self' https:\/\/www\.example-clinic\.com;/)
+  const pg0 = await worker.fetch(new Request('https://x/p/abcdefgh12'), { CERTS: e4.CERTS })
+  assert.match(pg0.headers.get('Content-Security-Policy'), /img-src data: 'self';/)
   // No settings: the brand as it was.
   const b3 = await (await worker.fetch(new Request('https://x/api/brand'), { CERTS: e3.CERTS })).json()
   assert.equal(b3.links, undefined)

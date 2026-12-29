@@ -149,11 +149,22 @@ function html(body, status = 200) {
   return new Response(body, { status, headers: { 'Content-Type': 'text/html; charset=utf-8', ...PAGE_HEADERS } })
 }
 
+// The page itself. Its night logo may be a picture on the clinic's own website
+// (SITE_LOGO_DARK): that one address, and nothing else, is let in for pictures.
+function viewerPage(env) {
+  let origin = ''
+  try { const u = new URL(String((env && env.SITE_LOGO_DARK) || '')); if (u.protocol === 'https:') origin = u.origin } catch (e) {}
+  if (!origin) return html(VIEWER)
+  const csp = PAGE_HEADERS['Content-Security-Policy'].replace("img-src data: 'self'", "img-src data: 'self' " + origin)
+  return new Response(VIEWER, { headers: { 'Content-Type': 'text/html; charset=utf-8', ...PAGE_HEADERS, 'Content-Security-Policy': csp } })
+}
+
 // مقارنة المفتاح في وقت ثابت.
 // The clinic's website (pp-20): its address and the links under the clinic's
 // name, from the program's brand, else from the Worker's own settings
 // SITE_HOME (https://…), SITE_LINKS (JSON: [{ar, en, href}]) and SITE_HOURS
-// (JSON: {ar: [lines], en: [lines]}). Links only https.
+// (JSON: {ar: [lines], en: [lines]}), SITE_DOCTOR (JSON: {ar, en, title_ar,
+// title_en}) and SITE_LOGO_DARK (the night logo, https). Links only https.
 function withSite(raw, env) {
   let b = {}
   try { b = JSON.parse(raw || '{}') || {} } catch (e) { b = {} }
@@ -170,6 +181,15 @@ function withSite(raw, env) {
       if (h && lines(h.ar).length) { b.hours = lines(h.ar); b.hours_en = lines(h.en) }
     } catch (e) {}
   }
+  if (!(b.doctor && typeof b.doctor === 'object') && env && env.SITE_DOCTOR) {
+    try { const d = JSON.parse(env.SITE_DOCTOR); if (d && typeof d === 'object') b.doctor = d } catch (e) {}
+  }
+  if (b.doctor && typeof b.doctor === 'object') {
+    const c = v => typeof v === 'string' ? v.slice(0, 120) : ''
+    b.doctor = { ar: c(b.doctor.ar), en: c(b.doctor.en), title_ar: c(b.doctor.title_ar), title_en: c(b.doctor.title_en) }
+  }
+  if (!b.logo_dark && env && https(env.SITE_LOGO_DARK || '')) b.logo_dark = env.SITE_LOGO_DARK
+  if (b.logo_dark && !/^data:image\/(png|jpeg|webp|gif);base64,/.test(b.logo_dark) && !https(b.logo_dark)) delete b.logo_dark
   if (Array.isArray(b.links)) b.links = b.links.filter(x => x && https(x.href) && (x.ar || x.en)).slice(0, 8)
     .map(x => ({ ar: String(x.ar || x.en).slice(0, 40), en: String(x.en || x.ar).slice(0, 40), href: x.href }))
   return JSON.stringify(b)
@@ -815,9 +835,9 @@ export default {
     }
     if ((m = p.match(/^\/([a-z]+)\/([^/]+)$/)) && KINDS.includes(m[1]) && req.method === 'GET') {
       if (!ID_RE.test(m[2])) return html(PAGE_MSG('اللينك مش صحيح · This link is not valid'), 404)
-      return html(VIEWER)
+      return viewerPage(env)
     }
-    if (p === '/' || p === '') return html(VIEWER)
+    if (p === '/' || p === '') return viewerPage(env)
     return html(PAGE_MSG('الصفحة مش موجودة · Page not found'), 404)
   }
 }
@@ -1305,6 +1325,23 @@ function viewerMain() {
   const reduceMo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)
   function renderSite(b, hours, addr) {
     const site = httpsOk(b.site) ? b.site : ''
+    // The doctor, as on the website: under the clinic's name and in the footer.
+    const doc = b.doctor && typeof b.doctor === 'object' ? b.doctor : {}
+    const dn = String((L === 'en' ? doc.en : doc.ar) || doc.ar || doc.en || ''), dt = String((L === 'en' ? doc.title_en : doc.title_ar) || doc.title_ar || '')
+    $('docn').textContent = dn; $('docn').hidden = !dn
+    $('fdoc').textContent = dn + (dn && dt ? ' · ' : '') + dt
+    // The logo turns with the night look, as the website's does (its light version).
+    const lightLogo = /^data:image\/(png|jpeg|webp|gif);base64,/.test(b.logo || '') ? b.logo : ''
+    const darkLogo = (/^data:image\/(png|jpeg|webp|gif);base64,/.test(b.logo_dark || '') || httpsOk(b.logo_dark)) ? b.logo_dark : ''
+    const turnLogo = () => {
+      const night = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) && !!darkLogo
+      const src = night ? darkLogo : lightLogo
+      if (src && $('logo').getAttribute('src') !== src) $('logo').src = src
+      $('logo').classList.toggle('dk', night)
+    }
+    turnLogo()
+    if (window.matchMedia && !renderSite.watch) { renderSite.watch = true; const mq = matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', () => renderSite.turn && renderSite.turn()) : mq.addListener(() => renderSite.turn && renderSite.turn())) }
+    renderSite.turn = turnLogo
     const bb = $('brandb'); if (site) bb.href = site; else bb.removeAttribute('href')
     const back = $('back'); back.hidden = !site; back.textContent = t('back_site'); if (site) back.href = site
     const nav = $('links'); nav.textContent = ''
@@ -1324,6 +1361,9 @@ function viewerMain() {
       w.appendChild(x); of.appendChild(w)
       if (!reduceMo && !of.dataset.shown) { of.classList.add('anim'); of.dataset.shown = '1' }
     }
+    // The same notice again in the page, as the website's offer card: the
+    // strip can be closed, this stays (صاحب العيادة: «مساحة الاعلان فين»).
+    $('adbox').hidden = !ann; $('adtag').textContent = t('ad_tag'); $('adtxt').textContent = ann || ''
     // The footer, as on the website.
     $('fname').textContent = pick(b, 'name') || ''
     $('faddr').textContent = addr || ''
@@ -2590,6 +2630,8 @@ header.site #logo{width:auto;height:48px;max-width:150px;object-fit:contain;bord
 .cnb{display:flex;flex-direction:column;min-width:0;line-height:1.3}
 header.site #cn{margin:0;font:800 1.05rem "Cairo",sans-serif;color:var(--hd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 header.site #tag{margin:0;font-size:.8rem;color:var(--muted);opacity:1}
+#docn{margin:0;font:700 .9rem "Cairo",sans-serif;color:var(--green-d)}
+#logo.dk{background:none!important;padding:0}
 .hact{display:flex;align-items:center;gap:.45rem;flex:none}
 #lang{position:static;font:700 13px "Cairo",sans-serif;color:var(--lk);background:transparent;border:1.5px solid var(--line);border-radius:99px;padding:.3rem .9rem;min-height:38px;cursor:pointer}
 .back{display:inline-flex;align-items:center;min-height:38px;border-radius:99px;padding:.25rem 1rem;background:var(--teal);color:#fff!important;font:700 13.5px "Cairo",sans-serif;text-decoration:none;white-space:nowrap}
@@ -2611,6 +2653,9 @@ select:focus,input:focus{border-color:var(--teal-2);outline:2px solid #cde6e9}
 :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #ad{max-width:460px;margin:0 auto 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px 20px}
 #ad h2{font-size:1.1rem;margin:0 0 8px}
+#adbox{max-width:460px;margin:0 auto 14px}
+.ocard{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .8rem;background:var(--mint);border:1px solid var(--line);border-inline-start:4px solid var(--gold);border-radius:14px;padding:.75rem 1rem}
+.ocard p{margin:0;flex:1 1 220px;font-weight:700;color:var(--hd);line-height:1.6}
 #hrs{list-style:none;padding:0;margin:0 0 10px}#hrs li{padding:.4rem 0;border-bottom:1px solid var(--line)}#hrs li:last-child{border-bottom:0}
 footer.site{background:#0b3f46;color:#cfe3e2;padding:1.6rem 4% 1rem;margin-top:26px;font-size:.92rem;text-align:start}
 footer.site a{color:#fff}
@@ -2687,6 +2732,7 @@ footer.site a{color:#fff}
 @media (prefers-color-scheme: dark){
   :root{color-scheme:dark;--bg:#0d1b1f;--soft:#11242a;--mint:#14302c;--line:#24423f;--ink:#e3eeec;--muted:#a3b9bb;--card:#132a2f;--hd:#93d8cc;--lk:#7fd0db;--brand:#13808b;--sh:0 10px 30px rgba(0,0,0,.35)}
   header.site{background:rgba(13,27,31,.92)}
+  #docn{color:#a6d977}
   .snow-btn{background:rgba(19,42,47,.95)}
   .btn{background:#13808b}
   .btn.bio,.btn.alt,.btn.ghost{background:transparent;color:var(--lk);border-color:var(--lk)}
@@ -2707,7 +2753,7 @@ footer.site a{color:#fff}
 </style></head><body>
 <div id="offer" class="offer" hidden></div>
 <header class="site"><div class="hwrap">
-  <a class="brandb" id="brandb"><img id="logo" alt="" hidden><span class="cnb"><h1 id="cn"></h1><p id="tag"></p></span></a>
+  <a class="brandb" id="brandb"><img id="logo" alt="" hidden><span class="cnb"><h1 id="cn"></h1><p id="docn" hidden></p><p id="tag"></p></span></a>
   <span class="hact"><a class="back" id="back" hidden></a><button id="lang" type="button">English</button></span>
 </div><nav class="links" id="links" hidden></nav></header>
 <div id="occ"></div>
@@ -2729,9 +2775,10 @@ footer.site a{color:#fff}
 </section>
 <section id="home" hidden><div class="card"><p data-t="home"></p></div></section>
 <section id="view" hidden></section>
+<section id="adbox" hidden><div class="ocard"><span class="offer-tag" id="adtag"></span><p id="adtxt"></p></div></section>
 <section id="ad" hidden><h2 data-t="hours"></h2><div id="ann" hidden></div><ul id="hrs"></ul><div id="acts"></div><p id="addr"></p></section>
 </main>
-<footer class="site"><div class="fgrid"><div><p class="fname" id="fname"></p><p id="faddr"></p></div><div id="fph"></div></div>
+<footer class="site"><div class="fgrid"><div><p class="fname" id="fname"></p><p id="fdoc"></p><p id="faddr"></p></div><div id="fph"></div></div>
 <div class="copy"><div data-t="credit1" dir="auto"></div><div data-t="credit2" dir="auto"></div></div></footer>
 <script>
 // wrangler bundles with esbuild's keepNames, which puts __name(fn, "fn") calls
