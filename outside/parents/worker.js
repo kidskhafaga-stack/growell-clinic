@@ -1086,7 +1086,10 @@ function viewerMain() {
   let L = 'ar'
   try { L = localStorage.getItem('pp_lang') || ((navigator.language || '').toLowerCase().startsWith('ar') ? 'ar' : 'en') } catch (e) {}
   if (!T[L]) L = 'ar'
-  const t = k => T[L][k]
+  // Labels as words only, no emoji (صاحب العيادة، ٢٩ ديسمبر: «بلاش الايكونات …
+  // خلى الشكل احترافي وايليجانت»).
+  const plain = v => typeof v === 'string' ? v.replace(/(?![©®™])[\p{Extended_Pictographic}\uFE0F\u200D]/gu, '').replace(/\s{2,}/g, ' ').replace(/\s+([—،,.])/g, '$1').trim() : v
+  const t = k => plain(T[L][k])
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e }
   const digits = s => String(s || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^0-9]/g, '')
   const pick = (o, k) => (L === 'en' && o[k + '_en']) ? o[k + '_en'] : (o[k] || o[k + '_ar'] || '')
@@ -1310,7 +1313,7 @@ function viewerMain() {
     })
     const wa = digits(b.whatsapp)
     if (wa.length >= 8) { const a = el('a', 'wa', t('wa')); a.href = 'https://wa.me/' + wa; a.target = '_blank'; a.rel = 'noopener'; acts.appendChild(a) }
-    const addr = pick(b, 'address'); $('addr').textContent = addr ? '📍 ' + addr + ' ' : ''
+    const addr = pick(b, 'address'); $('addr').textContent = addr ? addr + ' ' : ''
     if (addr && /^https:\/\//.test(b.map || '')) { const a = el('a', '', t('map')); a.href = b.map; a.target = '_blank'; a.rel = 'noopener'; $('addr').appendChild(a) }
     const ann = pick(b, 'announce'); $('ann').textContent = ''; $('ann').hidden = true
     $('ad').hidden = !(list.length || acts.childNodes.length || addr)
@@ -1323,6 +1326,7 @@ function viewerMain() {
   const httpsOk = v => typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v)
   const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
   const reduceMo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const src0 = v => !!v
   function renderSite(b, hours, addr) {
     const site = httpsOk(b.site) ? b.site : ''
     // The doctor, as on the website: under the clinic's name and in the footer.
@@ -1340,6 +1344,11 @@ function viewerMain() {
       $('logo').classList.toggle('dk', night)
     }
     turnLogo()
+    if (src0(lightLogo) && !reduceMo && !renderSite.grown) {
+      renderSite.grown = true
+      let seen = false; try { seen = sessionStorage.getItem('pp_logo_in') === '1'; sessionStorage.setItem('pp_logo_in', '1') } catch (e) {}
+      if (!seen) $('brandb').classList.add('grow')
+    }
     if (window.matchMedia && !renderSite.watch) { renderSite.watch = true; const mq = matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', () => renderSite.turn && renderSite.turn()) : mq.addListener(() => renderSite.turn && renderSite.turn())) }
     renderSite.turn = turnLogo
     const bb = $('brandb'); if (site) bb.href = site; else bb.removeAttribute('href')
@@ -1418,7 +1427,7 @@ function viewerMain() {
     eidAdha: ''
   }
   // The pictures above are fixed text written here, never anything the clinic or a page sent.
-  const svgNode = txt => { const d = new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement; return document.importNode(d, true) }
+  const svgNode = txt => { const d = new DOMParser().parseFromString(txt, 'text/html').body.firstElementChild; return document.importNode(d, true) }
   let occShown = ''
   function showOcc(o) {
     const k = o ? o.k : '', words = o && (L === 'en' ? o.en : o.ar)
@@ -2728,6 +2737,26 @@ footer.site a{color:#fff}
 @media(max-width:600px){.offer{font-size:12.5px}.offer-in{padding:.4rem 2.4rem}.occ-art svg{width:78px;height:32px}.occ-txt b{font-size:14px}.occ-txt small{font-size:11.5px}}
 @media (prefers-reduced-motion: reduce){.offer,.offer *,.offer::after,.occ-band,.occ-band *,.logo-acc,.logo-acc *{animation:none!important}.offer::after{display:none}.occ-fall,.snow-cv,.snow-btn{display:none!important}}
 @media print{.offer,header.site,.occ-band,.occ-fall,.snow-cv,.snow-btn,footer.site{display:none!important}}
+
+/* اللوجو بيطلع بحركة زي الموقع: بيكبر من تحت زي الشتلة، واسم العيادة بعده */
+.brandb.grow #logo{animation:lgrow .9s .1s cubic-bezier(.2,.8,.2,1) both}
+.brandb.grow .cnb{animation:lslide .6s .55s cubic-bezier(.2,.7,.2,1) both}
+@keyframes lgrow{from{clip-path:inset(100% 0 0 0);transform:translateY(8px) scale(.94);opacity:.2}to{clip-path:inset(0 0 0 0);transform:none;opacity:1}}
+@keyframes lslide{from{opacity:0;transform:translateX(12px)}}
+[dir=ltr] .brandb.grow .cnb{animation-name:lslide-l}@keyframes lslide-l{from{opacity:0;transform:translateX(-12px)}}
+/* المواعيد والتليفونات: هادية ومرتبة زي جدول المواعيد في الموقع */
+#ad h2{font-size:1.15rem}
+#hrs li{border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;background:none!important;padding:.55rem 0!important;margin:0!important}
+#acts{display:flex!important;flex-wrap:wrap;gap:.6rem;margin-top:12px}
+#acts a{flex:1 1 160px;flex-direction:row!important;align-items:center;justify-content:center;gap:.5rem;border:1.5px solid var(--teal)!important;border-radius:999px!important;padding:.55rem 1rem!important;color:var(--teal)!important;font:700 15px "Cairo",sans-serif;min-height:46px;background:transparent}
+#acts a small{font-size:13px!important;color:inherit!important;font-weight:600}
+#acts a b{font-weight:800}
+#acts .wa{flex-basis:100%;background:#1fae54!important;border-color:#1fae54!important;color:#fff!important}
+#addr{margin:12px 0 0;color:var(--muted);font-size:.92rem}
+#addr a{font-weight:700;margin-inline-start:.3rem}
+.snow-btn{color:#5aa3c8}
+@media (prefers-color-scheme: dark){#acts a{border-color:var(--lk)!important;color:var(--lk)!important}#acts .wa{color:#fff!important}.snow-btn svg{stroke:#9fd4ec}}
+@media (prefers-reduced-motion: reduce){.brandb.grow #logo,.brandb.grow .cnb{animation:none!important}}
 /* الوضع الليلي: بيمشي مع إعداد الموبايل أو الكمبيوتر لوحده، زي الموقع */
 @media (prefers-color-scheme: dark){
   :root{color-scheme:dark;--bg:#0d1b1f;--soft:#11242a;--mint:#14302c;--line:#24423f;--ink:#e3eeec;--muted:#a3b9bb;--card:#132a2f;--hd:#93d8cc;--lk:#7fd0db;--brand:#13808b;--sh:0 10px 30px rgba(0,0,0,.35)}
