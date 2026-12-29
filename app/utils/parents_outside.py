@@ -384,9 +384,32 @@ def app_icon(path=None):
         return b""
 
 
-def app_stats():
+#: What the Worker counts beside each number (pp-20): the approximate country
+#: and city, the phone kind, its system, its browser, its model when the
+#: browser tells it, and the day — for all pages together.
+BY_FIELDS = ("cc", "ci", "dv", "os", "br", "md", "days")
+
+
+def _clean_by(raw):
+    out = {}
+    for e in ("install", "app", "bio"):
+        x = raw.get(e) if isinstance(raw, dict) else None
+        if not isinstance(x, dict):
+            continue
+        row = {"n": int(x.get("n") or 0) if str(x.get("n") or "0").isdigit() else 0,
+               "since": str(x.get("since") or "")[:10]}
+        for f in BY_FIELDS:
+            v = x.get(f)
+            row[f] = {str(k)[:60]: int(c) for k, c in (v.items() if isinstance(v, dict) else [])
+                      if isinstance(c, (int, float))}
+        out[e] = row
+    return out
+
+
+def app_stats(with_by=False):
     """How many phones saved the page, opened it from the icon, turned on the
-    fingerprint — counts only, nothing about anybody. None when not reachable."""
+    fingerprint — counts only, nothing about anybody. None when not reachable.
+    ``with_by`` adds where and on which phones (``by``), when the Worker has it."""
     if not configured():
         return None
     try:
@@ -395,7 +418,10 @@ def app_stats():
         return None
     if status != 200 or not data.get("ok"):
         return None
-    return {k: int(data.get(k) or 0) for k in ("install", "app", "bio")}
+    out = {k: int(data.get(k) or 0) for k in ("install", "app", "bio")}
+    if with_by:
+        out["by"] = _clean_by(data.get("by"))
+    return out
 
 
 def push_brand():

@@ -255,4 +255,23 @@ await test('the website: its address, links and hours from the Worker settings, 
   assert.equal(b3.links, undefined)
 })
 
+await test('saving the page on a phone: counted with the place and the phone kind, nothing else', async () => {
+  const e5 = { CERTS: new KV(), UPLOAD_TOKEN: TOKEN }
+  await e5.CERTS.put('p:abcdefgh12', '{}')
+  const ua = 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
+  const rq = new Request('https://x/api/appstat', { method: 'POST', headers: { 'User-Agent': ua }, body: JSON.stringify({ e: 'install', k: 'p', i: 'abcdefgh12', m: 'SM-A515F' }) })
+  Object.defineProperty(rq, 'cf', { value: { country: 'EG', city: 'Alexandria' } })
+  assert.equal((await worker.fetch(rq, e5)).status, 200)
+  const r = await (await worker.fetch(new Request('https://x/api/appstats', { headers: { Authorization: 'Bearer ' + TOKEN } }), e5)).json()
+  assert.equal(r.install, 1)
+  const x = r.by.install
+  assert.equal(x.n, 1); assert.deepEqual(x.cc, { EG: 1 }); assert.deepEqual(x.ci, { 'Alexandria, EG': 1 })
+  assert.deepEqual(x.dv, { android: 1 }); assert.deepEqual(x.os, { 'Android 14': 1 }); assert.deepEqual(x.br, { Chrome: 1 }); assert.deepEqual(x.md, { 'SM-A515F': 1 })
+  // A model that is not a model is not kept.
+  await e5.CERTS.put('p:abcdefgh13', '{}')
+  await worker.fetch(new Request('https://x/api/appstat', { method: 'POST', headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1' }, body: JSON.stringify({ e: 'install', k: 'p', i: 'abcdefgh13', m: '<b>x</b>' }) }), e5)
+  const y = (await (await worker.fetch(new Request('https://x/api/appstats', { headers: { Authorization: 'Bearer ' + TOKEN } }), e5)).json()).by.install
+  assert.equal(y.md.iPhone, 1); assert.equal(y.os['iOS 18'], 1); assert.equal(y.dv.iphone, 1); assert.ok(!('<b>x</b>' in y.md))
+})
+
 console.log(`${passed} passed`)

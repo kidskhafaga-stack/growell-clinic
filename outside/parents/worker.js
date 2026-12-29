@@ -594,13 +594,16 @@ export default {
       await env.CERTS.put(dk, '1', { expirationTtl: 86400 * 2 })
       const sk = 'st:' + b.e
       await env.CERTS.put(sk, String(parseInt(await env.CERTS.get(sk) || '0', 10) + 1))
+      await appBreak(env, b.e, req, b.m)
       return json({ ok: true })
     }
     if (p === '/api/appstats' && req.method === 'GET') {
       if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
       const out = {}
       for (const e of STATS) out[e] = parseInt(await env.CERTS.get('st:' + e) || '0', 10)
-      return json({ ok: true, ...out })
+      const by = {}
+      for (const e of STATS) { try { const x = JSON.parse(await env.CERTS.get('sx:' + e) || 'null'); if (x) by[e] = x } catch (er) {} }
+      return json({ ok: true, ...out, by })
     }
     if ((m = p.match(/^\/api\/([a-z]+)\/([^/]+)\/meta$/)) && KINDS.includes(m[1])) {
       if (!ID_RE.test(m[2])) return json({ error: 'bad id' }, 400)
@@ -844,6 +847,41 @@ export default {
 
 // عدادات الفتح لكل صفحة: العدد، والبلد والمدينة التقريبية (من Cloudflare)، والجهاز،
 // واللغة، والقناة (?s=qr-cert / wa …)، وساعة اليوم. من غير IP ومن غير User-Agent كامل.
+// صاحب العيادة، ٢٩ ديسمبر: «عايز اعرف كام واحد منزل الصفحة على موبايله ومنين
+// وانواع الموبايلات والاماكن». Counts only, for all pages together: the
+// approximate place (Cloudflare's country and city), the phone kind, its
+// system, its browser and, when the browser tells it, its model; and the day.
+function phoneOf(ua) {
+  const dv = /iPad/i.test(ua) ? 'ipad' : /iPhone|iPod/i.test(ua) ? 'iphone' : /Android/i.test(ua) ? 'android' : /Mobile/i.test(ua) ? 'mobile' : 'computer'
+  let os = 'other', m
+  if ((m = /Android\s+(\d+)/i.exec(ua))) os = 'Android ' + m[1]
+  else if ((m = /(?:iPhone|CPU) OS (\d+)/i.exec(ua))) os = 'iOS ' + m[1]
+  else if (/Windows/i.test(ua)) os = 'Windows'
+  else if (/Mac OS X/i.test(ua)) os = 'macOS'
+  else if (/Linux/i.test(ua)) os = 'Linux'
+  const br = /SamsungBrowser/i.test(ua) ? 'Samsung Internet' : /Edg\//i.test(ua) ? 'Edge' : /OPR\/|Opera/i.test(ua) ? 'Opera'
+    : /Firefox|FxiOS/i.test(ua) ? 'Firefox' : /CriOS|Chrome\//i.test(ua) ? 'Chrome' : /Safari/i.test(ua) ? 'Safari' : 'other'
+  return { dv, os, br }
+}
+async function appBreak(env, e, req, model) {
+  try {
+    const key = 'sx:' + e, s = JSON.parse(await env.CERTS.get(key) || '{}')
+    const cf = req.cf || {}, ph = phoneOf(req.headers.get('User-Agent') || '')
+    const inc = (f, k, max) => { if (!k) return; s[f] = s[f] || {}; if (!(k in s[f]) && Object.keys(s[f]).length >= (max || 60)) k = 'other'; s[f][k] = (s[f][k] || 0) + 1 }
+    s.n = (s.n || 0) + 1
+    if (!s.since) s.since = new Date().toISOString().slice(0, 10)
+    inc('cc', cf.country || '?')
+    inc('ci', cf.city ? cf.city + (cf.country ? ', ' + cf.country : '') : '?', 80)
+    inc('dv', ph.dv); inc('os', ph.os); inc('br', ph.br)
+    const md = typeof model === 'string' && /^[A-Za-z0-9 ._+\-]{2,32}$/.test(model.trim()) ? model.trim() : ''
+    inc('md', md || (ph.dv === 'iphone' ? 'iPhone' : ph.dv === 'ipad' ? 'iPad' : '?'), 80)
+    const day = new Date().toISOString().slice(0, 10)
+    s.days = s.days || {}; s.days[day] = (s.days[day] || 0) + 1
+    const keep = Object.keys(s.days).sort().slice(-90); s.days = Object.fromEntries(keep.map(d => [d, s.days[d]]))
+    await env.CERTS.put(key, JSON.stringify(s))
+  } catch (er) { /* the count is never worth an error */ }
+}
+
 async function stat(env, K, id, req, b, exp, ok) {
   try {
     const sk = 's:' + K + ':' + id
@@ -1109,7 +1147,13 @@ function viewerMain() {
   const SK = 'pp_s_' + KIND + ID
   const APPABLE = KIND === 'p' || KIND === 'f'
   let promptEv = null, bioPending = '', appCounted = false
-  const stat = e => { fetch('/api/appstat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e, k: KIND, i: ID }) }).catch(() => {}) }
+  // The count says only which phone kind: its model when the browser tells it
+  // (Android), never anything about the family.
+  const stat = async e => {
+    let m = ''
+    try { if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) m = String((await navigator.userAgentData.getHighEntropyValues(['model'])).model || '') } catch (x) {}
+    fetch('/api/appstat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ e, k: KIND, i: ID, m: m.slice(0, 32) }) }).catch(() => {})
+  }
   const has = k => { try { return !!localStorage.getItem(k) } catch (e) { return false } }
   const u8 = n => crypto.getRandomValues(new Uint8Array(n))
   const b64e = buf => btoa(String.fromCharCode.apply(null, Array.from(new Uint8Array(buf))))

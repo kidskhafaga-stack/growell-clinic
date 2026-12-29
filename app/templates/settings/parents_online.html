@@ -124,6 +124,7 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
       <label>{{ t('parents_online.announce_en') }}
         <textarea class="input" name="{{ po.ANNOUNCE_EN_KEY }}" rows="2" dir="ltr">{{ form[po.ANNOUNCE_EN_KEY] }}</textarea></label>
     </div>
+    <p class="hint" style="margin:0;">{{ t('parents_app.ads_hint') }} <a href="#app">{{ t('parents_app.ads_link') }}</a></p>
     <label>{{ t('parents_online.map') }}
       <input class="input" name="{{ po.MAP_KEY }}" dir="ltr" value="{{ form[po.MAP_KEY] }}" placeholder="https://maps.app.goo.gl/…"></label>
     <p class="hint" style="margin:0;">{{ t('parents_online.from_clinic') }}
@@ -346,6 +347,19 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
         <div><b>{{ app_numbers.bio }}</b><span>{{ t('parents_app.n_bio') }}</span></div>
       </div>
       <p class="hint" style="margin:0;">{{ t('parents_app.n_note') }}</p>
+      {% set ins = (app_numbers.by or {}).get('install') %}
+      {% if ins and ins.n %}
+      <div class="pp-app-by" data-app-by>
+        <p class="pp-app-by__h">{{ t('parents_app.by_title') }}{% if ins.since %} <span class="hint">{{ t('parents_app.by_since', day=ins.since) }}</span>{% endif %}</p>
+        {% for f, label in [('ci', 'by_place'), ('cc', 'by_country'), ('dv', 'by_device'), ('md', 'by_model'), ('os', 'by_os'), ('br', 'by_browser')] %}
+        {% set rows = (ins[f] or {}).items() | sort(attribute='1', reverse=True) | list %}
+        {% if rows %}
+        <div class="pp-app-by__g"><span class="pp-app-by__l">{{ t('parents_app.' + label) }}</span>
+          <ul>{% for k, n in rows[:6] %}<li>{% if f == 'dv' %}{{ t('parents_app.dv_' + k) if k in ['android', 'iphone', 'ipad', 'mobile', 'computer'] else k }}{% elif k in ['?', 'other'] %}{{ t('parents_app.unknown') }}{% else %}<bdi>{{ k }}</bdi>{% endif %} · {{ n }}</li>{% endfor %}</ul></div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endif %}
       {% endif %}
     </form>
     <div class="pp-app-phones" aria-label="{{ t('parents_app.preview') }}">
@@ -380,6 +394,9 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
 .pp-phone__mode{margin-top:auto;font-size:11px;opacity:.65}.pp-phone--dark .pp-phone__mode{color:#cbd5e1}
 .pp-app-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pp-app-stats>div{border:1px solid var(--border,#e2e8f0);border-radius:12px;padding:8px 10px;display:grid;gap:2px;text-align:center}
+.pp-app-by{border:1px solid var(--border,#e2e8f0);border-radius:12px;padding:10px 12px;display:grid;gap:8px}
+.pp-app-by__h{margin:0;font-weight:700}.pp-app-by__g{display:grid;gap:4px}.pp-app-by__l{font-size:.8rem;color:var(--muted,#64748b)}
+.pp-app-by ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:6px}.pp-app-by li{border:1px solid var(--border,#e2e8f0);border-radius:99px;padding:2px 10px;font-size:.85rem}
 .pp-app-stats b{font-size:1.3rem}.pp-app-stats span{font-size:.8rem;color:var(--muted,#64748b)}
 @media (max-width:760px){.pp-app-grid{grid-template-columns:1fr}.pp-app-phones{justify-content:center}}
 </style>

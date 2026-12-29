@@ -60,3 +60,18 @@ def test_the_page_looks_like_the_website():
         assert part in src, part
     # Still nothing from anywhere else: no font, no library.
     assert "googleapis" not in viewer and "<link rel=\"stylesheet\"" not in viewer
+
+
+def test_the_install_numbers_come_with_the_place_and_the_phone():
+    """«عايز اعرف كام واحد منزل الصفحة على موبايله ومنين وانواع الموبايلات»:
+    the Worker's breakdown is kept as counts only, cut to short labels."""
+    from app.utils import parents_outside as po
+    raw = {"install": {"n": 3, "since": "2026-12-29", "cc": {"EG": 3}, "ci": {"Alexandria, EG": 2, "Cairo, EG": 1},
+                       "dv": {"android": 2, "iphone": 1}, "os": {"Android 14": 2}, "br": {"Chrome": 2},
+                       "md": {"SM-A515F": 2, "x" * 99: 1}, "days": {"2026-12-29": 3}, "evil": {"a": 1}},
+           "nope": {"n": 1}}
+    by = po._clean_by(raw)
+    assert set(by) == {"install"}
+    assert by["install"]["n"] == 3 and by["install"]["ci"]["Alexandria, EG"] == 2
+    assert "evil" not in by["install"] and max(len(k) for k in by["install"]["md"]) == 60
+    assert po._clean_by(None) == {}
