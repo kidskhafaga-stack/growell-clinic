@@ -1122,7 +1122,8 @@ function viewerMain() {
     }
   }
   let L = 'ar'
-  try { L = localStorage.getItem('pp_lang') || ((navigator.language || '').toLowerCase().startsWith('ar') ? 'ar' : 'en') } catch (e) {}
+  // اللغة من لغة الجهاز بس، من غير زرار (صاحب العيادة، ٢٩ ديسمبر)
+  try { L = (navigator.language || '').toLowerCase().startsWith('ar') ? 'ar' : 'en'; localStorage.removeItem('pp_lang') } catch (e) {}
   if (!T[L]) L = 'ar'
   // Labels as words only, no emoji (صاحب العيادة، ٢٩ ديسمبر: «بلاش الايكونات …
   // خلى الشكل احترافي وايليجانت»).
@@ -1310,7 +1311,6 @@ function viewerMain() {
 
   function applyLang() {
     document.documentElement.lang = L; document.documentElement.dir = L === 'ar' ? 'rtl' : 'ltr'
-    $('lang').textContent = t('other')
     document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t(e.dataset.t) })
     $('title').textContent = t('t_' + KIND) || ''
     $('lead').textContent = !meta ? '' : meta.mode === 'code' ? t('lead_code') : meta.mode === 'dob' ? t('lead_dob') : KIND === 'f' ? t('lead_f') : t('lead')
@@ -2488,7 +2488,6 @@ function viewerMain() {
     } catch (e) { say('fail', true); $('go').disabled = false }
   }
 
-  $('lang').onclick = () => { L = L === 'ar' ? 'en' : 'ar'; try { localStorage.setItem('pp_lang', L) } catch (e) {}; applyLang() }
   for (let i = 1; i <= 31; i++) $('d').add(new Option(String(i), String(i).padStart(2, '0')))
   for (let i = 1; i <= 12; i++) $('mo').add(new Option(String(i), String(i).padStart(2, '0')))
   const Y = new Date().getFullYear(); for (let y = Y; y >= Y - 25; y--) $('y').add(new Option(String(y), String(y)))
@@ -2900,7 +2899,6 @@ nav.links{justify-content:center;padding-bottom:.6rem}
 </main>
 <footer class="site"><div class="fgrid"><div><p class="fname" id="fname"></p><p id="fdoc"></p><p id="faddr"></p></div><div id="fph"></div></div>
 <nav class="flinks" id="flinks" hidden></nav>
-<p class="flang"><button id="lang" type="button" class="langlnk">English</button></p>
 <div class="copy"><div data-t="credit1" dir="auto"></div><div data-t="credit2" dir="auto"></div></div></footer>
 <script>
 // wrangler bundles with esbuild's keepNames, which puts __name(fn, "fn") calls
