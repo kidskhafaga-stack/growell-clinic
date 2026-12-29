@@ -53,7 +53,7 @@ def test_the_websites_hours_and_seasons_go_with_the_brand(clinic):
 def test_the_page_looks_like_the_website():
     src = open(WORKER, encoding="utf-8").read()
     viewer = src[src.index("export const VIEWER"):]
-    for part in ('<header class="site">', 'id="back"', 'id="links"', 'id="offer"', 'id="occ"', 'id="adbox"', 'id="docn"',
+    for part in ('<header class="site">', 'id="links"', 'id="offer"', 'id="occ"', 'id="adbox"', 'id="docn"',
                  '<footer class="site">', "prefers-color-scheme: dark", "--teal:#0f5c66"):
         assert part in viewer, part
     for part in ("function renderSite(", "function showOcc(", "const SNOW = ", "newyear: '12-15..01-08'"):

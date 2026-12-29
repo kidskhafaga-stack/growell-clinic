@@ -954,7 +954,7 @@ function viewerMain() {
   const $ = s => document.getElementById(s)
   const T = {
     ar: {
-      other: 'English', back_site: 'ارجع للموقع', ad_tag: 'إعلان', offer_tag: 'عرض', close: 'إغلاق',
+      other: 'English', back_site: 'ارجع للموقع', site_s: 'الموقع', ad_tag: 'إعلان', offer_tag: 'عرض', close: 'إغلاق',
       snow_off: 'إيقاف التلج', snow_on: 'تشغيل التلج', occ_from: 'من أسرة ', ph: 'تليفون',
       occ_ramadan: 'رمضان كريم يا أبطال، وكل عام وأنتم بخير', occ_eidFitr: 'عيد سعيد! كل عام وأطفالنا في فرحة وصحة',
       occ_eidAdha: 'عيد أضحى مبارك! كل سنة وأطفالنا بصحة وسعادة', occ_newyear: 'عام سعيد! نتمنى لأطفالكم سنة جديدة مليئة بالصحة واللعب',
@@ -1040,7 +1040,7 @@ function viewerMain() {
       months: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']
     },
     en: {
-      other: 'عربي', back_site: 'Back to the website', ad_tag: 'Notice', offer_tag: 'Offer', close: 'Close',
+      other: 'عربي', back_site: 'Back to the website', site_s: 'Website', ad_tag: 'Notice', offer_tag: 'Offer', close: 'Close',
       snow_off: 'Turn snow off', snow_on: 'Turn snow on', occ_from: 'From all of us at ', ph: 'Phone',
       occ_ramadan: 'Ramadan Kareem, little heroes! Wishing you a blessed month', occ_eidFitr: 'Happy Eid! Wishing every child a sweet and joyful Eid',
       occ_eidAdha: 'Eid al-Adha Mubarak! Health and happiness to every child', occ_newyear: 'Happy New Year! Wishing your children a year full of health and play',
@@ -1377,6 +1377,7 @@ function viewerMain() {
     const doc = b.doctor && typeof b.doctor === 'object' ? b.doctor : {}
     const dn = String((L === 'en' ? doc.en : doc.ar) || doc.ar || doc.en || ''), dt = String((L === 'en' ? doc.title_en : doc.title_ar) || doc.title_ar || '')
     $('docn').textContent = dn; $('docn').hidden = !dn
+    $('docm').textContent = dn; $('docm').hidden = !dn
     $('fdoc').textContent = dn + (dn && dt ? ' · ' : '') + dt
     // The logo turns with the night look, as the website's does (its light version).
     const lightLogo = /^data:image\/(png|jpeg|webp|gif);base64,/.test(b.logo || '') ? b.logo : ''
@@ -1388,6 +1389,7 @@ function viewerMain() {
       $('logo').classList.toggle('dk', night)
     }
     turnLogo()
+    $('brandb').classList.toggle('haslogo', !!lightLogo)
     if (src0(lightLogo) && !reduceMo && !renderSite.grown) {
       renderSite.grown = true
       let seen = false; try { seen = sessionStorage.getItem('pp_logo_in') === '1'; sessionStorage.setItem('pp_logo_in', '1') } catch (e) {}
@@ -1396,12 +1398,15 @@ function viewerMain() {
     if (window.matchMedia && !renderSite.watch) { renderSite.watch = true; const mq = matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener('change', () => renderSite.turn && renderSite.turn()) : mq.addListener(() => renderSite.turn && renderSite.turn())) }
     renderSite.turn = turnLogo
     const bb = $('brandb'); if (site) bb.href = site; else bb.removeAttribute('href')
-    const back = $('back'); back.hidden = !site; back.textContent = t('back_site'); if (site) back.href = site
     const nav = $('links'); nav.textContent = ''
     ;(Array.isArray(b.links) ? b.links : []).filter(x => x && httpsOk(x.href)).slice(0, 8).forEach(x => {
       const a = el('a', '', String((L === 'en' ? x.en : x.ar) || x.ar || x.en || '')); a.href = x.href; nav.appendChild(a)
     })
     nav.hidden = !nav.childNodes.length
+    // On a phone the links wait at the bottom of the page, so the form comes first.
+    const fl = $('flinks'); fl.textContent = ''
+    nav.querySelectorAll('a').forEach(a => fl.appendChild(a.cloneNode(true)))
+    fl.hidden = !fl.childNodes.length
     // The clinic's notice («الإعلان» in the program) as the website's offer strip.
     const ann = pick(b, 'announce'), of = $('offer'); of.textContent = ''
     let closed = false; try { closed = sessionStorage.getItem('pp_offer_x') === ann } catch (e) {}
@@ -1427,7 +1432,7 @@ function viewerMain() {
     })
     const wa = digits(b.whatsapp)
     if (wa.length >= 8) { const p = el('p'); const a = el('a', '', t('wa')); a.href = 'https://wa.me/' + wa; a.target = '_blank'; a.rel = 'noopener'; p.appendChild(a); fp.appendChild(p) }
-    if (site) { const p = el('p'); const a = el('a', '', t('back_site')); a.href = site; p.appendChild(a); fp.appendChild(p) }
+    if (site) { const p = el('p'); const a = el('a', '', t('site_s')); a.href = site; p.appendChild(a); fp.appendChild(p) }
     showOcc(activeOcc(b))
   }
 
@@ -1518,7 +1523,7 @@ function viewerMain() {
     const rnd = (a, z) => a + Math.random() * (z - a)
     const isOff = () => { try { return localStorage.getItem(KEY) === '1' } catch (e) { return false } }
     const size = () => { const dpr = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cx.setTransform(dpr, 0, 0, dpr, 0, 0) }
-    const count = () => Math.round(Math.min(70, Math.max(28, W / 20)))
+    const count = () => W < 600 ? 14 : Math.round(Math.min(60, Math.max(24, W / 22)))
     const flake = top => ({ x: rnd(0, W), y: top ? rnd(-H, 0) : rnd(-40, -8), r: rnd(2, 5.2), vy: rnd(30, 62), vx: 0, ph: rnd(0, 6.3), sw: rnd(.6, 1.4), sticky: Math.random() < .45, rot: rnd(0, 6.3) })
     const scan = () => {
       const els = [...document.querySelectorAll(SEL)].slice(0, 80)
@@ -2801,6 +2806,49 @@ footer.site a{color:#fff}
 .snow-btn{color:#5aa3c8}
 @media (prefers-color-scheme: dark){#acts a{border-color:var(--lk)!important;color:var(--lk)!important}#acts .wa{color:#fff!important}.snow-btn svg{stroke:#9fd4ec}}
 @media (prefers-reduced-motion: reduce){.brandb.grow #logo,.brandb.grow .cnb{animation:none!important}}
+
+/* الموبايل: هادي ومرتب، والفورم أول حاجة (صاحب العيادة: «الدنيا زحمة أوي») */
+.bs,.docm,.flinks{display:none}
+.flang{max-width:1180px;margin:.8rem auto 0;text-align:start}
+.langlnk{background:none;border:1px solid rgba(255,255,255,.3);border-radius:99px;color:#fff;font:700 13px "Cairo",sans-serif;padding:.25rem .9rem;min-height:34px;cursor:pointer}
+@media(max-width:700px){
+  .hwrap{padding:.45rem 16px;gap:.5rem}
+  header.site #logo{height:38px;max-width:140px;padding:2px 4px}
+  .brandb.haslogo .cnb{display:none}
+  .bl{display:none}.bs{display:inline}
+  .back{min-height:34px;padding:.15rem .85rem;font-size:13px}
+  .docm{display:block;margin:0;padding:0 16px .45rem;font:700 13px/1.4 "Cairo",sans-serif;color:var(--green-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .docm[hidden]{display:none}
+  nav.links{display:none!important}
+  .flinks{display:flex;flex-wrap:wrap;gap:.35rem 1rem;max-width:1180px;margin:1rem auto 0;font:600 14px "Cairo",sans-serif}
+  .flinks[hidden]{display:none}
+  .offer{display:none!important}
+  .occ-band .ow{padding:.3rem 12px;gap:.5rem}
+  .occ-art svg{width:58px;height:24px}
+  .occ-txt b{font-size:13px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .occ-txt small{display:none}
+  .occ-x{min-width:28px;min-height:28px;font-size:16px}
+  .card,#view{margin-top:14px}
+  .snow-btn{width:36px;height:36px;bottom:12px;inset-inline-start:12px}
+  .snow-btn svg{width:18px;height:18px}
+  .logo-acc{display:none}
+}
+@media (prefers-color-scheme: dark){.docm{color:#a6d977}}
+
+/* الرأس: اللوجو كبير في النص، واسم الدكتور تحته، واللينكات تحتهم (صاحب العيادة، ٢٩ ديسمبر) */
+.hwrap{justify-content:center;padding:.8rem 4% .35rem}
+.brandb{flex:none;flex-direction:column;gap:.25rem;text-align:center}
+header.site #logo{height:64px;max-width:230px;background:none;padding:0;border-radius:0}
+.brandb.haslogo .cnb #cn,.brandb.haslogo .cnb #tag{display:none}
+.brandb:not(.haslogo) .cnb{align-items:center}
+#docn{font-size:.95rem}
+nav.links{justify-content:center;padding-bottom:.6rem}
+@media(max-width:700px){
+  .hwrap{padding:.6rem 16px .2rem}
+  header.site #logo{height:52px;max-width:190px}
+  .brandb.haslogo .cnb{display:flex}
+  .docm{display:none!important}
+}
 /* الوضع الليلي: بيمشي مع إعداد الموبايل أو الكمبيوتر لوحده، زي الموقع */
 @media (prefers-color-scheme: dark){
   :root{color-scheme:dark;--bg:#0d1b1f;--soft:#11242a;--mint:#14302c;--line:#24423f;--ink:#e3eeec;--muted:#a3b9bb;--card:#132a2f;--hd:#93d8cc;--lk:#7fd0db;--brand:#13808b;--sh:0 10px 30px rgba(0,0,0,.35)}
@@ -2827,8 +2875,7 @@ footer.site a{color:#fff}
 <div id="offer" class="offer" hidden></div>
 <header class="site"><div class="hwrap">
   <a class="brandb" id="brandb"><img id="logo" alt="" hidden><span class="cnb"><h1 id="cn"></h1><p id="docn" hidden></p><p id="tag"></p></span></a>
-  <span class="hact"><a class="back" id="back" hidden></a><button id="lang" type="button">English</button></span>
-</div><nav class="links" id="links" hidden></nav></header>
+</div><p class="docm" id="docm" hidden></p><nav class="links" id="links" hidden></nav></header>
 <div id="occ"></div>
 <main>
 <section id="ask">
@@ -2852,6 +2899,8 @@ footer.site a{color:#fff}
 <section id="ad" hidden><h2 data-t="hours"></h2><div id="ann" hidden></div><ul id="hrs"></ul><div id="acts"></div><p id="addr"></p></section>
 </main>
 <footer class="site"><div class="fgrid"><div><p class="fname" id="fname"></p><p id="fdoc"></p><p id="faddr"></p></div><div id="fph"></div></div>
+<nav class="flinks" id="flinks" hidden></nav>
+<p class="flang"><button id="lang" type="button" class="langlnk">English</button></p>
 <div class="copy"><div data-t="credit1" dir="auto"></div><div data-t="credit2" dir="auto"></div></div></footer>
 <script>
 // wrangler bundles with esbuild's keepNames, which puts __name(fn, "fn") calls
