@@ -192,7 +192,40 @@ function withSite(raw, env) {
   if (b.logo_dark && !/^data:image\/(png|jpeg|webp|gif);base64,/.test(b.logo_dark) && !https(b.logo_dark)) delete b.logo_dark
   if (Array.isArray(b.links)) b.links = b.links.filter(x => x && https(x.href) && (x.ar || x.en)).slice(0, 8)
     .map(x => ({ ar: String(x.ar || x.en).slice(0, 40), en: String(x.en || x.ar).slice(0, 40), href: x.href }))
+  // الإعلانات (من البرنامج، ولحد ما البرنامج يبعتها: SITE_ADS). الشعارات صورة جوه الملف
+  // أو من نفس موقع العيادة بس، لأن الصفحة مابتسمحش بصور من أي مكان تاني.
+  if (!Array.isArray(b.ads) && env && env.SITE_ADS) {
+    try { const a = JSON.parse(env.SITE_ADS); if (Array.isArray(a)) b.ads = a } catch (e) {}
+  }
+  if (Array.isArray(b.ads)) b.ads = cleanAds(b.ads, siteOrigin(env))
+  // «أعلن معنا» (زي برنامج التطعيمات: ads_rent)، ومدة كل إعلان بالثواني.
+  if (b.ads_rent === undefined && env && env.SITE_ADS_RENT) { try { b.ads_rent = JSON.parse(env.SITE_ADS_RENT) } catch (e) {} }
+  if (b.ads_rent && typeof b.ads_rent === 'object') b.ads_rent = { ar: String(b.ads_rent.ar || '').slice(0, 120), en: String(b.ads_rent.en || b.ads_rent.ar || '').slice(0, 120) }
+  else delete b.ads_rent
+  b.ads_secs = Math.max(3, Math.min(30, parseInt(b.ads_secs, 10) || 6))
   return JSON.stringify(b)
+}
+
+function siteOrigin(env) {
+  try { const u = new URL(String((env && env.SITE_LOGO_DARK) || '')); if (u.protocol === 'https:') return u.origin } catch (e) {}
+  return ''
+}
+const AD_ID = /^[a-z0-9-]{1,24}$/
+function cleanAds(list, origin) {
+  const c = (v, n) => typeof v === 'string' ? v.slice(0, n) : ''
+  const pic = v => typeof v === 'string' && (/^data:image\/(png|jpeg|webp|gif|svg\+xml);base64,[A-Za-z0-9+/=]+$/.test(v) || (origin && v.startsWith(origin + '/') && /^https:\/\/[^\s"'<>]+$/.test(v)))
+  const go = v => typeof v === 'string' && /^https:\/\/[^\s"'<>]+$/.test(v) ? v : ''
+  const seen = new Set()
+  // نفس شكل إعلانات برنامج التطعيمات (pub_ads: by، ar، en، link، phone، from، to، logo) أو الشكل الطويل.
+  const today = new Date().toISOString().slice(0, 10)
+  return list.map(a => a && typeof a === 'object' ? { ...a, id: String(a.id == null ? '' : a.id), text_ar: a.text_ar || a.ar, text_en: a.text_en || a.en,
+    tag_ar: a.tag_ar || a.by, tag_en: a.tag_en || a.by, href: a.href || a.link, logos: Array.isArray(a.logos) ? a.logos : (a.logo ? [a.logo] : []) } : null)
+    .filter(a => a && AD_ID.test(a.id) && (a.text_ar || a.text_en) && !(a.to && String(a.to) < today) && !(a.from && String(a.from) > today) && !seen.has(a.id) && seen.add(a.id)).slice(0, 6).map(a => ({
+    id: a.id, tag_ar: c(a.tag_ar, 30), tag_en: c(a.tag_en, 30), text_ar: c(a.text_ar || a.text_en, 160), text_en: c(a.text_en || a.text_ar, 160),
+    btn_ar: c(a.btn_ar, 30), btn_en: c(a.btn_en, 30), href: go(a.href),
+    phone: typeof a.phone === 'string' ? a.phone.replace(/[^0-9]/g, '').slice(0, 15) : '',
+    logos: a.logos.filter(pic).slice(0, 4)
+  }))
 }
 
 function authed(req, env) {
@@ -234,7 +267,41 @@ export function cleanRecord(b, now) {
   const qa = [...new Set((Array.isArray(b.qa) ? b.qa : []).filter(x => typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)))].slice(0, 40)
   // §3-ي: الصفحة اللي العيادة بتاخد فيها فلوس أونلاين بس هي اللي تقبل «دفعت».
   const pay = b.pay === 1 || b.pay === true ? 1 : 0
-  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks, reads, ups, qa, pay }
+  // كود واتساب لأول مرة على أي موبايل (إعداد العيادة في البرنامج، مقفول افتراضيًا):
+  // gate 'wa' بيطلب الكود، وsend بيقول للصفحة مين بيبعته (البرنامج لوحده، أو السكرتارية).
+  const gate = b.gate === 'wa' ? 'wa' : ''
+  const send = b.send === 'desk' ? 'desk' : 'auto'
+  return { v: 1, mode: b.mode, salt: b.salt, it, nonce: b.nonce, ct: b.ct, wraps, exp, hint, asks, reads, ups, qa, pay, gate, send }
+}
+
+// ---- كود واتساب لأول مرة على موبايل جديد ----
+// الـ Worker مايعرفش أي رقم تليفون: بيعمل الكود ويسيبه للبرنامج يسحبه (GET /api/codes)
+// ويبعته على رقم ولي الأمر اللي عنده. والموبايل اللي دخل الكود صح بياخد علامة (dv:)
+// لحد ما الصفحة تخلص، والبرنامج يقدر يمسح علامات كل الموبايلات (POST /api/devclear).
+const CODE_TTL = 600, CODE_TRIES = 5, CODES_PER_HOUR = 4
+async function sha256hex(x) {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x))
+  return [...new Uint8Array(d)].map(v => v.toString(16).padStart(2, '0')).join('')
+}
+function devToken(b) { return b && typeof b.dev === 'string' && /^[A-Za-z0-9_-]{43}$/.test(b.dev) ? b.dev : '' }
+async function devOk(env, K, id, rec, b) {
+  if (rec.gate !== 'wa') return true
+  const tk = devToken(b)
+  return !!(tk && await env.CERTS.get('dv:' + K + ':' + id + ':' + await sha256hex(tk)))
+}
+async function issueCode(env, K, id, now) {
+  const ok = 'o:' + K + ':' + id, hk = 'oh:' + K + ':' + id
+  const cur = JSON.parse(await env.CERTS.get(ok) || 'null')
+  if (cur && now - cur.at < 60) return { sent: 1 }
+  const n = parseInt(await env.CERTS.get(hk) || '0', 10)
+  if (n >= CODES_PER_HOUR) return { many: 1 }
+  const r = crypto.getRandomValues(new Uint32Array(1))[0] % 1000000
+  const code = String(r).padStart(6, '0')
+  await env.CERTS.put(ok, JSON.stringify({ h: await sha256hex(id + ':' + code), at: now, tries: 0 }), { expirationTtl: CODE_TTL })
+  await env.CERTS.put('oq:' + K + ':' + id + ':' + now.toString(36), JSON.stringify({ code, at: now }), { expirationTtl: CODE_TTL })
+  await env.CERTS.put(hk, String(n + 1), { expirationTtl: 3600 })
+  await markQueue(env.CERTS, 'oq')
+  return { sent: 1 }
 }
 
 // سؤال زي ما الصفحة بعتته (أ-١٣): لطفل خانته مفتوحة، ومتشفّر في الحدود. أي حاجة تانية ← null.
@@ -429,6 +496,46 @@ export default {
         return json({ ok: true, deleted: keys.length })
       }
     }
+    if (p === '/api/codes') {
+      // أكواد واتساب المستنية: البرنامج بيسحبها ويبعت كل كود لرقم ولي الأمر اللي عنده للصفحة دي،
+      // وبعدين يمسحها. الكود بيخلص بعد ١٠ دقايق لوحده.
+      if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
+      if (req.method === 'GET') {
+        const out = []
+        let cursor
+        for (let i = 0; i < 5; i++) {
+          const l = await listQueue(env.CERTS, 'oq', { prefix: 'oq:', cursor })
+          for (const k of l.keys) {
+            const v = await env.CERTS.get(k.name)
+            const [, kind, id] = k.name.split(':')
+            if (v) out.push({ key: k.name, kind, id, ...JSON.parse(v) })
+          }
+          if (l.list_complete) break
+          cursor = l.cursor
+        }
+        return json({ ok: true, codes: out })
+      }
+      if (req.method === 'DELETE') {
+        const b = await req.json().catch(() => ({}))
+        const keys = (Array.isArray(b && b.keys) ? b.keys : []).filter(k => typeof k === 'string' && k.startsWith('oq:')).slice(0, 500)
+        for (const k of keys) await env.CERTS.delete(k)
+        return json({ ok: true, deleted: keys.length })
+      }
+    }
+    if (p === '/api/devclear' && req.method === 'POST') {
+      // «امسح الموبايلات»: كل موبايل دخل الصفحة دي لازم يدخل كود جديد (مثلًا لما ولي الأمر المحدد يتغيّر).
+      if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
+      const b = await req.json().catch(() => ({}))
+      if (!KINDS.includes(b.kind) || !ID_RE.test(String(b.id || ''))) return json({ error: 'bad id' }, 400)
+      let n = 0, cursor
+      for (let i = 0; i < 10; i++) {
+        const l = await env.CERTS.list({ prefix: 'dv:' + b.kind + ':' + b.id + ':', cursor })
+        for (const k of l.keys) { await env.CERTS.delete(k.name); n++ }
+        if (l.list_complete) break
+        cursor = l.cursor
+      }
+      return json({ ok: true, cleared: n })
+    }
     if (p === '/api/reads') {
       if (!authed(req, env)) return json({ error: 'unauthorized' }, 401)
       if (req.method === 'GET') {
@@ -584,6 +691,24 @@ export default {
         icons: [{ src: '/icon.png', sizes: b.icon ? '384x384' : 'any', type: b.icon ? 'image/png' : 'image/*', purpose: 'any' }],
       }), { headers: { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'public, max-age=300', 'X-Content-Type-Options': 'nosniff' } })
     }
+    if (p === '/api/adstat' && req.method === 'POST') {
+      // مشاهدة إعلان أو ضغطة عليه: مرة في اليوم لكل صفحة ولكل إعلان، ومن غير أي حاجة عن الأسرة.
+      const b = await req.json().catch(() => null)
+      if (!b || !['view', 'click', 'contact'].includes(b.e) || !KINDS.includes(b.k) || !ID_RE.test(String(b.i || ''))) return json({ error: 'bad body' }, 400)
+      const a = b.e === 'contact' ? 'contact' : String(b.a || '')
+      if (a !== 'contact') {
+        const ads = JSON.parse(withSite(await env.CERTS.get('brand'), env)).ads || []
+        if (!ads.some(x => x.id === a)) return json({ error: 'no ad' }, 404)
+      }
+      if (!await env.CERTS.get(b.k + ':' + b.i)) return json({ error: 'gone' }, 404)
+      const dk = 'ad1:' + a + ':' + b.e + ':' + b.k + ':' + b.i + ':' + new Date().toISOString().slice(0, 10)
+      if (await env.CERTS.get(dk)) return json({ ok: true, again: true })
+      await env.CERTS.put(dk, '1', { expirationTtl: 86400 * 2 })
+      const ev = 'ad:' + a + ':' + b.e
+      await env.CERTS.put('st:' + ev, String(parseInt(await env.CERTS.get('st:' + ev) || '0', 10) + 1))
+      await appBreak(env, ev, req, b.m)
+      return json({ ok: true })
+    }
     if (p === '/api/appstat' && req.method === 'POST') {
       const b = await req.json().catch(() => null)
       if (!b || !STATS.includes(b.e) || !KINDS.includes(b.k) || !ID_RE.test(String(b.i || ''))) return json({ error: 'bad body' }, 400)
@@ -603,7 +728,19 @@ export default {
       for (const e of STATS) out[e] = parseInt(await env.CERTS.get('st:' + e) || '0', 10)
       const by = {}
       for (const e of STATS) { try { const x = JSON.parse(await env.CERTS.get('sx:' + e) || 'null'); if (x) by[e] = x } catch (er) {} }
-      return json({ ok: true, ...out, by })
+      // الإعلانات: مشاهدات وضغطات كل إعلان، و«أعلن معنا»، بنفس التفاصيل (المكان ونوع الموبايل).
+      const ads = {}
+      const ids = (JSON.parse(withSite(await env.CERTS.get('brand'), env)).ads || []).map(x => x.id).concat(['contact'])
+      for (const a of ids) {
+        const row = {}
+        for (const e of (a === 'contact' ? ['contact'] : ['view', 'click'])) {
+          const ev = 'ad:' + a + ':' + e
+          row[e] = parseInt(await env.CERTS.get('st:' + ev) || '0', 10)
+          try { const x = JSON.parse(await env.CERTS.get('sx:' + ev) || 'null'); if (x) row[e + '_by'] = x } catch (er) {}
+        }
+        ads[a] = row
+      }
+      return json({ ok: true, ...out, by, ads })
     }
     if ((m = p.match(/^\/api\/([a-z]+)\/([^/]+)\/meta$/)) && KINDS.includes(m[1])) {
       if (!ID_RE.test(m[2])) return json({ error: 'bad id' }, 400)
@@ -634,8 +771,45 @@ export default {
         return json({ error: 'wrong', left: Math.max(0, MAX_TRIES - fails - 1) }, 401)
       }
       await env.CERTS.delete(fk)
+      if (!(await devOk(env, K, id, rec, b))) {
+        const c = await issueCode(env, K, id, now)
+        return json({ error: 'need', need: 'wa', send: rec.send, many: c.many ? 1 : 0 }, 403)
+      }
       if (!b.again) await stat(env, K, id, req, b, rec.exp, true)
       return json({ ct: rec.ct, nonce: rec.nonce, w: wrap.w, exp: rec.exp })
+    }
+    if ((m = p.match(/^\/api\/([a-z]+)\/([^/]+)\/code$/)) && KINDS.includes(m[1]) && req.method === 'POST') {
+      // الكود اللي وصل على واتساب: بنفس الـ check اللي فتح الصفحة، وبعده الموبايل ده بياخد علامة.
+      const K = m[1], id = m[2]
+      if (!ID_RE.test(id)) return json({ error: 'bad id' }, 400)
+      const fk = 'f:' + K + ':' + id
+      const fails = parseInt(await env.CERTS.get(fk) || '0', 10)
+      if (fails >= MAX_TRIES) return json({ error: 'locked', minutes: Math.ceil(LOCK_SECONDS / 60) }, 429)
+      const raw = await env.CERTS.get(K + ':' + id)
+      if (!raw) return json({ error: 'gone' }, 404)
+      const rec = JSON.parse(raw)
+      const b = await req.json().catch(() => ({}))
+      const check = b && typeof b.check === 'string' ? b.check : ''
+      if (!(/^[0-9a-f]{64}$/.test(check) && rec.wraps.some(w => w.check === check))) {
+        await env.CERTS.put(fk, String(fails + 1), { expirationTtl: LOCK_SECONDS })
+        return json({ error: 'wrong' }, 401)
+      }
+      const ok = 'o:' + K + ':' + id
+      const cur = JSON.parse(await env.CERTS.get(ok) || 'null')
+      if (!cur) return json({ error: 'expired' }, 410)
+      const code = typeof b.code === 'string' && /^[0-9]{6}$/.test(b.code) ? b.code : ''
+      if (!code || await sha256hex(id + ':' + code) !== cur.h) {
+        cur.tries = (cur.tries || 0) + 1
+        if (cur.tries >= CODE_TRIES) await env.CERTS.delete(ok)
+        else await env.CERTS.put(ok, JSON.stringify(cur), { expirationTtl: CODE_TTL })
+        return json({ error: 'badcode', left: Math.max(0, CODE_TRIES - cur.tries) }, 401)
+      }
+      await env.CERTS.delete(ok)
+      const tb = crypto.getRandomValues(new Uint8Array(32))
+      const token = btoa(String.fromCharCode(...tb)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+      const ttl = Math.max(120, Math.min(rec.exp - now, 86400 * 800))
+      await env.CERTS.put('dv:' + K + ':' + id + ':' + await sha256hex(token), '1', { expirationTtl: ttl })
+      return json({ ok: true, dev: token })
     }
     if ((m = p.match(/^\/api\/(p|f)\/([^/]+)\/req$/)) && req.method === 'POST') {
       const K = m[1], id = m[2]
@@ -656,6 +830,7 @@ export default {
         await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
         return json({ error: 'wrong' }, 401)
       }
+      if (!(await devOk(env, K, id, rec, b))) return json({ error: 'need', need: 'wa' }, 403)
       const t = b.t
       if (!REQ_TYPES.includes(t) || !(rec.asks || []).includes(t)) return json({ error: 'not offered' }, 400)
       const kid = typeof b.k === 'string' && /^[0-9a-f]{16}$/.test(b.k) ? b.k : ''
@@ -696,6 +871,7 @@ export default {
         await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
         return json({ error: 'wrong' }, 401)
       }
+      if (!(await devOk(env, K, id, rec, b))) return json({ error: 'need', need: 'wa' }, 403)
       if (!rec.pay) return json({ error: 'not offered' }, 400)
       const kid = typeof b.k === 'string' && /^[0-9a-f]{16}$/.test(b.k) ? b.k : ''
       if (K === 'f' && !kid) return json({ error: 'bad kid' }, 400)
@@ -738,6 +914,7 @@ export default {
         await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
         return json({ error: 'wrong' }, 401)
       }
+      if (!(await devOk(env, K, id, rec, b))) return json({ error: 'need', need: 'wa' }, 403)
       if (!(rec.reads || []).length) return json({ error: 'not offered' }, 400)
       const kid = typeof b.k === 'string' && /^[0-9a-f]{16}$/.test(b.k) ? b.k : ''
       if (K === 'f' && !kid) return json({ error: 'bad kid' }, 400)
@@ -777,6 +954,7 @@ export default {
         await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
         return json({ error: 'wrong' }, 401)
       }
+      if (!(await devOk(env, K, id, rec, b))) return json({ error: 'need', need: 'wa' }, 403)
       if (!(rec.qa || []).length) return json({ error: 'not offered' }, 400)
       const q = cleanAsk(b, rec.qa)
       if (!q) return json({ error: 'bad question' }, 400)
@@ -818,6 +996,7 @@ export default {
         await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
         return json({ error: 'wrong' }, 401)
       }
+      if (!(await devOk(env, K, id, rec, b))) return json({ error: 'need', need: 'wa' }, 403)
       if (!(rec.ups || []).length) return json({ error: 'not offered' }, 400)
       const kid = typeof b.k === 'string' && /^[0-9a-f]{16}$/.test(b.k) ? b.k : ''
       if (K === 'f' && !kid) return json({ error: 'bad kid' }, 400)
@@ -968,13 +1147,23 @@ function viewerMain() {
       forget_bio: 'انسى الموبايل ده (والبصمة)', bio_open: '🔐 افتح بالبصمة', bio_fail: 'البصمة مافتحتش. اكتب البيانات زي العادي.',
       bio_ask: 'تفتح الصفحة دي المرة الجاية بالبصمة أو الوش؟', bio_on: '🔐 فعّل البصمة', bio_later: 'مش دلوقتي',
       bio_cant: 'الموبايل ده مايدعمش الفتح بالبصمة للصفحة. تقدر تعلّم «افتكرني» بدالها.',
-      app_save: '📲 احفظ على الموبايل', app_ios1: 'دوس زرار المشاركة (المربع اللي طالع منه سهم ⬆) في Safari.', app_ios2: 'اختار «إضافة إلى الشاشة الرئيسية».', app_ios3: 'دوس «إضافة»: الأيقونة هتظهر جنب تطبيقاتك.',
+      app_save: 'احفظوا الصفحة على الموبايل', app_ios1: 'اضغطوا زر المشاركة (المربع الذي يخرج منه سهم) في متصفح Safari.', app_ios2: 'اختاروا «إضافة إلى الشاشة الرئيسية».', app_ios3: 'اضغطوا «إضافة»: تظهر أيقونة العيادة مع تطبيقاتكم.',
       app_inapp: 'افتح الصفحة في Chrome الأول (⋮ ← افتح في المتصفح)، وبعدها احفظها.', app_inapp_ios: 'افتح الصفحة في Safari الأول (⋯ ← فتح في Safari)، وبعدها احفظها.',
       // The program's own credit and rights line (shell.html: copyright_notice), word for word.
       credit1: 'برنامج PediaPro · تطوير Eng. Mohamed Khafaga',
       credit2: '© 2026 Eng. Mohamed Khafaga · جميع الحقوق محفوظة · محمي بموجب القانون المصري رقم 82 لسنة 2002.',
       safe: 'الصفحة متشفّرة ومحدش يقدر يقراها غير بالبيانات دي، ومتاحة لفترة محدودة. بنعدّ مرات الفتح والبلد بشكل تقريبي من غير أي بيانات شخصية.',
       pick: 'اختار اليوم والشهر والسنة.', need4: 'اكتب آخر ٤ أرقام.', need6: 'الكود ٦ أرقام.',
+      sv_title: 'احفظوا صفحة طفلكم على الموبايل', sv_hide: 'إخفاء', sv_show: 'إظهار',
+      sv_why: 'لتفتحوها بلمسة واحدة من الشاشة الرئيسية، من غير البحث عن الروشتة أو الشهادة.',
+      sv_and1: 'اضغطوا القائمة (⋮) أعلى متصفح Chrome.', sv_and2: 'اختاروا «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».', sv_and3: 'اضغطوا «تثبيت»: تظهر أيقونة العيادة مع تطبيقاتكم.',
+      sv_pc1: 'افتحوا الصفحة في متصفح Chrome أو Edge.', sv_pc2: 'اضغطوا زر التثبيت في شريط العنوان، أو القائمة (⋮) ثم «تثبيت».', sv_pc3: 'تظهر أيقونة العيادة على سطح المكتب.',
+      ad_more: 'التفاصيل', ad_msg: 'السلام عليكم، أرغب في الإعلان على صفحة الأهل في {c}.',
+      wa_code: 'الكود الذي وصلكم على واتساب', wa_go: 'تأكيد الكود',
+      wa_sent: 'لحماية بيانات طفلكم، أرسلنا كودًا من ٦ أرقام على واتساب إلى رقم ولي الأمر المسجل. يُطلب الكود مرة واحدة على كل جهاز جديد.',
+      wa_desk: 'لحماية بيانات طفلكم، سترسل العيادة كودًا من ٦ أرقام على واتساب إلى رقم ولي الأمر المسجل خلال مواعيد العمل. يُطلب الكود مرة واحدة على كل جهاز جديد.',
+      wa_bad: n => 'الكود غير صحيح. المتبقي ' + n + ' محاولات.', wa_exp: 'انتهت صلاحية الكود. اضغطوا «افتح» مرة أخرى ليصلكم كود جديد.',
+      wa_many: 'طُلبت أكواد كثيرة خلال ساعة. حاولوا مرة أخرى بعد قليل.',
       bad: 'البيانات مش مطابقة.', left: n => 'فاضل ' + n + ' محاولات.', many: n => 'محاولات كتير. جرّب تاني بعد ' + n + ' دقيقة.', day: 'محاولات كتير النهارده. جرّب بكرة أو كلّم العيادة.',
       gone: 'الصفحة دي مش متاحة دلوقتي — مدتها خلصت أو اتقفلت. كلّم العيادة.', badlink: 'اللينك ناقص. افتحه تاني من الرسالة أو امسح الكود.',
       fail: 'ماتفتحتش. جرّب تاني.', tamper: 'الصفحة دي فيها مشكلة. كلّم العيادة.',
@@ -1060,6 +1249,16 @@ function viewerMain() {
       credit2: '© 2026 Eng. Mohamed Khafaga · All rights reserved · Protected under Egyptian Law No. 82 of 2002.',
       safe: 'This page is encrypted and opens only with these details, for a limited time. We count openings and the approximate country, with no personal data.',
       pick: 'Choose the day, month and year.', need4: 'Enter the last 4 digits.', need6: 'The code is 6 digits.',
+      sv_title: 'Save your child’s page on your phone', sv_hide: 'Hide', sv_show: 'Show',
+      sv_why: 'Open it with one tap from your home screen, without looking for the prescription or the certificate.',
+      sv_and1: 'Tap the menu (⋮) at the top of Chrome.', sv_and2: 'Choose “Install app” or “Add to Home screen”.', sv_and3: 'Tap “Install”: the clinic’s icon appears with your apps.',
+      sv_pc1: 'Open the page in Chrome or Edge.', sv_pc2: 'Click the install button in the address bar, or the menu (⋮) then “Install”.', sv_pc3: 'The clinic’s icon appears on your desktop.',
+      ad_more: 'Details', ad_msg: 'Hello, I would like to advertise on the parents’ page of {c}.',
+      wa_code: 'The code you received on WhatsApp', wa_go: 'Confirm the code',
+      wa_sent: 'To protect your child’s data, we sent a 6-digit code on WhatsApp to the registered guardian’s number. The code is asked for once on each new device.',
+      wa_desk: 'To protect your child’s data, the clinic will send a 6-digit code on WhatsApp to the registered guardian’s number during working hours. The code is asked for once on each new device.',
+      wa_bad: n => 'The code is not correct. ' + n + ' tries left.', wa_exp: 'The code has expired. Press “Open” again to get a new one.',
+      wa_many: 'Too many codes were asked for in an hour. Please try again a little later.',
       bad: "The details don't match.", left: n => n + ' attempts left.', many: n => 'Too many attempts. Try again in ' + n + ' minutes.', day: 'Too many attempts today. Try tomorrow or call the clinic.',
       gone: 'This page is not available now — it expired or was closed. Please call the clinic.', badlink: 'This link is incomplete. Open it again from the message or scan the code.',
       fail: "It didn't open. Try again.", tamper: 'Something is wrong with this page. Please call the clinic.',
@@ -1146,6 +1345,18 @@ function viewerMain() {
   const INAPP = /FBAN|FBAV|Instagram|WhatsApp|Messenger/i.test(UA)
   const SRC = APP ? 'app' : (new URLSearchParams(location.search).get('s') || '')
   const SK = 'pp_s_' + KIND + ID
+  // علامة الموبايل بعد كود واتساب (لو العيادة مشغّلة الكود): بتتبعت مع كل طلب للصفحة دي.
+  const DK = 'pp_dv_' + KIND + ID
+  let DEVT = '', waMode = null
+  {
+    const nf = window.fetch.bind(window), pre = '/api/' + KIND + '/' + ID + '/'
+    window.fetch = (u, o) => {
+      if (DEVT && typeof u === 'string' && u.startsWith(pre) && o && typeof o.body === 'string') {
+        try { const x = JSON.parse(o.body); if (x && typeof x === 'object') { x.dev = DEVT; o = Object.assign({}, o, { body: JSON.stringify(x) }) } } catch (e) {}
+      }
+      return nf(u, o)
+    }
+  }
   const APPABLE = KIND === 'p' || KIND === 'f'
   let promptEv = null, bioPending = '', appCounted = false
   // The count says only which phone kind: its model when the browser tells it
@@ -1268,6 +1479,31 @@ function viewerMain() {
   }
   // مفتاح الموبايل نفسه (pp_dev) بيفضل: ممكن يكون فيه صفحة تانية محفوظة على نفس الموبايل.
   function forgetAll() { [SK, BK, KK, BN].forEach(k => { try { localStorage.removeItem(k) } catch (e) {} }) }
+  function saveCard() {
+    if (!APPABLE || APP) return null
+    // «احفظ صفحة طفلكم على الموبايل»: كارت ظاهر للي جاي من الروشتة أو الشهادة، يتطوي بلمسة،
+    // والموبايل بيفتكر إنه اتطوى. مابيظهرش خالص لو الصفحة مفتوحة من الأيقونة (APP).
+    const FK = 'pp_savefold_' + KIND + ID
+    const d = el('details', 'savecard'); let folded = false
+    try { folded = localStorage.getItem(FK) === '1' } catch (e) {}
+    d.open = !folded
+    const sm = el('summary'); sm.appendChild(el('b', '', t('sv_title'))); sm.appendChild(el('span', 'svfold', t(folded ? 'sv_show' : 'sv_hide')))
+    d.appendChild(sm)
+    d.addEventListener('toggle', () => { try { localStorage.setItem(FK, d.open ? '0' : '1') } catch (e) {}; sm.lastChild.textContent = t(d.open ? 'sv_hide' : 'sv_show') })
+    const body = el('div', 'apphelp')
+    body.appendChild(el('p', 'svwhy', t('sv_why')))
+    if (promptEv) {
+      const b = el('button', 'btn small', t('app_save'))
+      b.onclick = async () => { const ev = promptEv; promptEv = null; ev.prompt(); try { await ev.userChoice } catch (e) {}; if (payload) render(); else d.remove() }
+      body.appendChild(b)
+    } else if (INAPP) body.appendChild(el('p', '', t(IOS ? 'app_inapp_ios' : 'app_inapp')))
+    else {
+      const ks = IOS ? ['app_ios1', 'app_ios2', 'app_ios3'] : /Android/.test(UA) ? ['sv_and1', 'sv_and2', 'sv_and3'] : ['sv_pc1', 'sv_pc2', 'sv_pc3']
+      const ol = el('ol'); ks.forEach(k => ol.appendChild(el('li', '', t(k)))); body.appendChild(ol)
+    }
+    d.appendChild(body)
+    return d
+  }
   // «📲 احفظ على الموبايل» و«🔐 افتح بالبصمة» تحت اسم الطفل.
   function appBar() {
     if (!APPABLE) return null
@@ -1290,20 +1526,7 @@ function viewerMain() {
       const act = el('span', 'bioact'); act.appendChild(yes); act.appendChild(no)
       row.appendChild(act); box.appendChild(row); box.appendChild(msg)
     }
-    if (!APP && (promptEv || IOS || INAPP)) {
-      any = true
-      const b = el('button', 'btn small alt', t('app_save'))
-      const help = el('div', 'apphelp'); help.hidden = true
-      b.onclick = async () => {
-        if (promptEv) { const ev = promptEv; promptEv = null; ev.prompt(); try { await ev.userChoice } catch (e) {}; render(); return }
-        help.hidden = !help.hidden; help.textContent = ''
-        if (INAPP) { help.appendChild(el('p', '', t(IOS ? 'app_inapp_ios' : 'app_inapp'))); return }
-        const ol = el('ol'); ['app_ios1', 'app_ios2', 'app_ios3'].forEach(k => ol.appendChild(el('li', '', t(k)))); help.appendChild(ol)
-        // على الآيفون زرار المشاركة تحت في النص؛ على الآيباد فوق.
-        if (/iPhone|iPod/.test(UA)) help.appendChild(el('div', 'arrow', '⬇'))
-      }
-      box.appendChild(b); box.appendChild(help)
-    }
+    const sc = saveCard(); if (sc) { any = true; box.appendChild(sc) }
     return any ? box : null
   }
   let brand = {}, meta = null, payload = null, opened = null, lastMsg = null, CHECK = ''
@@ -1371,6 +1594,62 @@ function viewerMain() {
   const isoDay = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
   const reduceMo = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)
   const src0 = v => !!v
+  // الإعلانات: كروت بتتقلب لوحدها، بشعارات المعلن وبحركة خفيفة، و«أعلن معنا» على واتساب العيادة.
+  // كل إعلان بيتعد مرة في اليوم لما يظهر ولما حد يضغط عليه (من غير أي حاجة عن الأسرة).
+  const adSeen = {}
+  const adStat = (a, e) => { const k = a + ':' + e; if (adSeen[k]) return; adSeen[k] = 1
+    fetch('/api/adstat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a, e, k: KIND, i: ID }) }).catch(() => {}) }
+  function renderAds(b, ann) {
+    const box = $('adbox'); box.textContent = ''
+    if (renderAds.timer) { clearInterval(renderAds.timer); renderAds.timer = 0 }
+    let ads = Array.isArray(b.ads) ? b.ads : []
+    if (!ads.length && ann) ads = [{ id: '', text_ar: ann, text_en: ann }]
+    const rent = b.ads_rent && b.whatsapp ? b.ads_rent : null
+    box.hidden = !ads.length && !rent
+    if (box.hidden) return
+    const pickL = (a, k) => String((L === 'en' ? a[k + '_en'] : a[k + '_ar']) || a[k + '_ar'] || a[k + '_en'] || '')
+    const wrap = el('div', 'adr'), cards = []
+    ads.forEach((a, i) => {
+      const c = el('div', 'ocard adc' + (i ? '' : ' on'))
+      const top = el('div', 'adt')
+      top.appendChild(el('span', 'offer-tag', pickL(a, 'tag') || t('ad_tag')))
+      if (a.logos && a.logos.length) {
+        const lg = el('span', 'adl')
+        a.logos.forEach((u, j) => { const im = el('img'); im.src = u; im.alt = ''; im.style.animationDelay = (0.15 + j * 0.12) + 's'; lg.appendChild(im) })
+        top.appendChild(lg)
+      }
+      c.appendChild(top)
+      c.appendChild(el('p', '', pickL(a, 'text')))
+      const href = a.href || (a.phone ? 'https://wa.me/' + (a.phone.startsWith('0') ? '2' + a.phone : a.phone) : '')
+      if (href) {
+        const go = el('a', 'ocard-btn', pickL(a, 'btn') || t('ad_more')); go.href = href; go.target = '_blank'; go.rel = 'noopener'
+        go.onclick = () => a.id && adStat(a.id, 'click'); c.appendChild(go)
+      }
+      c.dataset.id = a.id || ''
+      wrap.appendChild(c); cards.push(c)
+    })
+    if (cards.length) box.appendChild(wrap)
+    let at = 0
+    const show = i => { cards.forEach((c, j) => c.classList.toggle('on', j === i)); at = i
+      if (dots) [...dots.children].forEach((d, j) => d.setAttribute('aria-current', String(j === i)))
+      if (cards[i] && cards[i].dataset.id) adStat(cards[i].dataset.id, 'view') }
+    let dots = null
+    if (cards.length > 1) {
+      dots = el('div', 'add')
+      cards.forEach((c, i) => { const d = el('button'); d.type = 'button'; d.setAttribute('aria-label', String(i + 1)); d.onclick = () => show(i); dots.appendChild(d) })
+      box.appendChild(dots)
+      let hold = false; wrap.onmouseenter = () => { hold = true }; wrap.onmouseleave = () => { hold = false }
+      renderAds.timer = setInterval(() => { if (!hold && !document.hidden) show((at + 1) % cards.length) }, (b.ads_secs || 6) * 1000)
+    }
+    if (cards.length) show(0)
+    if (rent) {
+      const wa = String(b.whatsapp).replace(/[^0-9]/g, '')
+      const r = el('a', 'adrent', String((L === 'en' ? rent.en : rent.ar) || rent.ar || ''))
+      r.href = 'https://wa.me/' + (wa.startsWith('0') ? '2' + wa : wa) + '?text=' + encodeURIComponent(t('ad_msg').replace('{c}', pick(b, 'name') || ''))
+      r.target = '_blank'; r.rel = 'noopener'; r.onclick = () => adStat('contact', 'contact')
+      box.appendChild(r)
+    }
+  }
   function renderSite(b, hours, addr) {
     const site = httpsOk(b.site) ? b.site : ''
     // The doctor, as on the website: under the clinic's name and in the footer.
@@ -1421,7 +1700,7 @@ function viewerMain() {
     }
     // The same notice again in the page, as the website's offer card: the
     // strip can be closed, this stays (صاحب العيادة: «مساحة الاعلان فين»).
-    $('adbox').hidden = !ann; $('adtag').textContent = t('ad_tag'); $('adtxt').textContent = ann || ''
+    renderAds(b, ann)
     // The footer, as on the website.
     $('fname').textContent = pick(b, 'name') || ''
     $('faddr').textContent = addr || ''
@@ -2467,6 +2746,15 @@ function viewerMain() {
       }
       if (r.status === 429) { if (j.day) say('day', true); else say('many', true, j.minutes || 15); $('go').disabled = false; return }
       if (r.status === 404) { say('gone', true); return }
+      if (r.status === 403 && j.need === 'wa') {
+        if (DEVT) { DEVT = ''; try { localStorage.removeItem(DK) } catch (e) {} }
+        waMode = { secret, check: d.check }
+        $('dobw').hidden = true; $('phw').hidden = true; $('cdw').hidden = true; $('bio').hidden = true
+        $('remember').parentNode.style.display = 'none'; $('wcw').hidden = false; $('go').textContent = t('wa_go')
+        if (j.many) say('wa_many', true); else say(j.send === 'desk' ? 'wa_desk' : 'wa_sent')
+        $('go').disabled = false; try { $('wc').focus() } catch (e) {}
+        return
+      }
       if (!r.ok) { say('fail', true); $('go').disabled = false; return }
       let o
       try { o = await ppDecrypt(subtle, ID, d.wrapKey, j) } catch (e) { say('tamper', true); return }
@@ -2501,18 +2789,43 @@ function viewerMain() {
   if (!/^[0-9a-f]{32}$/.test(KEY)) { say('badlink', true); $('go').disabled = true; return }
   $('go').disabled = true
   const saved = has(SK) ? await load(SK) : ''
+  if (has(DK)) DEVT = await load(DK)
   if (saved) $('remember').checked = true
   fetch('/api/' + KIND + '/' + ID + '/meta').then(r => r.status === 404 ? { gone: 1 } : r.json()).then(x => {
     if (x.gone) { say('gone', true); try { localStorage.removeItem(SK) } catch (e) {}; return }
     meta = x
     $('phw').hidden = x.mode !== 'dob_phone'; $('cdw').hidden = x.mode !== 'code'; $('dobw').hidden = x.mode === 'code'
     $('go').disabled = false; applyLang()
+    { const sc = saveCard(); if (sc) { sc.classList.add('onask'); $('ask').appendChild(sc) } }
     if (APPABLE && x.mode !== 'code' && has(BK)) { $('bio').hidden = false; $('remember').parentNode.style.display = 'none' }
     if (saved && !has(BK)) doOpen(saved, true)
   }).catch(() => say('fail', true))
   $('bio').onclick = () => openBio()
-  $('go').onclick = () => {
+  $('go').onclick = async () => {
     if (!meta) return
+    if (waMode) {
+      const c = digits($('wc').value); if (c.length !== 6) { say('need6', true); return }
+      $('go').disabled = true
+      try {
+        const r = await fetch('/api/' + KIND + '/' + ID + '/code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ check: waMode.check, code: c }) })
+        const j = await r.json().catch(() => ({}))
+        if (r.ok && j.dev) {
+          DEVT = j.dev; await keep(DK, DEVT)
+          const w = waMode; waMode = null
+          $('wcw').hidden = true; $('wc').value = ''; $('go').textContent = t('go'); $('remember').parentNode.style.display = ''
+          $('dobw').hidden = meta.mode === 'code'; $('phw').hidden = meta.mode !== 'dob_phone'; $('cdw').hidden = meta.mode !== 'code'
+          doOpen(w.secret, false); return
+        }
+        if (r.status === 410 || (r.status === 401 && j.left === 0)) {
+          waMode = null; $('wcw').hidden = true; $('go').textContent = t('go'); $('remember').parentNode.style.display = ''
+          $('dobw').hidden = meta.mode === 'code'; $('phw').hidden = meta.mode !== 'dob_phone'; $('cdw').hidden = meta.mode !== 'code'
+          say('wa_exp', true)
+        } else if (r.status === 401 && j.error === 'badcode') say('wa_bad', true, j.left)
+        else if (r.status === 429) say('many', true, j.minutes || 15)
+        else say('fail', true)
+      } catch (e) { say('fail', true) }
+      $('go').disabled = false; return
+    }
     if (meta.mode === 'code') { const c = digits($('cd').value); if (c.length !== 6) { say('need6', true); return } doOpen('code:' + c, false); return }
     const dob = $('y').value && $('mo').value && $('d').value ? $('y').value + '-' + $('mo').value + '-' + $('d').value : ''
     if (!dob) { say('pick', true); return }
@@ -2549,7 +2862,7 @@ main{padding:0 16px}
 label{display:block;font-weight:700;font-size:13px;margin:10px 0 6px}
 .row{display:grid;grid-template-columns:1fr 1.5fr 1.2fr;gap:8px}
 select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:1.5px solid #c7dde8;border-radius:11px;padding:10px 6px;width:100%;min-width:0}
-#p4,#cd{font-size:22px;letter-spacing:.4em;text-align:center;direction:ltr;font-weight:700}
+#p4,#cd,#wc{font-size:22px;letter-spacing:.4em;text-align:center;direction:ltr;font-weight:700}
 :focus-visible{outline:3px solid #38bdf8;outline-offset:2px}
 #hints{margin-top:8px;font-size:12.5px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 12px}
 #hints .hl{width:100%}#hints .hn b{margin-inline-end:4px;color:var(--ink)}#hints .num{unicode-bidi:isolate}
@@ -2570,6 +2883,15 @@ select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border
 .bioask{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;font-size:14px}
 .bioask>span{flex:1 1 180px;font-weight:600}.bioact{display:inline-flex;align-items:center;gap:14px}
 .bmsg{margin:0;font-size:13px;color:var(--muted)}
+details.savecard.onask{background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:12px 0 0}
+details.savecard>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;min-height:32px}
+details.savecard>summary::-webkit-details-marker{display:none}
+details.savecard>summary b{font-size:14.5px;color:var(--hd,var(--ink))}
+.svfold{font-size:12.5px;font-weight:700;color:var(--teal-2,var(--brand));border:1px solid var(--line);border-radius:99px;padding:1px 10px}
+details.savecard[open]>.apphelp{margin-top:6px;animation:svopen .3s ease-out}
+@keyframes svopen{from{opacity:0;transform:translateY(-4px)}}
+@media (prefers-reduced-motion: reduce){details.savecard[open]>.apphelp{animation:none}}
+.svwhy{color:var(--muted);font-size:13px;margin:0 0 6px!important}
 .apphelp{font-size:14px;line-height:1.7;position:relative}.apphelp ol{margin:0;padding-inline-start:22px}.apphelp p{margin:0}
 .apphelp .arrow{position:fixed;bottom:6px;left:50%;z-index:9;width:44px;height:44px;margin-left:-22px;display:grid;place-items:center;border-radius:50%;background:var(--brand);color:#fff;font-size:22px;box-shadow:0 4px 14px rgba(0,0,0,.25);animation:ppbob 1.2s ease-in-out infinite}
 @keyframes ppbob{50%{transform:translateY(6px)}}
@@ -2711,6 +3033,24 @@ select:focus,input:focus{border-color:var(--teal-2);outline:2px solid #cde6e9}
 #ad{max-width:460px;margin:0 auto 16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px 20px}
 #ad h2{font-size:1.1rem;margin:0 0 8px}
 #adbox{max-width:460px;margin:0 auto 14px}
+/* الإعلانات: كارت واحد ظاهر، والباقي بيتقلب، والشعارات بتطلع واحد ورا التاني */
+.adr{position:relative;display:grid}
+.adc{grid-area:1/1;visibility:hidden;opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s,visibility 0s .5s;position:relative;overflow:hidden}
+.adc.on{visibility:visible;opacity:1;transform:none;transition:opacity .5s,transform .5s}
+.adc.on::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);transform:translateX(110%);animation:adshine 1.4s .4s ease-out forwards}
+[dir=ltr] .adc.on::after{transform:translateX(-110%);animation-name:adshine-l}
+@keyframes adshine{to{transform:translateX(-110%)}}@keyframes adshine-l{to{transform:translateX(110%)}}
+.adt{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex:1 1 100%}
+.adl{display:flex;gap:.35rem}
+.adl img{width:40px;height:40px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:50%;padding:4px}
+.adc.on .adl img{animation:adpop .5s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes adpop{from{transform:scale(.4);opacity:0}}
+.add{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.add button{width:8px;height:8px;border-radius:50%;border:0;padding:0;background:var(--line);cursor:pointer}
+.add button[aria-current=true]{background:var(--teal-2);width:20px;border-radius:99px}
+.adrent{display:block;text-align:center;margin-top:8px;font-size:13px;font-weight:700;color:var(--teal-2);text-decoration:none}
+.adrent:hover{text-decoration:underline}
+@media (prefers-reduced-motion: reduce){.adc,.adc.on{transition:none}.adc.on::after{display:none}.adc.on .adl img{animation:none}}
 .ocard{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .8rem;background:var(--mint);border:1px solid var(--line);border-inline-start:4px solid var(--gold);border-radius:14px;padding:.75rem 1rem}
 .ocard p{margin:0;flex:1 1 220px;font-weight:700;color:var(--hd);line-height:1.6}
 #hrs{list-style:none;padding:0;margin:0 0 10px}#hrs li{padding:.4rem 0;border-bottom:1px solid var(--line)}#hrs li:last-child{border-bottom:0}
@@ -2884,6 +3224,7 @@ nav.links{justify-content:center;padding-bottom:.6rem}
   <div id="dobw"><label for="d" data-t="dob"></label>
   <div class="row"><select id="d"><option value=""></option></select><select id="mo"><option value=""></option></select><select id="y"><option value=""></option></select></div></div>
   <div id="phw" hidden><label for="p4" data-t="p4"></label><input id="p4" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="----"><div id="hints" hidden></div></div>
+  <div id="wcw" hidden><label for="wc" data-t="wa_code"></label><input id="wc" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------"></div>
   <div id="cdw" hidden><label for="cd" data-t="code"></label><input id="cd" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------"></div>
   <button class="btn bio" id="bio" type="button" hidden data-t="bio_open"></button>
   <label class="rem"><input type="checkbox" id="remember"><span data-t="remember"></span></label>
@@ -2894,7 +3235,7 @@ nav.links{justify-content:center;padding-bottom:.6rem}
 </section>
 <section id="home" hidden><div class="card"><p data-t="home"></p></div></section>
 <section id="view" hidden></section>
-<section id="adbox" hidden><div class="ocard"><span class="offer-tag" id="adtag"></span><p id="adtxt"></p></div></section>
+<section id="adbox" hidden aria-label="إعلانات"></section>
 <section id="ad" hidden><h2 data-t="hours"></h2><div id="ann" hidden></div><ul id="hrs"></ul><div id="acts"></div><p id="addr"></p></section>
 </main>
 <footer class="site"><div class="fgrid"><div><p class="fname" id="fname"></p><p id="fdoc"></p><p id="faddr"></p></div><div id="fph"></div></div>

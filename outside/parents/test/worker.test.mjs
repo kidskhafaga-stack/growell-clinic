@@ -274,4 +274,51 @@ await test('saving the page on a phone: counted with the place and the phone kin
   assert.equal(y.md.iPhone, 1); assert.equal(y.os['iOS 18'], 1); assert.equal(y.dv.iphone, 1); assert.ok(!('<b>x</b>' in y.md))
 })
 
+await test('WhatsApp code on a new phone: off unless the clinic turns it on; then a code, a phone mark, and the program sends it', async () => {
+  const e6 = { CERTS: new KV(), UPLOAD_TOKEN: TOKEN }
+  const c6 = (method, path, body, auth) => worker.fetch(new Request('https://x' + path, { method,
+    headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + TOKEN } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body) }), e6)
+  // off (the default): the page opens as before
+  assert.equal((await c6('PUT', '/api/p/gateoff123', good, true)).status, 200)
+  assert.equal((await c6('POST', '/api/p/gateoff123/open', { check: 'a'.repeat(64) })).status, 200)
+  // on: the right birth date alone asks for a code; nothing of the page comes back
+  assert.equal((await c6('PUT', '/api/p/gateon1234', { ...good, gate: 'wa', send: 'desk' }, true)).status, 200)
+  let r = await c6('POST', '/api/p/gateon1234/open', { check: 'a'.repeat(64) })
+  assert.equal(r.status, 403)
+  let j = await r.json()
+  assert.equal(j.need, 'wa'); assert.equal(j.send, 'desk'); assert.ok(!('ct' in j))
+  // a wrong birth date never makes a code
+  assert.equal((await c6('POST', '/api/p/gateon1234/open', { check: 'b'.repeat(64) })).status, 401)
+  // the program pulls the code (it knows the number; the Worker does not)
+  assert.equal((await c6('GET', '/api/codes')).status, 401)
+  const codes = (await (await c6('GET', '/api/codes', undefined, true)).json()).codes
+  assert.equal(codes.length, 1); assert.equal(codes[0].kind, 'p'); assert.equal(codes[0].id, 'gateon1234'); assert.match(codes[0].code, /^[0-9]{6}$/)
+  assert.ok(!/01[0125][0-9]{8}/.test(JSON.stringify([...e6.CERTS.m.values()])), 'no phone number in what the Worker keeps')
+  // other steps on the page also need the phone mark
+  assert.equal((await c6('POST', '/api/p/gateon1234/req', { check: 'a'.repeat(64), t: 'appt' })).status, 403)
+  // a wrong code counts down; the right one gives this phone its mark
+  const wrong = codes[0].code === '000000' ? '111111' : '000000'
+  r = await c6('POST', '/api/p/gateon1234/code', { check: 'a'.repeat(64), code: wrong })
+  assert.equal(r.status, 401); assert.equal((await r.json()).left, 4)
+  assert.equal((await c6('POST', '/api/p/gateon1234/code', { check: 'b'.repeat(64), code: codes[0].code })).status, 401)
+  r = await c6('POST', '/api/p/gateon1234/code', { check: 'a'.repeat(64), code: codes[0].code })
+  assert.equal(r.status, 200)
+  const dev = (await r.json()).dev
+  assert.match(dev, /^[A-Za-z0-9_-]{43}$/)
+  assert.ok(![...e6.CERTS.m.keys()].some(k => k.includes(dev)), 'only a hash of the mark is kept')
+  // the code works once
+  assert.equal((await c6('POST', '/api/p/gateon1234/code', { check: 'a'.repeat(64), code: codes[0].code })).status, 410)
+  // with the mark the page opens
+  r = await c6('POST', '/api/p/gateon1234/open', { check: 'a'.repeat(64), dev })
+  assert.equal(r.status, 200); assert.ok((await r.json()).ct)
+  assert.equal((await c6('POST', '/api/p/gateon1234/open', { check: 'a'.repeat(64), dev: 'x'.repeat(43) })).status, 403)
+  // the program clears the code it sent, and can clear every phone (a new designated guardian)
+  const keys = (await (await c6('GET', '/api/codes', undefined, true)).json()).codes.map(c => c.key)
+  assert.equal((await (await c6('DELETE', '/api/codes', { keys }, true)).json()).deleted, keys.length)
+  assert.equal((await c6('POST', '/api/devclear', { kind: 'p', id: 'gateon1234' })).status, 401)
+  assert.equal((await (await c6('POST', '/api/devclear', { kind: 'p', id: 'gateon1234' }, true)).json()).cleared, 1)
+  assert.equal((await c6('POST', '/api/p/gateon1234/open', { check: 'a'.repeat(64), dev })).status, 403)
+})
+
 console.log(`${passed} passed`)
