@@ -33,7 +33,7 @@ ENV_KEY = "PARENTS_SYNC_KEY"
 MIN_KEY = 24
 TIMEOUT = 20
 #: The Worker this program ships (``outside/parents/worker.js``: ``VERSION``).
-WORKER_VERSION = "pp-19"
+WORKER_VERSION = "pp-20"
 
 #: The made-up child of the test page: nobody's real data.
 TRY_DOB = "2020-01-01"
@@ -231,6 +231,13 @@ def brand():
         out["map"] = map_url
     out["short"] = get(SHORT_KEY)[:SHORT_MAX]
     out["short_en"] = get(SHORT_EN_KEY)[:SHORT_MAX]
+    # The website's hours and seasons too (pp-20, صاحب العيادة، ٢٩ ديسمبر: «نفس
+    # النمط ونفس العين … والمواعيد ظاهرة»): the week from «إدارة موقعك» when
+    # the parents' page has no hours of its own, and the seasons, whose dates
+    # the page's band and snow follow — so the two never disagree.
+    if not out["hours"]:
+        out["hours"], out["hours_en"] = _site_hours()
+    out["seasons"] = _site_seasons()
     path = _logo_path()
     if path:
         mime = mimetypes.guess_type(path)[0] or ""
@@ -240,6 +247,53 @@ def brand():
     if icon:
         out["icon"] = "data:image/png;base64," + base64.b64encode(icon).decode()
     return {k: v for k, v in out.items() if v}
+
+
+_DAY_NAMES = {"sat": ("السبت", "Saturday"), "sun": ("الأحد", "Sunday"), "mon": ("الإثنين", "Monday"),
+              "tue": ("الثلاثاء", "Tuesday"), "wed": ("الأربعاء", "Wednesday"),
+              "thu": ("الخميس", "Thursday"), "fri": ("الجمعة", "Friday")}
+
+
+def _clock(hhmm, en):
+    h, m = (int(x) for x in hhmm.split(":"))
+    mark = ("PM" if en else "م") if h >= 12 else ("AM" if en else "ص")
+    return f"{(h % 12) or 12}:{m:02d} {mark}"
+
+
+def _site_hours():
+    """The website's week (``site_outside.hours_table``) as the page's lines,
+    in both languages: «السبت: 3:00 م – 6:00 م», a closed day as «إجازة»."""
+    from app.utils import site_outside
+
+    table = site_outside.hours_table()
+    if not any(row.get("open") for row in table.values()):
+        return [], []
+    ar, en = [], []
+    for day in site_outside.DAYS:
+        row = table.get(day) or {}
+        name_ar, name_en = _DAY_NAMES[day]
+        if not row.get("open"):
+            ar.append(f"{name_ar}: إجازة")
+            en.append(f"{name_en}: Closed")
+            continue
+        spans_ar = [f"{_clock(row['from'], False)} – {_clock(row['to'], False)}"]
+        spans_en = [f"{_clock(row['from'], True)} – {_clock(row['to'], True)}"]
+        if row.get("from2") and row.get("to2"):
+            spans_ar.append(f"{_clock(row['from2'], False)} – {_clock(row['to2'], False)}")
+            spans_en.append(f"{_clock(row['from2'], True)} – {_clock(row['to2'], True)}")
+        ar.append(f"{name_ar}: " + " و ".join(spans_ar))
+        en.append(f"{name_en}: " + " and ".join(spans_en))
+    return ar, en
+
+
+def _site_seasons():
+    """The seasons written in «إدارة موقعك» that are on and dated: the kind,
+    the days and the greeting («العنوان | السطر الصغير»), nothing else."""
+    from app.utils import site_outside
+
+    return [{"kind": x["kind"], "from": x["from"], "to": x["to"] or x["from"],
+             "ar": x["ar"], "en": x["en"]}
+            for x in site_outside.seasons() if x.get("on") and x.get("from")]
 
 
 def _logo_path():
@@ -330,9 +384,32 @@ def app_icon(path=None):
         return b""
 
 
-def app_stats():
+#: What the Worker counts beside each number (pp-20): the approximate country
+#: and city, the phone kind, its system, its browser, its model when the
+#: browser tells it, and the day — for all pages together.
+BY_FIELDS = ("cc", "ci", "dv", "os", "br", "md", "days")
+
+
+def _clean_by(raw):
+    out = {}
+    for e in ("install", "app", "bio"):
+        x = raw.get(e) if isinstance(raw, dict) else None
+        if not isinstance(x, dict):
+            continue
+        row = {"n": int(x.get("n") or 0) if str(x.get("n") or "0").isdigit() else 0,
+               "since": str(x.get("since") or "")[:10]}
+        for f in BY_FIELDS:
+            v = x.get(f)
+            row[f] = {str(k)[:60]: int(c) for k, c in (v.items() if isinstance(v, dict) else [])
+                      if isinstance(c, (int, float))}
+        out[e] = row
+    return out
+
+
+def app_stats(with_by=False):
     """How many phones saved the page, opened it from the icon, turned on the
-    fingerprint — counts only, nothing about anybody. None when not reachable."""
+    fingerprint — counts only, nothing about anybody. None when not reachable.
+    ``with_by`` adds where and on which phones (``by``), when the Worker has it."""
     if not configured():
         return None
     try:
@@ -341,7 +418,10 @@ def app_stats():
         return None
     if status != 200 or not data.get("ok"):
         return None
-    return {k: int(data.get(k) or 0) for k in ("install", "app", "bio")}
+    out = {k: int(data.get(k) or 0) for k in ("install", "app", "bio")}
+    if with_by:
+        out["by"] = _clean_by(data.get("by"))
+    return out
 
 
 def push_brand():

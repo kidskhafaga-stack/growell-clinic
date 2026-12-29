@@ -65,7 +65,7 @@ def test_the_worker_draws_it():
 
     src = open(os.path.join(os.path.dirname(os.path.dirname(__file__)), "outside", "parents", "worker.js"),
                encoding="utf-8").read()
-    assert po.WORKER_VERSION in ("pp-18", "pp-19") and f"export const VERSION = '{po.WORKER_VERSION}'" in src
+    assert po.WORKER_VERSION in ("pp-18", "pp-19", "pp-20") and f"export const VERSION = '{po.WORKER_VERSION}'" in src
     assert "function pts(k)" in src and "fold('ptw', pts(k)" in src
     # Arabic counting rules, and everything drawn as text
     assert "pt_w: n => n === 1 ? 'نقطة' : n === 2 ? 'نقطتين'" in src

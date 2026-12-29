@@ -225,4 +225,100 @@ await test('an empty queue is not listed again and again (1,000 lists a day for 
   } finally { env.CERTS.list = before }
 })
 
+await test('the website: its address, links and hours from the Worker settings, only https', async () => {
+  const e3 = { CERTS: new KV(), UPLOAD_TOKEN: TOKEN, SITE_HOME: 'https://www.example-clinic.com/',
+    SITE_LINKS: JSON.stringify([{ ar: 'الخدمات', en: 'Services', href: 'https://www.example-clinic.com/services.html' },
+      { ar: 'x', href: 'javascript:alert(1)' }, { ar: 'y', href: 'http://plain.example/' }]),
+    SITE_HOURS: JSON.stringify({ ar: ['السبت: 3:00 م – 6:00 م'], en: ['Saturday: 3:00 PM – 6:00 PM'] }) }
+  await e3.CERTS.put('brand', JSON.stringify({ name: 'C' }))
+  const b = await (await worker.fetch(new Request('https://x/api/brand'), e3)).json()
+  assert.equal(b.site, 'https://www.example-clinic.com/')
+  assert.deepEqual(b.links, [{ ar: 'الخدمات', en: 'Services', href: 'https://www.example-clinic.com/services.html' }])
+  assert.deepEqual(b.hours, ['السبت: 3:00 م – 6:00 م'])
+  // What the program sent wins.
+  await e3.CERTS.put('brand', JSON.stringify({ name: 'C', site: 'https://own.example/', hours: ['كل يوم'] }))
+  const b2 = await (await worker.fetch(new Request('https://x/api/brand'), e3)).json()
+  assert.equal(b2.site, 'https://own.example/'); assert.deepEqual(b2.hours, ['كل يوم'])
+  // The doctor and the night logo; the logo's own site, and only it, may send pictures.
+  const e4 = { ...e3, SITE_DOCTOR: JSON.stringify({ ar: 'د/ أ', en: 'Dr A', title_ar: 'استشاري', title_en: 'Consultant', x: '<b>' }),
+    SITE_LOGO_DARK: 'https://www.example-clinic.com/assets/logo-dark.png' }
+  await e4.CERTS.put('brand', JSON.stringify({ name: 'C' }))
+  const b4 = await (await worker.fetch(new Request('https://x/api/brand'), e4)).json()
+  assert.deepEqual(b4.doctor, { ar: 'د/ أ', en: 'Dr A', title_ar: 'استشاري', title_en: 'Consultant' })
+  assert.equal(b4.logo_dark, 'https://www.example-clinic.com/assets/logo-dark.png')
+  const pg = await worker.fetch(new Request('https://x/p/abcdefgh12'), e4)
+  assert.match(pg.headers.get('Content-Security-Policy'), /img-src data: 'self' https:\/\/www\.example-clinic\.com;/)
+  const pg0 = await worker.fetch(new Request('https://x/p/abcdefgh12'), { CERTS: e4.CERTS })
+  assert.match(pg0.headers.get('Content-Security-Policy'), /img-src data: 'self';/)
+  // No settings: the brand as it was.
+  const b3 = await (await worker.fetch(new Request('https://x/api/brand'), { CERTS: e3.CERTS })).json()
+  assert.equal(b3.links, undefined)
+})
+
+await test('saving the page on a phone: counted with the place and the phone kind, nothing else', async () => {
+  const e5 = { CERTS: new KV(), UPLOAD_TOKEN: TOKEN }
+  await e5.CERTS.put('p:abcdefgh12', '{}')
+  const ua = 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36'
+  const rq = new Request('https://x/api/appstat', { method: 'POST', headers: { 'User-Agent': ua }, body: JSON.stringify({ e: 'install', k: 'p', i: 'abcdefgh12', m: 'SM-A515F' }) })
+  Object.defineProperty(rq, 'cf', { value: { country: 'EG', city: 'Alexandria' } })
+  assert.equal((await worker.fetch(rq, e5)).status, 200)
+  const r = await (await worker.fetch(new Request('https://x/api/appstats', { headers: { Authorization: 'Bearer ' + TOKEN } }), e5)).json()
+  assert.equal(r.install, 1)
+  const x = r.by.install
+  assert.equal(x.n, 1); assert.deepEqual(x.cc, { EG: 1 }); assert.deepEqual(x.ci, { 'Alexandria, EG': 1 })
+  assert.deepEqual(x.dv, { android: 1 }); assert.deepEqual(x.os, { 'Android 14': 1 }); assert.deepEqual(x.br, { Chrome: 1 }); assert.deepEqual(x.md, { 'SM-A515F': 1 })
+  // A model that is not a model is not kept.
+  await e5.CERTS.put('p:abcdefgh13', '{}')
+  await worker.fetch(new Request('https://x/api/appstat', { method: 'POST', headers: { 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Safari/604.1' }, body: JSON.stringify({ e: 'install', k: 'p', i: 'abcdefgh13', m: '<b>x</b>' }) }), e5)
+  const y = (await (await worker.fetch(new Request('https://x/api/appstats', { headers: { Authorization: 'Bearer ' + TOKEN } }), e5)).json()).by.install
+  assert.equal(y.md.iPhone, 1); assert.equal(y.os['iOS 18'], 1); assert.equal(y.dv.iphone, 1); assert.ok(!('<b>x</b>' in y.md))
+})
+
+await test('WhatsApp code on a new phone: off unless the clinic turns it on; then a code, a phone mark, and the program sends it', async () => {
+  const e6 = { CERTS: new KV(), UPLOAD_TOKEN: TOKEN }
+  const c6 = (method, path, body, auth) => worker.fetch(new Request('https://x' + path, { method,
+    headers: { 'Content-Type': 'application/json', ...(auth ? { Authorization: 'Bearer ' + TOKEN } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body) }), e6)
+  // off (the default): the page opens as before
+  assert.equal((await c6('PUT', '/api/p/gateoff123', good, true)).status, 200)
+  assert.equal((await c6('POST', '/api/p/gateoff123/open', { check: 'a'.repeat(64) })).status, 200)
+  // on: the right birth date alone asks for a code; nothing of the page comes back
+  assert.equal((await c6('PUT', '/api/p/gateon1234', { ...good, gate: 'wa', send: 'desk' }, true)).status, 200)
+  let r = await c6('POST', '/api/p/gateon1234/open', { check: 'a'.repeat(64) })
+  assert.equal(r.status, 403)
+  let j = await r.json()
+  assert.equal(j.need, 'wa'); assert.equal(j.send, 'desk'); assert.ok(!('ct' in j))
+  // a wrong birth date never makes a code
+  assert.equal((await c6('POST', '/api/p/gateon1234/open', { check: 'b'.repeat(64) })).status, 401)
+  // the program pulls the code (it knows the number; the Worker does not)
+  assert.equal((await c6('GET', '/api/codes')).status, 401)
+  const codes = (await (await c6('GET', '/api/codes', undefined, true)).json()).codes
+  assert.equal(codes.length, 1); assert.equal(codes[0].kind, 'p'); assert.equal(codes[0].id, 'gateon1234'); assert.match(codes[0].code, /^[0-9]{6}$/)
+  assert.ok(!/01[0125][0-9]{8}/.test(JSON.stringify([...e6.CERTS.m.values()])), 'no phone number in what the Worker keeps')
+  // other steps on the page also need the phone mark
+  assert.equal((await c6('POST', '/api/p/gateon1234/req', { check: 'a'.repeat(64), t: 'appt' })).status, 403)
+  // a wrong code counts down; the right one gives this phone its mark
+  const wrong = codes[0].code === '000000' ? '111111' : '000000'
+  r = await c6('POST', '/api/p/gateon1234/code', { check: 'a'.repeat(64), code: wrong })
+  assert.equal(r.status, 401); assert.equal((await r.json()).left, 4)
+  assert.equal((await c6('POST', '/api/p/gateon1234/code', { check: 'b'.repeat(64), code: codes[0].code })).status, 401)
+  r = await c6('POST', '/api/p/gateon1234/code', { check: 'a'.repeat(64), code: codes[0].code })
+  assert.equal(r.status, 200)
+  const dev = (await r.json()).dev
+  assert.match(dev, /^[A-Za-z0-9_-]{43}$/)
+  assert.ok(![...e6.CERTS.m.keys()].some(k => k.includes(dev)), 'only a hash of the mark is kept')
+  // the code works once
+  assert.equal((await c6('POST', '/api/p/gateon1234/code', { check: 'a'.repeat(64), code: codes[0].code })).status, 410)
+  // with the mark the page opens
+  r = await c6('POST', '/api/p/gateon1234/open', { check: 'a'.repeat(64), dev })
+  assert.equal(r.status, 200); assert.ok((await r.json()).ct)
+  assert.equal((await c6('POST', '/api/p/gateon1234/open', { check: 'a'.repeat(64), dev: 'x'.repeat(43) })).status, 403)
+  // the program clears the code it sent, and can clear every phone (a new designated guardian)
+  const keys = (await (await c6('GET', '/api/codes', undefined, true)).json()).codes.map(c => c.key)
+  assert.equal((await (await c6('DELETE', '/api/codes', { keys }, true)).json()).deleted, keys.length)
+  assert.equal((await c6('POST', '/api/devclear', { kind: 'p', id: 'gateon1234' })).status, 401)
+  assert.equal((await (await c6('POST', '/api/devclear', { kind: 'p', id: 'gateon1234' }, true)).json()).cleared, 1)
+  assert.equal((await c6('POST', '/api/p/gateon1234/open', { check: 'a'.repeat(64), dev })).status, 403)
+})
+
 console.log(`${passed} passed`)

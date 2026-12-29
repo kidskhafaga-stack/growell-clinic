@@ -62,7 +62,8 @@ def test_a_child_with_nothing_given_has_an_empty_plan(clinic):
 
 def test_the_worker_draws_the_answer_first_and_folds_the_rest():
     src = open(WORKER, encoding="utf-8").read()
-    assert re.search(r"export const VERSION = 'pp-1[6-9]'", src)   # pp-16 or newer
+    m = re.search(r"export const VERSION = 'pp-(\d+)'", src)
+    assert m and int(m.group(1)) >= 16   # pp-16 or newer
     # the new layout only for a payload that carries ``vax``
     assert "if (kids.some(k => k && k.vax && Array.isArray(k.vax.left))) { renderNew(v, kids)" in src
     # the old vaccine parts left out, the rest folded
@@ -79,7 +80,7 @@ def test_the_worker_draws_the_answer_first_and_folds_the_rest():
 
 def test_the_program_asks_for_pp16():
     from app.utils import parents_outside as po
-    assert po.WORKER_VERSION in ("pp-16", "pp-17", "pp-18", "pp-19")
+    assert po.WORKER_VERSION in ("pp-16", "pp-17", "pp-18", "pp-19", "pp-20")
 
 
 def test_a_specialty_child_gets_the_follow_up_first_and_open():

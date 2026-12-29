@@ -314,7 +314,8 @@ def test_the_programs_credit_and_rights_line_is_on_the_website_and_the_parents_p
         assert notice in src, path
         assert "تطوير Eng. Mohamed Khafaga" in src and "Developed by Eng. Mohamed Khafaga" in src
     worker = open(os.path.join(here, "outside/parents/worker.js"), encoding="utf-8").read()
-    assert '<footer><div data-t="credit1"' in worker
+    # the footer now looks like the site's; the credit lines still close it
+    assert '<div class="copy"><div data-t="credit1"' in worker
 
 
 # ------------------------------------------- the hours from the program

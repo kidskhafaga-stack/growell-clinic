@@ -2439,7 +2439,7 @@ def parents_online():
             flash(t("parents_app.icon_reset_done"), "success")
             return redirect(url_for("settings.parents_online") + "#app")
         if action == "app_stats":
-            app_numbers = po.app_stats()
+            app_numbers = po.app_stats(with_by=True)
             if app_numbers is None:
                 flash(t("parents_app.stats_none"), "warning")
         if action == "save":

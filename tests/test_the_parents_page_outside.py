@@ -5,6 +5,7 @@ the parents' phone opens it with the Worker's own page script
 (``outside/parents/worker.js``). These tests seal in Python and open in Node
 with that very script, so the two halves can never drift apart.
 """
+import re
 import json
 import os
 import shutil
@@ -114,7 +115,7 @@ def test_sealed_here_opens_with_the_pages_own_script(tmp_path):
                          capture_output=True, text=True, timeout=120,
                          env={**os.environ, "PP_FIXTURE": str(fixture)})
     assert out.returncode == 0, out.stdout + out.stderr
-    assert "17 passed" in out.stdout, out.stdout   # + the visit's survey (أ-٦), + the quiet queues
+    assert re.search(r"^(\d+) passed$", out.stdout, re.M) and int(re.search(r"^(\d+) passed$", out.stdout, re.M).group(1)) >= 17, out.stdout   # 17 or more
 
 
 @pytest.fixture
