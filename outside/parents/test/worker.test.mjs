@@ -321,4 +321,25 @@ await test('WhatsApp code on a new phone: off unless the clinic turns it on; the
   assert.equal((await c6('POST', '/api/p/gateon1234/open', { check: 'a'.repeat(64), dev })).status, 403)
 })
 
+await test('every button that checks the birth date counts toward the same locks (the code box too)', async () => {
+  const K = new KV(); const e7 = { CERTS: K, UPLOAD_TOKEN: TOKEN }
+  const c7 = (path, body) => worker.fetch(new Request('https://x' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), e7)
+  await worker.fetch(new Request('https://x/api/p/allbtns12', { method: 'PUT', headers: { Authorization: 'Bearer ' + TOKEN }, body: JSON.stringify({ ...good, asks: ['appt'] }) }), e7)
+  const routes = ['/open', '/req', '/pay', '/read', '/ask', '/up', '/code']
+  // five wrong dates across different buttons lock every button
+  for (let i = 0; i < 5; i++) assert.equal((await c7('/api/p/allbtns12' + routes[i + 2], { check: 'e'.repeat(64) })).status, 401)
+  for (const r of routes) assert.equal((await c7('/api/p/allbtns12' + r, { check: 'a'.repeat(64) })).status, 429, r + ' locked after five wrong dates')
+  // the day's cap counts the code box as well: twenty wrong through it alone lock the page for the day
+  await K.delete('f:p:allbtns12'); await K.delete('d:p:allbtns12:' + new Date().toISOString().slice(0, 10))
+  for (let i = 0; i < 20; i++) { await K.delete('f:p:allbtns12'); assert.equal((await c7('/api/p/allbtns12/code', { check: 'e'.repeat(64), code: '123456' })).status, 401) }
+  await K.delete('f:p:allbtns12')
+  const r = await c7('/api/p/allbtns12/open', { check: 'a'.repeat(64) })
+  assert.equal(r.status, 429); assert.equal((await r.json()).day, 1)
+})
+
+await test('waiting requests get names nobody can guess (no Math.random)', async () => {
+  const src = readFileSync(new URL('../worker.js', import.meta.url), 'utf8').split('const VIEWER')[0]
+  assert.ok(!/now\.toString\(36\) \+ Math\.random/.test(src))
+})
+
 console.log(`${passed} passed`)

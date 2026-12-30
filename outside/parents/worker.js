@@ -283,6 +283,8 @@ async function sha256hex(x) {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(x))
   return [...new Uint8Array(d)].map(v => v.toString(16).padStart(2, '0')).join('')
 }
+// اسم عشوائي قوي (مش Math.random) للطلبات المستنية.
+function rid() { return [...crypto.getRandomValues(new Uint8Array(8))].map(x => x.toString(16).padStart(2, '0')).join('') }
 function devToken(b) { return b && typeof b.dev === 'string' && /^[A-Za-z0-9_-]{43}$/.test(b.dev) ? b.dev : '' }
 async function devOk(env, K, id, rec, b) {
   if (rec.gate !== 'wa') return true
@@ -785,8 +787,12 @@ export default {
       // الكود اللي وصل على واتساب: بنفس الـ check اللي فتح الصفحة، وبعده الموبايل ده بياخد علامة.
       const K = m[1], id = m[2]
       if (!ID_RE.test(id)) return json({ error: 'bad id' }, 400)
+      // نفس العدّادين بتوع فتح الصفحة (ربع الساعة واليوم): أي تاريخ ميلاد غلط من أي زرار بيتحسب.
       const fk = 'f:' + K + ':' + id
+      const dk = 'd:' + K + ':' + id + ':' + new Date().toISOString().slice(0, 10)
       const fails = parseInt(await env.CERTS.get(fk) || '0', 10)
+      const dayFails = parseInt(await env.CERTS.get(dk) || '0', 10)
+      if (dayFails >= DAY_TRIES) return json({ error: 'locked', minutes: 0, day: 1 }, 429)
       if (fails >= MAX_TRIES) return json({ error: 'locked', minutes: Math.ceil(LOCK_SECONDS / 60) }, 429)
       const raw = await env.CERTS.get(K + ':' + id)
       if (!raw) return json({ error: 'gone' }, 404)
@@ -795,6 +801,7 @@ export default {
       const check = b && typeof b.check === 'string' ? b.check : ''
       if (!(/^[0-9a-f]{64}$/.test(check) && rec.wraps.some(w => w.check === check))) {
         await env.CERTS.put(fk, String(fails + 1), { expirationTtl: LOCK_SECONDS })
+        await env.CERTS.put(dk, String(dayFails + 1), { expirationTtl: 86400 * 2 })
         return json({ error: 'wrong' }, 401)
       }
       const ok = 'o:' + K + ':' + id
@@ -846,7 +853,7 @@ export default {
       for (const k of l.keys) { const v = await env.CERTS.get(k.name); if (v) { const x = JSON.parse(v); if (x.t !== 'pay') waiting.push(x) } }
       if (waiting.some(x => x.t === t && (x.k || '') === kid && (x.v || 0) === vx)) return json({ ok: true, dup: 1 })
       if (waiting.length >= MAX_REQS) return json({ error: 'too_many' }, 429)
-      const key = 'q:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+      const key = 'q:' + K + ':' + id + ':' + now.toString(36) + rid()
       const item = { t, k: kid, at: now }
       if (vx) item.v = vx
       await env.CERTS.put(key, JSON.stringify(item), { expirationTtl: REQ_TTL })
@@ -893,7 +900,7 @@ export default {
         else pays++
       }
       if (pays >= MAX_REQS) return json({ error: 'too_many' }, 429)
-      const key = 'q:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+      const key = 'q:' + K + ':' + id + ':' + now.toString(36) + rid()
       await env.CERTS.put(key, JSON.stringify({ t: 'pay', k: kid, rq, m: mth, ref, at: now }), { expirationTtl: REQ_TTL })
       await markQueue(env.CERTS, 'q')
       return json({ ok: true })
@@ -930,7 +937,7 @@ export default {
       const sentToday = parseInt(await env.CERTS.get(dayKey) || '0', 10)
       if (sentToday >= READS_A_DAY) return json({ error: 'too_many_today' }, 429)
       await env.CERTS.put(dayKey, String(sentToday + 1), { expirationTtl: 86400 * 2 })
-      const key = 'hm:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+      const key = 'hm:' + K + ':' + id + ':' + now.toString(36) + rid()
       await env.CERTS.put(key, JSON.stringify({ ...r, k: kid, at: now }), { expirationTtl: REQ_TTL })
       await markQueue(env.CERTS, 'hm')
       return json({ ok: true })
@@ -972,7 +979,7 @@ export default {
       const sentToday = parseInt(await env.CERTS.get(dayKey) || '0', 10)
       if (sentToday >= ASKS_A_DAY) return json({ error: 'too_many_today' }, 429)
       await env.CERTS.put(dayKey, String(sentToday + 1), { expirationTtl: 86400 * 2 })
-      const key = 'ak:' + K + ':' + id + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+      const key = 'ak:' + K + ':' + id + ':' + now.toString(36) + rid()
       await env.CERTS.put(key, JSON.stringify({ k: q.k, iv: q.iv, ct: q.ct, at: now }), { expirationTtl: ASK_TTL })
       await markQueue(env.CERTS, 'ak')
       return json({ ok: true })
@@ -1011,7 +1018,7 @@ export default {
       const sentToday = parseInt(await env.CERTS.get(dayKey) || '0', 10)
       if (sentToday >= UPS_A_DAY) return json({ error: 'too_many_today' }, 429)
       await env.CERTS.put(dayKey, String(sentToday + 1), { expirationTtl: 86400 * 2 })
-      const key = 'up:' + K + ':' + id + ':' + u.o + ':' + now.toString(36) + Math.random().toString(36).slice(2, 8)
+      const key = 'up:' + K + ':' + id + ':' + u.o + ':' + now.toString(36) + rid()
       // المحتوى في القيمة، والباقي في الـ metadata علشان القايمة تتسحب من غير ما الملفات تتقري.
       await env.CERTS.put(key, JSON.stringify({ mt: u.mt, iv: u.iv, ct: u.ct }), {
         expirationTtl: UP_TTL, metadata: { k: kid, o: u.o, n: u.n, of: u.of, mt: u.mt, at: now } })
