@@ -73,11 +73,19 @@ class Contact(db.Model):
                            index=True)
     linked_by = db.Column(db.Integer, db.ForeignKey("users.id"))
     linked_at = db.Column(db.DateTime)
+    # **Whose account this is** in the child's family («ده أكونت الأم»), said
+    # by a person when linking: one of ``utils/who_wrote.RELATIONS``, and the
+    # parent on the file when there is one with that relation — so the bell's
+    # notice says «الأم · سارة» and the child's file lists the mother's
+    # Messenger and Instagram beside her phone.
+    relation = db.Column(db.String(20))
+    parent_id = db.Column(db.Integer, db.ForeignKey("parents.id"), index=True)
     created_by = db.Column(db.Integer, db.ForeignKey("users.id"))
     created_at = db.Column(db.DateTime, default=datetime.utcnow,
                            nullable=False)
 
     patient = db.relationship("Patient")
+    parent = db.relationship("Parent")
     linker = db.relationship("User", foreign_keys=[linked_by])
     identities = db.relationship("ContactIdentity", backref="contact",
                                  order_by="ContactIdentity.id",
