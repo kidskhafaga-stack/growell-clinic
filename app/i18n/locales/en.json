@@ -3919,7 +3919,8 @@
     "open_ratings": "See the ratings",
     "wa_templates_approved": "Meta approved {count} message templates — they now send on their own",
     "wa_templates_rejected": "Meta rejected {count} message templates — they need editing",
-    "apology_rebook": "{count} families need a call for a new time after the doctor's apology"
+    "apology_rebook": "{count} families need a call for a new time after the doctor's apology",
+    "doctor_notes": "{count} doctor's message saying they won't be in — check the days"
   },
   "analytics": {
     "title": "Patient analytics",
@@ -21119,5 +21120,34 @@
     "linked_others": "Other family accounts",
     "linked_none": "No linked accounts yet",
     "open_chat": "Open the chat"
+  },
+  "dnote": {
+    "title": "Doctors' messages",
+    "sub": "When a doctor writes to the clinic's WhatsApp that they won't be in, the program reads the days from it and lists them here. Check each day and press «Save the time off»: only then is it written into the doctor's schedule, and the booked families are told as the clinic chose.",
+    "off_title": "Reading doctors' messages is off",
+    "off_hint": "No message will arrive here until the manager turns it on in the doctor's apology settings.",
+    "setting": "Read a doctor's message to the clinic's WhatsApp when they say they won't be in",
+    "setting_hint": "The message must come from the doctor's own number as saved in Users. The program only suggests the days; a person at the clinic checks and saves them.",
+    "by_rules": "Days read from the message",
+    "by_ai": "These days are the AI's suggestion — check them carefully",
+    "by_none": "No day could be read — type it",
+    "from": "From",
+    "to": "To (if more than one day)",
+    "start": "From",
+    "end": "Until",
+    "reason": "{doctor} is away",
+    "booked": "Booked: {n}",
+    "nobody": "Nobody booked",
+    "type_day": "Type the day the doctor meant",
+    "save": "Save the time off",
+    "saved_row": "saved",
+    "check_hint": "If this is not time off, or you handled it yourself:",
+    "dismiss": "Not time off",
+    "dismissed": "Removed from the list; nothing was saved.",
+    "empty": "No doctors' messages waiting to be checked.",
+    "recent": "Recently checked",
+    "state_applied": "Saved as time off",
+    "state_dismissed": "Not time off",
+    "state_new": "Waiting"
   }
 }

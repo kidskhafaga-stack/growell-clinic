@@ -131,7 +131,8 @@
   <div class="card gc-scale-in">
     <h2 class="section-title"><i class="bi bi-calendar-x"></i> {{ t('appointments.time_off_title') }}</h2>
     <p class="hint" style="margin-top:-6px;">{{ t('apology.time_off_hint' if apology_mode != 'off' else 'apology.time_off_hint_off') }}
-      <a href="{{ url_for('appointments.rebook') }}{{ '#settings' if apology_mode == 'off' else '' }}" data-to-rebook>{{ t('apology.list_title') if apology_mode != 'off' else t('apology.settings_title') }}</a></p>
+      <a href="{{ url_for('appointments.rebook') }}{{ '#settings' if apology_mode == 'off' else '' }}" data-to-rebook>{{ t('apology.list_title') if apology_mode != 'off' else t('apology.settings_title') }}</a>
+      · <a href="{{ url_for('appointments.doctor_notes') }}" data-to-dnotes>{{ t('dnote.title') }}</a></p>
     {% if exceptions %}
     <table class="table">
       <tbody>
