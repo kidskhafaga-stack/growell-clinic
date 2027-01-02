@@ -2136,6 +2136,61 @@ def connection_coexist_finish():
     return jsonify(answer)
 
 
+@messages_bp.route("/costs", methods=["GET", "POST"])
+@module_required(MODULE)
+@capability_required("messages_setup")
+def costs():
+    """«تكلفة واتساب» (CONNECTHUB_PLAN §14): what this month's messages through
+    Meta cost — counted from what the program sent, priced with the clinic's
+    own dollar prices, rate and bank fee — next to Meta's own figure when
+    somebody asks for it, with a monthly budget that warns in the bell."""
+    from app.models import ActivityLog
+    from app.utils import wa_costs
+
+    if request.method == "POST":
+        if not current_user.is_admin:
+            abort(403)
+        if request.form.get("action") == "meta":
+            bill = wa_costs.meta_bill(_cost_month())
+            if bill.get("error"):
+                flash(t("wa_costs.meta_err_" + bill["error"]) if bill["error"] in (
+                    "not_connected", "network") else t("wa_costs.meta_err", why=bill["error"]), "danger")
+            else:
+                flash(t("wa_costs.meta_said", usd=f"{bill['usd']:.2f}", count=bill["count"],
+                        egp=_money(wa_costs.pounds(wa_costs.config(), bill["usd"]))), "info")
+            return redirect(url_for("messages.costs", m=request.form.get("m") or None))
+        cfg = wa_costs.save(request.form)
+        ActivityLog.record("settings.wa_cost", user_id=current_user.id,
+                           detail=f"marketing={cfg['marketing']} utility={cfg['utility']} rate={cfg['rate']} "
+                                  f"fee={cfg['fee']} budget={cfg['budget']} notify={cfg['notify']} pause={cfg['pause']}")
+        db.session.commit()
+        from app.utils import notifications
+        notifications.invalidate()
+        flash(t("wa_costs.saved"), "success")
+        return redirect(url_for("messages.costs"))
+    month = _cost_month()
+    data = wa_costs.report(month)
+    prev = (data["start"] - timedelta(days=1)).replace(day=1)
+    nxt = data["end"] if data["end"] <= wa_costs.month_start() else None
+    return render_template("messages/costs.html", data=data, cfg=wa_costs.config(),
+                           prev=prev, nxt=nxt, money=_money, pricing_url=wa_costs.PRICING_URL,
+                           cloud=wa.get_config().get("provider") == "cloud_api")
+
+
+def _cost_month():
+    raw = (request.values.get("m") or "").strip()
+    try:
+        return datetime.strptime(raw, "%Y-%m")
+    except ValueError:
+        return None
+
+
+def _money(value):
+    if value is None:
+        return "—"
+    return f"{value:,.2f}"
+
+
 @messages_bp.route("/connection/test", methods=["POST"])
 @admin_required
 def connection_test():
