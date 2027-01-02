@@ -389,6 +389,11 @@ def open_holds():
                                        h.held_until or datetime.max, h.created_at, h.id))
 
 
+def released_count():
+    """The families whose kept time ran out — what the bell says, one read."""
+    return AppointmentHold.query.filter_by(state="released").count()
+
+
 def counts():
     q = AppointmentHold.query
     return {"waiting": q.filter_by(state="waiting").count(),
