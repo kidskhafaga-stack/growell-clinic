@@ -21105,7 +21105,9 @@
     "hours_label": "Time kept for (hours)",
     "settings_hint": "Both messages are edited in the message templates and follow the WhatsApp settings (a link, or sent by itself).",
     "settings_saved": "Apology settings saved.",
-    "time_off_hint_off": "To have the program apologise to families booked in time off, turn on «Doctor's apology» from:"
+    "time_off_hint_off": "To have the program apologise to families booked in time off, turn on «Doctor's apology» from:",
+    "hours_pre": "Keep the proposed time for the family",
+    "hours_post": "hours"
   },
   "who": {
     "title": "Whose account is this?",

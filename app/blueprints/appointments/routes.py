@@ -2268,7 +2268,10 @@ def apology_page():
         chosen = [a.id for a in hit if a.id in ids]
         if not chosen:
             flash(t("apology.none_chosen"), "warning")
-            return redirect(request.url)
+            back = {"doctor_id": doctor_id, "first": first.isoformat(), "last": last.isoformat()}
+            if start and end:
+                back.update(start=start.strftime("%H:%M"), end=end.strftime("%H:%M"))
+            return redirect(url_for("appointments.apology_page", **back))
         holds = apology.apply(doctor_id, chosen, reason=request.form.get("reason"), user=current_user,
                               how=request.form.get("how"))
         ActivityLog.record("appointments.apology", user_id=current_user.id, entity="doctor",

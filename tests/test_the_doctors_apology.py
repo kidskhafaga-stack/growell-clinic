@@ -239,3 +239,13 @@ def test_the_settings_are_the_administrators(clinic, day):
         assert (Setting.get("apology_mode"), Setting.get("apology_style"), Setting.get("apology_hold_hours")) == ("auto", "rebook", "96")
     html = boss.get("/appointments/rebook").get_data(as_text=True)
     assert 'data-apology-mode="auto"' in html
+
+
+def test_nobody_ticked_comes_back_to_the_same_screen(clinic, day):
+    boss = clinic["sign_in"]("boss")
+    r = boss.post("/appointments/apology", data={
+        "doctor_id": day["doc"], "first": day["off"].isoformat(), "last": day["off"].isoformat()})
+    loc = r.headers["Location"]
+    # Built from the checked values with url_for, not from the request's URL.
+    assert r.status_code == 302 and loc.startswith("/appointments/apology?")
+    assert f"doctor_id={day['doc']}" in loc and f"first={day['off'].isoformat()}" in loc
