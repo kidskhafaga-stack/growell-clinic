@@ -113,10 +113,25 @@
   </div>
 </div>
 
+<!-- Time off that lands on bookings nobody apologised for (utils/apology) -->
+{% if untold %}
+<div class="card gc-scale-in" style="margin-top:18px;border-inline-start:4px solid var(--warning, #e0a400);" data-apology-untold>
+  <h2 class="section-title" style="margin-top:0;"><i class="bi bi-exclamation-triangle"></i> {{ t('apology.untold_title') }}</h2>
+  {% for e, hit in untold %}
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;">
+    <span><b dir="ltr">{{ e.exc_date.strftime('%Y-%m-%d') }}</b> · {{ t('apology.untold_n', n=hit|length) }}</span>
+    <a class="btn btn-primary btn-sm gc-press" href="{{ url_for('appointments.apology_page', doctor_id=e.doctor_id, first=e.exc_date.isoformat(), last=e.exc_date.isoformat(), start=e.start_time.strftime('%H:%M') if not e.is_full_day and e.start_time else None, end=e.end_time.strftime('%H:%M') if not e.is_full_day and e.end_time else None) }}"><i class="bi bi-send"></i> {{ t('apology.untold_btn') }}</a>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
 <!-- Time off & breaks -->
 <div class="grid sched-grid" style="align-items:start;margin-top:18px;">
   <div class="card gc-scale-in">
     <h2 class="section-title"><i class="bi bi-calendar-x"></i> {{ t('appointments.time_off_title') }}</h2>
+    <p class="hint" style="margin-top:-6px;">{{ t('apology.time_off_hint' if apology_mode != 'off' else 'apology.time_off_hint_off') }}
+      <a href="{{ url_for('appointments.rebook') }}{{ '#settings' if apology_mode == 'off' else '' }}" data-to-rebook>{{ t('apology.list_title') if apology_mode != 'off' else t('apology.settings_title') }}</a></p>
     {% if exceptions %}
     <table class="table">
       <tbody>
