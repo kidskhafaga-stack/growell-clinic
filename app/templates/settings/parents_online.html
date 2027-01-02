@@ -112,6 +112,12 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
         <input class="input" type="number" name="{{ po.FAMILY_DAYS_KEY }}" min="{{ po.FAMILY_DAYS_MIN }}" max="{{ po.KEEP_MAX }}" value="{{ form[po.FAMILY_DAYS_KEY] }}" style="max-width:140px;"></label>
     </div>
     <p class="hint" style="margin:-4px 0 0;">{{ t('parents_online.login_hint') }}</p>
+    <fieldset class="pp-pay" data-parents-alerts>
+      <legend>{{ t('parents_online.alerts') }}</legend>
+      <label class="pp-pay-on"><input type="checkbox" name="{{ po.ALLERGY_KEY }}" value="1" {{ 'checked' if form[po.ALLERGY_KEY] }} data-parents-allergies> {{ t('parents_online.alerts_allergy') }}</label>
+      <label class="pp-pay-on"><input type="checkbox" name="{{ po.PROBLEMS_KEY }}" value="1" {{ 'checked' if form[po.PROBLEMS_KEY] }} data-parents-problems> {{ t('parents_online.alerts_problems') }}</label>
+      <p class="hint" style="margin:0;">{{ t('parents_online.alerts_hint') }}</p>
+    </fieldset>
     <label>{{ t('parents_online.whatsapp') }}
       <input class="input" name="{{ po.WHATSAPP_KEY }}" dir="ltr" value="{{ form[po.WHATSAPP_KEY] }}" placeholder="2010…"></label>
     {% if clinic_week_lines %}
