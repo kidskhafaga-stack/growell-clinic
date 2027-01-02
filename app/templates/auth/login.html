@@ -3,7 +3,8 @@
 
 {% block body %}
 <div class="auth-wrap">
-  <div class="auth-card gc-scale-in">
+  <div class="auth-card gc-scale-in" id="login-card" data-morph="idle"
+       data-offline="{{ t('auth.morph_offline') }}">
     <div class="brand">
       {% if clinic.logo_url and clinic.show_logo_login %}
         <img src="{{ clinic.logo_url }}" alt="logo" class="auth-logo gc-scale-in">
@@ -16,8 +17,13 @@
     </div>
 
     {% include "_flashes.html" %}
+    {# Why the sign-in did not go through, said in place by the button
+       (the animated sign-in below) — the page's own flashes are for a
+       sign-in without it. #}
+    <div class="flash flash--danger login-said" id="login-said" role="alert" hidden>
+      <span class="flash__msg"></span></div>
 
-    <form method="post" action="{{ url_for('auth.login') }}{% if request.args.get('next') %}?next={{ request.args.get('next') | urlencode }}{% endif %}">
+    <form id="login-form" method="post" action="{{ url_for('auth.login') }}{% if request.args.get('next') %}?next={{ request.args.get('next') | urlencode }}{% endif %}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <div class="form-row">
         <label for="username">{{ t('auth.username') }}</label>
@@ -33,10 +39,9 @@
         <input type="checkbox" id="remember_me" name="remember_me" value="1">
         <label for="remember_me" style="margin:0;font-weight:400;">{{ t('auth.remember_me') }}</label>
       </div>
-      <button class="btn btn-primary gc-press gc-ripple" type="submit"
-              x-data x-on:click="$el.querySelector('.lbl').style.display='none'; $el.querySelector('.gc-spinner').style.display='inline-block'">
-        <span class="gc-spinner" style="display:none;"></span>
-        <span class="lbl"><i class="bi bi-box-arrow-in-right"></i> {{ t('auth.sign_in') }}</span>
+      <button class="btn btn-primary gc-press login-go" type="submit" id="login-go">
+        <span class="gc-spinner login-go__spin" aria-hidden="true"></span>
+        <span class="lbl login-go__lbl"><i class="bi bi-box-arrow-in-right"></i> {{ t('auth.sign_in') }}</span>
       </button>
     </form>
 
@@ -72,5 +77,126 @@
   .program-id__name { font-weight:800; font-size:1.2rem; letter-spacing:.3px; color:#fff; }
   .program-id__slogan { font-size:0.82rem; color:rgba(255,255,255,.92); font-weight:600; }
   .copyright--onbrand { color:rgba(255,255,255,.8); }
+
+  /* ---- The sign-in transition (the owner's reference, 2 Jan 2027) ----
+     The button folds into a circle, the form drops away, and a wave of the
+     clinic's own colour fills the screen and opens on the next page.
+     Colours from the theme (--green-700 is the clinic's primary). */
+  .login-go { position:relative; height:46px; display:flex; align-items:center; justify-content:center;
+    margin-inline:auto; overflow:hidden;
+    transition: width .3s cubic-bezier(.65,0,.35,1), border-radius .3s cubic-bezier(.65,0,.35,1),
+                padding .3s cubic-bezier(.65,0,.35,1), box-shadow .3s ease; }
+  .login-go__lbl { display:inline-flex; align-items:center; gap:6px; white-space:nowrap; transition: opacity .1s linear; }
+  .login-go__spin { position:absolute; inset:0; margin:auto; width:20px; height:20px; opacity:0;
+    transition: opacity .15s linear .15s; }
+  [data-morph="busy"] .login-go, [data-morph="out"] .login-go {
+    width:46px; border-radius:999px; padding:0; box-shadow:0 8px 22px color-mix(in srgb, var(--green-700) 45%, transparent); }
+  [data-morph="busy"] .login-go__lbl, [data-morph="out"] .login-go__lbl { opacity:0; }
+  [data-morph="busy"] .login-go__spin { opacity:1; }
+  [data-morph="out"] .login-go__spin { opacity:0; transition-delay:0s; }
+  /* The form drops 20px and fades, one row after the other; the brand rises. */
+  #login-form > :not(.login-go), .auth-lang, .login-said {
+    transition: opacity .25s ease, transform .25s ease; }
+  [data-morph="out"] #login-form > :not(.login-go), [data-morph="out"] .auth-lang, [data-morph="out"] .login-said {
+    opacity:0; transform:translateY(20px); }
+  [data-morph="out"] #login-form > :nth-child(3) { transition-delay:.04s; }
+  [data-morph="out"] #login-form > :nth-child(4) { transition-delay:.08s; }
+  [data-morph="out"] .auth-lang { transition-delay:.12s; }
+  .auth-card .brand { transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+  [data-morph="out"] .brand { transform: translateY(-14px) scale(1.06); }
+  /* A wrong password: the circle opens back into the button, and it shakes once. */
+  [data-morph="no"] .login-go { animation: login-shake .4s cubic-bezier(.36,.07,.19,.97) .3s; }
+  @keyframes login-shake { 20%,60% { transform:translateX(-6px); } 40%,80% { transform:translateX(6px); } }
+  .login-said { margin-bottom:12px; animation: gc-slide-down .3s ease both; }
+  .login-said[hidden] { display:none !important; }   /* .flash would show it empty */
+  /* The wave: the clinic's colour spreading from the button, a lighter
+     crest just ahead of it. */
+  .login-wave { position:fixed; inset:0; z-index:9999; pointer-events:none; background:var(--green-700); }
+  .login-wave--crest { background:color-mix(in srgb, var(--green-700) 55%, #fff); }
+  @media (prefers-reduced-motion: reduce) {
+    .login-go, .login-go__lbl, .login-go__spin, #login-form > *, .auth-lang, .auth-card .brand { transition:none !important; }
+    [data-morph="no"] .login-go { animation:none; }
+  }
 </style>
+{% endblock %}
+
+{% block scripts %}
+<script>
+/* The sign-in, with its transition. The form still posts itself, with its
+   token, to the same address; the server answers this button in JSON
+   (auth.routes._for_the_morph) so the page can play the wave before it
+   goes. Anything unexpected (an old token, too many tries, no network)
+   falls back to the plain post, and the page says it as always. */
+(function () {
+  const form = document.getElementById('login-form');
+  const card = document.getElementById('login-card');
+  const btn = document.getElementById('login-go');
+  const said = document.getElementById('login-said');
+  if (!form || !window.fetch) return;
+  const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+  let busy = false;
+
+  function wave() {
+    // From the circle's middle to the farthest corner.
+    const r = btn.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 40;
+    const layers = ['login-wave login-wave--crest', 'login-wave'].map((cls) => {
+      const el = document.createElement('div');
+      el.className = cls;
+      el.style.clipPath = 'circle(23px at ' + x + 'px ' + y + 'px)';
+      document.body.appendChild(el);
+      return el;
+    });
+    const spread = (el, delay) => el.animate(
+      [{ clipPath: 'circle(23px at ' + x + 'px ' + y + 'px)' },
+       { clipPath: 'circle(' + far + 'px at ' + x + 'px ' + y + 'px)' }],
+      { duration: 600, delay: delay, easing: 'cubic-bezier(.7,0,.3,1)', fill: 'forwards' });
+    spread(layers[0], 0);
+    return spread(layers[1], 90).finished;
+  }
+
+  form.addEventListener('submit', async function (e) {
+    if (busy) { e.preventDefault(); return; }
+    e.preventDefault();
+    busy = true;
+    said.hidden = true;
+    const old = document.getElementById('flashes');
+    if (old) old.remove();
+    card.dataset.morph = 'busy';
+    const began = performance.now();
+    let answer = null;
+    try {
+      const resp = await fetch(form.action, { method: 'POST', body: new FormData(form),
+        headers: { 'X-Login-Morph': '1', 'Accept': 'application/json' }, credentials: 'same-origin' });
+      if ((resp.headers.get('content-type') || '').indexOf('json') !== -1) answer = await resp.json();
+    } catch (err) {
+      answer = { ok: false, message: card.dataset.offline };
+    }
+    if (!answer) { form.submit(); return; }   // the page's own way
+    // The circle gets its moment — no more: people sign in several times a day.
+    const wait = (still ? 0 : 900) - (performance.now() - began);
+    if (wait > 0) await pause(wait);
+    if (answer.ok) {
+      try { sessionStorage.setItem('gc-login-wave', '1'); } catch (err) {}
+      if (!still) {
+        card.dataset.morph = 'out';
+        await pause(220);
+        await wave();
+      }
+      window.location.assign(answer.next);
+      return;
+    }
+    said.querySelector('.flash__msg').textContent = answer.message || card.dataset.offline;
+    said.className = 'flash flash--' + (['danger', 'warning', 'info'].indexOf(answer.category) !== -1 ? answer.category : 'danger') + ' login-said';
+    said.hidden = false;
+    card.dataset.morph = 'no';
+    const pw = document.getElementById('password');
+    pw.value = '';
+    pw.focus();
+    busy = false;
+  });
+})();
+</script>
 {% endblock %}

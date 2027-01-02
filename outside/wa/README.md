@@ -33,7 +33,7 @@ the App Secret. See `docs/plans/CONNECTHUB_PLAN.md` §13.
 | Route | Who | What |
 |---|---|---|
 | `GET /meta` | Meta | the `hub.challenge` handshake |
-| `POST /meta` | Meta | a delivery, kept as it came (403 without a signature header) |
+| `POST /meta` | Meta | a delivery, kept as it came (403 without a signature header). Only Meta's own networks (AS32934, AS63293, AS54115) use the main queue; anything else waits in a small side lane (50 waiting, 10 a minute from one address), so fake deliveries can't fill the queue |
 | `GET /api/events` | program (key) | what waits, oldest first, 200 at a time |
 | `POST /api/events/done` | program (key) | `{ids}` — kept there, so deleted here |
 | `PUT /api/config` | program (key) | `{verify_token}` |

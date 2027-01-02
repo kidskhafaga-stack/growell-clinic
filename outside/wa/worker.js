@@ -37,6 +37,28 @@ const MAX_WAITING = 1000;
 const KEEP_DAYS = 7;
 const PAGE = 200;
 
+// Only Meta's own networks send real deliveries (Facebook's AS32934, AS63293
+// and AS54115). Anything from elsewhere may be forged: it waits in a small
+// lane of its own (MAX_OTHER, OTHER_PER_MINUTE from one address), so a flood
+// of fake deliveries can never fill the queue Meta's real ones use. The
+// program still checks every signature itself, in both lanes.
+const META_ASNS = new Set([32934, 63293, 54115]);
+const MAX_OTHER = 50;
+const OTHER_PER_MINUTE = 10;
+const otherSeen = new Map();
+function laneOf(req) {
+  const asn = Number(req.cf && req.cf.asn);
+  return META_ASNS.has(asn) ? 'meta' : 'other';
+}
+function tooFast(ip) {
+  const minute = Math.floor(Date.now() / 60000);
+  const key = ip + ' ' + minute;
+  const n = (otherSeen.get(key) || 0) + 1;
+  otherSeen.set(key, n);
+  if (otherSeen.size > 5000) for (const k of otherSeen.keys()) if (!k.endsWith(' ' + minute)) otherSeen.delete(k);
+  return n > OTHER_PER_MINUTE;
+}
+
 // The tables are made on first use, so a new clinic has nothing to run by
 // hand. `env.DB` is the few D1-style calls below, over the Durable Object's
 // SQLite (sqlDb) — or, in the test, over node:sqlite.
@@ -46,13 +68,17 @@ function db(env) {
     ready = env.DB.batch([
       env.DB.prepare('CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, at TEXT NOT NULL, sig TEXT NOT NULL, body TEXT NOT NULL)'),
       env.DB.prepare('CREATE TABLE IF NOT EXISTS config (k TEXT PRIMARY KEY, v TEXT NOT NULL)'),
-    ]).catch((e) => { ready = null; throw e; });
+    ]).then(() => env.DB.prepare("ALTER TABLE events ADD COLUMN lane TEXT NOT NULL DEFAULT 'meta'").run()
+      .catch(() => { /* the column is there already */ }))
+      .catch((e) => { ready = null; throw e; });
   }
   return ready.then(() => env.DB);
 }
 
-async function waitingCount(d) {
-  const row = await d.prepare('SELECT COUNT(*) AS n FROM events').first();
+async function waitingCount(d, lane) {
+  const row = lane
+    ? await d.prepare('SELECT COUNT(*) AS n FROM events WHERE lane = ?').bind(lane).first()
+    : await d.prepare('SELECT COUNT(*) AS n FROM events').first();
   return row ? Number(row.n) : 0;
 }
 
@@ -208,6 +234,13 @@ export class Relay {
 export default {
   async fetch(req, env) {
     const path = new URL(req.url).pathname.replace(/\/+$/, '') || '/';
+    if (path === '/meta' && req.method === 'POST') {
+      // Written here, over anything the sender put, so the queue can trust them.
+      const h = new Headers(req.headers);
+      h.set('X-Relay-Lane', laneOf(req));
+      h.set('X-Relay-IP', req.headers.get('CF-Connecting-IP') || 'unknown');
+      req = new Request(req, { headers: h });
+    }
     if (!env.DB && env.RELAY && (path === '/meta' || path.startsWith('/api/'))) {
       return env.RELAY.get(env.RELAY.idFromName('clinic')).fetch(req);
     }
@@ -252,10 +285,12 @@ async function handle(req, env) {
       if (!/^sha256=[0-9a-f]{64}$/.test(sig)) return new Response('', { status: 403 });
       const body = await readBody(req);
       if (!body) return new Response('', { status: 413 });
+      const lane = req.headers.get('X-Relay-Lane') === 'meta' ? 'meta' : 'other';
+      if (lane === 'other' && tooFast(req.headers.get('X-Relay-IP') || 'unknown')) return new Response('', { status: 429 });
       const d = await db(env);
-      if ((await waitingCount(d)) >= MAX_WAITING) return new Response('', { status: 503 });
-      await d.prepare('INSERT INTO events (id, at, sig, body) VALUES (?, ?, ?, ?)')
-        .bind(newId(), new Date().toISOString(), sig, b64(body)).run();
+      if ((await waitingCount(d, lane)) >= (lane === 'meta' ? MAX_WAITING : MAX_OTHER)) return new Response('', { status: 503 });
+      await d.prepare('INSERT INTO events (id, at, sig, body, lane) VALUES (?, ?, ?, ?, ?)')
+        .bind(newId(), new Date().toISOString(), sig, b64(body), lane).run();
       return json({ ok: true });
     }
 

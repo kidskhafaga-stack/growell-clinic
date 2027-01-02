@@ -44,7 +44,9 @@ EVERY_PAGE = ("facility_configured", "clinic_timezone", "update_check",
               "complaint_contact_hours", "complaint_close_days",
               # The doctor's apology (SERVICE_DESK_PLAN): the bell counts the
               # families to call only while it is on.
-              "apology_mode")
+              "apology_mode",
+              # The doctor's own message (رسائل الأطباء): the same.
+              "doctor_note_mode")
 _EVERY_PAGE = "settings:every_page"
 
 

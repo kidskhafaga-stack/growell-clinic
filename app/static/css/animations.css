@@ -132,3 +132,15 @@
   }
   [data-reveal] { opacity: 1; transform: none; }
 }
+
+/* ---------- After the sign-in's wave (auth/login.html) ----------
+   The clinic's colour covers the new page and draws back upward with a
+   soft, rounded edge, like the wave going out the way it came in. */
+.gc-wave-back {
+  position: fixed; inset: -2px 0 auto 0; height: calc(100vh + 80px); z-index: 9999;
+  pointer-events: none; background: var(--green-700);
+  border-radius: 0 0 50% 50% / 0 0 80px 80px;
+  transform: translateY(0);
+  transition: transform .6s cubic-bezier(.7,0,.3,1);
+}
+.gc-wave-back.is-going { transform: translateY(calc(-100% - 10px)); }
