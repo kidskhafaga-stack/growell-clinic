@@ -42,6 +42,10 @@ NOT_READ = {
     ("YELLOWFEVER", "Stamaril"), ("MENACWY", "Mencevax"),
     # WHO-prequalified; its label is on WHO's prequalification site.
     ("TYPHOID", "Typbar TCV"),
+    # Added 1 Jan 2027 from the owner's brief. The FDA label is linked on the
+    # brand (`source_url`), but its age sentence has not been copied here
+    # yet — a quote nobody read would be worse than this line.
+    ("MENACWY", "MenQuadfi"),
 }
 
 

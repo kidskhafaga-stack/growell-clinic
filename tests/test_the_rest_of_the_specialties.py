@@ -256,8 +256,12 @@ def test_a_reading_from_each_new_panel_survives_a_save(desk):
     for key, panel in _panels().items():
         # A retired box is not asked and not saved (the eye panel's single
         # boxes, split by eye on 8 Dec 2026) — the first one still taken.
+        # A box asked only after another answer (``show_if`` — the second
+        # heart defect's size, 2 Jan 2027) is not saved without that answer,
+        # on purpose; the first box asked of everyone is taken.
         number = next((f for f in panel["fields"]
-                       if f["type"] == "number" and not f.get("retired")), None)
+                       if f["type"] == "number" and not f.get("retired")
+                       and not f.get("show_if")), None)
         if number:
             one_each[f"m_{number['code']}"] = "3"
 

@@ -3916,7 +3916,9 @@
     "new_rating_n": "{count} new ratings arrived",
     "open_ratings": "See the ratings",
     "wa_templates_approved": "Meta approved {count} message templates — they now send on their own",
-    "wa_templates_rejected": "Meta rejected {count} message templates — they need editing"
+    "wa_templates_rejected": "Meta rejected {count} message templates — they need editing",
+    "wa_budget_near": "WhatsApp costs this month reached {count}% of the budget",
+    "wa_budget_over": "WhatsApp costs passed the month's budget ({count}%)"
   },
   "analytics": {
     "title": "Patient analytics",
@@ -4562,7 +4564,10 @@
     "file_whatsapp_only": "Files go on WhatsApp only for now — this conversation is on another channel.",
     "file_sent_label": "Sent to the family on WhatsApp",
     "file_attach_by_hand": "The chat is open — attach the file ({name}) yourself before sending.",
-    "siblings_one_thread": "One number writing about more than one child — their conversations are together here, each message with the child's name:"
+    "siblings_one_thread": "One number writing about more than one child — their conversations are together here, each message with the child's name:",
+    "side_conv": "Conversation",
+    "note_staff": "staff only, never sent",
+    "link_short": "Pick the child: this conversation, and every later message, moves onto their file."
   },
   "journal": {
     "title": "Journal",
@@ -5590,7 +5595,7 @@
     "msg_investigate": "The result has been reviewed, and one more test is needed:"
   },
   "triage": {
-    "topic": "topic",
+    "topic": "Topic",
     "topic_none": "— not set —",
     "topic_urgent": "urgent",
     "topic_result": "result",
@@ -9429,7 +9434,12 @@
     "export": "Full FHIR file",
     "export_hint": "The child's whole record as a FHIR R4 file — for the hospital or whoever asked. Recorded in the audit log.",
     "ips": "IPS summary",
-    "ips_hint": "International Patient Summary: problems, allergies, current medicines, immunisations and results — for a hospital meeting the child for the first time. Recorded in the audit log."
+    "ips_hint": "International Patient Summary: problems, allergies, current medicines, immunisations and results — for a hospital meeting the child for the first time. Recorded in the audit log.",
+    "menu_group": "For another hospital or doctor",
+    "menu_ips": "Child's summary",
+    "menu_ips_sub": "Allergies, conditions, medicines, vaccines — one page",
+    "menu_full": "The whole file",
+    "menu_full_sub": "Everything, in the format hospital systems read (FHIR)"
   },
   "arrival": {
     "marked": "And marked arrived — now in the waiting queue.",
@@ -15185,7 +15195,9 @@
     "id_telegram_id": "Telegram id",
     "id_facebook_user": "Facebook account (from a comment)",
     "id_tiktok_uid": "TikTok id",
-    "id_tiktok_conversation": "TikTok conversation"
+    "id_tiktok_conversation": "TikTok conversation",
+    "thread_short": "Asking but not ready to book? Log it so nobody forgets.",
+    "log_btn": "Log"
   },
   "channels": {
     "how_parents_page": "The parents' page outside the clinic: families ask for a certificate, a report or an appointment there, and their requests reach «Parents' requests» by themselves once the page is connected.",
@@ -19040,7 +19052,8 @@
     "err_no_name": "Write the operation's name.",
     "err_no_date": "Write the date of the operation.",
     "err_bad_date": "The date could not be read.",
-    "err_future": "The date is after today — a planned operation goes in the panel's «Planned procedure» box."
+    "err_future": "The date is after today — a planned operation goes in the panel's «Planned procedure» box.",
+    "menu": "Past operations"
   },
   "metabolic": {
     "title": "Newborn screen and emergency plan",
@@ -19732,7 +19745,12 @@
     "reset": "Clear the code (phone lost) — they set it up again at their next sign-in",
     "reset_short": "Clear code",
     "reset_confirm": "This user's code and emergency codes will be removed and they will set the code up again. Sure?",
-    "reset_done": "The code was cleared — they will set it up again at their next sign-in"
+    "reset_done": "The code was cleared — they will set it up again at their next sign-in",
+    "checking": "Checking the code…",
+    "ok": "Done — the code is right, opening the program",
+    "timer": "The code changes every 30 seconds — {s} seconds left",
+    "timer_low": "The code is about to change — if you can't make it, wait for the next one",
+    "offline": "The server isn't answering — check the network and try again"
   },
   "cardio_rules": {
     "active": "Approved rules: version {v}",
@@ -20931,7 +20949,7 @@
     "mode_approve": "Reception approves",
     "mode_approve_hint": "The program answers «your request arrived» and the request waits on «Parents' requests» until someone presses «Send the link».",
     "words_hint": "What the program understands:",
-    "site_hint": "The website's «Get your page link» button opens WhatsApp on this message:",
+    "site_hint": "Families may write just the two words, or a sentence that asks for the link, like the one below. On the website, make the button open the clinic's WhatsApp with this sentence ready:",
     "manual_warn": "WhatsApp is on «manual» in the program, so nothing is answered on its own: every request will wait for reception.",
     "list_title": "Link requests from WhatsApp",
     "list_hint": "«Send the link» puts the family page up and sends it to the same number. A number not on file: link it to the child from the inbox or correct the parent's number, then «Look again».",
@@ -21060,5 +21078,81 @@
     "from": "from the {kind}",
     "pick": "This date",
     "no_row": "No row in the rules for it"
+  },
+  "wa_costs": {
+    "title": "WhatsApp costs",
+    "lead": "Meta bills the clinic in dollars for each template it sends. The program counts what went out, prices it with your prices, turns it into pounds and adds the bank's fee.",
+    "to_connection": "WhatsApp connection",
+    "prev": "Previous month",
+    "next": "Next month",
+    "need_prices": "Enter the price per message in dollars and the dollar rate in the settings below to see the amount in pounds. Until then the program only counts the messages.",
+    "meta_prices": "Meta's prices",
+    "not_cloud": "Sending is not through the WhatsApp Cloud API at the moment, so nothing is charged. WhatsApp links you press by hand are free.",
+    "month_total": "This month",
+    "egp": "EGP",
+    "charged": "Paid messages",
+    "of_sent": "of {n} sent",
+    "free": "Free messages",
+    "free_hint": "Replies within 24 hours of the family writing",
+    "forecast": "Expected in the next {days} days",
+    "forecast_hint": "{n} messages queued, at full price",
+    "budget_line": "{spent} EGP spent of a {budget} EGP budget",
+    "budget_near": "The month's budget is nearly spent.",
+    "budget_over": "The month's budget is spent.",
+    "paused_now": "Occasion messages (birthdays and recalls) are on hold and come out as a link to send by hand.",
+    "by_type": "Type by type",
+    "none_yet": "No messages went through Meta this month.",
+    "col_type": "Type",
+    "col_sent": "Sent",
+    "col_charged": "Paid",
+    "col_free": "Free",
+    "col_share": "Of the bill",
+    "marketing": "Marketing",
+    "heavy": "Costs the most",
+    "heavy_advice": "«{kind}» takes the biggest part of the bill. If it isn't bringing results, set it to manual or send it less often.",
+    "to_types": "Notification types",
+    "ask_meta": "Get Meta's figure",
+    "ask_meta_hint": "The real bill from the Meta account, to compare with the program's count.",
+    "meta_said": "Meta says: {count} messages for ${usd} (about {egp} EGP with the fee).",
+    "meta_err": "Meta did not give a figure ({why}).",
+    "meta_err_not_connected": "WhatsApp is not connected to the Cloud API yet.",
+    "meta_err_network": "No connection to Meta right now. Try again in a while.",
+    "save_title": "How to save",
+    "tip_window": "Replying to a family within 24 hours of their last message is free, and so is an appointment reminder sent while those 24 hours are open.",
+    "tip_marketing": "Birthdays and recalls are «marketing», the dearest kind. Send them to families who answer, and stop them if they don't bring visits.",
+    "tip_cap": "The daily message cap under «WhatsApp connection» puts a ceiling on the cost.",
+    "tip_manual": "Any type can be set to manual under «Notification types»: it comes out as a WhatsApp link you send by hand, at no cost.",
+    "settings": "Prices and budget",
+    "settings_hint": "Prices are dollars per message, from Meta's price page for Egypt. Meta changes them every few months, so check them.",
+    "price_marketing": "Marketing message price (USD)",
+    "price_utility": "Utility message price (USD)",
+    "rate": "Dollar rate in pounds",
+    "fee": "Bank transfer fee (%)",
+    "budget": "Monthly budget (EGP)",
+    "notify": "Who gets the warning",
+    "notify_admin_doctor": "The admin and the doctors",
+    "notify_admin": "The admin only",
+    "pause": "When the budget is spent, hold automatic occasion messages (birthdays and recalls) until next month. Reminders and the survey carry on.",
+    "saved": "Prices and budget saved.",
+    "kind_approved": "Template from the conversations",
+    "kind_feedback_reply": "Quick survey follow-up",
+    "kind_other": "Other"
+  },
+  "vrules": {
+    "title": "Age rules for each trade name",
+    "hint": "Some products have a schedule that depends on the child's age at the first dose. These rules are turned on or off together for the whole product.",
+    "on": "On",
+    "off": "Off",
+    "part": "{on} of {total} on",
+    "count": "{n} rules",
+    "off_note": "Off until the doctors review the table and approve it. Until then the product follows one dose from two years, as before.",
+    "sources": "Sources:",
+    "turn_on": "Turn the rules on",
+    "turn_off": "Turn the rules off",
+    "confirm_on": "Have the doctors reviewed and approved the table? Once on, the coming doses are scheduled by these rules.",
+    "turned_on": "{brand} rules are on.",
+    "turned_off": "{brand} rules are off.",
+    "not_allowed": "Only a doctor or the manager can turn rules on.",
+    "confirm_off": "Once off, the coming doses go back to the product's plain schedule. Turn them off?"
   }
 }

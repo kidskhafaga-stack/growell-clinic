@@ -37,6 +37,8 @@ EVERY_PAGE = ("facility_configured", "clinic_timezone", "update_check",
               # and the update the last launch found (`updates.remembered`).
               "alert_failed_burst", "alert_device_locked", "alert_new_device", "alert_after_hours",
               "update_pending",
+              # The WhatsApp budget the bell checks (``utils/wa_costs``).
+              "wa_cost",
               # The complaints book's two times, read by the same rebuild —
               # the room the ratings («تقييم جديد», utils/rating_bell) need.
               "complaint_contact_hours", "complaint_close_days")
