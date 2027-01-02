@@ -27,7 +27,7 @@ MODES = ("off", "auto", "approve")
 
 #: What a family may write. Compared after :func:`_norm`, so «بوابة الاهل»,
 #: «بوابه الأهل 🙏» and «Parents portal» all count; a sentence that merely
-#: contains the words does not (it is a question for a person).
+#: contains the words does not, unless it also asks for the link (below).
 WORDS = ("بوابة الأهل", "صفحة الأهل", "رابط صفحة الأهل", "رابط الصفحة", "لينك الصفحة",
          "parents portal", "parent portal", "portal")
 
@@ -49,8 +49,34 @@ def _norm(text):
 _KEYS = {_norm(w) for w in WORDS}
 
 
+#: The sentence the website's button writes for the family (the owner, 28
+#: Dec: «ماتبقاش مكتوبة كلمة بوابة الأهل بس» — a polite message, not two words).
+SITE_MESSAGE = {
+    "ar": "السلام عليكم 🌷 من فضلكم ابعتولي رابط بوابة الأهل لملف طفلي على الرقم ده. شكراً",
+    "en": "Hello 🌷 Please send me the link to my child's page on the parents' portal, to this number. Thank you",
+}
+
+#: A longer message counts when it names the portal *and* asks for it: «من
+#: فضلكم ابعتولي رابط بوابة الأهل». «بوابة الأهل مش بتفتح معايا» names it and
+#: asks for nothing — that one is for a person.
+_PORTAL = tuple(_norm(w) for w in ("بوابة الأهل", "صفحة الأهل", "صفحة طفلي", "parents portal",
+                                    "parents' portal", "child's page"))
+_ASKING = tuple(_norm(w) for w in ("رابط", "لينك", "ابعت", "ابعتو", "ابعتولي", "ابعتلي", "ارسال",
+                                    "ارسلو", "ارسل", "عايز", "عايزه", "محتاج", "محتاجه", "نرجو",
+                                    "ممكن", "link", "send"))
+
+
 def is_ask(text):
-    return bool(text) and len(text) <= 60 and _norm(text) in _KEYS
+    if not text:
+        return False
+    norm = _norm(text)
+    if len(text) <= 60 and norm in _KEYS:
+        return True
+    if len(text) > 200:
+        return False
+    words = set(norm.split())
+    return (any(p in norm for p in _PORTAL)
+            and any((w in words) if " " not in w else (w in norm) for w in _ASKING))
 
 
 def mode():

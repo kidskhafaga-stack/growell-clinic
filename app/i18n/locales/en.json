@@ -20949,7 +20949,7 @@
     "mode_approve": "Reception approves",
     "mode_approve_hint": "The program answers «your request arrived» and the request waits on «Parents' requests» until someone presses «Send the link».",
     "words_hint": "What the program understands:",
-    "site_hint": "The website's «Get your page link» button opens WhatsApp on this message:",
+    "site_hint": "Families may write just the two words, or a sentence that asks for the link, like the one below. On the website, make the button open the clinic's WhatsApp with this sentence ready:",
     "manual_warn": "WhatsApp is on «manual» in the program, so nothing is answered on its own: every request will wait for reception.",
     "list_title": "Link requests from WhatsApp",
     "list_hint": "«Send the link» puts the family page up and sends it to the same number. A number not on file: link it to the child from the inbox or correct the parent's number, then «Look again».",
