@@ -382,6 +382,41 @@ def seed_vaccines():
     return created
 
 
+# Where a trade name's age rules come from, shown next to them on the
+# vaccine's schedules screen so the doctor approving them can read the same
+# pages. ``{brand name: [(label, url)]}``.
+RULE_SOURCES = {
+    "MenQuadfi": [
+        ("FDA — MenQuadfi label", "https://www.fda.gov/media/137306/download"),
+        ("CDC — child and adolescent schedule notes",
+         "https://www.cdc.gov/vaccines/hcp/imz-schedules/child-adolescent-notes.html"),
+        ("MMWR 75(1)", "https://www.cdc.gov/mmwr/volumes/75/wr/mm7501a2.htm"),
+    ],
+}
+
+
+def brand_rules(vaccine):
+    """``[{brand, templates, on, total, sources}]`` — each trade name of this
+    vaccine that carries age rules of its own, and whether they are on.
+
+    One switch for a brand's rules rather than one per row, because they are
+    approved together: six MenQuadfi rows half on would be a table nobody
+    wrote."""
+    out = []
+    for brand in vaccine.brands:
+        rows = [t for t in vaccine.schedule_templates
+                if t.brand_id == brand.id and not t.is_catch_up
+                and (t.start_age_min_months is not None
+                     or t.start_age_max_months is not None)]
+        if not rows:
+            continue
+        on = sum(1 for t in rows if t.is_active)
+        out.append({"brand": brand, "templates": rows, "on": on,
+                    "total": len(rows),
+                    "sources": RULE_SOURCES.get(brand.name, [])})
+    return out
+
+
 # WHO routine positions (recommended age in months, min interval days) for the
 # optional vaccines where WHO's routine schedule is well established and differs
 # from a common manufacturer leaflet. Authored *for the doctor to review* — the
@@ -850,6 +885,65 @@ _AGE_BANDED = {
          "brand": "Nimenrix",
          "label": "Nimenrix — بدء 12 شهر فأكثر: جرعة واحدة — للمراجعة",
          "doses": [(12, None)]},
+
+        # MenQuadfi, from the clinic's own table (1 Jan 2027), checked against
+        # the FDA label, the CDC notes and MMWR 75(1) — see `RULE_SOURCES`.
+        #
+        # Three things are different from the three above, and each is why:
+        #
+        # **Seeded off** (`active: False`). The table goes to the doctors
+        # first; until they approve it a MenQuadfi child follows the single
+        # dose from two years, exactly as before. The manager turns the
+        # rules on from the vaccine's schedules screen.
+        #
+        # **Matched on the family's first dose** (`match_on: family`). A
+        # child who had Menactra at ten months and MenQuadfi after it is a
+        # child who started ACWY at ten months — the Menactra dose counts,
+        # and the rest follow MenQuadfi's rules from that age. The trade
+        # name's own first dose would have put them on a different row.
+        #
+        # **The adolescent doses are part of the course.** A last dose before
+        # ten years is followed by one at eleven; a dose from ten to under
+        # sixteen by a booster at sixteen, eight weeks after at the least; a
+        # dose from sixteen ends it. Written into each row by the age it
+        # starts at, because every row but the last two ends before ten.
+        #
+        # The ages between infant doses are floors that never bind: the
+        # second and third doses are due eight weeks after the one before,
+        # which the table states, and an age a week later would have moved
+        # them. The recommended age of the second dose of the 12–23 row is 14
+        # months for the same reason — 90 days after a first dose at twelve
+        # months is always later.
+        {"code": "MCV4-MENQUADFI-INF", "min": 1, "max": 5, "sort_order": 8,
+         "brand": "MenQuadfi", "match_on": "family", "active": False,
+         "label": "MenQuadfi — بدء 6 أسابيع–5 شهور: 4 جرعات، "
+                  "ثم 11 سنة و16 سنة — للمراجعة",
+         "doses": [(2, None), (3, 56), (5, 56), (12, 56), (132, None),
+                   (192, 56)]},
+        {"code": "MCV4-MENQUADFI-6M", "min": 6, "max": 11, "sort_order": 9,
+         "brand": "MenQuadfi", "match_on": "family", "active": False,
+         "label": "MenQuadfi — بدء 6–11 شهر: جرعتان، الثانية بعد 90 يوم "
+                  "ومن 12 شهر، ثم 11 و16 سنة — للمراجعة",
+         "doses": [(6, None), (12, 90), (132, None), (192, 56)]},
+        {"code": "MCV4-MENQUADFI-12M", "min": 12, "max": 23, "sort_order": 10,
+         "brand": "MenQuadfi", "match_on": "family", "active": False,
+         "label": "MenQuadfi — بدء 12–23 شهر: جرعتان بفاصل 90 يوم، "
+                  "ثم 11 و16 سنة — للمراجعة",
+         "doses": [(12, None), (14, 90), (132, None), (192, 56)]},
+        {"code": "MCV4-MENQUADFI-2Y", "min": 24, "max": 119, "sort_order": 11,
+         "brand": "MenQuadfi", "match_on": "family", "active": False,
+         "label": "MenQuadfi — بدء سنتين لأقل من 10 سنين: جرعة، "
+                  "ثم 11 و16 سنة — للمراجعة",
+         "doses": [(24, None), (132, None), (192, 56)]},
+        {"code": "MCV4-MENQUADFI-10Y", "min": 120, "max": 191, "sort_order": 12,
+         "brand": "MenQuadfi", "match_on": "family", "active": False,
+         "label": "MenQuadfi — بدء 10 لأقل من 16 سنة: جرعة، ثم منشّطة عند "
+                  "16 سنة بعد 8 أسابيع على الأقل — للمراجعة",
+         "doses": [(120, None), (192, 56)]},
+        {"code": "MCV4-MENQUADFI-16Y", "min": 192, "max": None, "sort_order": 13,
+         "brand": "MenQuadfi", "match_on": "family", "active": False,
+         "label": "MenQuadfi — بدء 16 سنة فأكثر: جرعة واحدة — للمراجعة",
+         "doses": [(192, None)]},
     ],
     # Influenza, where "one dose a year" is right for almost everybody and
     # wrong for the child in front of you having their first ever flu shot: a
@@ -927,7 +1021,8 @@ def _seed_template(vaccine, *, code, source, label, doses, is_catch_up=False,
                    first_gap_max_days=None, previous_doses_min=None,
                    previous_doses_max=None, match_age_on="start",
                    starts_fresh=False, needs_review=False,
-                   first_gap_min_months=None, first_gap_max_months=None):
+                   first_gap_min_months=None, first_gap_max_months=None,
+                   is_active=True):
     """Create one seeded schedule template if a seeded one of the same
     (code, source) isn't already there. ``doses`` is a list of
     ``(recommended_age_months, min_interval_days)`` tuples. Returns 1 if a new
@@ -951,6 +1046,7 @@ def _seed_template(vaccine, *, code, source, label, doses, is_catch_up=False,
         match_age_on=match_age_on,
         starts_fresh=starts_fresh,
         needs_review=needs_review,
+        is_active=is_active,
     )
     db.session.add(tpl)
     db.session.flush()
@@ -1045,7 +1141,10 @@ def seed_vaccine_schedules():
                 previous_doses_max=band.get("previous_max"),
                 match_age_on=band.get("match_on", "start"),
                 starts_fresh=band.get("catch_up", False),
-                needs_review=band.get("review", False))
+                needs_review=band.get("review", False),
+                # Off until the doctors approve it (MenQuadfi). Only at
+                # creation: a rule the manager turned on stays on.
+                is_active=band.get("active", True))
 
         # Catch-up skeleton for multi-dose, non-seasonal, non-on-demand vaccines.
         if len(ages) > 1 and not vaccine.is_seasonal and not vaccine.on_demand:
@@ -1260,6 +1359,11 @@ def _course_start(bands, brand_first, given_dates):
     why HPV still locks at its own first dose.
     """
     course_first = min((d for d in given_dates.values() if d), default=None)
+    # …unless the trade name's rules say otherwise. MenQuadfi's table counts
+    # the family's first ACWY dose, whatever was in the vial — see the
+    # MenQuadfi rows in `_AGE_BANDED`.
+    if bands and bands[0].get("match_on") == "family":
+        return course_first
     if bands and bands[0]["brand_id"] is not None and brand_first is not None:
         return brand_first
     return course_first
@@ -1602,6 +1706,14 @@ def _banded_templates():
         if not rows:
             return out
         doses, rules = {}, {}
+        # A gap in days on its own is read only for the rows that ask for it.
+        # Every older band has carried one (Menveo's 60, Menactra's 90) and
+        # none was ever applied — the vaccine's interval was — so reading them
+        # now would move courses nobody asked to move. MenQuadfi's table
+        # states its spacing in days ("eight weeks", "90 days") and its worked
+        # examples need them, so its rows — the family-matched ones — read
+        # theirs.
+        by_days = {t.id for t in rows if t.match_age_on == "family"}
         for row in (VaccineScheduleDose.query
                     .filter(VaccineScheduleDose.template_id.in_(
                         [t.id for t in rows]))
@@ -1617,6 +1729,8 @@ def _banded_templates():
                 ("latest_age", "latest_age_months"),
                 ("latest_after", "latest_after_months"))
                 if getattr(row, attr, None) is not None}
+            if row.template_id in by_days and row.min_interval_days is not None:
+                rule["iv_days"] = row.min_interval_days
             if rule:
                 if row.min_interval_days is not None:
                     rule["iv_days"] = row.min_interval_days

@@ -73,6 +73,13 @@ def resolve_provider(cfg, template_type=None):
         tpl = template_for(template_type)
         if tpl is not None and tpl.send_mode != "auto":
             return "web"
+        if (cfg.get("provider") or "web") == "cloud_api":
+            try:
+                from app.utils import wa_costs
+                if wa_costs.paused(template_type):
+                    return "web"
+            except Exception:  # noqa: BLE001 - money never breaks a send
+                pass
     return cfg.get("provider") or "web"
 
 
@@ -370,8 +377,11 @@ def _dispatch(log, cfg):
             ok, err, msg_id = _send_cloud_template(cfg, phone, link["tpl"], values)
             if ok:
                 log.body = wa_templates.fill(link["tpl"]["body"], values) or body
+                log.billing = _billing(log.template_type, link["tpl"].get("name"), phone)
         else:
             ok, err, msg_id = _send_cloud(cfg, phone, body, image_url)
+            if ok:
+                log.billing = "service"
         log.status, log.error = ("sent", None) if ok else ("failed", err)
         # "sent" is the weakest of the three words this row can carry: it means
         # the provider took it, nothing more. The id is what lets a delivery
@@ -488,8 +498,20 @@ def send_approved(tpl, values, to_phone, patient_id=None, user_id=None,
     ok, err, msg_id = _send_cloud_template(cfg, phone, tpl, values)
     log.status, log.error = ("sent", None) if ok else ("failed", err)
     log.provider_msg_id = msg_id
+    if ok:
+        log.billing = _billing(None, tpl.get("name"), phone)
     log.sent_at = datetime.utcnow()
     return log
+
+
+def _billing(template_type, template_name, phone):
+    """How Meta bills a template that just left (``utils/wa_costs``) — never
+    the reason a message that went out is recorded as failed."""
+    try:
+        from app.utils import wa_costs
+        return wa_costs.billing_for(template_type, template_name, phone)
+    except Exception:  # noqa: BLE001
+        return "utility"
 
 
 def _send_cloud_template(cfg, phone, tpl, values):
@@ -770,6 +792,8 @@ def send_buttons(body, to_phone, buttons, patient_id=None, template_type=None, u
         ok = 200 <= status < 300
         log.status, log.error = ("sent", None) if ok else ("failed", f"http_{status}")
         log.provider_msg_id = _cloud_msg_id(raw) if ok else None
+        if ok:
+            log.billing = "service"
     except Exception as exc:  # noqa: BLE001 - network/credential failure
         log.status, log.error = "failed", str(exc)[:180]
     log.sent_at = datetime.utcnow()

@@ -496,6 +496,9 @@ class MessageLog(db.Model):
     # The values the message was made of (JSON), so on the Cloud API an
     # automatic one can leave as its type's approved template (§13).
     template_params = db.Column(db.Text)
+    # How Meta bills it, stamped as it leaves through the Cloud API:
+    # marketing / utility / utility_free / service (``utils/wa_costs``).
+    billing = db.Column(db.String(14))
     # Which vaccine item a reminder was about. Without it the program can send
     # "your dose is due" and then have no way to answer "who did we tell?" when
     # the stock finally arrives — which is the whole of the call-back feature.

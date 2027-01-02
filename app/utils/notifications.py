@@ -379,6 +379,29 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # WhatsApp through Meta past 80% of the month's budget, or past all of it
+    # (CONNECTHUB_PLAN §14). For the admin, and the doctors unless the clinic
+    # said the admin alone (``roles``).
+    try:
+        from app.utils import wa_costs
+
+        cfg = wa_costs.config()
+        state = wa_costs.budget_state(cfg) if cfg["budget"] else None
+        if state and state["level"] != "ok":
+            alert = {"key": "wa_budget_" + state["level"], "icon": "cash-stack",
+                     "severity": "danger" if state["level"] == "over" else "warning",
+                     "count": state["percent"], "kwargs": {}}
+            # The admin opens the costs screen from it. A doctor has no
+            # customer-service module, so theirs only tells them, and opens
+            # the dashboard.
+            items.append(dict(alert, module="messages", capability="messages_setup",
+                              endpoint="messages.costs"))
+            if cfg["notify"] == "admin_doctor":
+                items.append(dict(alert, module="dashboard", roles=["doctor"],
+                                  endpoint="main.dashboard"))
+    except Exception:  # noqa: BLE001
+        pass
+
     # Complaints waiting for somebody: new ones nobody has spoken to yet, and
     # any past the clinic's timeframe. In the shared list — one count for the
     # whole clinic, worked out with the rest — and shown only to whoever can
@@ -814,6 +837,14 @@ def get_notifications(user):
         # complaints book belongs to whoever handles complaints.
         if it.get("capability") and not user.can(it["capability"]):
             continue
+        # An alert for some roles only: the doctors' copy of the WhatsApp
+        # budget warning — not for a doctor who already gets the admin's.
+        if it.get("roles"):
+            if user.role not in it["roles"] or user.is_admin:
+                continue
+            if it.get("key", "").startswith("wa_budget") and user.can_access("messages") \
+                    and user.can("messages_setup"):
+                continue
         seen = dismissed.get(it["key"])
         # Hide if dismissed today and nothing new has arrived since.
         if seen and seen.get("d") == today_s and (it["count"] or 0) <= seen.get("c", 0):
