@@ -1,0 +1,53 @@
+{# The clinic's week, one row a day, two spans each (utils/clinic_hours):
+   the same table on «الموقع» ← «المواعيد» and on Settings «مواعيد العيادة
+   والعنوان», writing the same setting. #}
+{% macro styles() %}
+<style>
+  .hr-table { width:100%; border-collapse:collapse; }
+  .hr-table th, .hr-table td { padding:7px 6px; border-bottom:1px solid var(--line); text-align:start; vertical-align:middle; }
+  .hr-table .input { width:auto; min-width:112px; padding:7px 9px; display:inline-block; }
+  .hr-day { font-weight:700; white-space:nowrap; }
+  .hr-off td.hr-times { opacity:.4; }
+  @media (max-width:640px) {
+    .hr-table thead { display:none; }
+    .hr-table tr { display:grid; grid-template-columns:1fr auto; gap:4px 8px; padding:8px 0; border-bottom:1px solid var(--line); }
+    .hr-table td, .hr-table th { border:0; padding:2px 0; }
+    .hr-table td.hr-times { grid-column:1 / -1; display:flex; gap:6px; flex-wrap:wrap; }
+  }
+</style>
+{% endmacro %}
+
+{% macro table(hours, days) %}
+    <table class="hr-table">
+      <thead><tr><th>{{ t('site.h_day') }}</th><th>{{ t('site.h_open') }}</th><th>{{ t('site.h_times') }}</th></tr></thead>
+      <tbody>
+      {% for d in days %}{% set h = hours.get(d, {}) %}
+      <tr data-hours-day="{{ d }}" x-data="{ open: {{ 'true' if h.open else 'false' }} }" :class="!open && 'hr-off'">
+        <th class="hr-day">{{ t('site.day_' ~ d) }}</th>
+        <td><label style="display:flex;gap:6px;align-items:center;cursor:pointer;"><input type="checkbox" name="h-{{ d }}-open" value="1" x-model="open"> {{ t('site.h_open_word') }}</label></td>
+        <td class="hr-times">
+          <input class="input" type="time" name="h-{{ d }}-from" value="{{ h['from'] }}" :disabled="!open" aria-label="{{ t('site.h_from') }}"> –
+          <input class="input" type="time" name="h-{{ d }}-to" value="{{ h.to }}" :disabled="!open" aria-label="{{ t('site.h_to') }}">
+          <span class="hint" style="margin:0 4px;">{{ t('site.h_and') }}</span>
+          <input class="input" type="time" name="h-{{ d }}-from2" value="{{ h.from2 }}" :disabled="!open" aria-label="{{ t('site.h_from2') }}"> –
+          <input class="input" type="time" name="h-{{ d }}-to2" value="{{ h.to2 }}" :disabled="!open" aria-label="{{ t('site.h_to2') }}">
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <p class="hint" style="margin:8px 0;">{{ t('site.h_second_hint') }}</p>
+{% endmacro %}
+
+{# «زي السبت لكل الأيام», for a form whose x-ref is ``ref``. #}
+{% macro copy_js() %}
+    copySat(ref) {
+      const f = this.$refs[ref || 'hours'], get = (n) => f.querySelector('[name="' + n + '"]');
+      const open = get('h-sat-open').checked;
+      ['sun', 'mon', 'tue', 'wed', 'thu', 'fri'].forEach((d) => {
+        ['from', 'to', 'from2', 'to2'].forEach((x) => { get('h-' + d + '-' + x).value = get('h-sat-' + x).value; });
+        const box = get('h-' + d + '-open');
+        if (box.checked !== open) box.click();
+      });
+    },
+{% endmacro %}

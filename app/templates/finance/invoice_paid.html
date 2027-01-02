@@ -1,0 +1,21 @@
+{% extends "shell.html" %}
+{% import "_receipt_print.html" as rp with context %}
+{% set active_module = 'finance' %}
+{% block title %}{{ t('receipt_print.title') }}{% endblock %}
+{% block page_heading %}{{ t('receipt_print.heading') }}{% endblock %}
+{% block content %}
+{# ط-٥ (RECEIPT_PLAN.md) — after checkout, when the clinic switched it on
+   (Settings → the receipt: «شاشة الدفع بعد التحصيل»). The printer feeds the
+   receipt out on screen and the real slip goes to the thermal printer at the
+   same moment; the plain print-and-back receipt stays the default. #}
+{{ rp.assets() }}
+{{ rp.receipt_print(
+     company_name=(clinic.name_ar if current_lang == 'ar' and clinic.name_ar else clinic.name),
+     items=items, subtotal=invoice.subtotal, total=invoice.total,
+     discount=invoice.discount_total or None, tax=None,
+     order_id=invoice.invoice_number, currency=currency_symbol(),
+     logo_url=(clinic.logo_url if clinic.show_logo_print else None),
+     status_label=status_label,
+     print_url=url_for('finance.invoice_receipt', invoice_id=invoice.id, embed=1),
+     back_url=url_for('appointments.index')) }}
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "shell.html" %}
+{% import "_hours_editor.html" as hrs with context %}
+{% set active_module = 'settings' %}
+{% block title %}{{ t('clinic_hours.title') }}{% endblock %}
+{% block page_heading %}{{ t('clinic_hours.title') }}{% endblock %}
+
+{% block content %}
+{{ hrs.styles() }}
+<div class="gc-animate" style="max-width:980px;margin:0 auto;" x-data="clinicHours()">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+    <div>
+      <h1 class="page-title" style="margin:0;"><i class="bi bi-clock"></i> {{ t('clinic_hours.title') }}</h1>
+      <p class="page-sub" style="margin:4px 0 0;">{{ t('clinic_hours.sub') }}</p>
+    </div>
+    <a class="btn btn-outline gc-press" href="{{ url_for('settings.index') }}"><i class="bi bi-gear"></i> {{ t('nav.settings') }}</a>
+  </div>
+
+  {# Where what is saved here shows — said before anybody types. #}
+  <div class="card ch-where" data-hours-where>
+    <b>{{ t('clinic_hours.where') }}</b>
+    <span class="badge {{ 'badge--green' if where.site else 'badge--muted' }}" data-where-site><i class="bi bi-globe"></i> {{ t('clinic_hours.w_site') }}</span>
+    <span class="badge {{ 'badge--green' if where.parents else 'badge--muted' }}" data-where-parents><i class="bi bi-phone"></i> {{ t('clinic_hours.w_parents') }}</span>
+    <span class="badge {{ 'badge--green' if where.desk else 'badge--muted' }}" data-where-desk><i class="bi bi-moon-stars"></i> {{ t('clinic_hours.w_desk') }}</span>
+    <span class="badge badge--green"><i class="bi bi-printer"></i> {{ t('clinic_hours.w_print') }}</span>
+  </div>
+
+  <form method="post" x-ref="hours" data-clinic-hours>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="card" style="margin-top:12px;">
+      <h2 class="section-title" style="margin-top:0;"><i class="bi bi-calendar-week"></i> {{ t('clinic_hours.week') }}</h2>
+      <div class="st-acts" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <a class="btn btn-outline btn-sm gc-press" href="{{ url_for('settings.clinic_hours', fill='program') }}" data-hours-from-program><i class="bi bi-calendar-week"></i> {{ t('site.h_from_program') }}</a>
+        <button class="btn btn-outline btn-sm gc-press" type="button" @click="copySat('hours')" data-hours-copy><i class="bi bi-files"></i> {{ t('site.h_copy') }}</button>
+      </div>
+      {% if hours_filled == 'ok' %}<div class="notice" data-hours-filled><i class="bi bi-info-circle"></i> {{ t('site.h_filled') }}</div>
+      {% elif hours_filled == 'none' %}<div class="notice" data-hours-no-schedule><i class="bi bi-exclamation-circle"></i> {{ t('site.h_no_schedule') }} <a href="{{ url_for('appointments.schedules') }}">{{ t('appointments.schedules') }}</a></div>{% endif %}
+      {{ hrs.table(hours, days) }}
+      {% if preview %}
+      <div class="ch-preview" data-hours-preview>
+        <div class="hint" style="margin:0 0 4px;">{{ t('clinic_hours.reads') }}</div>
+        {% for line in preview %}<div dir="auto">{{ line }}</div>{% endfor %}
+      </div>
+      {% endif %}
+      <label class="check" style="display:flex;gap:8px;align-items:center;margin-top:12px;cursor:pointer;">
+        <input type="checkbox" name="{{ follow_key }}" value="1" {{ 'checked' if follows }} data-hours-follow>
+        <span><b>{{ t('clinic_hours.follow') }}</b><br><span class="hint">{{ t('clinic_hours.follow_hint') }}</span></span></label>
+    </div>
+
+    <div class="card" style="margin-top:12px;">
+      <h2 class="section-title" style="margin-top:0;"><i class="bi bi-geo-alt"></i> {{ t('clinic_hours.address') }}</h2>
+      <div class="form-grid">
+        <div class="form-row"><label for="ch_ad">{{ t('settings.address') }}</label>
+          <input class="input" id="ch_ad" name="clinic_address" maxlength="300" value="{{ address }}"></div>
+        <div class="form-row"><label for="ch_ad_en">{{ t('settings.address_en') }}</label>
+          <input class="input" id="ch_ad_en" name="clinic_address_en" maxlength="300" dir="ltr" value="{{ address_en }}"></div>
+      </div>
+    </div>
+
+    <div class="st-acts" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;">
+      <button class="btn btn-primary gc-press gc-ripple" type="submit" data-hours-save><i class="bi bi-check2"></i> {{ t('clinic_hours.save') }}</button>
+      {% if hours %}<button class="btn btn-outline gc-press" type="submit" name="h-clear" value="1" data-hours-clear><i class="bi bi-x-lg"></i> {{ t('clinic_hours.clear') }}</button>{% endif %}
+    </div>
+  </form>
+</div>
+<style>
+  .ch-where { display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:12px 16px; }
+  .ch-preview { margin-top:12px; padding:10px 14px; border-radius:10px; background:var(--surface-2, #f6f8fa); font-size:.9rem; line-height:1.8; }
+</style>
+<script>
+  function clinicHours() { return { {{ hrs.copy_js() }} }; }
+</script>
+{% endblock %}

@@ -279,6 +279,9 @@
         <input class="input" name="clinic_address" value="{{ values.get('clinic_address','') }}"></div>
       <div class="form-row"><label>{{ t('settings.address_en') }}</label>
         <input class="input" name="clinic_address_en" dir="ltr" value="{{ values.get('clinic_address_en','') }}"></div>
+      {# The week and the address, in one place for every screen (utils/clinic_hours). #}
+      <div class="form-row"><a class="btn btn-outline btn-sm gc-press" href="{{ url_for('settings.clinic_hours') }}" data-to-clinic-hours>
+        <i class="bi bi-clock"></i> {{ t('clinic_hours.settings_door') }}</a></div>
       <div class="form-row"><label>{{ t('settings.clinic_tagline') }}</label>
         <input class="input" name="clinic_tagline" value="{{ values.get('clinic_tagline','') }}"><div class="hint">{{ t('settings.clinic_tagline_hint') }}</div></div>
     </div>
@@ -613,6 +616,12 @@
                 placeholder="{{ t('settings.thermal_footer_ph') }}">{{ values.get('thermal_footer_text','') }}</textarea>
       <div class="hint">{{ t('settings.thermal_footer_hint') }}</div>
     </div>
+    <div class="form-row checkbox" data-payment-screen-toggle>
+      <input type="checkbox" id="payment_success_screen" name="payment_success_screen" value="1"
+             {{ 'checked' if values.get('payment_success_screen') == '1' else '' }}>
+      <label for="payment_success_screen" style="margin:0;font-weight:400;">{{ t('settings.payment_success_screen') }}</label>
+    </div>
+    <div class="hint" style="margin-top:-6px;">{{ t('settings.payment_success_screen_hint') }}</div>
 
   </div>
 
