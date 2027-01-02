@@ -2872,7 +2872,8 @@ def _auto_apply_best(invoice, patient, doctor_id=None):
     best = _best_discount(invoice, patient, doctor_id)
     if best is None:
         return None
-    _apply_named_discount(invoice, best)
+    if not _named_discount_with_approval(invoice, best):
+        return None
     flash(t("discounts.auto_applied")
           .replace("{name}", best.display_name(getattr(g, "lang", "ar"))),
           "info")
@@ -3997,7 +3998,7 @@ def _checkout_screen(appt, patient):
         care_charges.apply(invoice, lang=lang)
         disc, auto = _chosen_discount()
         if disc is not None:
-            _apply_named_discount(invoice, disc)
+            _named_discount_with_approval(invoice, disc)
         _apply_coverage(invoice, patient, auto_discount=auto)
         # LOYALTY_PLAN.md ن-٣ — points taken as a discount on this very bill,
         # after the cover and the named discount, so it comes off what the
@@ -4367,6 +4368,22 @@ def _chosen_discount():
         if disc is not None and disc.is_active:
             return disc, False
     return None, True
+
+
+def _named_discount_with_approval(invoice, disc):
+    """Put a named discount on — or, where the clinic asked for it, leave it
+    waiting for whoever says «موافق» (``utils/discount_approval``). True when
+    it went on."""
+    from app.utils import discount_approval
+
+    before = discount_approval.before_named(invoice)
+    _apply_named_discount(invoice, disc)
+    req = discount_approval.hold_named(invoice, disc, current_user, before)
+    if req is None:
+        return True
+    flash(t("discount_ok.named_sent").replace(
+        "{name}", disc.display_name(getattr(g, "lang", "ar"))), "info")
+    return False
 
 
 def _apply_named_discount(invoice, disc):
@@ -4802,6 +4819,9 @@ def invoice_view(invoice_id):
     invoice = db.get_or_404(Invoice, invoice_id)
     return render_template(
         "finance/invoice_view.html", invoice=invoice, methods=PAYMENT_METHODS,
+        # «خصم مستني موافقة» on the lines that wait (`utils/discount_approval`).
+        discount_waiting=_discount_waiting(invoice),
+        discount_waiting_named=_discount_waiting_named(invoice),
         reference_methods=REFERENCE_METHODS,
         payment_screen=Setting.get("payment_success_screen") == "1",
         refund_ctx=_refund_ctx(invoice) if (invoice.paid or 0) > 0 else None,
@@ -5410,14 +5430,17 @@ def invoice_item_add(invoice_id):
         flash(t("invoices.need_item"), "warning")
     else:
         invoice.items.append(item)
-        invoice.recalc_status()
         db.session.flush()
+        waits = _discount_waits(item, invoice, (0, False))
+        invoice.recalc_status()
         deducted = _deduct_service_consumables(item, invoice)
         _log_invoice_change(invoice, "item_add",
                             f"+ {item.description} × {item.quantity} "
                             f"@ {item.unit_price}")
         db.session.commit()
         flash(t("invoices.item_added"), "success")
+        if waits:
+            _discount_sent(waits)
         if deducted:
             flash(t("services.consumables_deducted", n=deducted), "info")
     return redirect(url_for("finance.invoice_view", invoice_id=invoice.id))
@@ -5455,6 +5478,8 @@ def invoice_item_edit(invoice_id, item_id):
         return redirect(url_for("finance.invoice_view", invoice_id=invoice.id))
 
     before = _line_state(item)
+    was = (item.discount_value or 0, bool(item.discount_is_percent))
+    was_amount = item.discount_amount or 0
     desc = (request.form.get("description") or "").strip()
     price = request.form.get("unit_price", type=float)
     if desc:
@@ -5464,6 +5489,11 @@ def invoice_item_edit(invoice_id, item_id):
     item.quantity = request.form.get("quantity", type=int) or 1
     item.discount_value = request.form.get("discount_value", type=float) or 0
     item.discount_is_percent = bool(request.form.get("discount_is_percent"))
+    # A bigger discount than the desk may give alone waits for a manager
+    # (`utils/discount_approval`); the line keeps the discount it had.
+    waits = None
+    if (item.discount_amount or 0) > was_amount + 0.004:
+        waits = _discount_waits(item, invoice, was)
     # Both sides of the change. "The price was edited" tells an accountant
     # nothing; "200 → 150" is the thing they are checking.
     after = _line_state(item)
@@ -5475,7 +5505,51 @@ def invoice_item_edit(invoice_id, item_id):
     invoice.recalc_status()
     db.session.commit()
     flash(t("invoices.item_updated"), "success")
+    if waits:
+        _discount_sent(waits)
     return redirect(url_for("finance.invoice_view", invoice_id=invoice.id))
+
+
+def _discount_waiting_named(invoice):
+    try:
+        from app.utils import discount_approval
+
+        return discount_approval.waiting_named(invoice)
+    except Exception:  # noqa: BLE001 — the bill opens whatever this says
+        return []
+
+
+def _discount_waiting(invoice):
+    try:
+        from app.utils import discount_approval
+
+        return discount_approval.waiting_on(invoice)
+    except Exception:  # noqa: BLE001 — the bill opens whatever this says
+        return {}
+
+
+def _discount_waits(item, invoice, before):
+    """Leave a discount past what the desk may give waiting for a manager.
+    Returns the request, or ``None`` when it goes on the line now."""
+    from app.utils import discount_approval
+
+    if not discount_approval.needs(current_user, item):
+        return None
+    from app.models import DiscountRequest
+
+    # A newer ask for the same line replaces the one still waiting.
+    DiscountRequest.query.filter_by(item_id=item.id, status="pending").delete()
+    req = discount_approval.hold(item, invoice, current_user, before)
+    if item.service is not None:
+        item.commission_amount = item.service.doctor_share(item.net, invoice.doctor)
+    return req
+
+
+def _discount_sent(req):
+    from app.utils import notifications
+
+    notifications.invalidate()
+    flash(t("discount_ok.sent", amount=format_money(req.amount)), "info")
 
 
 @finance_bp.route("/invoices/<int:invoice_id>/edit", methods=["POST"])

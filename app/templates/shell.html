@@ -436,7 +436,25 @@
     var ratings = {% if current_user.can_access('messages') %}"{{ url_for('messages.satisfaction_answers') }}"{% else %}""{% endif %};
     var rOne = {{ t('notif.new_rating')|tojson }}, rMany = {{ t('notif.new_rating_n', count='__N__')|tojson }};
     var rOpen = {{ t('notif.open_ratings')|tojson }};
-    var seen = null, seenR = null, busy = false;
+    {% set _may_ok = discount_can_decide(current_user) %}
+    {% set _may_disc = current_user.can_access('finance') or current_user.can('cashier') or _may_ok %}
+    var discountsUrl = {% if _may_disc %}"{{ url_for('finance.discount_requests') }}"{% else %}""{% endif %};
+    var decideUrl = {% if _may_ok %}"{{ url_for('finance.discount_request_decide', req_id=0) }}"{% else %}""{% endif %};
+    var csrf = "{{ csrf_token() }}";
+    var dOne = {{ t('notif.new_discount')|tojson }}, dMany = {{ t('notif.new_discount_n', count='__N__')|tojson }};
+    var dOpen = {{ t('notif.open_discounts')|tojson }}, dBy = {{ t('notif.discount_by')|tojson }};
+    var dYes = {{ t('discount_ok.approve')|tojson }}, dNo = {{ t('discount_ok.reject')|tojson }};
+    var aOne = {{ t('notif.discount_answer')|tojson }}, aMany = {{ t('notif.discount_answer_n', count='__N__')|tojson }};
+    var aYes = {{ t('notif.discount_said_yes')|tojson }}, aNo = {{ t('notif.discount_said_no')|tojson }};
+    var seen = null, seenR = null, seenD = null, seenA = null, busy = false;
+    function once(key, last) {
+      if (!last || !last.id) return false;
+      try { return sessionStorage.getItem(key) !== String(last.id); } catch (e) { return false; }
+    }
+    function mark(key, last) {
+      if (!last || !last.id) return;
+      try { sessionStorage.setItem(key, String(last.id)); } catch (e) { /* private mode */ }
+    }
     function badge(n) {
       var btn = document.querySelector('[data-bell]');
       if (!btn) return;
@@ -461,48 +479,88 @@
         setTimeout(function () { ctx.close(); }, 1200);
       } catch (e) { /* a page without sound still shows the notice */ }
     }
+    // Each kind of pop-up, said once: its mark, its colour, what it says and
+    // where its button goes.
+    var KINDS = {
+      message: { attr: 'data-new-message', icon: 'bi-chat-dots', color: 'var(--primary,#1e6091)',
+                 one: one, many: many, href: inbox, open: openTxt },
+      rating: { attr: 'data-new-rating', icon: 'bi-star-fill', color: '#f59e0b',
+                one: rOne, many: rMany, href: ratings, open: rOpen },
+      discount: { attr: 'data-new-discount', icon: 'bi-percent', color: '#d97706',
+                  one: dOne, many: dMany, href: discountsUrl, open: dOpen },
+      answer: { attr: 'data-discount-answer', icon: 'bi-percent', color: 'var(--primary,#1e6091)',
+                one: aOne, many: aMany, href: discountsUrl, open: dOpen }
+    };
+    function decideForm(id, decision, label, primary) {
+      // «موافق / لا» from the pop-up itself — the same form the list posts;
+      // the answer lands on the bill, where the discount shows.
+      var f = document.createElement('form');
+      f.method = 'post'; f.action = decideUrl.replace('/0/', '/' + id + '/'); f.style.margin = '0';
+      [['csrf_token', csrf], ['decision', decision], ['back', 'bill']].forEach(function (kv) {
+        var h = document.createElement('input'); h.type = 'hidden'; h.name = kv[0]; h.value = kv[1]; f.appendChild(h);
+      });
+      var b = document.createElement('button'); b.type = 'submit';
+      b.className = 'btn btn-sm gc-press ' + (primary ? 'btn-primary' : 'btn-outline');
+      b.setAttribute('data-pop-' + decision, id); b.textContent = label;
+      f.appendChild(b);
+      return f;
+    }
     function notice(n, kind, last) {
-      var rating = kind === 'rating';
-      var old = document.querySelector(rating ? '[data-new-rating]' : '[data-new-message]'); if (old) old.remove();
+      var k = KINDS[kind] || KINDS.message;
+      var old = document.querySelector('[' + k.attr + ']'); if (old) old.remove();
       var box = document.createElement('div');
-      box.setAttribute(rating ? 'data-new-rating' : 'data-new-message', n);
+      box.setAttribute(k.attr, n);
       box.setAttribute('role', 'status');
       box.className = 'popup-card';
-      box.style.borderInlineStartColor = rating ? '#f59e0b' : 'var(--primary,#1e6091)';
+      box.style.borderInlineStartColor = k.color;
       // Laid out like the refund pop-up beside it: the title and × on top,
-      // who it is under it, the button at the foot.
+      // what it is about under it, the buttons at the foot.
       var head = document.createElement('div'); head.className = 'popup-head';
       var ic = document.createElement('i');
-      ic.className = 'bi ' + (rating ? 'bi-star-fill' : ((last && last.icon) || 'bi-chat-dots'));
-      ic.style.color = rating ? '#f59e0b' : 'var(--primary,#1e6091)';
+      ic.className = 'bi ' + ((kind === 'message' && last && last.icon) || k.icon);
+      ic.style.color = k.color;
       head.appendChild(ic);
       var title = document.createElement('strong');
-      var said = rating ? (n > 1 ? rMany.replace('__N__', n) : rOne) : (n > 1 ? many.replace('__N__', n) : one);
-      title.textContent = (!rating && last && last.ch) ? said + ' — ' + last.ch : said;
+      var said = n > 1 ? k.many.replace('__N__', n) : k.one;
+      if (kind === 'message' && last && last.ch) said += ' — ' + last.ch;
+      if (kind === 'answer' && last) said = last.approved ? aYes : aNo;
+      title.textContent = said;
       head.appendChild(title);
       var x = document.createElement('button'); x.type = 'button'; x.className = 'popup-x';
       x.innerHTML = '<i class="bi bi-x"></i>'; x.setAttribute('aria-label', 'close');
       x.onclick = function () { box.remove(); };
       head.appendChild(x);
       box.appendChild(head);
-      if (!rating && last && last.who) {
-        // «الأم · سارة أحمد»
+      var line = '';
+      if (kind === 'message' && last && last.who) line = last.who;            // «الأم · سارة أحمد»
+      if ((kind === 'discount' || kind === 'answer') && last) {
+        // «١٠٠ ج.م (٢٠٪) · كشف — فاتورة INV-000012 · سارة — من: منى»
+        line = last.amount + ' (' + last.pct + '%)' + (last.line ? ' · ' + last.line : '') +
+               ' — ' + last.bill + (last.child ? ' · ' + last.child : '') +
+               (kind === 'discount' && last.by ? ' — ' + dBy + ' ' + last.by : '');
+      }
+      if (line) {
         var sub = document.createElement('div'); sub.className = 'popup-body';
-        sub.setAttribute('data-new-message-who', ''); sub.setAttribute('dir', 'auto');
-        sub.textContent = last.who;
+        if (kind === 'message') sub.setAttribute('data-new-message-who', '');
+        sub.setAttribute('dir', 'auto');
+        sub.textContent = line;
         box.appendChild(sub);
       }
-      var href = rating ? ratings : inbox;
-      if (href) {
-        var foot = document.createElement('div'); foot.className = 'popup-foot';
-        if (!(last && last.who) || rating) foot.style.marginTop = '8px';
-        var a = document.createElement('a'); a.href = href; a.className = 'btn btn-primary btn-sm gc-press';
-        a.textContent = rating ? rOpen : openTxt; foot.appendChild(a);
-        box.appendChild(foot);
+      var foot = document.createElement('div'); foot.className = 'popup-foot';
+      if (!line) foot.style.marginTop = '8px';
+      if (kind === 'discount' && last && last.id && decideUrl) {
+        foot.appendChild(decideForm(last.id, 'approve', dYes, true));
+        foot.appendChild(decideForm(last.id, 'reject', dNo, false));
       }
+      if (k.href) {
+        var a = document.createElement('a'); a.href = k.href;
+        a.className = 'btn btn-sm gc-press ' + (kind === 'discount' ? 'btn-outline' : 'btn-primary');
+        a.textContent = k.open; foot.appendChild(a);
+      }
+      if (foot.childNodes.length) box.appendChild(foot);
       // One stack in the corner for everything that pops up: the doctor's
       // refund pop-up (``utils/popups``) is already there on its page, and a
-      // message or a rating joins it above, never on top of it.
+      // message, a rating or a discount joins it above, never on top of it.
       var stack = document.querySelector('.popup-stack');
       if (!stack) {
         stack = document.createElement('div');
@@ -511,7 +569,8 @@
         document.body.appendChild(stack);
       }
       stack.insertBefore(box, stack.firstChild);
-      setTimeout(function () { if (box.parentNode) box.remove(); }, 15000);
+      // A request waiting for «موافق / لا» stays until it is answered or closed.
+      if (kind !== 'discount') setTimeout(function () { if (box.parentNode) box.remove(); }, 15000);
     }
     function look() {
       if (busy || document.visibilityState !== 'visible') return;
@@ -523,7 +582,15 @@
           badge(d.bell);
           if (seen !== null && d.unread > seen) { notice(d.unread - seen, 'message', d.last); chime(); }
           if (seenR !== null && d.ratings > seenR) { notice(d.ratings - seenR, 'rating'); chime(); }
-          seen = d.unread; seenR = d.ratings || 0;
+          if (seenD !== null && d.discounts > seenD) { notice(d.discounts - seenD, 'discount', d.dlast); chime(); }
+          if (seenA !== null && d.answers > seenA) { notice(d.answers - seenA, 'answer', d.alast); chime(); }
+          // A request already waiting when the program is opened — the
+          // doctor's morning — pops up too, once per request, and not again
+          // on every page they open after.
+          if (seenD === null && d.discounts && once('gc-disc-seen', d.dlast)) notice(d.discounts, 'discount', d.dlast);
+          if (seenA === null && d.answers && once('gc-ans-seen', d.alast)) notice(d.answers, 'answer', d.alast);
+          mark('gc-disc-seen', d.dlast); mark('gc-ans-seen', d.alast);
+          seen = d.unread; seenR = d.ratings || 0; seenD = d.discounts || 0; seenA = d.answers || 0;
         })
         .catch(function () { /* the next look tries again */ })
         .then(function () { busy = false; });
