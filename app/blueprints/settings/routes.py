@@ -2486,6 +2486,8 @@ def parents_online():
             except ValueError:
                 fdays = po.FAMILY_DAYS_DEFAULT
             fields[po.FAMILY_DAYS_KEY] = str(fdays)
+            for k in (po.ALLERGY_KEY, po.PROBLEMS_KEY):
+                fields[k] = "1" if request.form.get(k) == "1" else "0"
             if fields[po.MAP_KEY] and not fields[po.MAP_KEY].startswith("https://"):
                 flash(t("parents_online.map_https"), "danger")
                 fields[po.MAP_KEY] = Setting.get(po.MAP_KEY) or ""
@@ -2594,7 +2596,8 @@ def parents_online():
     form = {k: Setting.get(k) or "" for k in (po.HOURS_KEY, po.HOURS_EN_KEY, po.ANNOUNCE_KEY,
                                               po.ANNOUNCE_EN_KEY, po.MAP_KEY, po.WHATSAPP_KEY)}
     form.update({po.LOGIN_KEY: po.login_mode(), po.FAMILY_KEY: po.family_mode(),
-                 po.FAMILY_DAYS_KEY: po.family_days()})
+                 po.FAMILY_DAYS_KEY: po.family_days(),
+                 po.ALLERGY_KEY: po.shows(po.ALLERGY_KEY), po.PROBLEMS_KEY: po.shows(po.PROBLEMS_KEY)})
     from app.models import Service
     from app.utils import parents_readings as prd
     from app.utils import parents_requests as pr

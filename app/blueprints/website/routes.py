@@ -110,6 +110,7 @@ def index():
             _log("site.seasons", detail=str(len(rows)))
             db.session.commit()
             flash(t("site.saved"), "success")
+            _seasons_to_parents_page()
         elif action == "hours":
             site.save_hours(request.form)
             _log("site.hours")
@@ -230,3 +231,16 @@ def photo(item_id):
     row = db.session.get(SiteItem, item_id) or abort(404)
     path = site.photo_path(row.image) or abort(404)
     return send_file(path, max_age=0)
+
+
+def _seasons_to_parents_page():
+    """The parents' page shows the same seasons: send them there too, when it
+    is set up. It not answering never stops the website's own save."""
+    from app.utils import parents_outside as po
+
+    if not po.configured():
+        return
+    try:
+        po.push_brand()
+    except Exception:  # noqa: BLE001 — the page outside is optional here
+        flash(t("site.seasons_parents_later"), "info")
