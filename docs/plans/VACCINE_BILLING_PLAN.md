@@ -84,6 +84,36 @@ tested + committed + reviewed. **Reuses existing models — no duplication.**
   2026 against `inventory.vaccine_stocktake` and `tests/test_fridge_and_item_card.py`;
   this line had still said TODO.
 
+### MenQuadfi — ✅ اتعمل (PR #762)
+From the owner's brief «إضافة تطعيم MenQuadfi لبرنامج PediaPro» (1 Jan 2027).
+- The trade name under Meningococcal ACWY in the catalogue, with the other
+  spellings the old programs use (Men Quadfi, مينكوادفي, منكوادفي) —
+  `vaccine_match.BRAND_ALIASES`. It is a store item like every brand (stock is
+  per brand), and a dose the family brings uses the existing «الأهل هيجيبوه»
+  (`supplied_outside`) — no stock, no reconciliation.
+- Six age rules (`_AGE_BANDED["MENACWY"]`, `MCV4-MENQUADFI-*`) by the age at
+  the **family's** first ACWY dose (`match_age_on = "family"`): 6w–5m four
+  doses (8 weeks, 8 weeks, then 12 months or 8 weeks after, whichever later),
+  6–11m two (90 days and not before 12 months), 12–23m two (90 days), 2–9y
+  one; then 11 years if the last dose came before ten, and 16 years (8 weeks
+  at least after) — 10–15y one dose then 16, 16y+ one dose.
+- **Seeded off.** Until the manager turns them on, a MenQuadfi child follows
+  one dose from two years. The switch is on the vaccine's schedules screen
+  («قواعد العمر الخاصة بكل اسم تجاري»), a doctor's or the manager's, with
+  the FDA label, the CDC notes and MMWR 75(1) beside it.
+- Tests: `tests/test_menquadfi.py` — the table's three worked examples to the
+  day, the ages 2, 5, 7, 11, 12, 20 months and 2, 12, 17 years, Nimenrix and
+  Menactra before MenQuadfi, the switch, and the spellings.
+
+Left for the doctors, not the program:
+- The six open points in the brief, and the review sheet
+  (`menquadfi-doctors/جدول_MenQuadfi_للأطباء.pdf`). If they write a different
+  table, the rows are edited on the same screen.
+- Boosters every 3 or 5 years for a child at higher risk: the doctor adds them
+  — the program has no "higher risk" mark on a child to read.
+- A primary series so late that its last dose falls after ten years would
+  still be offered the dose at eleven; the doctor decides.
+
 ## Open decisions
 - Refund on exam→consult: actual cash back vs paper drawer adjustment.
 - Vaccine doctor share as a per-brand `doctor_fee` (recommended) vs a separate

@@ -2401,6 +2401,7 @@ def _link_ask_ctx():
     if number.startswith("0"):
         number = "20" + number[1:]
     return {"link_mode": pla.mode(), "wa_number": number,
+            "site_message": pla.SITE_MESSAGE["en" if getattr(g, "lang", "ar") == "en" else "ar"],
             "wa_auto": wa.resolve_provider(wa.get_config(), "parents_link") != "web"}
 
 

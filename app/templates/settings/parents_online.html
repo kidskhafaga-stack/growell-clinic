@@ -230,7 +230,8 @@ PARENTS_SYNC_KEY=&lt;{{ t('parents_online.same_key') }}&gt;</pre>
     <div class="hint" style="border-top:1px solid var(--border,#e2e8f0);padding-top:10px;">
       {{ t('parents_link.words_hint') }} <strong>«بوابة الأهل»</strong> · <span dir="ltr">Parents portal</span><br>
       {{ t('parents_link.site_hint') }}
-      {% if wa_number %}<code dir="ltr" style="user-select:all;">https://wa.me/{{ wa_number }}?text={{ 'بوابة الأهل'|urlencode }}</code>{% endif %}
+      <div style="margin:6px 0;padding:8px 10px;border-radius:8px;background:var(--surface-2,#f6f8fa);" data-site-message>«{{ site_message }}»</div>
+      {% if wa_number %}<code dir="ltr" style="user-select:all;word-break:break-all;" data-site-link>https://wa.me/{{ wa_number }}?text={{ site_message|urlencode }}</code>{% endif %}
     </div>
     {% if link_mode != 'off' and not wa_auto %}<p class="hint pp-pay-off" style="margin:0;" data-link-manual>{{ t('parents_link.manual_warn') }}</p>{% endif %}
     <div><button class="btn btn-primary gc-press" name="action" value="link_ask"><i class="bi bi-check2"></i> {{ t('parents_online.save') }}</button></div>

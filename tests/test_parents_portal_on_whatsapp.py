@@ -178,3 +178,15 @@ def test_the_manager_chooses_the_mode_and_sees_the_websites_link(clinic):
     boss.post("/settings/parents-online", data={"action": "link_ask", "link_mode": "anything"})
     with clinic["app"].app_context():
         assert pla.mode() == "off"
+
+
+def test_a_polite_sentence_asks_too_but_a_complaint_does_not():
+    """«ماتبقاش مكتوبة كلمة بوابة الأهل بس» (the owner, 28 Dec): the website
+    writes a whole polite sentence, and the program still knows it is the ask."""
+    from app.utils.parents_link_ask import SITE_MESSAGE, is_ask
+
+    assert is_ask(SITE_MESSAGE["ar"]) and is_ask(SITE_MESSAGE["en"])
+    assert is_ask("من فضلكم ابعتولي رابط بوابة الأهل") and is_ask("عايز لينك صفحة الأهل")
+    assert not is_ask("بوابة الاهل مش بتفتح معايا"), "names it, asks nothing: for a person"
+    assert not is_ask("ممكن ميعاد بكرة؟")
+    assert not is_ask("ابعتولي رابط بوابة الأهل " + "و" * 300), "a long message is for a person"
