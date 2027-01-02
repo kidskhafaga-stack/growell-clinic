@@ -17,7 +17,7 @@ here:
 """
 import os
 import sys
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -28,8 +28,12 @@ import pytest  # noqa: E402
 def bench(clinic):
     """The lab module on, a CBC made of haemoglobin and platelets, and a CRP
     made of one analyte. Haemoglobin has an approved range with critical
-    limits for the fixture's boy (born 2025-01-01) and a draft for girls;
-    platelets only a draft."""
+    limits for the fixture's boy and a draft for girls; platelets only a
+    draft.
+
+    The boy is made a year and a half old **today**. He was the shared
+    fixture's child born on 1 Jan 2025, and on 2 Jan 2027 he turned two
+    and walked out of the 1–<2-year range every test here reads against."""
     from app.models import (Investigation, LabAnalyte, LabRange,
                             LabTestAnalyte, Setting)
 
@@ -68,6 +72,10 @@ def bench(clinic):
             LabRange(analyte_id=crp_a.id, age_from_days=0, sex="all",
                      low=0, high=5, approved_at=approved, age_label="all"),
         ])
+        from app.models import Patient
+        from app.utils.clock import local_today
+        db.session.get(Patient, clinic["ids"]["child"]).date_of_birth = (
+            local_today() - timedelta(days=540))
         db.session.commit()
         clinic.update(cbc=cbc.id, crp=crp.id, plain=plain.id, hb=hb.id,
                       plt=plt.id, crp_a=crp_a.id)
@@ -184,8 +192,9 @@ def test_the_age_is_counted_on_the_day_of_the_sample(bench):
 
     with bench["app"].app_context():
         child = bench["db"].session.get(Patient, bench["ids"]["child"])
-        drawn = datetime(2025, 6, 1, 10, 0)
-        assert age_days(child, drawn) == (date(2025, 6, 1) - date(2025, 1, 1)).days
+        born = child.date_of_birth
+        drawn = datetime.combine(born + timedelta(days=151), datetime.min.time())
+        assert age_days(child, drawn) == 151
 
 
 # ============================================================ the bench ==
