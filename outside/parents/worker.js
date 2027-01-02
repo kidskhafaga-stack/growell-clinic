@@ -2321,6 +2321,10 @@ footer{text-align:center;font-size:11px;color:#94a3b8;padding:14px 12px 26px;lin
 </main>
 <footer><div data-t="credit1" dir="auto"></div><div data-t="credit2" dir="auto"></div></footer>
 <script>
+// wrangler bundles with esbuild's keepNames, which puts __name(fn, "fn") calls
+// inside these functions. The page has no __name of its own, so without this
+// line the script stops at its first line and every label stays empty.
+var __name = function (fn) { return fn }
 ${ppDerive.toString()}
 ${ppDecrypt.toString()}
 (${viewerMain.toString()})()
