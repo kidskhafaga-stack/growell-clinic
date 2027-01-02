@@ -5803,6 +5803,22 @@ SECTIONS = [
              "to book again, with priority» (the booking is let go and they are first on the list). On the list: "
              "«Confirmed», «Open the day» to book, «Booked», «No new time». A family with no number shows so you can "
              "call, and the bell says when a kept time ran out. Both messages' wording is in the message templates."),
+            ("<b>رسائل الأطباء</b> (مواعيد ← «رسائل الأطباء»، وبتتشغل من إعدادات اعتذار الطبيب للمدير): مقفولة لحد ما "
+             "تفتحها. لما طبيب يبعت لواتساب العيادة من رقمه المسجّل في المستخدمين إنه «معتذر» أو «مش هييجي»، البرنامج "
+             "بيقرا الأيام من الرسالة (النهارده، بكرة، السبت، ٥/١، ٥ يناير، من … لحد …، ومن الساعة كذا لكذا)، ولو "
+             "مافهمش اليوم والعيادة عندها ذكاء اصطناعي بيسأله، والاقتراح ده بيتعلّم عليه. الرسالة بتظهر في الجرس وفي "
+             "الصفحة ومعاها عدد المحجوزين في كل يوم. مفيش حاجة بتتسجّل لوحدها: تراجع اليوم وتعدّله لو لازم وتدوس "
+             "«سجّل الإجازة»، وساعتها الإجازة بتتحفظ والاعتذار بيمشي زي ما العيادة مختارة. «مش إجازة» بتشيلها من غير "
+             "ما تسجّل حاجة، والطبيب مابيوصلوش رد «العيادة مقفولة».",
+             "<b>Doctors' messages</b> (Appointments → «Doctors' messages»; turned on in the doctor's apology settings, for "
+             "the administrator): off until you turn it on. When a doctor writes to the clinic's WhatsApp from their own "
+             "number, as saved in Users, that they are «sorry» or «won't be in», the program reads the days from the "
+             "message (today, tomorrow, Saturday, 5/1, 5 January, from … to …, and from one hour to another); if it "
+             "cannot read a day and the clinic has AI set up, it asks the AI, and that suggestion is marked. The message "
+             "shows in the bell and on the page with how many are booked each day. Nothing is saved by itself: check "
+             "the day, correct it if needed and press «Save the time off»; the time off is then saved and the apology "
+             "goes as the clinic chose. «Not time off» removes it without saving anything, and the doctor never gets "
+             "the «clinic is closed» reply."),
             ("<b>«بوابة الأهل» من الواتساب</b> (الإعدادات ← «الأهل أونلاين» ← «بوابة الأهل من الواتساب»، والطلبات في "
              "المرضى ← «طلبات الأهل» وفي جرس التنبيهات): ولي الأمر يكتب «بوابة الأهل» على واتساب العيادة، أو يدوس «اطلب رابط "
              "صفحتك» في الموقع فيفتحله الواتساب على جملة مؤدبة جاهزة («السلام عليكم، من فضلكم ابعتولي رابط بوابة الأهل…»، "

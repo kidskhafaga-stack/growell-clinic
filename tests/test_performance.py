@@ -113,6 +113,17 @@ def busy(tmp_path, monkeypatch):
     # page without it, from a state that is the same on every machine.
     from app.utils import notifications
     monkeypatch.setattr(notifications, "_TTL", 10 ** 6)
+    # The automatic backup asks «is tonight's copy due?» on the first request
+    # every five minutes — five reads of the settings. When those five minutes
+    # run out inside the measured request, "/" costs 47 instead of 42 (seen
+    # on CI, 2 Jan 2027): the clock, not the code. Held off for the test, the
+    # same way conftest's bell fixture does.
+    import time
+
+    from app.utils import backups
+
+    monkeypatch.setattr(backups, "_AUTO_CHECK_EVERY", 10 ** 9)
+    monkeypatch.setitem(backups._AUTO, "checked_at", time.time())
     notifications.invalidate()
     with app.app_context():
         notifications._all()

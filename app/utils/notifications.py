@@ -185,6 +185,18 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # A doctor wrote to the clinic that they will not be there: a person
+    # checks the days the program read (utils/doctor_note).
+    try:
+        from app.utils import doctor_note
+        n = doctor_note.count() if doctor_note.enabled() else 0
+        if n:
+            items.append({"key": "doctor_notes", "module": "appointments",
+                          "icon": "chat-square-text", "severity": "warning",
+                          "count": n, "endpoint": "appointments.doctor_notes", "kwargs": {}})
+    except Exception:  # noqa: BLE001
+        pass
+
     # Families moved by a doctor's apology whose kept time ran out: the desk
     # calls them first (utils/apology). Not asked while the apology is off
     # (its default): the feed is a fixed number of reads

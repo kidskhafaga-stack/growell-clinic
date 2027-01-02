@@ -90,6 +90,13 @@
           {% endfor %}
         </div>
       </div>
+      <div class="rb-group" data-dnote-setting>
+        <div class="rb-group-t">{{ t('dnote.title') }}</div>
+        <label class="rb-opt rb-switch">
+          <input type="checkbox" name="doctor_note_mode" value="on" {{ 'checked' if dnote_on }} data-dnote-toggle>
+          <span><b>{{ t('dnote.setting') }}</b><span class="hint">{{ t('dnote.setting_hint') }} <a href="{{ url_for('appointments.doctor_notes') }}">{{ t('dnote.title') }}</a></span></span>
+        </label>
+      </div>
       <div class="rb-foot">
         <label class="rb-hours" for="ap_hours">{{ t('apology.hours_pre') }}
           <input class="input" id="ap_hours" type="number" name="apology_hours" min="2" max="96" value="{{ hours }}">

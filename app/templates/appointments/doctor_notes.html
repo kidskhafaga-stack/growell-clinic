@@ -1,0 +1,132 @@
+{% extends "shell.html" %}
+{% set active_module = 'appointments' %}
+{% block title %}{{ t('dnote.title') }}{% endblock %}
+{% block page_heading %}{{ t('dnote.title') }}{% endblock %}
+
+{% block content %}
+<div class="gc-animate dn-page">
+  <div class="dn-head">
+    <div>
+      <h1 class="page-title"><i class="bi bi-chat-square-text"></i> {{ t('dnote.title') }}</h1>
+      <p class="page-sub">{{ t('dnote.sub') }}</p>
+    </div>
+    <a class="btn btn-outline gc-press" href="{{ url_for('appointments.schedules') }}"><i class="bi bi-calendar2-week"></i> {{ t('appointments.manage_schedules') }}</a>
+  </div>
+
+  {% if not on %}
+  <div class="card dn-off" data-dnote-off>
+    <i class="bi bi-toggle-off"></i>
+    <div><b>{{ t('dnote.off_title') }}</b>
+      <div class="hint" style="margin:2px 0 0;">{{ t('dnote.off_hint') }}
+        {% if current_user.is_admin %}<a href="{{ url_for('appointments.rebook') }}#settings">{{ t('apology.settings_title') }}</a>{% endif %}</div></div>
+  </div>
+  {% endif %}
+
+  {% for c in cards %}{% set n = c.note %}{% set doc = n.doctor %}
+  <div class="card dn-card" data-dnote="{{ n.id }}" data-dnote-read-by="{{ n.read_by }}">
+    <div class="dn-top">
+      <div class="dn-who">
+        <b>{{ doc.display_name(current_lang) if doc else '—' }}</b>
+        <span class="hint dn-when"><bdi dir="ltr">{{ n.created_at|clinic_stamp('%Y-%m-%d') }} · {{ n.created_at|clinic_time }}</bdi></span>
+      </div>
+      {% if n.read_by == 'ai' %}<span class="type-tag tt-orange" data-dnote-ai><i class="bi bi-stars"></i> {{ t('dnote.by_ai') }}</span>
+      {% elif n.read_by == 'none' %}<span class="type-tag tt-red" data-dnote-unread>{{ t('dnote.by_none') }}</span>
+      {% else %}<span class="type-tag" data-dnote-rules>{{ t('dnote.by_rules') }}</span>{% endif %}
+    </div>
+    <blockquote class="dn-text" dir="auto">{{ n.text }}</blockquote>
+
+    <div class="dn-rows">
+    {% set rows = c.rows if c.rows else [{'i': -1, 'first': none, 'last': none, 'start': none, 'end': none, 'done': false, 'booked': 0}] %}
+    {% for r in rows %}
+      {% if r.done %}
+      <div class="dn-row dn-done" data-dnote-period-done>
+        <i class="bi bi-check-circle-fill"></i>
+        <span><span class="hint dn-day">{{ t('weekdays.' ~ r.first.weekday()) }}</span> <bdi dir="ltr">{{ r.first.strftime('%Y-%m-%d') }}{% if r.last != r.first %} → {{ r.last.strftime('%Y-%m-%d') }}{% endif %}</bdi> — {{ t('dnote.saved_row') }}</span>
+      </div>
+      {% else %}
+      <form method="post" action="{{ url_for('appointments.add_exception') }}" class="dn-row" data-dnote-period="{{ r.i }}"
+            x-data="{ full: {{ 'false' if r.start else 'true' }} }">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="doctor_id" value="{{ n.doctor_id }}">
+        <input type="hidden" name="note_id" value="{{ n.id }}">
+        <input type="hidden" name="note_period" value="{{ r.i }}">
+        <div class="dn-fields">
+          <label class="dn-f"><span>{{ t('dnote.from') }}</span>
+            <input class="input" type="date" name="exc_date" required value="{{ r.first.isoformat() if r.first else '' }}"></label>
+          <label class="dn-f" x-show="full"><span>{{ t('dnote.to') }}</span>
+            <input class="input" type="date" name="exc_date_to" value="{{ r.last.isoformat() if r.last and r.last != r.first else '' }}"></label>
+          <label class="dn-check"><input type="checkbox" name="is_full_day" value="1" x-model="full" {{ 'checked' if not r.start }}> {{ t('appointments.full_day') }}</label>
+          <label class="dn-f" x-show="!full" x-cloak><span>{{ t('dnote.start') }}</span>
+            <input class="input" type="time" name="start_time" value="{{ r.start.strftime('%H:%M') if r.start else '' }}"></label>
+          <label class="dn-f" x-show="!full" x-cloak><span>{{ t('dnote.end') }}</span>
+            <input class="input" type="time" name="end_time" value="{{ r.end.strftime('%H:%M') if r.end else '' }}"></label>
+          <input type="hidden" name="reason" value="{{ t('dnote.reason', doctor=doc.display_name(current_lang) if doc else '') }}">
+        </div>
+        <div class="dn-foot">
+          {% if r.first %}<span class="hint dn-booked" data-dnote-booked="{{ r.booked }}">
+            <span class="dn-day">{{ t('weekdays.' ~ r.first.weekday()) }}</span> ·
+            {% if r.booked %}<b>{{ t('dnote.booked', n=r.booked) }}</b>{% else %}{{ t('dnote.nobody') }}{% endif %}</span>
+          {% else %}<span class="hint">{{ t('dnote.type_day') }}</span>{% endif %}
+          <button class="btn btn-primary btn-sm gc-press gc-ripple" type="submit" data-dnote-save><i class="bi bi-calendar-x"></i> {{ t('dnote.save') }}</button>
+        </div>
+      </form>
+      {% endif %}
+    {% endfor %}
+    </div>
+
+    <form method="post" class="dn-dismiss">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="note" value="{{ n.id }}">
+      <span class="hint">{{ t('dnote.check_hint') }}</span>
+      <button class="btn btn-outline btn-sm gc-press" type="submit" data-dnote-dismiss><i class="bi bi-x-lg"></i> {{ t('dnote.dismiss') }}</button>
+    </form>
+  </div>
+  {% else %}
+  <div class="card placeholder-soft" data-dnote-empty>{{ t('dnote.empty') }}</div>
+  {% endfor %}
+
+  {% if recent %}
+  <h2 class="section-title" style="margin-top:22px;"><i class="bi bi-clock-history"></i> {{ t('dnote.recent') }}</h2>
+  <div class="card dn-recent">
+    {% for n in recent %}
+    <div class="dn-rec" data-dnote-closed="{{ n.state }}">
+      <span><b>{{ n.doctor.display_name(current_lang) if n.doctor else '—' }}</b> <span class="hint"><bdi dir="ltr">{{ n.created_at|clinic_stamp('%Y-%m-%d') }}</bdi></span></span>
+      <span class="dn-rec-text" dir="auto">{{ n.text|truncate(80) }}</span>
+      <span class="type-tag {{ 'tt-green' if n.state == 'applied' else '' }}">{{ t('dnote.state_' ~ n.state) }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+<style>
+  .dn-page { max-width:980px; margin:0 auto; }
+  .dn-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .dn-off { display:flex; gap:12px; align-items:center; padding:12px 16px; margin-bottom:12px; border-inline-start:4px solid var(--warning, #e0a400); }
+  .dn-off > i { font-size:1.5rem; color:var(--muted); }
+  .dn-card { padding:16px 18px; margin-bottom:14px; }
+  .dn-top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+  .dn-who { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+  .dn-when { margin:0; }
+  .dn-text { margin:10px 0 12px; padding:10px 14px; border-radius:12px; background:color-mix(in srgb, var(--primary) 6%, transparent);
+             border-inline-start:3px solid var(--primary); white-space:pre-wrap; line-height:1.8; }
+  .dn-rows { display:flex; flex-direction:column; gap:10px; }
+  .dn-row { border:1px solid var(--border, #e2e8f0); border-radius:12px; padding:10px 12px; margin:0; }
+  .dn-fields { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:flex-end; }
+  .dn-f { display:flex; flex-direction:column; gap:4px; margin:0; font-weight:400; min-width:150px; }
+  .dn-f > span { font-size:.85rem; color:var(--muted); }
+  .dn-check { display:flex; align-items:center; gap:6px; margin:0 0 8px; font-weight:400; white-space:nowrap; }
+  .dn-foot { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
+  .dn-booked { margin:0; }
+  .dn-day { display:inline-block; min-width:4.5em; }
+  .dn-done { display:flex; gap:10px; align-items:center; background:color-mix(in srgb, var(--success, #16a34a) 7%, transparent); }
+  .dn-done > i { color:var(--success, #16a34a); font-size:1.1rem; }
+  .dn-dismiss { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-top:12px; padding-top:10px;
+                border-top:1px dashed var(--border, #e2e8f0); }
+  .dn-dismiss .hint { margin:0; flex:1; min-width:240px; }
+  .dn-recent { padding:6px 14px; }
+  .dn-rec { display:grid; grid-template-columns:minmax(180px, auto) 1fr auto; gap:12px; align-items:center; padding:8px 0; }
+  .dn-rec + .dn-rec { border-top:1px solid var(--border, #e2e8f0); }
+  .dn-rec-text { color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  @media (max-width: 640px) { .dn-rec { grid-template-columns:1fr; gap:4px; } .dn-rec-text { white-space:normal; } }
+</style>
+{% endblock %}

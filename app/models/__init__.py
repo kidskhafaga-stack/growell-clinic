@@ -1077,3 +1077,4 @@ __all__ = [
     "TRAIL_ACTIONS", "RecordTrail",
 ]
 from app.models.appointment_hold import HOLD_STATES, AppointmentHold
+from app.models.doctor_note import NOTE_STATES, DoctorNote
