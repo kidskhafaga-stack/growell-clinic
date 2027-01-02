@@ -64,6 +64,22 @@ def test_todays_weekday_is_next_weeks_unless_they_say_this_one(clinic, doc):
     assert _read(clinic, doc, "معتذر السبت الجاي")[0][0] == "2027-01-09"
 
 
+def test_weekdays_written_together_are_read_in_order(clinic, doc):
+    """«معتذر السبت والاتنين» sent on a Saturday: next Saturday and the
+    Monday after it — not this Monday, two days before the Saturday (the
+    screenshot, 2 Jan 2027). «ده» still means this week's."""
+    sat = date(2027, 1, 2)
+    got = _read(clinic, doc, "معتذر يوم السبت والاتنين", today=sat)
+    assert [g[0] for g in got] == ["2027-01-09", "2027-01-11"]
+    got = _read(clinic, doc, "معتذر الخميس والاتنين والاربع", today=WED)
+    assert [g[0] for g in got] == ["2027-01-07", "2027-01-11", "2027-01-13"]
+    got = _read(clinic, doc, "معتذر الاتنين ده والسبت", today=date(2027, 1, 4))
+    assert [g[0] for g in got] == ["2027-01-04", "2027-01-09"]
+    # «من الخميس لحد الأحد» written on a Friday is one stretch.
+    got = _read(clinic, doc, "اجازة من الخميس لحد الحد", today=date(2027, 1, 8))
+    assert got[0][:2] == ("2027-01-14", "2027-01-17")
+
+
 @pytest.mark.parametrize("text, expected", [
     ("معتذر يوم السبت والاتنين", [("2027-01-09", "2027-01-09", None, None),
                                    ("2027-01-11", "2027-01-11", None, None)]),

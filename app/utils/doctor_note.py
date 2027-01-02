@@ -179,6 +179,7 @@ def _days_in(s, today):
             if not free(a, b):
                 continue
             first = last = None
+            tag = kind
             if kind == "mrange":
                 month = _MONTHS[m.group(3)]
                 first, last = _on(m.group(1), month, None, today), _on(m.group(2), month, None, today)
@@ -201,12 +202,26 @@ def _days_in(s, today):
                 first = today
             elif kind == "wday":
                 tail = m.group(0)[len(m.group(1)):].strip()
-                first = _weekday(m.group(1), tail in ("ده", "دي", "this"), today)
+                this = tail in ("ده", "دي", "this")
+                first = _weekday(m.group(1), this, today)
+                if this:
+                    tag = "wday_this"
             if first is None:
                 continue
             taken.append((a, b))
-            found.append((a, b, first, last or first))
+            found.append((a, b, first, last or first, tag))
     found.sort()
+    # Weekdays written together are read in order: «معتذر السبت والاتنين»
+    # sent on a Saturday is next Saturday and the Monday after it, not this
+    # Monday before it (the screenshot, 2 Jan 2027). Each plain weekday falls
+    # after the weekday before it in the same message.
+    prev = None
+    for n, (a, b, f, la, kind) in enumerate(found):
+        if kind == "wday" and prev is not None and f <= prev:
+            f = la = f + timedelta(days=7 * ((prev - f).days // 7 + 1))
+            found[n] = (a, b, f, la, kind)
+        prev = f if kind in ("wday", "wday_this") else prev
+    found = [x[:4] for x in found]
     # «من الأحد لحد الخميس», «من بكرة لـ السبت»: two days joined by «لحد» are
     # one stretch.
     out, i = [], 0
