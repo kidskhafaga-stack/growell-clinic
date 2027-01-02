@@ -119,16 +119,18 @@ SEASON_PRESETS = {
     "eid_adha": ("عيد أضحى مبارك | كل عام وأنتم بخير", "Eid al-Adha Mubarak | Best wishes to your family"),
     "newyear": ("عام جديد سعيد | نتمنى لأطفالكم عامًا مليئًا بالصحة",
                 "Happy New Year | Wishing your children a healthy year"),
+    "christmas": ("عيد ميلاد مجيد | كل عام وأنتم وأطفالكم بخير",
+                  "Merry Christmas | Warm wishes to you and your children"),
     "winter": ("الشتاء بدأ | احجز تطعيم الإنفلونزا لطفلك الآن", "Winter is here | Book your child's flu vaccine now"),
     "mothers": ("كل عام وكل أم بخير | شكرًا لكل أم على رعايتها", "Happy Mother's Day | Thank you, every mother"),
     "back_to_school": ("عودة مدرسية آمنة | راجع تطعيمات طفلك قبل المدرسة",
                        "Safe back to school | Check your child's vaccines before school"),
 }
 
-SEASON_KINDS = ("ramadan", "eid_fitr", "eid_adha", "newyear", "winter",
+SEASON_KINDS = ("ramadan", "eid_fitr", "eid_adha", "christmas", "newyear", "winter",
                 "mothers", "back_to_school", "other")
 SEASON_FX = {"ramadan": "stars", "eid_fitr": "confetti", "eid_adha": "confetti",
-             "newyear": "snow", "winter": "snow", "mothers": "hearts",
+             "christmas": "snow", "newyear": "snow", "winter": "snow", "mothers": "hearts",
              "back_to_school": "confetti", "other": "sparkle"}
 MAX_SEASONS = 12
 _DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
