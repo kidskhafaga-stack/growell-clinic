@@ -5759,6 +5759,23 @@ SECTIONS = [
              "opens the doctor's form and closes on its own when the doctor issues a «visit report». A paid request opens an "
              "unpaid invoice, and one set to «after paying» is not issued until the cashier records the payment. The page "
              "tells the family «Ready ✅», and «Tell the family» opens a WhatsApp message."),
+            ("<b>اعتذار الطبيب</b> (مواعيد ← «إعادة الحجز بأولوية»، والإعدادات في آخر الصفحة للمدير): مقفول لحد ما "
+             "تفتحه. «اسأل قبل ما تبعت»: لما تضيف إجازة أو استراحة لطبيب وفيه أطفال حاجزين فيها، شاشة الاعتذار بتفتح "
+             "وفيها مين محجوز والميعاد المقترح لكل واحد، تشيل العلامة من اللي مش عايز تبعتله وتدوس «ابعت». «ابعت "
+             "لوحدها»: الاعتذار بيتبعت أول ما الإجازة تتحفظ. الطريقة: «نحجزلهم أقرب ميعاد فاضي» (محجوز للأسرة ٢٤ "
+             "ساعة أو اللي تحدده؛ «أكّد» على الواتساب بيثبّته، ولو ماردّوش الميعاد بيرجع متاح وهم أول القائمة) أو "
+             "«نطلب منهم يحجزوا تاني بأولوية» (الحجز يتلغي وهم أول القائمة). في القائمة: «أكّدوا»، «افتح اليوم» "
+             "علشان تحجز، «اتحجزله»، «مش عايزين ميعاد». اللي مالوش رقم بيظهر علشان تكلّمه، والجرس بيقول لما "
+             "حد وقته خلص. نص الرسالتين من «قوالب الرسايل».",
+             "<b>Doctor's apology</b> (Appointments → «Priority rebooking»; the settings at the foot of the page, for the "
+             "administrator): off until you turn it on. «Ask before sending»: when you add time off or a break for a "
+             "doctor over bookings, the apology screen opens with who is booked and the proposed time for each; untick "
+             "anyone you don't want told and press «Send». «Send by itself»: the apology goes as soon as the time off is "
+             "saved. The way: «Keep the nearest free time» (kept for the family 24 hours, or what you set; «confirm» on "
+             "WhatsApp keeps it, no answer and it goes back to everybody while they stay first on the list) or «Ask them "
+             "to book again, with priority» (the booking is let go and they are first on the list). On the list: "
+             "«Confirmed», «Open the day» to book, «Booked», «No new time». A family with no number shows so you can "
+             "call, and the bell says when a kept time ran out. Both messages' wording is in the message templates."),
             ("<b>«بوابة الأهل» من الواتساب</b> (الإعدادات ← «الأهل أونلاين» ← «بوابة الأهل من الواتساب»، والطلبات في "
              "المرضى ← «طلبات الأهل» وفي جرس التنبيهات): ولي الأمر يكتب «بوابة الأهل» على واتساب العيادة، أو يدوس «اطلب رابط "
              "صفحتك» في الموقع فيفتحله الواتساب على جملة مؤدبة جاهزة («السلام عليكم، من فضلكم ابعتولي رابط بوابة الأهل…»، "
