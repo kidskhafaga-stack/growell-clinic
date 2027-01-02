@@ -36,7 +36,20 @@ const PER_HOUR = 5;          // booking requests one address may send an hour
 const MAX_SURVEY_BODY = 20000;
 const MAX_SURVEYS = 200;
 const MAX_DAYS = 60;
-const TOKEN = /^[A-Za-z0-9_-]{8,64}$/;
+// A survey code is 24 random characters (Feedback.new_token), far too many to
+// guess; codes shorter than 20 are refused, and one address that keeps asking
+// for codes that are not there is stopped for a while (MISSES_PER_10_MIN).
+const TOKEN = /^[A-Za-z0-9_-]{20,64}$/;
+const OLD_TOKEN = /^[A-Za-z0-9_-]{8,64}$/;   // clearing only, so nothing is left behind
+const MISSES_PER_10_MIN = 30;
+const misses = new Map();
+function missKey(req) { return (req.headers.get('CF-Connecting-IP') || 'unknown') + ' ' + Math.floor(Date.now() / 600000); }
+function blocked(req) { return (misses.get(missKey(req)) || 0) >= MISSES_PER_10_MIN; }
+function missed(req) {
+  const k = missKey(req);
+  misses.set(k, (misses.get(k) || 0) + 1);
+  if (misses.size > 5000) { const now = k.split(' ').pop(); for (const x of misses.keys()) if (!x.endsWith(' ' + now)) misses.delete(x); }
+}
 // The fields a page can send — the same list as outside/survey/api/survey.js.
 const FIELD = /^(doctor_rating|service_rating|finance_rating|nps|comment|publish_ok|publish_name|concern|a_q[0-9]{1,4})$/;
 
@@ -193,8 +206,9 @@ async function liveSurvey(env, t) {
 async function survey(req, env, path) {
   if (path === '/api/survey' && req.method === 'GET') {
     const t = new URL(req.url).searchParams.get('t') || '';
+    if (blocked(req)) return json({ ok: false, error: 'later' }, 429);
     const row = TOKEN.test(t) ? await liveSurvey(env, t) : null;
-    if (!row) return json({ ok: false }, 404);
+    if (!row) { missed(req); return json({ ok: false }, 404); }
     const brand = await env.SITE.get('survey_brand');
     return json({ ok: true, done: !!(await env.SITE.get(`ans:${t}`)),
                   brand: brand ? JSON.parse(brand) : {}, survey: row.config });
@@ -203,9 +217,10 @@ async function survey(req, env, path) {
     const got = await readJson(req, MAX_SURVEY_BODY);
     const t = got.value ? String(got.value.t || '') : '';
     const answers = got.value ? cleanAnswers(got.value.answers) : null;
-    if (!TOKEN.test(t) || !answers) return json({ ok: false }, 400);
+    if (blocked(req)) return json({ ok: false, error: 'later' }, 429);
+    if (!TOKEN.test(t) || !answers) { missed(req); return json({ ok: false }, 400); }
     const row = await liveSurvey(env, t);
-    if (!row) return json({ ok: false }, 404);
+    if (!row) { missed(req); return json({ ok: false }, 404); }
     // One answer per code.
     if (await env.SITE.get(`ans:${t}`)) return json({ ok: true, already: true });
     const left = Math.max(60, Math.floor((new Date(row.expires_at) - Date.now()) / 1000));
@@ -242,7 +257,7 @@ async function survey(req, env, path) {
     }
     if (body.action === 'done') {
       const tokens = (Array.isArray(body.tokens) ? body.tokens : []).map(String)
-        .filter((t) => TOKEN.test(t)).slice(0, 500);
+        .filter((t) => OLD_TOKEN.test(t)).slice(0, 500);
       // The survey goes, and its answer with it.
       for (const t of tokens) { await env.SITE.delete(`sv:${t}`); await env.SITE.delete(`ans:${t}`); }
       return json({ ok: true, deleted: tokens.length });
