@@ -1811,7 +1811,9 @@
     "alert_failed_burst": "3 wrong passwords on one name in a quarter of an hour",
     "alert_device_locked": "A device locked for too many tries",
     "alert_new_device": "Somebody signed in from a device they never used",
-    "alert_after_hours": "Somebody signed in outside the clinic's hours (if set)"
+    "alert_after_hours": "Somebody signed in outside the clinic's hours (if set)",
+    "payment_success_screen": "«Payment successful» screen after checkout",
+    "payment_success_screen_hint": "After checkout a screen with a printer opens; «Print receipt» feeds the receipt out of it and prints the real slip at the same time. Without it the receipt prints by itself and goes back to the appointments, as now."
   },
   "errors": {
     "403_title": "Forbidden",
@@ -3911,15 +3913,15 @@
     "new_message": "A new message arrived",
     "new_messages": "{count} new messages arrived",
     "open_inbox": "Open messages",
-    "wa_budget_near": "WhatsApp costs this month reached {count}% of the budget",
-    "wa_budget_over": "WhatsApp costs passed the month's budget ({count}%)",
     "new_ratings": "{count} new ratings from families",
     "new_ratings_low": "{count} new ratings — a low one among them",
     "new_rating": "A new rating arrived",
     "new_rating_n": "{count} new ratings arrived",
     "open_ratings": "See the ratings",
     "wa_templates_approved": "Meta approved {count} message templates — they now send on their own",
-    "wa_templates_rejected": "Meta rejected {count} message templates — they need editing"
+    "wa_templates_rejected": "Meta rejected {count} message templates — they need editing",
+    "wa_budget_near": "WhatsApp costs this month reached {count}% of the budget",
+    "wa_budget_over": "WhatsApp costs passed the month's budget ({count}%)"
   },
   "analytics": {
     "title": "Patient analytics",
@@ -19284,7 +19286,9 @@
     "who_medical": "Admin or medical director",
     "shut_medical": "Admin or medical director only",
     "c_medical_page": "Medical settings page",
-    "h_medical_page": "The alert thresholds and the consent wording on a page of their own, for the medical director, without the money or IT settings."
+    "h_medical_page": "The alert thresholds and the consent wording on a page of their own, for the medical director, without the money or IT settings.",
+    "c_clinic_hours": "Clinic hours and address",
+    "h_clinic_hours": "One place: the website, the parents page and the WhatsApp away reply read it"
   },
   "apgar": {
     "title": "Apgar score",
@@ -19869,6 +19873,7 @@
     "family_live": "Only children whose own page is up",
     "family_days": "Every child of the family, for a number of days",
     "family_days_label": "Days the family page stays up",
+    "hours_from_clinic": "The parents' page takes its hours from the clinic's week — the two boxes below are used only while that is empty. Change it at:",
     "alerts": "A warning at the top of the child's page",
     "alerts_allergy": "Show the allergies written on the child's file (e.g. «milk allergy»)",
     "alerts_problems": "Show the problems still open on the problem list",
@@ -21064,6 +21069,40 @@
     "go_templates": "Meta templates →",
     "live": "Live: the survey after a visit goes with buttons."
   },
+  "clinic_hours": {
+    "title": "Clinic hours and address",
+    "sub": "One place: what you change here changes on the website, the parents' page and the printouts, and the WhatsApp reply if you choose.",
+    "where": "Shows on:",
+    "w_site": "Website",
+    "w_parents": "Parents' page",
+    "w_desk": "WhatsApp «outside our hours» reply",
+    "w_print": "Prescriptions and printouts (address)",
+    "week": "Days and hours",
+    "reads": "Families will read:",
+    "follow": "The WhatsApp «we're closed now» reply follows these hours",
+    "follow_hint": "Unticked, the reply keeps its own hours under «Quick replies». It takes each day from the first opening to the last closing.",
+    "address": "Address",
+    "save": "Save",
+    "clear": "Clear the table",
+    "saved": "Hours and address saved.",
+    "parents_later": "Saved here; the parents' page gets them with its next update.",
+    "site_publish": "The website shows them once you press «Publish» on the website screen.",
+    "same_everywhere": "These are the clinic's hours — change them here or at:",
+    "closed": "Closed",
+    "desk_follows": "These hours follow the clinic's — change them at:",
+    "settings_door": "Clinic hours — one place for everything"
+  },
+  "who": {
+    "title": "Whose account is this?",
+    "whose": "Whose account?",
+    "unknown": "Not known",
+    "saved": "Saved whose account it is.",
+    "hint": "Shown in the notice at the bottom («Mother · Sara») and in the child's file beside the father or mother. A WhatsApp number is recognised by itself from the parents' numbers on file.",
+    "linked_title": "Linked accounts",
+    "linked_others": "Other family accounts",
+    "linked_none": "No linked accounts yet",
+    "open_chat": "Open the chat"
+  },
   "wa_costs": {
     "title": "WhatsApp costs",
     "lead": "Meta bills the clinic in dollars for each template it sends. The program counts what went out, prices it with your prices, turns it into pounds and adds the bank's fee.",
@@ -21123,17 +21162,6 @@
     "kind_feedback_reply": "Quick survey follow-up",
     "kind_other": "Other"
   },
-  "who": {
-    "title": "Whose account is this?",
-    "whose": "Whose account?",
-    "unknown": "Not known",
-    "saved": "Saved whose account it is.",
-    "hint": "Shown in the notice at the bottom («Mother · Sara») and in the child's file beside the father or mother. A WhatsApp number is recognised by itself from the parents' numbers on file.",
-    "linked_title": "Linked accounts",
-    "linked_others": "Other family accounts",
-    "linked_none": "No linked accounts yet",
-    "open_chat": "Open the chat"
-  },
   "vrules": {
     "title": "Age rules for each trade name",
     "hint": "Some products have a schedule that depends on the child's age at the first dose. These rules are turned on or off together for the whole product.",
@@ -21150,5 +21178,26 @@
     "turned_off": "{brand} rules are off.",
     "not_allowed": "Only a doctor or the manager can turn rules on.",
     "confirm_off": "Once off, the coming doses go back to the product's plain schedule. Turn them off?"
+  },
+  "receipt_print": {
+    "heading": "Payment",
+    "title": "Payment Successful",
+    "sub": "Thank you. Your receipt is ready.",
+    "torn_title": "Receipt Torn",
+    "torn_sub": "Ready to print another receipt.",
+    "print": "Print Receipt",
+    "printing": "Printing...",
+    "reprint": "Re-print Receipt",
+    "tear": "Tear Receipt",
+    "done": "Back to appointments",
+    "kind": "PAYMENT RECEIPT",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "tax": "Tax",
+    "total": "TOTAL",
+    "order": "No.",
+    "thanks": "Thank you for your visit 🌿",
+    "aria": "Receipt",
+    "open": "Payment screen"
   }
 }
