@@ -553,6 +553,9 @@ class VaccineScheduleTemplate(db.Model):
     # an infant dose is no longer in the infant series at all. Matched on the
     # first dose, that child is chased for the rest of a baby's course until
     # they are sixteen.
+    #
+    # A third, "family": the age at the first dose of the *vaccine*, whatever
+    # trade name it was. MenQuadfi's table counts a Menactra dose before it.
     match_age_on = db.Column(db.String(8), default="start")
     # A catch-up: this band's doses are **additional** to what is on file
     # rather than the whole course, so the earlier doses do not fill its slots.

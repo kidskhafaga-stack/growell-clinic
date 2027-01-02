@@ -919,6 +919,19 @@
           }
         },
         {
+          "name": "MenQuadfi",
+          "doses_age_months": [
+            24
+          ],
+          "catch_up_ar": "حسب عمر الطفل عند أول جرعة من عائلة ACWY: من 6 أسابيع إلى أقل من 6 شهور 4 جرعات، من 6 إلى 11 شهرًا جرعتان، من 12 إلى 23 شهرًا جرعتان بينهما 90 يومًا، ومن سنتين جرعة واحدة. ثم جرعة عند 11 سنة ومنشّطة عند 16 سنة. القواعد تعمل بعد موافقة الأطباء.",
+          "manufacturer": "Sanofi",
+          "valency": "4-valent conjugate; A,C,W,Y",
+          "dose_volume": "0.5 mL",
+          "doses_change_by_start_age": true,
+          "reminder_scope": "risk",
+          "source_url": "https://www.fda.gov/media/137306/download"
+        },
+        {
           "name": "Mencevax",
           "name_en": "Mencevax ACWY",
           "manufacturer": "GSK",
