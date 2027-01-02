@@ -183,6 +183,7 @@ function crmTabs(){
   </div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
     <a class="btn btn-outline gc-press" href="{{ url_for('messages.roster') }}"><i class="bi bi-calendar-check"></i> {{ t('messages_mod.roster') }}</a>
+    <a class="btn btn-outline gc-press" href="{{ url_for('messages.costs') }}" data-door-costs><i class="bi bi-calculator"></i> {{ t('wa_costs.title') }}</a>
     <a class="btn btn-outline gc-press" href="{{ url_for('messages.index') }}"><i class="bi bi-clock-history"></i> {{ t('messages_mod.log') }}</a>
   </div>
 </div>

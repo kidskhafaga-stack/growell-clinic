@@ -27,20 +27,47 @@
     <p style="text-align:center;margin-top:12px;">
       <a href="{{ url_for('auth.verify_code') }}"><i class="bi bi-phone"></i> {{ t('twofa.use_app') }}</a></p>
     {% else %}
+    {# The six boxes. Typing the sixth digit sends the code; while the
+       server checks, the boxes fold into six dots that ripple, then either
+       gather into one circle with a tick (and the program opens) or unfold
+       back into red boxes with a shake, emptied for the next code. The check
+       itself is the server's, unchanged — see `_asked_by_the_boxes`. #}
     <form method="post" action="{{ url_for('auth.verify_code') }}" id="twofa-form"
-          x-data="sixBoxes()">
+          x-data="sixBoxes()" x-init="tick()" x-on:submit.prevent="send()"
+          data-offline="{{ t('twofa.offline') }}" data-timer="{{ t('twofa.timer') }}"
+          data-timer-low="{{ t('twofa.timer_low') }}">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <input type="hidden" name="code" x-ref="code">
-      <div dir="ltr" style="display:flex;gap:8px;justify-content:center;margin:8px 0 16px;" data-six-boxes>
-        {% for i in range(6) %}
-        <input class="input" x-ref="b{{ i }}" maxlength="1" inputmode="numeric" autocomplete="{{ 'one-time-code' if i == 0 else 'off' }}"
-               aria-label="{{ t('twofa.digit') }} {{ i + 1 }}" {{ 'autofocus' if i == 0 else '' }}
-               :value="d[{{ i }}]" x-on:input="put({{ i }}, $event.target.value)"
-               x-on:paste.prevent="put({{ i }}, ($event.clipboardData || window.clipboardData).getData('text'))"
-               x-on:keydown.backspace="back({{ i }}, $event)"
-               style="width:44px;height:52px;text-align:center;font-size:1.4rem;font-family:monospace;padding:0;">
-        {% endfor %}
+      <div class="tf-stage" :data-state="state" data-twofa-stage>
+        <div class="tf-boxes" dir="ltr" data-six-boxes>
+          {% for i in range(6) %}
+          <input class="tf-box" style="--i:{{ i }}" x-ref="b{{ i }}" maxlength="1" inputmode="numeric"
+                 autocomplete="{{ 'one-time-code' if i == 0 else 'off' }}"
+                 aria-label="{{ t('twofa.digit') }} {{ i + 1 }}" {{ 'autofocus' if i == 0 else '' }}
+                 :value="d[{{ i }}]" :readonly="state !== 'input'"
+                 x-on:input="put({{ i }}, $event.target.value)"
+                 x-on:paste.prevent="put({{ i }}, ($event.clipboardData || window.clipboardData).getData('text'))"
+                 x-on:keydown.backspace="back({{ i }}, $event)"
+                 x-on:keydown.arrow-left.prevent="move({{ i }}, -1)"
+                 x-on:keydown.arrow-right.prevent="move({{ i }}, 1)"
+                 x-on:focus="$event.target.select()">
+          {% endfor %}
+        </div>
+        <div class="tf-blob" aria-hidden="true">
+          <svg viewBox="0 0 52 52"><path d="M14 27 l8 8 l16 -17" /></svg>
+        </div>
       </div>
+
+      <p class="tf-status" role="status" aria-live="polite" data-twofa-status>
+        <span x-show="state === 'input' && !why" class="tf-timer-line">
+          <span class="tf-ring" :style="`--p:${left / 30}`" :class="left <= 5 && 'is-low'"></span>
+          <span x-text="timerLine()"></span>
+        </span>
+        <span x-show="state === 'checking'" x-cloak>{{ t('twofa.checking') }}</span>
+        <span x-show="state === 'success'" x-cloak class="tf-ok">{{ t('twofa.ok') }}</span>
+        <span x-show="(state === 'error' || state === 'input') && why" x-cloak class="tf-bad" x-text="why"></span>
+      </p>
+
       <noscript>
         <input class="input" name="code" inputmode="numeric" maxlength="6" dir="ltr">
         <button class="btn btn-primary" type="submit">{{ t('twofa.verify') }}</button>
@@ -52,13 +79,114 @@
     <p style="text-align:center;"><a href="{{ url_for('auth.login') }}" style="color:var(--muted);">{{ t('twofa.back_to_login') }}</a></p>
   </div>
 </div>
+<style>
+  .tf-stage { position:relative; display:flex; justify-content:center; align-items:center;
+              min-height:64px; margin:6px 0 10px; }
+  .tf-boxes { display:flex; gap:8px; justify-content:center; transition:gap .5s ease; }
+  .tf-box { width:46px; height:54px; padding:0; border:1.5px solid var(--border); border-radius:12px;
+            background:var(--card); color:var(--ink); text-align:center; font-size:1.45rem;
+            font-family:ui-monospace, SFMono-Regular, Menlo, monospace; caret-color:var(--green-700);
+            transition:width .5s cubic-bezier(.2,.8,.2,1), height .5s cubic-bezier(.2,.8,.2,1),
+                       border-radius .5s ease, background-color .35s ease, border-color .2s ease,
+                       color .2s ease, transform .45s ease, opacity .35s ease; }
+  .tf-box:focus { outline:none; border-color:var(--green-700);
+                  box-shadow:0 0 0 3px color-mix(in srgb, var(--green-700) 18%, transparent); }
+
+  /* checking: six boxes fold into six dots that ripple */
+  .tf-stage[data-state="checking"] .tf-boxes { gap:10px; }
+  .tf-stage[data-state="checking"] .tf-box { width:14px; height:14px; border-radius:50%;
+      border-color:transparent; background:var(--green-700); color:transparent; box-shadow:none;
+      animation:tfWave .9s ease-in-out infinite; animation-delay:calc(var(--i) * 90ms); }
+  @keyframes tfWave { 0%, 100% { transform:translateY(0) scale(1); opacity:.55; }
+                      40% { transform:translateY(-9px) scale(1.15); opacity:1; } }
+
+  /* success: the dots gather into one circle, and a tick is drawn in it */
+  .tf-stage[data-state="success"] .tf-boxes { gap:10px; }
+  .tf-stage[data-state="success"] .tf-box { width:14px; height:14px; border-radius:50%;
+      border-color:transparent; background:var(--green-700); color:transparent;
+      transform:translateX(calc((2.5 - var(--i)) * 24px)) scale(.4); opacity:0; }
+  .tf-blob { position:absolute; inset:0; margin:auto; width:64px; height:64px; border-radius:50%;
+             background:var(--green-700); display:grid; place-items:center;
+             transform:scale(.3); opacity:0; transition:transform .45s cubic-bezier(.3,1.5,.5,1) .15s, opacity .25s ease .15s; }
+  .tf-blob svg { width:36px; height:36px; fill:none; stroke:#fff; stroke-width:4.5;
+                 stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:40; stroke-dashoffset:40; }
+  .tf-stage[data-state="success"] .tf-blob { transform:scale(1); opacity:1; }
+  .tf-stage[data-state="success"] .tf-blob svg { animation:tfTick .35s ease-out .5s forwards; }
+  @keyframes tfTick { to { stroke-dashoffset:0; } }
+
+  /* error: back to boxes, red, with a shake */
+  .tf-stage[data-state="error"] .tf-box { border-color:var(--danger); color:var(--danger); }
+  .tf-stage[data-state="error"] .tf-boxes { animation:tfShake .42s ease; }
+  @keyframes tfShake { 20%, 60% { transform:translateX(-7px); } 40%, 80% { transform:translateX(7px); } }
+
+  .tf-status { text-align:center; min-height:1.6em; margin:0 0 14px; font-size:.92rem; color:var(--muted); }
+  .tf-timer-line { display:inline-flex; align-items:center; gap:8px; }
+  .tf-ring { --p:1; width:16px; height:16px; border-radius:50%; flex:none;
+             background:conic-gradient(var(--green-700) calc(var(--p) * 360deg), var(--border) 0); }
+  .tf-ring.is-low { background:conic-gradient(var(--warning) calc(var(--p) * 360deg), var(--border) 0); }
+  .tf-ok { color:var(--green-700); font-weight:600; }
+  .tf-bad { color:var(--danger); font-weight:600; }
+  [x-cloak] { display:none !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tf-box, .tf-boxes, .tf-blob { transition:none !important; animation:none !important; }
+    .tf-stage[data-state="checking"] .tf-box { animation:none; opacity:.7; }
+    .tf-blob svg { animation:none !important; stroke-dashoffset:0; }
+  }
+</style>
 <script>
-function sixBoxes() { return { d: ['','','','','',''],
-                    put(i, v) { v = (v || '').replace(/\D/g, '');
-                      if (v.length > 1) { for (let k = 0; k < 6; k++) this.d[k] = v[k] || ''; }
-                      else { this.d[i] = v; if (v && i < 5) this.$refs['b' + (i + 1)].focus(); }
-                      this.go(); },
-                    back(i, e) { if (!this.d[i] && i > 0) { this.$refs['b' + (i - 1)].focus(); } },
-                    go() { if (this.d.join('').length === 6) { this.$refs.code.value = this.d.join(''); document.getElementById('twofa-form').submit(); } } }; }
+function sixBoxes() { return {
+  d: ['', '', '', '', '', ''], state: 'input', why: '', left: 30,
+  // How long the code on the phone has left. The authenticator counts
+  // thirty-second steps from the same clock every device keeps, so the
+  // page's own clock tells the same time.
+  tick() { const t = () => { this.left = 30 - Math.floor(Date.now() / 1000) % 30; };
+           t(); setInterval(t, 500); },
+  put(i, v) {
+    if (this.state !== 'input') return;
+    v = (v || '').replace(/\D/g, '');
+    this.why = '';
+    if (v.length > 1) { for (let k = 0; k < 6; k++) this.d[k] = v[k] || '';
+                        this.$refs['b' + Math.min(v.length, 5)].focus(); }
+    else { this.d[i] = v; if (v && i < 5) this.$refs['b' + (i + 1)].focus(); }
+    if (this.d.join('').length === 6) this.send();
+  },
+  timerLine() { const f = document.getElementById('twofa-form').dataset;
+                return this.left <= 5 ? f.timerLow : f.timer.replace('{s}', this.left); },
+  back(i, e) { if (!this.d[i] && i > 0) { this.d[i - 1] = ''; this.$refs['b' + (i - 1)].focus(); e.preventDefault(); } },
+  // The boxes are left-to-right on every page, so ← is the box before.
+  move(i, step) { const k = i + step; if (k >= 0 && k < 6) this.$refs['b' + k].focus(); },
+  async send() {
+    const code = this.d.join('');
+    if (code.length !== 6 || this.state === 'checking' || this.state === 'success') return;
+    const form = document.getElementById('twofa-form');
+    this.$refs.code.value = code;
+    this.state = 'checking';
+    const began = performance.now();
+    let answer = null;
+    try {
+      const resp = await fetch(form.action, { method: 'POST', body: new FormData(form),
+        headers: { 'X-Twofa-Check': '1' }, credentials: 'same-origin' });
+      answer = await resp.json();
+    } catch (err) { answer = null; }
+    // Long enough for the boxes to finish folding; no longer — the code on
+    // the phone is already counting down.
+    const wait = 600 - (performance.now() - began);
+    if (wait > 0) await new Promise(r => setTimeout(r, wait));
+    if (answer && answer.ok) {
+      this.state = 'success';
+      setTimeout(() => { window.location.assign(answer.next); }, 1000);
+    } else if (answer && answer.next) {
+      window.location.assign(answer.next);      // five misses, or the five minutes ran out
+    } else {
+      this.why = (answer && answer.message) || form.dataset.offline;
+      this.state = 'error';
+      setTimeout(() => {
+        if (answer) this.d = ['', '', '', '', '', ''];
+        this.state = 'input';
+        this.$nextTick(() => this.$refs[answer ? 'b0' : 'b5'].focus());
+      }, 1400);
+    }
+  } }; }
 </script>
 {% endblock %}

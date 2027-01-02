@@ -15,8 +15,8 @@ out.
 """
 from datetime import datetime
 
-from flask import (abort, flash, redirect, render_template, request, session,
-                   url_for)
+from flask import (abort, flash, get_flashed_messages, jsonify, redirect,
+                   render_template, request, session, url_for)
 from flask_login import current_user, login_required
 
 from app.blueprints.auth import auth_bp
@@ -103,17 +103,41 @@ def _passed(user, pending, how):
                         pending.get("next") or None)
 
 
+def _asked_by_the_boxes():
+    """The six boxes ask with ``fetch`` so they can show «checking», then a
+    tick or a shake, without reloading the page. Same check, same counting of
+    misses, same login — only the answer comes back as a few words of JSON
+    instead of a page. A browser without JavaScript posts the form as before
+    and never sends this header."""
+    return request.method == "POST" and request.headers.get("X-Twofa-Check") == "1"
+
+
 @auth_bp.route("/login/verify", methods=["GET", "POST"])
 def verify_code():
+    quiet = _asked_by_the_boxes()
     user, pending = _pending_user()
     if user is None:
+        if quiet:
+            return jsonify(ok=False, next=url_for("auth.login"))
         return redirect(url_for("auth.login"))
     if request.method == "POST":
         if two_factor.check_code(user, request.form.get("code")):
-            return _passed(user, pending, "app")
+            done = _passed(user, pending, "app")
+            if quiet:
+                return jsonify(ok=True, next=done.location)
+            return done
         back = _missed(user, pending, "code")
         if back is not None:
+            # Five wrong codes: back to the password. The flash stays for
+            # the login page to say why.
+            if quiet:
+                return jsonify(ok=False, next=back.location)
             return back
+        if quiet:
+            # The boxes say it themselves; the flash would otherwise wait and
+            # greet the next page with an old «wrong code».
+            get_flashed_messages()
+            return jsonify(ok=False, message=t("twofa.wrong_code"))
     return render_template("auth/verify.html", backup=False, user=user)
 
 

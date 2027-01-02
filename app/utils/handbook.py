@@ -5310,7 +5310,18 @@ SECTIONS = [
              "واحدة، ولو مكتوب في إعدادات فيسبوك بيتاخد من هناك). اللي الاستقبال بيبعته من الموبايل بيظهر في محادثات البرنامج كرسالة من العيادة. "
              "«اسحب جهات الاتصال» و«اسحب المحادثات القديمة» (آخر ١٨٠ يوم) — كل واحدة مرة واحدة بس في خلال "
              "٢٤ ساعة من الربط؛ المحادثات القديمة بتدخل من غير رد تلقائي ومن غير ما تتكرر، وجهات الاتصال "
-             "مابتتعملش مرضى. افتح التطبيق على الموبايل كل فترة: لو اتقفل حوالي ١٤ يوم Meta بتفصل الربط.",
+             "مابتتعملش مرضى. افتح التطبيق على الموبايل كل فترة: لو اتقفل حوالي ١٤ يوم Meta بتفصل الربط. "
+             "<b>تكلفة واتساب</b> (زرار «تكلفة واتساب» فوق في خدمة عملاء المرضى): Meta بتحاسب بالدولار على كل قالب "
+             "بيتبعت عن طريق Cloud API. «التسويق» (عيد الميلاد والاسترجاع) أغلى من «الخدمة» (التذكير والاستبيان)، "
+             "والرد في خلال ٢٤ ساعة من آخر رسالة الأهل بعتوها مجاني، وكمان قالب الخدمة لو اتبعت والـ ٢٤ ساعة مفتوحة. "
+             "البرنامج بيسجّل نوع كل رسالة وقت ما بتطلع، ويحسب: عدد الرسايل × سعرها بالدولار × سعر الدولار × (١ + رسوم البنك). "
+             "الأسعار وسعر الدولار إنت اللي بتكتبهم من صفحة أسعار Meta لمصر (Meta بتغيّرها)، ورسوم البنك ١٥٪ لو ما غيّرتهاش. "
+             "الشاشة بتوري تكلفة الشهر، والمجاني والمدفوع، والمتوقع من الرسايل اللي في الطابور، والنوع اللي واخد أكبر جزء من "
+             "الفاتورة، وزرار «هات رقم Meta» بيجيب الفاتورة الحقيقية من حساب Meta تقارنها بحساب البرنامج. "
+             "اكتب «ميزانية الشهر» بالجنيه: لما التكلفة توصل ٨٠٪ الجرس بيحذّر المدير والأطباء (أو المدير بس)، ولما تعدّيها "
+             "التحذير بيبقى أحمر، ولو علّمت «وقّف رسايل المناسبات» عيد الميلاد والاسترجاع بيطلعوا لينك تبعته بإيدك لحد الشهر الجاي، "
+             "والتذكيرات والاستبيان بيكمّلوا. عشان توفّر: رد على الأهل جوه الـ ٢٤ ساعة، وخلّي النوع اللي مش بيجيب نتيجة يدوي "
+             "(اللينك اليدوي ببلاش)، وحط حد للرسايل في اليوم.",
              "<b>Official WhatsApp without a public address</b> (the Cloudflare relay): Meta cannot reach the "
              "program inside the clinic, so it delivers to a relay on Cloudflare that keeps each message as it "
              "came, and the program collects them every minute while it runs: families' replies and new "
@@ -5357,7 +5368,21 @@ SECTIONS = [
              "message. «Bring in the contacts» and «Bring in the old chats» (the last 180 days) work once each, "
              "within 24 hours of linking; old chats arrive with no automatic reply and never twice, and "
              "contacts are not made patients. Open the app on the phone now and then: after about 14 days "
-             "closed, Meta disconnects it."),
+             "closed, Meta disconnects it. "
+             "<b>WhatsApp costs</b> (the «WhatsApp costs» button at the top of Patient Customer Service): Meta "
+             "bills in dollars for each template sent through the Cloud API. «Marketing» (birthdays and recalls) "
+             "costs more than «utility» (reminders and the survey); a reply within 24 hours of the family's last "
+             "message is free, and so is a utility template sent while those 24 hours are open. The program records "
+             "each message's kind as it leaves and works out: messages × their dollar price × the dollar rate × "
+             "(1 + the bank's fee). You enter the prices and the rate from Meta's price page for Egypt (Meta changes "
+             "them); the bank fee is 15% unless you change it. The screen shows the month's cost, free and paid "
+             "messages, what the queued ones are expected to cost, the type taking the biggest part of the bill, "
+             "and «Get Meta's figure» fetches the real bill from the Meta account to compare. Enter a «monthly "
+             "budget» in pounds: at 80% the bell warns the admin and the doctors (or the admin only), past it the "
+             "warning turns red, and with «hold occasion messages» ticked, birthdays and recalls come out as a link "
+             "to send by hand until next month while reminders and the survey carry on. To save: answer families "
+             "within the 24 hours, set a type that brings nothing to manual (the manual link is free), and keep a "
+             "daily cap."),
             ("<b>الأهل أونلاين</b> (الإعدادات ← كل الإعدادات في أبوابها ← التقنية ← «الأهل أونلاين»، للمدير): "
              "صفحة الطفل بتتحط برّه العيادة على Cloudflare متشفّرة، والأهل بيفتحوها بتاريخ ميلاد الطفل وآخر ٤ أرقام "
              "من الموبايل، ومفيش حاجة من برّه بتدخل البرنامج. «جهّز ملفات Cloudflare» بينزّل الملفات والشرح للـ IT، "
@@ -6004,7 +6029,10 @@ SECTIONS = [
              "اللي ضاع موبايله المالك بيصفّر الكود بتاعه من قايمة المستخدمين. ولو "
              "المالك نفسه ضاع موبايله وأكواده: ملف <code>disable_2fa.txt</code> "
              "جنب قاعدة البيانات على جهاز السيرفر بيوقف الكود للكل طول ما هو موجود، "
-             "والجرس بيفضل أحمر.",
+             "والجرس بيفضل أحمر. في شاشة الكود: أول ما يتكتب الرقم السادس الكود "
+             "بيتبعت لوحده (ولصق الكود كله بيشتغل)، والخانات بتتحول لنقط وهو بيتأكد؛ "
+             "لو صح تظهر علامة ✓ والبرنامج يفتح، ولو غلط الخانات تحمرّ وتفضى للكود "
+             "الجاي. الدايرة اللي تحت بتقول فاضل كام ثانية قبل ما الكود يتغير.",
              "<b>Two-step sign-in 🔐</b>: after the password, a 6-digit code from "
              "Google Authenticator or Microsoft Authenticator on the phone, new "
              "every 30 seconds. Turned on from «My profile» → «Security and "
@@ -6017,7 +6045,7 @@ SECTIONS = [
              "owner clears their code from the users list. If the owner lost both "
              "phone and codes: a <code>disable_2fa.txt</code> file beside the "
              "database on the server machine switches the code off for everyone "
-             "while it is there, and the bell stays red."),
+             "while it is there, and the bell stays red. On the code screen the code goes by itself once the sixth digit is typed (pasting the whole code works too), and the boxes turn into dots while it is checked; right, a tick shows and the program opens; wrong, the boxes turn red and empty for the next code. The small circle below says how many seconds are left before the code changes."),
             ("<b>كلمة المرور المؤقتة 🔑</b>: كلمة المرور اللي المدير بيعملها لحد "
              "(مستخدم جديد أو نسي كلمته) بتبقى مؤقتة: أول ما يدخل بيختار واحدة "
              "جديدة، ومينفعش تبقى زي المؤقتة، ومفيش شاشة تانية بتفتح قبلها.",
