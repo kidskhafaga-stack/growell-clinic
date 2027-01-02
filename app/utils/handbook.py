@@ -5672,7 +5672,9 @@ SECTIONS = [
              "tells the family «Ready ✅», and «Tell the family» opens a WhatsApp message."),
             ("<b>«بوابة الأهل» من الواتساب</b> (الإعدادات ← «الأهل أونلاين» ← «بوابة الأهل من الواتساب»، والطلبات في "
              "المرضى ← «طلبات الأهل» وفي جرس التنبيهات): ولي الأمر يكتب «بوابة الأهل» على واتساب العيادة، أو يدوس «اطلب رابط "
-             "صفحتك» في الموقع فيفتحله الواتساب على الرسالة دي. «تلقائي للأرقام المسجّلة»: لو الرقم رقم ولي أمر في ملف عيلة "
+             "صفحتك» في الموقع فيفتحله الواتساب على جملة مؤدبة جاهزة («السلام عليكم، من فضلكم ابعتولي رابط بوابة الأهل…»، "
+             "مكتوبة في نفس الإعدادات ومعاها اللينك اللي يتحط على الزرار). البرنامج بيفهم الكلمتين لوحدهم أو أي جملة "
+             "قصيرة بتطلب رابط البوابة؛ اللي بيشتكي منها («البوابة مش بتفتح») بيروح لحد من الاستقبال. «تلقائي للأرقام المسجّلة»: لو الرقم رقم ولي أمر في ملف عيلة "
              "واحدة، البرنامج يبعت رابط صفحة العيلة على طول على نفس الرقم، ومعاه إزاي يفتحها وإزاي يحفظها على الآيفون "
              "والأندرويد زي التطبيق، والرقم مكتوب بأول ٣ أرقام بس (آخر ٤ هم مفتاح الصفحة فعمرهم ما بيظهروا). «بموافقة "
              "الاستقبال»: البرنامج يرد «وصل طلبكم» والطلب يستنى «ابعت الرابط». الرقم اللي مش مسجّل بيتقاله يبعت اسم الطفل "
@@ -5680,7 +5682,9 @@ SECTIONS = [
              "الرد التلقائي محتاج الواتساب يكون «أوتوماتيك»، وطلب واحد بس لكل رقم كل نص ساعة.",
              "<b>«Parents portal» on WhatsApp</b> (Settings → «Parents online» → «Parents portal on WhatsApp»; requests on "
              "Patients → «Parents' requests» and in the bell): a parent writes «Parents portal» (in Arabic or English) to the clinic's "
-             "WhatsApp, or presses «Get your page link» on the website, which opens WhatsApp on that message. «Automatic for "
+             "WhatsApp, or presses «Get your page link» on the website, which opens WhatsApp on a polite sentence ready to send "
+             "(shown in the same settings with the link to put on the button). The program understands the two words alone or "
+             "any short sentence asking for the portal's link; a complaint about it («the portal won't open») goes to a person. «Automatic for "
              "numbers on file»: if the number is a parent's number on exactly one family's file, the program sends the family "
              "page at once to that same number, with how to open it and how to keep it on an iPhone or Android like an app; "
              "the number is written by its first 3 digits only (the last 4 open the page, so they never appear). «Reception "
