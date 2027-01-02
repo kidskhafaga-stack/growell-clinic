@@ -4055,7 +4055,9 @@ def _cardio_next(patient_id):
             # doctor something is missing when nothing is.
             return None
         return {"due": None, "has_table": bool(cardio_followup.active_rows()),
-                "facts": facts, "history": cardio_followup.history(patient_id)}
+                "facts": facts, "history": cardio_followup.history(patient_id),
+                "each": cardio_followup._each(patient_id),
+                "cond_labels": _cardio_cond_labels()}
     from flask_login import current_user
 
     today = local_today()
@@ -4079,7 +4081,16 @@ def _cardio_next(patient_id):
                 ask=[(m[5:], cardio_followup.cond_label(m[5:], getattr(g, "lang", "ar")),
                       cardio_followup.cond_options().get(m[5:], []))
                      for m in (got.get("missing") or []) if m.startswith("cond_")],
-                unasked=[m for m in (got.get("missing") or []) if not m.startswith("cond_")])
+                unasked=[m for m in (got.get("missing") or []) if not m.startswith("cond_")],
+                cond_labels=_cardio_cond_labels())
+
+
+def _cardio_cond_labels():
+    """The findings' names as the panel writes them, for each defect's line."""
+    from app.utils import cardio_followup
+
+    lang = getattr(g, "lang", "ar")
+    return {c: cardio_followup.cond_label(c, lang) for c in cardio_followup.COND_FIELDS}
 
 
 @visits_bp.route("/<int:visit_id>/cardio-followup", methods=["POST"])

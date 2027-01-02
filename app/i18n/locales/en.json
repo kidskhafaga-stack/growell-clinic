@@ -21055,5 +21055,10 @@
     "linked_others": "Other family accounts",
     "linked_none": "No linked accounts yet",
     "open_chat": "Open the chat"
+  },
+  "cardio_many": {
+    "from": "from the {kind}",
+    "pick": "This date",
+    "no_row": "No row in the rules for it"
   }
 }

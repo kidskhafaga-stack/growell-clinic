@@ -228,6 +228,257 @@
           "_note_ar": "النوع الفرعي من قايمة طلب صاحب العيادة (١٧ ديسمبر ٢٠٢٦) — الطبيب بيختاره، والبرنامج ما بيخمّنوش. سطر في جدول متابعة القلب ممكن يكون لنوع فرعي بعينه."
         },
         {
+          "code": "defect_count",
+          "label_ar": "عدد الفتحات",
+          "label_en": "How many defects",
+          "type": "choice",
+          "options": [
+            "فتحة واحدة",
+            "فتحتين",
+            "تلات فتحات"
+          ],
+          "_note_ar": "CARDIOLOGY_FOLLOWUP_PLAN.md ق-١ (صاحب العيادة ٢ يناير ٢٠٢٧: «كل فتحة بسطرها»): لكل فتحة نوعها ونوعها الفرعي وحجمها وحالتها وتاريخ إصلاحها، والمحرك بيقترح لكل فتحة والأقرب بيكسب. فاضية = فتحة واحدة زي الأول."
+        },
+        {
+          "code": "defect_kind_2",
+          "label_ar": "نوع الفتحة التانية",
+          "label_en": "The second defect",
+          "type": "choice",
+          "options": [
+            "ASD",
+            "VSD",
+            "PDA",
+            "AVSD"
+          ],
+          "show_if": {
+            "code": "defect_count",
+            "in": [
+              "فتحتين",
+              "تلات فتحات"
+            ]
+          }
+        },
+        {
+          "code": "asd_subtype_2",
+          "label_ar": "نوع الـ ASD (الفتحة التانية)",
+          "label_en": "ASD subtype (second defect)",
+          "type": "choice",
+          "options": [
+            "Secundum",
+            "Primum",
+            "Sinus venosus",
+            "Coronary sinus"
+          ],
+          "show_if": {
+            "code": "defect_kind_2",
+            "in": [
+              "ASD"
+            ]
+          }
+        },
+        {
+          "code": "vsd_subtype_2",
+          "label_ar": "نوع الـ VSD (الفتحة التانية)",
+          "label_en": "VSD subtype (second defect)",
+          "type": "choice",
+          "options": [
+            "Perimembranous",
+            "Muscular",
+            "Inlet",
+            "Outlet",
+            "Multiple"
+          ],
+          "show_if": {
+            "code": "defect_kind_2",
+            "in": [
+              "VSD"
+            ]
+          }
+        },
+        {
+          "code": "avsd_subtype_2",
+          "label_ar": "نوع الـ AVSD (الفتحة التانية)",
+          "label_en": "AVSD subtype (second defect)",
+          "type": "choice",
+          "options": [
+            "Complete",
+            "Partial",
+            "Transitional",
+            "Intermediate"
+          ],
+          "show_if": {
+            "code": "defect_kind_2",
+            "in": [
+              "AVSD"
+            ]
+          }
+        },
+        {
+          "code": "defect_size_mm_2",
+          "label_ar": "حجم الفتحة التانية",
+          "label_en": "Size of the second defect",
+          "type": "number",
+          "unit": "mm",
+          "show_if": {
+            "code": "defect_count",
+            "in": [
+              "فتحتين",
+              "تلات فتحات"
+            ]
+          }
+        },
+        {
+          "code": "defect_state_2",
+          "label_ar": "حالة الفتحة التانية",
+          "label_en": "The second defect's state",
+          "type": "choice",
+          "options": [
+            "مش مُصلح",
+            "اتصلح جراحة",
+            "اتقفل بالقسطرة",
+            "فيه عيب متبقي"
+          ],
+          "show_if": {
+            "code": "defect_count",
+            "in": [
+              "فتحتين",
+              "تلات فتحات"
+            ]
+          }
+        },
+        {
+          "code": "defect_repaired_on_2",
+          "label_ar": "تاريخ إصلاح الفتحة التانية",
+          "label_en": "Date the second defect was repaired",
+          "type": "date",
+          "show_if": {
+            "code": "defect_state_2",
+            "in": [
+              "اتصلح جراحة",
+              "اتقفل بالقسطرة",
+              "فيه عيب متبقي"
+            ]
+          }
+        },
+        {
+          "code": "defect_kind_3",
+          "label_ar": "نوع الفتحة التالتة",
+          "label_en": "The third defect",
+          "type": "choice",
+          "options": [
+            "ASD",
+            "VSD",
+            "PDA",
+            "AVSD"
+          ],
+          "show_if": {
+            "code": "defect_count",
+            "in": [
+              "تلات فتحات"
+            ]
+          }
+        },
+        {
+          "code": "asd_subtype_3",
+          "label_ar": "نوع الـ ASD (الفتحة التالتة)",
+          "label_en": "ASD subtype (third defect)",
+          "type": "choice",
+          "options": [
+            "Secundum",
+            "Primum",
+            "Sinus venosus",
+            "Coronary sinus"
+          ],
+          "show_if": {
+            "code": "defect_kind_3",
+            "in": [
+              "ASD"
+            ]
+          }
+        },
+        {
+          "code": "vsd_subtype_3",
+          "label_ar": "نوع الـ VSD (الفتحة التالتة)",
+          "label_en": "VSD subtype (third defect)",
+          "type": "choice",
+          "options": [
+            "Perimembranous",
+            "Muscular",
+            "Inlet",
+            "Outlet",
+            "Multiple"
+          ],
+          "show_if": {
+            "code": "defect_kind_3",
+            "in": [
+              "VSD"
+            ]
+          }
+        },
+        {
+          "code": "avsd_subtype_3",
+          "label_ar": "نوع الـ AVSD (الفتحة التالتة)",
+          "label_en": "AVSD subtype (third defect)",
+          "type": "choice",
+          "options": [
+            "Complete",
+            "Partial",
+            "Transitional",
+            "Intermediate"
+          ],
+          "show_if": {
+            "code": "defect_kind_3",
+            "in": [
+              "AVSD"
+            ]
+          }
+        },
+        {
+          "code": "defect_size_mm_3",
+          "label_ar": "حجم الفتحة التالتة",
+          "label_en": "Size of the third defect",
+          "type": "number",
+          "unit": "mm",
+          "show_if": {
+            "code": "defect_count",
+            "in": [
+              "تلات فتحات"
+            ]
+          }
+        },
+        {
+          "code": "defect_state_3",
+          "label_ar": "حالة الفتحة التالتة",
+          "label_en": "The third defect's state",
+          "type": "choice",
+          "options": [
+            "مش مُصلح",
+            "اتصلح جراحة",
+            "اتقفل بالقسطرة",
+            "فيه عيب متبقي"
+          ],
+          "show_if": {
+            "code": "defect_count",
+            "in": [
+              "تلات فتحات"
+            ]
+          }
+        },
+        {
+          "code": "defect_repaired_on_3",
+          "label_ar": "تاريخ إصلاح الفتحة التالتة",
+          "label_en": "Date the third defect was repaired",
+          "type": "date",
+          "show_if": {
+            "code": "defect_state_3",
+            "in": [
+              "اتصلح جراحة",
+              "اتقفل بالقسطرة",
+              "فيه عيب متبقي"
+            ]
+          }
+        },
+        {
           "code": "lesion_scope",
           "label_ar": "الفتحة معزولة ولا جزء من حالة أكبر؟",
           "label_en": "Isolated, or part of something larger?",
@@ -297,6 +548,10 @@
             "code": "defect_kind",
             "in": [
               "PDA"
+            ],
+            "also": [
+              "defect_kind_2",
+              "defect_kind_3"
             ]
           },
           "_note_ar": "ق-٤ب (٢٢ ديسمبر ٢٠٢٦): من الأسئلة اللي مسارات ACC 2026 بتتفرّع عليها. الطبيب بيكتبها، والبرنامج ما بيخمّنهاش؛ سطر في قواعد متابعة القلب ممكن يسأل عنها، ولو مش مكتوبة البرنامج بيقف ويقول إنها ناقصة."
@@ -317,6 +572,10 @@
               "اتصلح جراحة",
               "اتقفل بالقسطرة",
               "فيه عيب متبقي"
+            ],
+            "also": [
+              "defect_state_2",
+              "defect_state_3"
             ]
           },
           "_note_ar": "ق-٤ب (٢٢ ديسمبر ٢٠٢٦): من الأسئلة اللي مسارات ACC 2026 بتتفرّع عليها. الطبيب بيكتبها، والبرنامج ما بيخمّنهاش؛ سطر في قواعد متابعة القلب ممكن يسأل عنها، ولو مش مكتوبة البرنامج بيقف ويقول إنها ناقصة."
@@ -336,6 +595,10 @@
             "code": "defect_kind",
             "in": [
               "AVSD"
+            ],
+            "also": [
+              "defect_kind_2",
+              "defect_kind_3"
             ]
           },
           "_note_ar": "ق-٤ب (٢٢ ديسمبر ٢٠٢٦): من الأسئلة اللي مسارات ACC 2026 بتتفرّع عليها. الطبيب بيكتبها، والبرنامج ما بيخمّنهاش؛ سطر في قواعد متابعة القلب ممكن يسأل عنها، ولو مش مكتوبة البرنامج بيقف ويقول إنها ناقصة."

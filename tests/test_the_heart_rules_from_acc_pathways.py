@@ -261,8 +261,10 @@ def test_the_panel_has_the_findings_and_shows_the_specific_ones_only_when_they_a
         opts = cardio_followup.cond_options()
     for code in cardio_followup.COND_FIELDS:
         assert code in fields and opts[code], code
-    assert fields["pda_character"]["show_if"] == {"code": "defect_kind", "in": ["PDA"]}
-    assert fields["av_regurg"]["show_if"] == {"code": "defect_kind", "in": ["AVSD"]}
+    # ق-١ (2 Jan 2027): also when the PDA / AVSD is the second or third defect.
+    also = ["defect_kind_2", "defect_kind_3"]
+    assert fields["pda_character"]["show_if"] == {"code": "defect_kind", "in": ["PDA"], "also": also}
+    assert fields["av_regurg"]["show_if"] == {"code": "defect_kind", "in": ["AVSD"], "also": also}
     assert fields["residual_grade"]["show_if"]["code"] == "defect_state"
 
 

@@ -46,16 +46,19 @@
     <tr data-cardio-kid="{{ r.patient.id }}" {% if r.late is not none %}data-late="{{ r.late }}"{% endif %}>
       <td><a href="{{ url_for('patients.view', patient_id=r.patient.id) }}">{{ r.patient.display_name(current_lang) }}</a>
         {% if r.patient.patient_number %}<div class="hint" dir="ltr">{{ r.patient.patient_number }}</div>{% endif %}</td>
-      <td><b dir="ltr">{{ f.kind }}</b>{% if f.subtype %}<div class="hint" dir="ltr">{{ f.subtype }}</div>{% endif %}
+      {# ق-١: a child with more than one defect has each on its own line, in
+         the same order in the three columns. #}
+      {% set ds = r.defects or [f] %}
+      <td>{% for d in ds %}<div class="ck-defect" data-cardio-kid-defect="{{ d.kind }}"><b dir="ltr">{{ d.kind }}</b>{% if d.subtype %} <span class="hint" dir="ltr">{{ d.subtype }}</span>{% endif %}</div>{% endfor %}
         {% if f.excluded %}<div class="hint">{{ f.scope }}</div>{% endif %}</td>
-      <td>{{ t('cardio_kids.state_' ~ (f.state or 'unknown')) }}{% if f.how %} · {{ t('cardio_rules.how_' ~ f.how) }}{% endif %}
-        {% if f.repaired_on %}<div class="hint"><span dir="ltr">{{ f.repaired_on.isoformat() }}</span></div>{% endif %}</td>
-      <td dir="ltr" style="white-space:nowrap;">{{ '%g mm'|format(f.size) if f.size is not none else '—' }}</td>
+      <td>{% for d in ds %}<div class="ck-defect">{{ t('cardio_kids.state_' ~ (d.state or 'unknown')) }}{% if d.how %} · {{ t('cardio_rules.how_' ~ d.how) }}{% endif %}
+        {% if d.repaired_on %} <span class="hint" dir="ltr">{{ d.repaired_on.isoformat() }}</span>{% endif %}</div>{% endfor %}</td>
+      <td>{% for d in ds %}<div class="ck-defect" dir="ltr" style="white-space:nowrap;">{{ '%g mm'|format(d.size) if d.size is not none else '—' }}</div>{% endfor %}</td>
       <td dir="ltr" style="white-space:nowrap;">{{ f.last.isoformat() if f.last else '—' }}</td>
       <td>
         {% if r.due %}<span dir="ltr" style="white-space:nowrap;">{{ r.due.isoformat() }}</span>
           {% if r.late is not none %}<div><b style="color:var(--danger, #b42318);" data-cardio-kid-late>{{ t('cardio_fu.late_by', n=r.late) }}</b></div>{% endif %}
-          <div class="hint">{{ t('cardio_kids.by_' ~ r.next.by) }}</div>
+          <div class="hint">{{ t('cardio_kids.by_' ~ r.next.by) }}{% if r.each and r.next.facts %} · {{ t('cardio_many.from', kind=r.next.facts.kind) }}{% endif %}</div>
           {% if remind_on and r.remind %}{% set rm = r.remind %}
           <div data-cardio-kid-remind="{{ 'booked' if rm.booked else ('sent' if not rm.ready else 'ready') }}" style="margin-top:4px;">
             {% if rm.booked %}<span class="hint"><i class="bi bi-calendar-check"></i> {{ t('cardio_remind.booked') }} <span dir="ltr">{{ rm.booked.appt_date.isoformat() }}</span></span>
@@ -65,7 +68,7 @@
           </div>
           {% endif %}
         {% elif r.next and r.next.action %}<span data-cardio-kid-action="{{ r.next.action }}"><b>{{ t('cardio_q4b.says_' ~ r.next.action) }}</b></span>
-        {% elif r.missing %}<span class="hint" data-cardio-kid-missing>{{ t('cardio_kids.missing') }}: <b>{% for m in r.missing %}{{ t('cardio_rules.fact_' ~ m) }}{% if not loop.last %}، {% endif %}{% endfor %}</b></span>
+        {% elif r.missing %}<span class="hint" data-cardio-kid-missing>{{ t('cardio_kids.missing') }}{% if r.each and r.next.facts %} ({{ r.next.facts.kind }}){% endif %}: <b>{% for m in r.missing %}{{ t('cardio_rules.fact_' ~ m) }}{% if not loop.last %}، {% endif %}{% endfor %}</b></span>
         {% else %}<span class="hint">{{ t('cardio_kids.no_date') }}</span>{% endif %}
       </td>
       <td>
@@ -81,4 +84,9 @@
   </div>
   {% endif %}
 </div>
+<style>
+  /* ق-١: one line for each defect, the same height in the three columns. */
+  .ck-defect { min-height: 1.5em; line-height: 1.5; }
+  .ck-defect + .ck-defect { border-top: 1px dashed var(--line, #e5e7eb); margin-top: 3px; padding-top: 3px; }
+</style>
 {% endblock %}
