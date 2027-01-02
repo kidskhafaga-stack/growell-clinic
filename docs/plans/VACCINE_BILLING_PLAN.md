@@ -84,7 +84,7 @@ tested + committed + reviewed. **Reuses existing models — no duplication.**
   2026 against `inventory.vaccine_stocktake` and `tests/test_fridge_and_item_card.py`;
   this line had still said TODO.
 
-### MenQuadfi — ✅ اتعمل (PR الجاي)
+### MenQuadfi — ✅ اتعمل (PR #762)
 From the owner's brief «إضافة تطعيم MenQuadfi لبرنامج PediaPro» (1 Jan 2027).
 - The trade name under Meningococcal ACWY in the catalogue, with the other
   spellings the old programs use (Men Quadfi, مينكوادفي, منكوادفي) —
