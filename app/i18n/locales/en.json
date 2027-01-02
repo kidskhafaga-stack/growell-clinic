@@ -21132,5 +21132,22 @@
     "linked_others": "Other family accounts",
     "linked_none": "No linked accounts yet",
     "open_chat": "Open the chat"
+  },
+  "vrules": {
+    "title": "Age rules for each trade name",
+    "hint": "Some products have a schedule that depends on the child's age at the first dose. These rules are turned on or off together for the whole product.",
+    "on": "On",
+    "off": "Off",
+    "part": "{on} of {total} on",
+    "count": "{n} rules",
+    "off_note": "Off until the doctors review the table and approve it. Until then the product follows one dose from two years, as before.",
+    "sources": "Sources:",
+    "turn_on": "Turn the rules on",
+    "turn_off": "Turn the rules off",
+    "confirm_on": "Have the doctors reviewed and approved the table? Once on, the coming doses are scheduled by these rules.",
+    "turned_on": "{brand} rules are on.",
+    "turned_off": "{brand} rules are off.",
+    "not_allowed": "Only a doctor or the manager can turn rules on.",
+    "confirm_off": "Once off, the coming doses go back to the product's plain schedule. Turn them off?"
   }
 }

@@ -244,8 +244,12 @@ def test_the_bands_are_rows_a_clinic_can_edit(seeded):
         assert banded, "no MenACWY bands were seeded at all"
         assert all(r.brand_id for r in banded), \
             "a MenACWY band is not tied to a trade name"
-        assert len({r.brand_id for r in banded}) == 3, \
-            "the bands do not cover the three conjugates separately"
+        # Four since MenQuadfi joined (its rows arrive off — see
+        # tests/test_menquadfi.py); each still carries its own.
+        by_id = {b.id: b.name for b in vac.brands}
+        names = {by_id[r.brand_id] for r in banded}
+        assert names == {"Menactra", "Menveo", "Nimenrix", "MenQuadfi"}, \
+            f"the bands do not cover the conjugates separately: {names}"
 
 
 def test_a_reseed_keeps_a_doctors_edit(seeded):

@@ -30,9 +30,18 @@ from app.utils.name_match import (keys_for, pieces, rank,  # noqa: F401
 __all__ = ["pieces", "catalogue", "suggest", "suggest_all"]
 
 
+# Other spellings of a trade name, as the old programs (Millensys, KamrSoft)
+# and the reception desk write it. ``{catalogue name: [spellings]}``.
+BRAND_ALIASES = {
+    "MenQuadfi": ["Men Quadfi", "MenQuadFi", "مينكوادفي", "منكوادفي",
+                  "مين كوادفي"],
+}
+
+
 def _brand_names(brand):
     yield brand.name
     yield brand.name_en
+    yield from BRAND_ALIASES.get(brand.name, ())
     # "Rota-rix" and "Rotarix" are the same word with a hyphen in it, and the
     # hyphen is also a separator — so the pieces are compared against the
     # de-hyphenated form as well.
