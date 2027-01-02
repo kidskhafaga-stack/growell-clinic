@@ -1810,7 +1810,9 @@
     "alert_failed_burst": "3 wrong passwords on one name in a quarter of an hour",
     "alert_device_locked": "A device locked for too many tries",
     "alert_new_device": "Somebody signed in from a device they never used",
-    "alert_after_hours": "Somebody signed in outside the clinic's hours (if set)"
+    "alert_after_hours": "Somebody signed in outside the clinic's hours (if set)",
+    "payment_success_screen": "«Payment successful» screen after checkout",
+    "payment_success_screen_hint": "After checkout a screen with a printer opens; «Print receipt» feeds the receipt out of it and prints the real slip at the same time. Without it the receipt prints by itself and goes back to the appointments, as now."
   },
   "errors": {
     "403_title": "Forbidden",
@@ -21149,5 +21151,26 @@
     "turned_off": "{brand} rules are off.",
     "not_allowed": "Only a doctor or the manager can turn rules on.",
     "confirm_off": "Once off, the coming doses go back to the product's plain schedule. Turn them off?"
+  },
+  "receipt_print": {
+    "heading": "Payment",
+    "title": "Payment Successful",
+    "sub": "Thank you. Your receipt is ready.",
+    "torn_title": "Receipt Torn",
+    "torn_sub": "Ready to print another receipt.",
+    "print": "Print Receipt",
+    "printing": "Printing...",
+    "reprint": "Re-print Receipt",
+    "tear": "Tear Receipt",
+    "done": "Back to appointments",
+    "kind": "PAYMENT RECEIPT",
+    "subtotal": "Subtotal",
+    "discount": "Discount",
+    "tax": "Tax",
+    "total": "TOTAL",
+    "order": "No.",
+    "thanks": "Thank you for your visit 🌿",
+    "aria": "Receipt",
+    "open": "Payment screen"
   }
 }

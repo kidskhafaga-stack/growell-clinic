@@ -25,6 +25,10 @@
     <button class="btn btn-outline gc-press" type="button" onclick="document.getElementById('editInvoiceBox').open=true;document.getElementById('editInvoiceBox').scrollIntoView();"><i class="bi bi-pencil"></i> {{ t('invoices.edit_invoice') }}</button>
     <a class="btn btn-outline gc-press" href="{{ url_for('finance.invoice_receipt', invoice_id=invoice.id) }}" target="_blank">
       <i class="bi bi-receipt"></i> {{ t('invoices.thermal') }}</a>
+    {% if payment_screen %}
+    <a class="btn btn-outline gc-press" href="{{ url_for('finance.invoice_paid', invoice_id=invoice.id) }}" data-to-payment-screen>
+      <i class="bi bi-printer"></i> {{ t('receipt_print.open') }}</a>
+    {% endif %}
     <button class="btn btn-primary gc-press gc-ripple" onclick="window.print()"><i class="bi bi-printer"></i> {{ t('invoices.print') }}</button>
   </div>
 </div>

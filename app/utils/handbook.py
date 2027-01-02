@@ -4025,6 +4025,20 @@ SECTIONS = [
              "print dialog opens by itself. The paper prints whole, at once. On "
              "a device set to «reduce motion» (Windows or phone settings) the "
              "receipt shows at once, without it."),
+            ("<b>شاشة «تم الدفع» 🖨️</b>: لو اتفعّلت من الإعدادات ← الإيصال الحراري، "
+             "بعد التحصيل بتظهر شاشة فوقها طابعة. دوس «اطبع الإيصال»: الإيصال بيطلع من "
+             "فتحة الطابعة على الشاشة، ومعاه بيتطبع الإيصال الحقيقي على الطابعة الحرارية. "
+             "بعدها «اطبعه تاني» لنسخة كمان، أو «اقطع الإيصال» وهو بيقع، و«رجوع للمواعيد». "
+             "ومن صفحة الفاتورة زرار «شاشة الدفع». من غير التفعيل الإيصال بيتطبع لوحده "
+             "ويرجع للمواعيد زي الأول.",
+             "<b>The «Payment successful» screen 🖨️</b>: switched on in Settings → the "
+             "thermal receipt, checkout opens a screen with a printer on top. Press "
+             "«Print receipt»: the receipt feeds out of the printer's slot on screen "
+             "and the real slip prints on the thermal printer at the same time. Then "
+             "«Re-print receipt» for another copy, or «Tear receipt» and watch it "
+             "fall, and «Back to appointments». The invoice page has a «Payment "
+             "screen» button too. Switched off, the receipt prints by itself and goes "
+             "back to the appointments, as before."),
             ("<b>إيصال الاسترداد وإيصال تغيير الخدمة</b>: بقوا زي إيصال الدفع بالظبط — "
              "نفس قاعدة اللوجو (الأبيض والأسود أو العادي متحوّل)، وباركود رقم الفاتورة "
              "الأصلية تحت، ولوجو البرنامج مرة واحدة، وحركة الطباعة لما يتطبعوا. "

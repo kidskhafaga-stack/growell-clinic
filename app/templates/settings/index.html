@@ -613,6 +613,12 @@
                 placeholder="{{ t('settings.thermal_footer_ph') }}">{{ values.get('thermal_footer_text','') }}</textarea>
       <div class="hint">{{ t('settings.thermal_footer_hint') }}</div>
     </div>
+    <div class="form-row checkbox" data-payment-screen-toggle>
+      <input type="checkbox" id="payment_success_screen" name="payment_success_screen" value="1"
+             {{ 'checked' if values.get('payment_success_screen') == '1' else '' }}>
+      <label for="payment_success_screen" style="margin:0;font-weight:400;">{{ t('settings.payment_success_screen') }}</label>
+    </div>
+    <div class="hint" style="margin-top:-6px;">{{ t('settings.payment_success_screen_hint') }}</div>
 
   </div>
 
