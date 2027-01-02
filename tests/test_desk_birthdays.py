@@ -32,6 +32,15 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 THEME = os.path.join(ROOT, "app/static/css/theme.css")
 
 
+def _six_years_before(when):
+    """Turning six on ``when`` — counted from that day, not from a fixed
+    2020, which made every child seven once 2027 began."""
+    try:
+        return when.replace(year=when.year - 6)
+    except ValueError:                      # 29 February
+        return when.replace(year=when.year - 6, day=28)
+
+
 def _birthday(clinic, name, in_days, phone="01000000000", number=None):
     """A child whose birthday falls `in_days` days from the clinic's today."""
     from app.extensions import db
@@ -40,7 +49,7 @@ def _birthday(clinic, name, in_days, phone="01000000000", number=None):
     when = local_today() + timedelta(days=in_days)
     kid = Patient(patient_number=number or f"BD{in_days}{name[:2]}",
                   full_name=name, gender="female",
-                  date_of_birth=date(2020, when.month, when.day),
+                  date_of_birth=_six_years_before(when),
                   own_phone=phone, is_active=True)
     db.session.add(kid)
     db.session.flush()
