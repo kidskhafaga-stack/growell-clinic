@@ -183,6 +183,42 @@
   {% block head %}{% endblock %}
 </head>
 <body dir="{{ direction }}">
+{# Arriving from the sign-in's wave (auth/login.html): the same colour
+   covers the page from its first paint and draws back upward, and the
+   home screen's figures count up. Once, and never with reduced motion. #}
+<script>
+(function () {
+  try {
+    if (!sessionStorage.getItem('gc-login-wave')) return;
+    sessionStorage.removeItem('gc-login-wave');
+  } catch (e) { return; }
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var cover = document.createElement('div');
+  cover.className = 'gc-wave-back';
+  cover.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(cover);
+  function ease(p) { return 1 - Math.pow(1 - p, 3); }
+  window.addEventListener('DOMContentLoaded', function () {
+    requestAnimationFrame(function () {
+      cover.classList.add('is-going');
+      setTimeout(function () { cover.remove(); }, 800);
+    });
+    // The figures on the home screen (the stat chips), from 0, in 800ms.
+    var nums = [].slice.call(document.querySelectorAll('.stat-chip strong')).filter(function (el) {
+      return /^\d+$/.test(el.textContent.trim());
+    });
+    nums.forEach(function (el) {
+      var to = parseInt(el.textContent.trim(), 10), t0 = performance.now() + 250;
+      el.textContent = '0';
+      (function tick(now) {
+        var p = Math.max(0, Math.min((now - t0) / 800, 1));
+        el.textContent = String(Math.round(to * ease(p)));
+        if (p < 1) requestAnimationFrame(tick);
+      })(performance.now());
+    });
+  });
+})();
+</script>
 {% block body %}{% endblock %}
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 {% block scripts %}{% endblock %}

@@ -48,7 +48,12 @@ CHROME = (".sidebar", ".topbar", ".nav-tip", ".gc-live-note", ".gc-overlay",
           ".gc-modal",
           # «Who is calling» (utils/telephony): a ringing phone is meant to be
           # seen over whatever page is open, like the live note beside it.
-          ".gc-ringing")
+          ".gc-ringing",
+          # The sign-in wave (auth/login.html → base.html): the clinic's colour
+          # covering the whole screen for the first 600 ms after signing in,
+          # then sliding away — a full-screen overlay, gone before anyone
+          # reaches the bell.
+          ".gc-wave-back")
 
 # ...and the ones whose number never reaches the page at all, because they sit
 # inside a card and a card is always a stacking context: every card on these
