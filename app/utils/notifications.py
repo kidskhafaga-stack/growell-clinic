@@ -181,6 +181,18 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # Families moved by a doctor's apology whose kept time ran out: the desk
+    # calls them first (utils/apology).
+    try:
+        from app.utils import apology
+        n = apology.counts()["released"]
+        if n:
+            items.append({"key": "apology_rebook", "module": "appointments",
+                          "icon": "telephone-outbound", "severity": "warning",
+                          "count": n, "endpoint": "appointments.rebook", "kwargs": {}})
+    except Exception:  # noqa: BLE001
+        pass
+
     try:
         from app.models import StoreItem
         low = sum(1 for i in StoreItem.query.filter_by(is_active=True).all() if i.is_low)

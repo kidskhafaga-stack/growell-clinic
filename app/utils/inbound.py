@@ -331,10 +331,16 @@ def handle_inbound(item, provider):
     if not captured:
         from app.utils import parents_link_ask
         link_ask = parents_link_ask.handle(log)
-    away = None
+    # «أكّد» to the doctor's apology (utils/apology): the kept time stays theirs.
+    kept = None
     if not captured and link_ask is None:
+        from app.utils import apology
+        kept = apology.on_reply(log)
+    away = None
+    if not captured and link_ask is None and kept is None:
         from app.utils.service_desk import maybe_send_away_reply
         away = maybe_send_away_reply(log)
     return {"matched": bool(patients), "captured": captured,
             "away": away is not None, "attachment": attachment is not None,
-            "duplicate": False, "link_ask": link_ask is not None}
+            "duplicate": False, "link_ask": link_ask is not None,
+            "apology_kept": kept is not None}

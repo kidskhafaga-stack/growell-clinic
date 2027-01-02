@@ -151,6 +151,11 @@
     <a class="btn btn-outline gc-press" data-requests-link href="{{ url_for('appointments.requests_page', doctor_id=doctor_id) }}">
       <i class="bi bi-inbox"></i> {{ t('booking_requests.title') }}
       {% if requests_waiting %}<span class="badge" data-requests-waiting="{{ requests_waiting }}" style="background:var(--danger);color:#fff;">{{ requests_waiting }}</span>{% endif %}</a>
+    {% if rebook_open %}
+    <a class="btn btn-outline gc-press" data-rebook-link href="{{ url_for('appointments.rebook') }}">
+      <i class="bi bi-arrow-repeat"></i> {{ t('apology.list_title') }}
+      <span class="badge" style="background:var(--warning, #e0a400);color:#fff;">{{ rebook_open }}</span></a>
+    {% endif %}
     <a class="btn btn-outline gc-press" href="{{ url_for('appointments.schedules', doctor_id=doctor_id) }}">
       <i class="bi bi-calendar2-week"></i> {{ t('appointments.manage_schedules') }}</a>
     <a class="btn btn-primary gc-press gc-ripple" href="{{ url_for('appointments.create') }}">

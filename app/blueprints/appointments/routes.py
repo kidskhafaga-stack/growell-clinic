@@ -59,7 +59,7 @@ from app.utils import booking_requests
 from app.utils import no_show
 from app.utils import patient_flags as flags
 from app.utils.clock import local_now, local_today
-from app.utils.decorators import cashier_access, client_ip, module_required
+from app.utils.decorators import admin_required, cashier_access, client_ip, module_required
 from app.utils.money import format_money
 from app.utils.sequences import retry_on_number_clash
 
@@ -168,6 +168,9 @@ def index():
     # Families who asked and are waiting for an answer — a count on the
     # board, because the board is where the desk already is.
     requests_waiting = len(booking_requests.pending(doctor_id))
+    # Families moved by a doctor's apology, still to settle (utils/apology).
+    from app.utils import apology as _apology
+    rebook_open = sum(_apology.counts().values())
 
     # The booking that was just made, when the desk may collect and there is
     # something to collect. Read from the URL rather than the session so a
@@ -195,7 +198,7 @@ def index():
         current_summary=current_summary,
         clinics=clinics,
         waitlist=waitlist,
-        requests_waiting=requests_waiting,
+        requests_waiting=requests_waiting, rebook_open=rebook_open,
         appt_types=APPOINTMENT_TYPES,
         pay=pay,
         flags=flags,
@@ -1703,7 +1706,19 @@ def schedules():
         weekday_order=WEEKDAY_ORDER, exceptions=exceptions,
         consult_free_days=free_days, consult_max_days=max_days,
         queue_mode=_queue_mode_now(),
+        untold=_untold(selected), apology_mode=_apology_mode(),
     )
+
+
+def _apology_mode():
+    from app.utils import apology
+    return apology.mode()
+
+
+def _untold(doctor_id):
+    from app.utils import apology
+
+    return apology.untold(doctor_id) if doctor_id else []
 
 
 def _queue_mode_now():
@@ -1798,6 +1813,21 @@ def add_exception():
     db.session.commit()
     flash(t("appointments.exc_added_n").replace("{n}", str(added))
           if added > 1 else t("appointments.exc_added"), "success")
+    # Families booked inside it (utils/apology), as the clinic chose: nothing
+    # («off»), the apology screen for a person to press («ask»), or sent
+    # straight away («auto»), so nobody comes to a closed door.
+    from app.utils import apology
+    told = apology.on_time_off(doctor_id, exc_date, last, start_t, end_t, user=current_user)
+    if isinstance(told, list) and told:
+        ActivityLog.record("appointments.apology", user_id=current_user.id, entity="doctor",
+                           entity_id=doctor_id, detail=f"auto {len(told)}")
+        flash(t("apology.done", n=len(told)), "success")
+        return redirect(url_for("appointments.rebook"))
+    if told == "ask":
+        args = {"doctor_id": doctor_id, "first": exc_date.isoformat(), "last": last.isoformat()}
+        if start_t and end_t:
+            args.update(start=start_t.strftime("%H:%M"), end=end_t.strftime("%H:%M"))
+        return redirect(url_for("appointments.apology_page", **args))
     return redirect(url_for("appointments.schedules", doctor_id=doctor_id))
 
 
@@ -2200,3 +2230,89 @@ def queue_screen():
     return render_template("appointments/queue_screen.html",
                            rows=queue_turns.board(local_today()),
                            how=queue_turns.mode())
+
+
+# ------------------------------------------------- the doctor's apology ----
+def _apology_args():
+    src = request.values
+    doctor_id = src.get("doctor_id", type=int)
+    first = parse_date_arg(src.get("first"), default=None)
+    last = parse_date_arg(src.get("last"), default=None) or first
+    start = end = None
+    try:
+        if src.get("start") and src.get("end"):
+            start = datetime.strptime(src.get("start"), "%H:%M").time()
+            end = datetime.strptime(src.get("end"), "%H:%M").time()
+    except ValueError:
+        start = end = None
+    return doctor_id, first, last, start, end
+
+
+@appointments_bp.route("/apology", methods=["GET", "POST"])
+@module_required(MODULE)
+def apology_page():
+    """«اعتذار الطبيب» — who is booked in the time off, the nearest time after
+    it for each, and one press that keeps those times and tells the families
+    (utils/apology; the owner, 28 Dec 2026)."""
+    from app.models import User
+    from app.utils import apology
+
+    doctor_id, first, last, start, end = _apology_args()
+    doctor = db.session.get(User, doctor_id) if doctor_id else None
+    if doctor is None or first is None:
+        flash(t("apology.need"), "danger")
+        return redirect(url_for("appointments.schedules"))
+    hit = apology.affected(doctor_id, first, last, start, end)
+    if request.method == "POST":
+        ids = [int(x) for x in request.form.getlist("appt") if x.isdigit()]
+        chosen = [a.id for a in hit if a.id in ids]
+        if not chosen:
+            flash(t("apology.none_chosen"), "warning")
+            return redirect(request.url)
+        holds = apology.apply(doctor_id, chosen, reason=request.form.get("reason"), user=current_user,
+                              how=request.form.get("how"))
+        ActivityLog.record("appointments.apology", user_id=current_user.id, entity="doctor",
+                           entity_id=doctor_id, detail=f"{first}..{last} n={len(holds)}",
+                           ip_address=client_ip())
+        db.session.commit()
+        flash(t("apology.done", n=len(holds)), "success")
+        return redirect(url_for("appointments.rebook"))
+    return render_template("appointments/apology.html", doctor=doctor, first=first, last=last,
+                           start=start, end=end, rows=apology.proposals(doctor_id, hit, last),
+                           hours=apology.hold_hours(), how=apology.style(), mode=apology.mode())
+
+
+@appointments_bp.route("/rebook", methods=["GET", "POST"])
+@module_required(MODULE)
+def rebook():
+    """«إعادة الحجز بأولوية» — the families moved by an apology: still waiting
+    for their answer, then those whose kept time ran out, oldest first."""
+    from app.models import AppointmentHold
+    from app.utils import apology
+
+    apology.expire()
+    if request.method == "POST":
+        hold = db.get_or_404(AppointmentHold, request.form.get("hold", type=int) or 0)
+        action = request.form.get("action")
+        ok = {"confirm": apology.confirm, "cancel": apology.cancel,
+              "settled": apology.settled}.get(action, lambda *_: False)(hold, current_user)
+        flash(t(f"apology.{action}_ok") if ok else t("apology.not_open"), "success" if ok else "warning")
+        return redirect(url_for("appointments.rebook"))
+    return render_template("appointments/rebook.html", holds=apology.open_holds(),
+                           counts=apology.counts(), now=datetime.utcnow(),
+                           hours=apology.hold_hours(), mode=apology.mode(), how=apology.style())
+
+
+@appointments_bp.route("/apology/settings", methods=["POST"])
+@admin_required
+def apology_settings():
+    """The clinic decides: off, ask before sending, or send by itself; keep a
+    time for each family or ask them to book again (utils/apology)."""
+    from app.utils import apology
+
+    apology.save_settings(request.form)
+    ActivityLog.record("settings.apology", user_id=current_user.id, entity="setting",
+                       detail=f"{apology.mode()} {apology.style()} {apology.hold_hours()}")
+    db.session.commit()
+    flash(t("apology.settings_saved"), "success")
+    return redirect(url_for("appointments.rebook") + "#settings")

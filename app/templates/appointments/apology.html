@@ -1,0 +1,80 @@
+{% extends "shell.html" %}
+{% set active_module = 'appointments' %}
+{% block title %}{{ t('apology.title') }}{% endblock %}
+{% block page_heading %}{{ t('apology.title') }}{% endblock %}
+
+{% block content %}
+<div class="gc-animate ap-page">
+  <div class="ap-head">
+    <div>
+      <h1 class="page-title"><i class="bi bi-calendar-x"></i> {{ t('apology.title') }}</h1>
+      <p class="page-sub">{{ t('apology.sub', doctor=doctor.display_name(current_lang)) }}</p>
+    </div>
+    <a class="btn btn-outline gc-press" href="{{ url_for('appointments.schedules', doctor_id=doctor.id) }}"><i class="bi bi-arrow-{{ 'right' if direction == 'rtl' else 'left' }}"></i> {{ t('appointments.schedules') }}</a>
+  </div>
+
+  <div class="card ap-off" data-apology-off>
+    <i class="bi bi-moon-stars"></i>
+    <div>
+      <b>{{ first.strftime('%Y-%m-%d') }}{% if last and last != first %} → {{ last.strftime('%Y-%m-%d') }}{% endif %}</b>
+      {% if start and end %}<span class="type-tag tt-orange" dir="ltr">{{ start.strftime('%H:%M') }}–{{ end.strftime('%H:%M') }}</span>
+      {% else %}<span class="type-tag tt-red">{{ t('appointments.full_day') }}</span>{% endif %}
+    </div>
+  </div>
+
+  {% if rows %}
+  <form method="post" class="card" data-apology-form x-data="{ how: '{{ how }}' }">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="doctor_id" value="{{ doctor.id }}">
+    <input type="hidden" name="first" value="{{ first.isoformat() }}">
+    <input type="hidden" name="last" value="{{ last.isoformat() }}">
+    {% if start and end %}<input type="hidden" name="start" value="{{ start.strftime('%H:%M') }}"><input type="hidden" name="end" value="{{ end.strftime('%H:%M') }}">{% endif %}
+    <h2 class="section-title" style="margin-top:0;"><i class="bi bi-people"></i> {{ t('apology.booked', n=rows|length) }}</h2>
+    <div class="ap-how" role="radiogroup" aria-label="{{ t('apology.how_label') }}">
+      {% for h in ('hold', 'rebook') %}
+      <label class="ap-choice" :class="how === '{{ h }}' && 'on'" data-apology-how="{{ h }}">
+        <input type="radio" name="how" value="{{ h }}" x-model="how" {{ 'checked' if how == h }}>
+        <span><b>{{ t('apology.how_' ~ h) }}</b><br><span class="hint">{{ t('apology.how_' ~ h ~ '_hint', hours=hours) }}</span></span>
+      </label>
+      {% endfor %}
+    </div>
+    <div class="table-wrap">
+    <table class="table ap-table">
+      <thead><tr><th style="width:36px;"></th><th>{{ t('apology.child') }}</th><th>{{ t('apology.was') }}</th><th x-show="how === 'hold'">{{ t('apology.will_be') }}</th></tr></thead>
+      <tbody>
+      {% for a, d, slot in rows %}
+        <tr data-apology-row="{{ a.id }}">
+          <td><input type="checkbox" name="appt" value="{{ a.id }}" checked aria-label="{{ a.patient.display_name(current_lang) if a.patient else '' }}"></td>
+          <td><b>{{ a.patient.display_name(current_lang) if a.patient else '—' }}</b>
+            {% if a.patient and not a.patient.contact_phone %}<div class="hint" style="margin:0;color:var(--danger);" data-no-phone><i class="bi bi-telephone-x"></i> {{ t('apology.no_phone') }}</div>{% endif %}</td>
+          <td class="ap-old" dir="ltr">{{ a.appt_date.strftime('%Y-%m-%d') }} · {{ a.time_label }}</td>
+          <td x-show="how === 'hold'">{% if d %}<span class="ap-new" dir="ltr">{{ d.strftime('%Y-%m-%d') }} · {{ slot }}</span> <span class="hint">{{ t('weekdays.' ~ d.weekday()) }}</span>
+              {% else %}<span class="type-tag tt-red" data-no-slot>{{ t('apology.no_slot') }}</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    <div class="form-row" style="margin-top:10px;max-width:520px;"><label for="ap_reason">{{ t('apology.reason') }}</label>
+      <input class="input" id="ap_reason" name="reason" maxlength="200" placeholder="{{ t('apology.reason_ph') }}"></div>
+    <p class="hint">{{ t('apology.before_send') }}{% if current_user.can('messages_setup') %} <a href="{{ url_for('messages.occasions') }}#types">{{ t('apology.edit_message') }}</a>{% endif %}</p>
+    <button class="btn btn-primary gc-press gc-ripple" type="submit" data-apology-send><i class="bi bi-send"></i> {{ t('apology.send') }}</button>
+  </form>
+  {% else %}
+  <div class="card placeholder-soft" data-apology-nobody>{{ t('apology.nobody') }}</div>
+  {% endif %}
+</div>
+<style>
+  .ap-page { max-width:980px; margin:0 auto; }
+  .ap-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px; }
+  .ap-off { display:flex; gap:12px; align-items:center; padding:12px 16px; margin-bottom:12px; }
+  .ap-off > i { font-size:1.4rem; color:var(--primary); }
+  .ap-old { color:var(--muted); text-decoration:line-through; white-space:nowrap; }
+  .ap-new { font-weight:700; color:var(--primary); white-space:nowrap; }
+  .ap-how { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:10px; margin:0 0 12px; }
+  .ap-choice { display:flex; gap:10px; align-items:flex-start; margin:0; padding:10px 12px; border:1px solid var(--border,#e2e8f0);
+               border-radius:12px; cursor:pointer; transition:border-color .15s, background .15s; font-weight:400; }
+  .ap-choice.on { border-color:var(--primary); background:color-mix(in srgb, var(--primary) 7%, transparent); }
+  .ap-choice input { margin-top:4px; }
+</style>
+{% endblock %}

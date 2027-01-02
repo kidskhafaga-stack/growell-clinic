@@ -1,0 +1,116 @@
+{% extends "shell.html" %}
+{% set active_module = 'appointments' %}
+{% block title %}{{ t('apology.list_title') }}{% endblock %}
+{% block page_heading %}{{ t('apology.list_title') }}{% endblock %}
+
+{% block content %}
+<div class="gc-animate rb-page">
+  <div class="rb-head">
+    <div>
+      <h1 class="page-title"><i class="bi bi-arrow-repeat"></i> {{ t('apology.list_title') }}</h1>
+      <p class="page-sub">{{ t('apology.list_sub', hours=hours) }}</p>
+    </div>
+    <div class="rb-counts">
+      <span class="badge badge--amber" data-count-waiting><i class="bi bi-hourglass-split"></i> {{ t('apology.n_waiting', n=counts.waiting) }}</span>
+      <span class="badge {{ 'badge--red' if counts.released else 'badge--muted' }}" data-count-released><i class="bi bi-telephone"></i> {{ t('apology.n_released', n=counts.released) }}</span>
+    </div>
+  </div>
+
+  {% if holds %}
+  <div class="rb-list">
+  {% for h in holds %}{% set a = h.appointment %}{% set p = h.patient %}
+    <div class="card rb-row rb-{{ h.state }}" data-hold="{{ h.id }}" data-hold-state="{{ h.state }}">
+      <div class="rb-who">
+        <b>{{ p.display_name(current_lang) if p else '—' }}</b>
+        <span class="hint">{{ h.doctor.display_name(current_lang) if h.doctor else '' }}</span>
+        {% if p and p.contact_phone %}<a class="rb-phone" dir="ltr" href="tel:{{ p.contact_phone }}"><i class="bi bi-telephone"></i> {{ p.contact_phone }}</a>{% endif %}
+      </div>
+      <div class="rb-when">
+        <div class="rb-old" dir="ltr">{{ h.old_date.strftime('%Y-%m-%d') }} · {{ h.old_time.strftime('%H:%M') }}</div>
+        {% if h.state == 'waiting' and h.new_date %}
+          <div class="rb-new" dir="ltr">→ {{ h.new_date.strftime('%Y-%m-%d') }} · {{ h.new_time.strftime('%H:%M') }}</div>
+          {% set left = ((h.held_until - now).total_seconds() / 3600)|round(0, 'ceil')|int if h.held_until else 0 %}
+          <span class="type-tag tt-orange" data-hours-left>{{ t('apology.left', n=left if left > 0 else 0) }}</span>
+        {% else %}
+          <span class="type-tag tt-red">{{ t('apology.call_them') }}</span>
+        {% endif %}
+      </div>
+      <div class="rb-acts">
+        {% if h.message and h.message.link and h.message.status == 'link' %}
+          <a class="btn btn-outline btn-sm gc-press" href="{{ h.message.link }}" target="_blank" rel="noopener" data-hold-wa><i class="bi bi-whatsapp"></i> {{ t('apology.send_wa') }}</a>
+        {% endif %}
+        {% if h.state == 'waiting' %}
+          <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="hold" value="{{ h.id }}">
+            <button class="btn btn-primary btn-sm gc-press" name="action" value="confirm" data-hold-confirm><i class="bi bi-check2"></i> {{ t('apology.confirm') }}</button></form>
+        {% endif %}
+        {% if a %}<a class="btn btn-outline btn-sm gc-press" href="{{ url_for('appointments.index', date=(h.new_date or h.old_date).isoformat(), doctor_id=h.doctor_id) }}" data-hold-board><i class="bi bi-calendar3"></i> {{ t('apology.open_board') }}</a>{% endif %}
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="hold" value="{{ h.id }}">
+          <button class="btn btn-outline btn-sm gc-press" name="action" value="settled" data-hold-settled><i class="bi bi-calendar-check"></i> {{ t('apology.settled') }}</button></form>
+        <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="hold" value="{{ h.id }}">
+          <button class="btn btn-outline btn-sm gc-press" name="action" value="cancel" data-hold-cancel title="{{ t('apology.cancel_hint') }}"><i class="bi bi-x-lg"></i> {{ t('apology.cancel') }}</button></form>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
+  {% else %}
+  <div class="card placeholder-soft" data-rebook-empty><i class="bi bi-emoji-smile"></i> {{ t('apology.list_empty') }}</div>
+  {% endif %}
+  <p class="hint" style="margin-top:12px;">{{ t('apology.list_how') }} <a href="{{ url_for('appointments.schedules') }}">{{ t('appointments.schedules') }}</a></p>
+
+  {# The clinic's choice (utils/apology): off until somebody turns it on. #}
+  <div class="card rb-settings" id="settings" data-apology-settings data-apology-mode="{{ mode }}">
+    <h2 class="section-title" style="margin-top:0;"><i class="bi bi-sliders"></i> {{ t('apology.settings_title') }}</h2>
+    {% if current_user.is_admin %}
+    <form method="post" action="{{ url_for('appointments.apology_settings') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="rb-opts" role="radiogroup" aria-label="{{ t('apology.mode_label') }}">
+        {% for m in ('off', 'ask', 'auto') %}
+        <label class="rb-opt" data-apology-mode-opt="{{ m }}">
+          <input type="radio" name="apology_mode" value="{{ m }}" {{ 'checked' if mode == m }}>
+          <span><b>{{ t('apology.mode_' ~ m) }}</b><br><span class="hint">{{ t('apology.mode_' ~ m ~ '_hint') }}</span></span>
+        </label>
+        {% endfor %}
+      </div>
+      <div class="rb-opts" role="radiogroup" aria-label="{{ t('apology.how_label') }}" style="margin-top:10px;">
+        {% for h in ('hold', 'rebook') %}
+        <label class="rb-opt" data-apology-style-opt="{{ h }}">
+          <input type="radio" name="apology_style" value="{{ h }}" {{ 'checked' if how == h }}>
+          <span><b>{{ t('apology.how_' ~ h) }}</b><br><span class="hint">{{ t('apology.how_' ~ h ~ '_hint', hours=hours) }}</span></span>
+        </label>
+        {% endfor %}
+      </div>
+      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:10px;">
+        <div class="form-row" style="margin:0;"><label for="ap_hours">{{ t('apology.hours_label') }}</label>
+          <input class="input" id="ap_hours" type="number" name="apology_hours" min="2" max="96" value="{{ hours }}" style="max-width:110px;"></div>
+        <button class="btn btn-primary gc-press" type="submit"><i class="bi bi-check2"></i> {{ t('common.save') }}</button>
+      </div>
+      <p class="hint" style="margin:8px 0 0;">{{ t('apology.settings_hint') }}{% if current_user.can('messages_setup') %} <a href="{{ url_for('messages.occasions') }}#types">{{ t('apology.edit_message') }}</a>{% endif %}</p>
+    </form>
+    {% else %}
+    <p style="margin:0;"><b>{{ t('apology.mode_' ~ mode) }}</b> · {{ t('apology.how_' ~ how) }}</p>
+    {% endif %}
+  </div>
+</div>
+<style>
+  .rb-page { max-width:1040px; margin:0 auto; }
+  .rb-settings { margin-top:16px; }
+  .rb-opts { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:10px; }
+  .rb-opt { display:flex; gap:10px; align-items:flex-start; margin:0; padding:10px 12px; border:1px solid var(--border,#e2e8f0);
+            border-radius:12px; cursor:pointer; font-weight:400; }
+  .rb-opt:has(input:checked) { border-color:var(--primary); background:color-mix(in srgb, var(--primary) 7%, transparent); }
+  .rb-opt input { margin-top:4px; }
+  .rb-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px; }
+  .rb-counts { display:flex; gap:8px; flex-wrap:wrap; }
+  .rb-list { display:flex; flex-direction:column; gap:10px; }
+  .rb-list > .card { margin:0; }
+  .rb-row { display:grid; grid-template-columns:minmax(180px,1.2fr) minmax(170px,1fr) auto; gap:12px; align-items:center; padding:12px 16px; border-inline-start:4px solid var(--warning, #e0a400); }
+  .rb-released { border-inline-start-color:var(--danger, #d64545); }
+  .rb-who { display:flex; flex-direction:column; gap:2px; }
+  .rb-phone { font-size:.88rem; color:var(--muted); text-decoration:none; }
+  .rb-old { color:var(--muted); text-decoration:line-through; font-size:.9rem; }
+  .rb-new { font-weight:700; color:var(--primary); }
+  .rb-acts { display:flex; gap:6px; flex-wrap:wrap; justify-content:flex-end; }
+  .rb-acts form { margin:0; }
+  @media (max-width:760px) { .rb-row { grid-template-columns:1fr; } .rb-acts { justify-content:flex-start; } }
+</style>
+{% endblock %}
