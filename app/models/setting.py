@@ -39,7 +39,10 @@ EVERY_PAGE = ("facility_configured", "clinic_timezone", "update_check",
               "update_pending",
               # The complaints book's two times, read by the same rebuild —
               # the room the ratings («تقييم جديد», utils/rating_bell) need.
-              "complaint_contact_hours", "complaint_close_days")
+              "complaint_contact_hours", "complaint_close_days",
+              # The doctor's apology (SERVICE_DESK_PLAN): the bell counts the
+              # families to call only while it is on.
+              "apology_mode")
 _EVERY_PAGE = "settings:every_page"
 
 
