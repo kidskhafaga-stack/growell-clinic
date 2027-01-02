@@ -2584,7 +2584,7 @@ def parents_online():
     from app.utils import parents_requests as pr
     from app.utils import parents_uploads as pu
     services = Service.query.filter(Service.is_active.is_(True)).order_by(Service.name).all()
-    return render_template("settings/parents_online.html", st=po.status(), tried=tried,
+    return render_template("settings/parents_online.html", clinic_week_lines=_clinic_week_lines(), st=po.status(), tried=tried,
                            keep=po.keep_days(), form=form, po=po, brand=po.brand(),
                            req_kinds=pr.KINDS, req_cfg={k: pr.config(k) for k in pr.KINDS},
                            pay_cfg=pr.pay_config(),
@@ -2659,3 +2659,56 @@ def loyalty():
                            used=ly.used_counts(), kinds=ly.KINDS, today=today,
                            live={r.get("key"): ly.live(r, today) for r in rewards},
                            max_rewards=ly.MAX_REWARDS)
+
+
+# ------------------------------------------------- the clinic's hours (one place)
+def _clinic_week_lines():
+    from app.utils import clinic_hours
+
+    return clinic_hours.lines("ar")
+
+
+@settings_bp.route("/clinic-hours", methods=["GET", "POST"])
+@admin_required
+def clinic_hours():
+    """«مواعيد العيادة والعنوان» — the week and the address, kept once and read
+    by the website, the parents' page, the «outside our hours» reply and the
+    printouts (utils/clinic_hours; the owner, 28 Dec 2026: «تبقى فى كله حته
+    يتعملها اب ديت كده بدل ما كل حته تبقى بوعد»)."""
+    from app.utils import clinic_hours as ch
+    from app.utils import parents_outside as po
+    from app.utils import site_outside as site
+
+    if request.method == "POST":
+        site.save_hours(request.form)
+        for key in ("clinic_address", "clinic_address_en"):
+            Setting.set(key, (request.form.get(key) or "").strip()[:300])
+        Setting.set(ch.FOLLOW_KEY, "1" if request.form.get(ch.FOLLOW_KEY) == "1" else "0")
+        ActivityLog.record("settings.clinic_hours", user_id=current_user.id,
+                           entity="setting", detail="hours+address", ip_address=client_ip())
+        db.session.commit()
+        flash(t("clinic_hours.saved"), "success")
+        # The parents' page carries them in its brand: sent now. The website
+        # shows them after «انشر» — nothing goes there unseen.
+        if po.configured():
+            try:
+                po.push_brand()
+            except Exception:  # noqa: BLE001 — saved here; it goes with the next push
+                flash(t("clinic_hours.parents_later"), "info")
+        if site.configured():
+            flash(t("clinic_hours.site_publish"), "info")
+        return redirect(url_for("settings.clinic_hours"))
+
+    hours, filled = site.hours_table(), None
+    if request.args.get("fill") == "program":
+        from_program = site.hours_from_program()
+        filled = "ok" if from_program else "none"
+        if from_program:
+            hours = from_program
+    return render_template(
+        "settings/clinic_hours.html", hours=hours, days=site.DAYS, hours_filled=filled,
+        preview=ch.lines("ar" if (getattr(g, "lang", "") or "ar") == "ar" else "en", site.hours_table()),
+        follows=ch.follows(), follow_key=ch.FOLLOW_KEY,
+        address=Setting.get("clinic_address") or "", address_en=Setting.get("clinic_address_en") or "",
+        where={"site": site.configured(), "parents": po.configured(),
+               "desk": ch.follows() and (Setting.get("wa_away_enabled") or "0") == "1"})

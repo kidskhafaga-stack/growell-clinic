@@ -105,6 +105,9 @@ CARDS = (
     ("operational", "theatres", "theatres.setup", {}, "module", "theatres"),
     ("operational", "forms", "forms.index", {}, "login", None),
     ("operational", "website", "website.index", {}, "admin", "website"),
+    # One place for the week and the address: the website, the parents page
+    # and the away reply all read it (م-٢٦).
+    ("operational", "clinic_hours", "settings.clinic_hours", {}, "admin", None),
     ("operational", "loyalty", "settings.loyalty", {}, "admin", None),
     # ── ٣أ. التقنية — الأجهزة («الفنية») ──────────────────────────────────
     ("devices", "devices", "settings.devices", {}, "admin", None),
