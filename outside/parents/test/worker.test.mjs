@@ -24,6 +24,9 @@ const call = (method, path, body, auth) => worker.fetch(new Request('https://pp.
 // The page's own two functions, taken out of the page itself.
 const script = VIEWER.split('<script>')[1].split('</script>')[0]
 new vm.Script(script) // the page's script parses (the reference once broke on an apostrophe)
+// wrangler's bundle puts __name(...) inside the functions the page carries;
+// the page defines it first, or nothing on the page gets its words.
+assert.ok(/^\s*(\/\/[^\n]*\n\s*)*var __name = function \(fn\) \{ return fn \}\n/.test(script))
 const ctx = { atob, TextEncoder, TextDecoder, Uint8Array, JSON, Error }
 vm.createContext(ctx)
 vm.runInContext(script.split('\n(function viewerMain')[0], ctx)
