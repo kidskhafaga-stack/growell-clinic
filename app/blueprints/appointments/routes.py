@@ -171,6 +171,8 @@ def index():
     # Families moved by a doctor's apology, still to settle (utils/apology).
     from app.utils import apology as _apology
     rebook_open = sum(_apology.counts().values())
+    from app.utils import doctor_note as _dnote
+    dnotes_waiting = _dnote.count()
 
     # The booking that was just made, when the desk may collect and there is
     # something to collect. Read from the URL rather than the session so a
@@ -198,7 +200,7 @@ def index():
         current_summary=current_summary,
         clinics=clinics,
         waitlist=waitlist,
-        requests_waiting=requests_waiting, rebook_open=rebook_open,
+        requests_waiting=requests_waiting, rebook_open=rebook_open, dnotes_waiting=dnotes_waiting,
         appt_types=APPOINTMENT_TYPES,
         pay=pay,
         flags=flags,
@@ -1810,6 +1812,16 @@ def add_exception():
                 start_time=start_t, end_time=end_t, reason=reason))
             added += 1
         day += timedelta(days=1)
+    # Saved from «رسائل الأطباء»: that day of the doctor's message is done.
+    note = None
+    if request.form.get("note_id", type=int):
+        from app.models import DoctorNote
+        from app.utils import doctor_note
+        note = db.session.get(DoctorNote, request.form.get("note_id", type=int))
+        if note is not None and note.doctor_id == doctor_id:
+            doctor_note.saved(note, request.form.get("note_period", type=int, default=-1), current_user)
+        else:
+            note = None
     db.session.commit()
     flash(t("appointments.exc_added_n").replace("{n}", str(added))
           if added > 1 else t("appointments.exc_added"), "success")
@@ -1828,7 +1840,39 @@ def add_exception():
         if start_t and end_t:
             args.update(start=start_t.strftime("%H:%M"), end=end_t.strftime("%H:%M"))
         return redirect(url_for("appointments.apology_page", **args))
+    if note is not None:
+        return redirect(url_for("appointments.doctor_notes"))
     return redirect(url_for("appointments.schedules", doctor_id=doctor_id))
+
+
+@appointments_bp.route("/doctor-notes", methods=["GET", "POST"])
+@module_required(MODULE)
+def doctor_notes():
+    """«رسائل الأطباء» — what a doctor wrote to the clinic's WhatsApp about
+    not being there, and the days the program read from it, for a person to
+    check and save as time off (utils/doctor_note). Nothing is saved, and no
+    family told, until they do."""
+    from app.models import DoctorNote
+    from app.utils import apology, doctor_note
+
+    if request.method == "POST":
+        note = db.get_or_404(DoctorNote, request.form.get("note", type=int) or 0)
+        if doctor_note.dismiss(note, current_user):
+            ActivityLog.record("appointments.doctor_note_dismissed", user_id=current_user.id,
+                               entity="doctor", entity_id=note.doctor_id, ip_address=client_ip())
+            db.session.commit()
+            flash(t("dnote.dismissed"), "info")
+        return redirect(url_for("appointments.doctor_notes"))
+    cards = []
+    for note in doctor_note.waiting():
+        rows = []
+        for p in doctor_note.periods_of(note):
+            hit = [] if p["done"] else apology.affected(note.doctor_id, p["first"], p["last"],
+                                                        p["start"], p["end"])
+            rows.append(dict(p, booked=len(hit)))
+        cards.append({"note": note, "rows": rows})
+    return render_template("appointments/doctor_notes.html", cards=cards,
+                           recent=doctor_note.recent(), on=doctor_note.enabled())
 
 
 @appointments_bp.route("/schedules/exception/<int:exc_id>/delete", methods=["POST"])
@@ -2303,7 +2347,13 @@ def rebook():
         return redirect(url_for("appointments.rebook"))
     return render_template("appointments/rebook.html", holds=apology.open_holds(),
                            counts=apology.counts(), now=datetime.utcnow(),
-                           hours=apology.hold_hours(), mode=apology.mode(), how=apology.style())
+                           hours=apology.hold_hours(), mode=apology.mode(), how=apology.style(),
+                           dnote_on=_dnote_on())
+
+
+def _dnote_on():
+    from app.utils import doctor_note
+    return doctor_note.enabled()
 
 
 @appointments_bp.route("/apology/settings", methods=["POST"])
@@ -2313,9 +2363,13 @@ def apology_settings():
     time for each family or ask them to book again (utils/apology)."""
     from app.utils import apology
 
+    from app.utils import doctor_note
+
     apology.save_settings(request.form)
+    doctor_note.save_settings(request.form)
     ActivityLog.record("settings.apology", user_id=current_user.id, entity="setting",
-                       detail=f"{apology.mode()} {apology.style()} {apology.hold_hours()}")
+                       detail=f"{apology.mode()} {apology.style()} {apology.hold_hours()} "
+                              f"notes={'on' if doctor_note.enabled() else 'off'}")
     db.session.commit()
     flash(t("apology.settings_saved"), "success")
     return redirect(url_for("appointments.rebook") + "#settings")
