@@ -5977,7 +5977,10 @@ SECTIONS = [
              "اللي ضاع موبايله المالك بيصفّر الكود بتاعه من قايمة المستخدمين. ولو "
              "المالك نفسه ضاع موبايله وأكواده: ملف <code>disable_2fa.txt</code> "
              "جنب قاعدة البيانات على جهاز السيرفر بيوقف الكود للكل طول ما هو موجود، "
-             "والجرس بيفضل أحمر.",
+             "والجرس بيفضل أحمر. في شاشة الكود: أول ما يتكتب الرقم السادس الكود "
+             "بيتبعت لوحده (ولصق الكود كله بيشتغل)، والخانات بتتحول لنقط وهو بيتأكد؛ "
+             "لو صح تظهر علامة ✓ والبرنامج يفتح، ولو غلط الخانات تحمرّ وتفضى للكود "
+             "الجاي. الدايرة اللي تحت بتقول فاضل كام ثانية قبل ما الكود يتغير.",
              "<b>Two-step sign-in 🔐</b>: after the password, a 6-digit code from "
              "Google Authenticator or Microsoft Authenticator on the phone, new "
              "every 30 seconds. Turned on from «My profile» → «Security and "
@@ -5990,7 +5993,7 @@ SECTIONS = [
              "owner clears their code from the users list. If the owner lost both "
              "phone and codes: a <code>disable_2fa.txt</code> file beside the "
              "database on the server machine switches the code off for everyone "
-             "while it is there, and the bell stays red."),
+             "while it is there, and the bell stays red. On the code screen the code goes by itself once the sixth digit is typed (pasting the whole code works too), and the boxes turn into dots while it is checked; right, a tick shows and the program opens; wrong, the boxes turn red and empty for the next code. The small circle below says how many seconds are left before the code changes."),
             ("<b>كلمة المرور المؤقتة 🔑</b>: كلمة المرور اللي المدير بيعملها لحد "
              "(مستخدم جديد أو نسي كلمته) بتبقى مؤقتة: أول ما يدخل بيختار واحدة "
              "جديدة، ومينفعش تبقى زي المؤقتة، ومفيش شاشة تانية بتفتح قبلها.",
