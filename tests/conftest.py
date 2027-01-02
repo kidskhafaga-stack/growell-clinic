@@ -11,7 +11,7 @@ report a stock deduction that did happen as if it hadn't.
 """
 import os
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 # The clinic's today, not the machine's. The program books, bills and lists
 # "today" with ``local_today``; a fixture that builds its world with
@@ -121,9 +121,12 @@ def clinic():
         db.session.add(VaccineInventory(brand_id=brand.id, lot_number="LATE",
                                         qty_received=5, qty_used=0,
                                         expiry_date=date(2030, 1, 1)))
+        # Six months from today, not a fixed day: it was 1 Jan 2027, and on
+        # the 2nd the program rightly stopped taking doses from an expired
+        # box — and every first-expiry-first-out test read LATE.
         db.session.add(VaccineInventory(brand_id=brand.id, lot_number="SOON",
                                         qty_received=5, qty_used=0,
-                                        expiry_date=date(2027, 1, 1)))
+                                        expiry_date=local_today() + timedelta(days=180)))
 
         # A government vaccine: free, and never drawn from clinic stock.
         opv = Vaccine(code="OPV", name_ar="شلل الأطفال", is_mandatory=True)
