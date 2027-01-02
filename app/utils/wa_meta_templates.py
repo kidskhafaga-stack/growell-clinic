@@ -43,6 +43,8 @@ PREFIX = "pp_"
 # a clinic never uses costs nothing — it is drafted, not sent.
 KINDS = (
     "appointment_confirm", "appointment_reminder", "queue_near", "no_show_followup",
+    "doctor_apology",
+    "doctor_apology_rebook",
     "followup_due", "patient_recall", "visit_instructions", "vaccine_due",
     "vaccine_given", "lab_result", "rx_copy", "assessment_report", "feedback",
     "birthday", "feedback_quick",
@@ -66,6 +68,7 @@ EXTRA_SAMPLES = {
     "instructions": "اشرب سوائل كتير وكمّل العلاج ٥ أيام", "assessment": "تقييم النمو",
     "questionnaire": "استبيان النوم", "procedure": "الختان", "about": "بيحمي من الإسهال الشديد",
     "age": "شهرين", "payer": "شركة التأمين", "expiry_date": "2027-03-01", "numbers": "Hb 11.2",
+    "old_date": "2027-01-10", "hours": "24",
 }
 # The quick replies on the survey: (Arabic, English, rating). The tap comes
 # back as the button's payload, ``rate_<n>`` (``inbound._extract_rating``).

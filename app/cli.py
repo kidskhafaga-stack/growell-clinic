@@ -839,6 +839,8 @@ _CRM_TPL_NAMES = {
     "cardio_followup_due": "تذكير بمتابعة القلب",
     "visit_checkin": "الاطمئنان بعد الكشف",
     "no_show_followup": "متابعة الغياب",
+    "doctor_apology": "اعتذار الطبيب وميعاد بديل",
+    "doctor_apology_rebook": "اعتذار الطبيب وطلب حجز جديد بأولوية",
     "patient_recall": "استدعاء مريض غايب",
     "doctor_schedule": "جدول الطبيب اليومي",
     "vaccine_given": "إشعار تطعيم",

@@ -88,6 +88,12 @@ SYSTEM_TEMPLATE_TYPES = [
     # worth one message and the one nothing here ever sent: ``no_show`` was a
     # terminal state that fed the reports and stopped.
     "no_show_followup",
+    # The doctor apologised for a day (or a few hours) the child was booked
+    # in: the booking moved to the nearest free time after it and is kept for
+    # the family to confirm (app/utils/apology.py). Sent only when a person
+    # presses «ابعت اعتذار» on the schedules screen.
+    "doctor_apology",
+    "doctor_apology_rebook",
     # The child who stopped coming. Unlike every other type here this is not a
     # reply to an event — nothing happened, which is the point — so it is the
     # one the clinic sends rather than the program.
@@ -151,6 +157,8 @@ TEMPLATE_VARIABLES = {
     "appointment_reminder": ["patient", "first_name", "clinic", "date", "time", "doctor"],
     "queue_near": ["patient", "first_name", "doctor", "queue", "ahead", "clinic"],
     "no_show_followup": ["patient", "first_name", "clinic", "date", "doctor"],
+    "doctor_apology": ["patient", "first_name", "clinic", "doctor", "old_date", "date", "time", "hours"],
+    "doctor_apology_rebook": ["patient", "first_name", "clinic", "doctor", "old_date"],
     "patient_recall": ["patient", "first_name", "clinic", "date", "months"],
     "doctor_schedule": ["doctor", "date", "count", "list"],
     "vaccine_given": ["patient", "first_name", "vaccine", "dose", "next_date", "clinic"],
@@ -232,6 +240,20 @@ TEMPLATE_DEFAULTS = {
     "appointment_reminder": (
         "تذكير من {clinic}: عند {patient} موعد يوم {date} الساعة {time} "
         "مع {doctor}.\nلو الموعد مش مناسب، برجاء إبلاغنا بالرد على الرسالة."
+    ),
+    # The doctor's apology (utils/apology).
+    # Sorry first, then the new time, then the two ways to answer — and how
+    # long it is kept, so «ماردّوش» is nobody's surprise.
+    "doctor_apology": (
+        "نعتذر جداً 🙏 {doctor} مش هيكون موجود يوم {old_date}، وكان عندكم ميعاد لـ {first_name}.\n"
+        "حجزنالكم أقرب ميعاد بعدها: {date} الساعة {time}.\n"
+        "ردّوا بكلمة «أكّد» علشان نثبّته، أو كلّمونا لو عايزين ميعاد تاني. "
+        "الميعاد محجوز ليكم {hours} ساعة.\n{clinic}"
+    ),
+    "doctor_apology_rebook": (
+        "نعتذر جداً 🙏 {doctor} مش هيكون موجود يوم {old_date}، وكان عندكم ميعاد لـ {first_name}.\n"
+        "ياريت تحجزوا ميعاد تاني في الوقت اللي يناسبكم، وليكم الأولوية في أقرب ميعاد فاضي — "
+        "ردّوا على الرسالة دي أو كلّمونا.\n{clinic}"
     ),
     # Written to be easy to answer and impossible to read as a reprimand. A
     # family misses an appointment because a child got worse, or better, or

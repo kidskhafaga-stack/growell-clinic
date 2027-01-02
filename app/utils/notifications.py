@@ -185,6 +185,20 @@ def _compute():
     except Exception:  # noqa: BLE001
         pass
 
+    # Families moved by a doctor's apology whose kept time ran out: the desk
+    # calls them first (utils/apology). Not asked while the apology is off
+    # (its default): the feed is a fixed number of reads
+    # (tests/test_performance.py), and a switched-off part costs none.
+    try:
+        from app.utils import apology
+        n = apology.released_count() if apology.mode() != "off" else 0
+        if n:
+            items.append({"key": "apology_rebook", "module": "appointments",
+                          "icon": "telephone-outbound", "severity": "warning",
+                          "count": n, "endpoint": "appointments.rebook", "kwargs": {}})
+    except Exception:  # noqa: BLE001
+        pass
+
     try:
         from app.models import StoreItem
         low = sum(1 for i in StoreItem.query.filter_by(is_active=True).all() if i.is_low)

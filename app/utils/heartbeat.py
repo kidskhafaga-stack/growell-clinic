@@ -10,6 +10,8 @@ answers — never before, so no screen waits on a mail server — this:
   (``report_schedule.maybe_send``, REPORTS_PLAN.md ت-٤);
 * reads Meta's answer on the WhatsApp templates still waiting for one,
   every half hour while any waits (``wa_meta_templates.maybe_follow``);
+* lets a time kept after the doctor's apology go back to everybody when
+  the family did not answer in time (``apology.maybe_expire``);
 * renews Instagram's 60-day token when it is near its end
   (``social.instagram_token``), so an account nobody answered for a month
   does not quietly go dark.
@@ -34,6 +36,10 @@ def _beat():
     # back every half hour while any waits, the answer put in the bell.
     from app.utils import wa_meta_templates
     wa_meta_templates.maybe_follow()
+    # Times kept for families after the doctor's apology, past their hour,
+    # go back to everybody (``apology.maybe_expire`` — every few minutes).
+    from app.utils import apology
+    apology.maybe_expire()
     # Saved reports that send themselves, each period once.
     from app.utils import report_schedule
     report_schedule.maybe_send()
