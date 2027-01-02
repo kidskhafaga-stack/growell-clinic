@@ -425,7 +425,10 @@ def shown(field, answers):
             return float(answers.get(cond.get("code")) or "") > float(cond["above"])
         except (TypeError, ValueError):
             return False
-    return (answers.get(cond.get("code")) or "") in (cond.get("in") or [])
+    # ``also``: the same question for the second and third heart defect
+    # («وصف الـ PDA» when any of them is a PDA — ق-١, 2 Jan 2027).
+    codes = [cond.get("code")] + list(cond.get("also") or [])
+    return any((answers.get(c) or "") in (cond.get("in") or []) for c in codes)
 
 
 def every_panel_for(visit, vitals, lang="ar"):

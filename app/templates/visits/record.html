@@ -906,7 +906,7 @@
               {% set from_study = (panel_last_study or {}).get(f.code) %}
               {% set last = (panel_last or {}).get(f.code) %}
               <div class="md-field" data-field="{{ f.code }}"
-                   {% if f.show_if %}data-show-if="{{ f.show_if.code }}" {% if f.show_if.above is defined %}data-show-above="{{ f.show_if.above }}"{% else %}data-show-in="{{ f.show_if['in']|tojson|forceescape }}"{% endif %}{% endif %}
+                   {% if f.show_if %}data-show-if="{{ f.show_if.code }}" {% if f.show_if.also %}data-show-also="{{ f.show_if.also|tojson|forceescape }}" {% endif %}{% if f.show_if.above is defined %}data-show-above="{{ f.show_if.above }}"{% else %}data-show-in="{{ f.show_if['in']|tojson|forceescape }}"{% endif %}{% endif %}
                    {% if f.borrowed_from %}data-borrowed-from="{{ f.borrowed_from }}"{% endif %}
                    {% if last and panel_carries(f) %}data-last="{{ last.value }}"{% endif %}>
                 <label>{{ f['label_' ~ current_lang] or f.label_ar }}{% if f.unit %}
@@ -1262,6 +1262,28 @@
                 <strong>{{ t('cardio_fu.title') }}</strong>
                 {% if cn.due %}<span class="cardio-calc__n" dir="ltr" data-cardio-next-due>{{ cn.due.isoformat() }}</span>{% endif %}
               </div>
+              {% if cn.each %}
+              {# ق-١ (2 Jan 2027): more than one defect — each on its own line
+                 with what the rules say for it; the card follows the one
+                 marked, the nearest (or the one the file is missing a fact
+                 for, which stops the rest). #}
+              {% set pick = (cn.facts or {}).get('slot', 1) %}
+              <ul class="cardio-each" data-cardio-each="{{ cn.each|length }}">
+                {% for e in cn.each %}{% set ef = e.facts %}{% set es = e.sug or {} %}
+                <li class="cardio-each__row{{ ' is-pick' if ef.get('slot', 1) == pick and cn.by != 'doctor' else '' }}" data-cardio-each-row="{{ ef.kind }}">
+                  <span class="cardio-each__what"><b dir="ltr">{{ ef.kind }}</b>{% if ef.subtype %} <span dir="ltr">{{ ef.subtype }}</span>{% endif %}
+                    <span class="hint">· <span style="white-space:nowrap;">{{ t('cardio_kids.state_' ~ (ef.state or 'unknown')) }}</span>{% if ef.size is not none %} · <span dir="ltr" style="white-space:nowrap;">{{ '%g'|format(ef.size) }} mm</span>{% endif %}</span></span>
+                  <span class="cardio-each__says">
+                    {% if es.due %}<span dir="ltr" style="white-space:nowrap;">{{ es.due.isoformat() }}</span>
+                    {% elif es.action %}<b>{{ t('cardio_q4b.says_' ~ es.action) }}</b>
+                    {% elif es.missing %}<span class="hint">{{ t('cardio_kids.missing') }}: {% for m in es.missing %}{{ t('cardio_rules.fact_' ~ m) if not m.startswith('cond_') else (cn.cond_labels or {}).get(m[5:], m[5:]) }}{% if not loop.last %}، {% endif %}{% endfor %}</span>
+                    {% else %}<span class="hint">{{ t('cardio_many.no_row') }}</span>{% endif %}
+                    {% if ef.get('slot', 1) == pick and cn.by != 'doctor' %}<span class="cardio-each__tag">{{ t('cardio_many.pick') }}</span>{% endif %}
+                  </span>
+                </li>
+                {% endfor %}
+              </ul>
+              {% endif %}
               {% if cn.due %}
               <p class="hint" style="margin:0;">
                 {% if cn.in_window %}{# The date whole on a phone: a line may break around it, never inside it. #}{% set iw = t('cardio_q4b.in_window', d='\u0001').split('\u0001') %}<b data-cardio-next-window>{{ iw[0] }}<span dir="ltr" style="white-space:nowrap;">{{ cn.due_to.isoformat() }}</span>{{ iw[1] if iw|length > 1 else '' }}</b>
@@ -1295,7 +1317,7 @@
               {% elif cn.missing %}
               {% set unasked = cn.unasked %}
               {% if unasked %}
-              <p class="hint" style="margin:0;" data-cardio-next-missing>{{ t('cardio_rules.missing', n=cn.row, v=cn.version) }}
+              <p class="hint" style="margin:0;" data-cardio-next-missing>{{ t('cardio_rules.missing', n=cn.row, v=cn.version) }}{% if cn.each and cn.facts %} <bdi dir="ltr">({{ cn.facts.kind }})</bdi>{% endif %}
                 <b>{% for m in unasked %}{{ t('cardio_rules.fact_' ~ m) }}{% if not loop.last %}، {% endif %}{% endfor %}</b></p>
               {% else %}
               <p class="hint" style="margin:0;" data-cardio-next-missing>{{ t('cardio_ans.why', v=cn.version, n=cn.row) }}</p>
@@ -3595,6 +3617,15 @@
   .cardio-calc.is-flagged { border-inline-start-color:#b45309; }
   .cardio-calc__head { display:flex; align-items:center; gap:10px;
     flex-wrap:wrap; margin-bottom:6px; }
+  /* ق-١: each defect on its own line; the one the date comes from marked. */
+  .cardio-each { list-style:none; margin:6px 0 8px; padding:0; display:grid; gap:4px; }
+  .cardio-each__row { display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; justify-content:space-between;
+    padding:6px 10px; border:1px solid var(--line, #e5e7eb); border-radius:10px; background:var(--surface, #fff); }
+  .cardio-each__row.is-pick { border-color:var(--primary, #0f766e); background:color-mix(in srgb, var(--primary, #0f766e) 7%, var(--surface, #fff)); }
+  .cardio-each__what { min-width:0; }
+  .cardio-each__says { display:inline-flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .cardio-each__tag { font-size:.72rem; font-weight:700; color:var(--primary, #0f766e);
+    border:1px solid currentColor; border-radius:999px; padding:0 8px; white-space:nowrap; }
   .cardio-calc__n { margin-inline-start:auto; font-size:1.15rem; font-weight:800;
     font-variant-numeric:tabular-nums; }
   .cardio-calc__say { margin:8px 0 0; font-size:.9rem; color:#b45309; }
@@ -4504,12 +4535,14 @@
   // A field shown only when another answer calls for it (أ-٤). Hidden, its
   // boxes are disabled so nothing of it is sent — the server applies the same
   // rule on its side.
+  // A hidden (disabled) box answers nothing: «نوع الـ ASD (الفتحة التانية)»
+  // goes away with «نوع الفتحة التانية» when the doctor goes back to one.
   function answerOf(panel, code) {
-    var r = panel.querySelector('input[type=radio][name="m_' + code + '"]:checked');
+    var r = panel.querySelector('input[type=radio][name="m_' + code + '"]:checked:not(:disabled)');
     if (r) return r.value;
-    var sel = panel.querySelector('select[name="m_' + code + '"]');
+    var sel = panel.querySelector('select[name="m_' + code + '"]:not(:disabled)');
     if (sel) return sel.value;
-    var box = panel.querySelector('input[name="m_' + code + '"]');
+    var box = panel.querySelector('input[name="m_' + code + '"]:not(:disabled)');
     return box ? box.value : '';
   }
   function applyShows(panel) {
@@ -4522,7 +4555,9 @@
         on = answer !== '' && Number(answer) > Number(field.getAttribute('data-show-above'));
       } else {
         var wanted = JSON.parse(field.getAttribute('data-show-in') || '[]');
-        on = wanted.indexOf(answer) !== -1;
+        var also = JSON.parse(field.getAttribute('data-show-also') || '[]');
+        on = [answer].concat(also.map(function (c) { return answerOf(panel, c); }))
+          .some(function (a) { return wanted.indexOf(a) !== -1; });
       }
       field.hidden = !on;
       field.querySelectorAll('input, select, textarea').forEach(function (el) { el.disabled = !on; });

@@ -149,6 +149,26 @@ HOW_OF = {"اتصلح جراحة": "surgery", "اتقفل بالقسطرة": "ca
 DONE_FIELD = "intervention_done_on"
 #: Where a row's months count from.
 ANCHORS = ("review", "repair", "birth")
+#: ق-١ (the owner, 2 Jan 2027: «كل فتحة بسطرها»): up to three defects, each
+#: with its own type, subtype, size, state and repair date. The first is the
+#: panel's fields as they always were; the second and third carry «_2», «_3».
+COUNT_FIELD = "defect_count"
+COUNT_OPTIONS = ("فتحة واحدة", "فتحتين", "تلات فتحات")
+SLOTS = (1, 2, 3)
+
+
+def slot_codes(slot):
+    """The panel's codes for one defect: ``kind``, ``subtypes`` (by defect),
+    ``size``, ``state`` and ``done`` (its repair date)."""
+    if slot == 1:
+        return {"kind": KIND_FIELD, "subtypes": dict(SUBTYPE_FIELDS), "size": SIZE_FIELD,
+                "state": STATE_FIELD, "done": DONE_FIELD}
+    return {"kind": f"{KIND_FIELD}_{slot}",
+            "subtypes": {k: f"{v}_{slot}" for k, v in SUBTYPE_FIELDS.items()},
+            "size": f"{SIZE_FIELD}_{slot}", "state": f"{STATE_FIELD}_{slot}",
+            "done": f"defect_repaired_on_{slot}"}
+
+
 #: «مركبة» / «مستبعدة»: not for the isolated-defect table.
 EXCLUDED_SCOPES = ("مركبة (جزء من عيب أكبر)", "مستبعدة من متابعة الفتحة المعزولة")
 
@@ -235,22 +255,29 @@ def record_answer(visit, value, user_id=None):
     today = {r.code: r for r in Measurement.query.filter_by(visit_id=visit.id).all()}
     cond = by_code[code].get("show_if") or {}
     if cond.get("code"):
-        parent = cond["code"]
-        have = today.get(parent)
-        if have is None or not have.value_text:
-            newest = (Measurement.query
-                      .filter(Measurement.patient_id == visit.patient_id,
-                              Measurement.code == parent,
-                              Measurement.value_text.isnot(None))
-                      .order_by(Measurement.recorded_at.desc(), Measurement.id.desc())
-                      .first())
-            if newest is None or newest.value_text not in (cond.get("in") or []):
+        # ق-١: «وصف الـ PDA» belongs to whichever defect is the PDA — the
+        # first, the second or the third (``also``).
+        wanted = cond.get("in") or []
+        parents = [cond["code"]] + list(cond.get("also") or [])
+        if not any(today.get(c) is not None and today[c].value_text in wanted for c in parents):
+            for parent in parents:
+                if today.get(parent) is not None and today[parent].value_text:
+                    continue        # today says another defect there
+                newest = (Measurement.query
+                          .filter(Measurement.patient_id == visit.patient_id,
+                                  Measurement.code == parent,
+                                  Measurement.value_text.isnot(None))
+                          .order_by(Measurement.recorded_at.desc(), Measurement.id.desc())
+                          .first())
+                if newest is not None and newest.value_text in wanted:
+                    db.session.add(Measurement(patient_id=visit.patient_id, visit_id=visit.id,
+                                               code=parent, panel=PANEL, value_text=newest.value_text,
+                                               recorded_by=user_id))
+                    if parent != cond["code"]:
+                        _carry_count(visit, today, user_id)
+                    break
+            else:
                 return None
-            db.session.add(Measurement(patient_id=visit.patient_id, visit_id=visit.id,
-                                       code=parent, panel=PANEL, value_text=newest.value_text,
-                                       recorded_by=user_id))
-        elif have.value_text not in (cond.get("in") or []):
-            return None
     row = today.get(code)
     if row is None:
         row = Measurement(patient_id=visit.patient_id, visit_id=visit.id,
@@ -258,6 +285,24 @@ def record_answer(visit, value, user_id=None):
         db.session.add(row)
     row.panel, row.value_num, row.value_text = PANEL, None, answer
     return code, answer
+
+
+def _carry_count(visit, today, user_id):
+    """A second or third defect is shown only under «عدد الفتحات»: copy the
+    newest count onto this visit when it has none, so the Save keeps it."""
+    from app.extensions import db
+    from app.models import Measurement
+
+    if today.get(COUNT_FIELD) is not None and today[COUNT_FIELD].value_text:
+        return
+    newest = (Measurement.query
+              .filter(Measurement.patient_id == visit.patient_id,
+                      Measurement.code == COUNT_FIELD, Measurement.value_text.isnot(None))
+              .order_by(Measurement.recorded_at.desc(), Measurement.id.desc()).first())
+    if newest is not None:
+        db.session.add(Measurement(patient_id=visit.patient_id, visit_id=visit.id,
+                                   code=COUNT_FIELD, panel=PANEL, value_text=newest.value_text,
+                                   recorded_by=user_id))
 
 
 def _study_codes():
@@ -411,27 +456,51 @@ def _day(row):
     return local_date(row.recorded_at) if row.recorded_at else None
 
 
-def facts(patient_id):
+def defect_count(patient_id, rows=None):
+    """How many defects the doctor wrote (the newest «عدد الفتحات»); one
+    when it was never answered, as before ق-١."""
+    rows = _panel_rows(patient_id) if rows is None else rows
+    said = next((r.value_text for r in rows if r.code == COUNT_FIELD and r.value_text), None)
+    return COUNT_OPTIONS.index(said) + 1 if said in COUNT_OPTIONS else 1
+
+
+def all_facts(patient_id):
+    """``facts`` for every defect the doctor wrote, in their order — only
+    the ones with a type. What is the child's and not one defect's (the
+    symptoms, the review, the doctor's own date, «مركبة», the findings) is
+    the same in each."""
+    rows = _panel_rows(patient_id)
+    out = []
+    for slot in SLOTS[:defect_count(patient_id, rows)]:
+        got = facts(patient_id, slot=slot, _rows=rows)
+        if got["kind"]:
+            out.append(got)
+    return out
+
+
+def facts(patient_id, slot=1, _rows=None):
     """What the file holds: the defect, its newest size, the symptoms at the
-    last review, the last review's day and the doctor's own date."""
+    last review, the last review's day and the doctor's own date. ``slot``
+    2 or 3 is the second or third defect (ق-١); those carry ``slot``."""
     from app.utils.panel_alerts import _date_in
 
+    codes = slot_codes(slot)
     study = _study_codes()
-    rows = _panel_rows(patient_id)
+    rows = _panel_rows(patient_id) if _rows is None else _rows
     found = [r for r in rows if _is_review(r.code, study)]
     if not found:
         return {"kind": None, "size": None, "symptoms": None, "last": None,
                 "own": None, "subtype": None, "scope": None, "excluded": False,
                 "state": None, "how": None, "repaired_on": None, "since": None,
-                "age": None, "born": None, "conds": {}}
+                "age": None, "born": None, "conds": {}, **({"slot": slot} if slot != 1 else {})}
     last = _day(found[0])
     kind = next((r.value_text for r in found
-                 if r.code == KIND_FIELD and r.value_text), None)
+                 if r.code == codes["kind"] and r.value_text), None)
     # The newest size from every row of it — the size box reads the echo's
     # «قطر الفتحة» (`from_study`, ق-٢), so, like EF, writing it alone is not a
     # review; but a size is a size, and the rules need the newest one.
     size = next((r.value_num for r in rows
-                 if r.code == SIZE_FIELD and r.value_num is not None), None)
+                 if r.code == codes["size"] and r.value_num is not None), None)
     # The symptoms asked at the last review (the newest day a review box was
     # written) — a «yes» from a year ago is not today's answer.
     on_last = [r for r in found if _day(r) == last]
@@ -445,20 +514,20 @@ def facts(patient_id):
     own = None
     if own_row is not None and _day(own_row) is not None and _day(own_row) >= last:
         own = _date_in(own_row.value_text)
-    sub_code = SUBTYPE_FIELDS.get(kind or "")
+    sub_code = codes["subtypes"].get(kind or "")
     subtype = next((r.value_text for r in found
                     if sub_code and r.code == sub_code and r.value_text), None)
     scope = next((r.value_text for r in found
                   if r.code == SCOPE_FIELD and r.value_text), None)
     state_text = next((r.value_text for r in found
-                       if r.code == STATE_FIELD and r.value_text), None)
+                       if r.code == codes["state"] and r.value_text), None)
     state = STATE_OF.get(state_text)
     # The repair's date: the panel's intervention date, read only once the
     # doctor says the defect was closed — the same box also dates an ablation
     # or a device, which is not this defect's repair.
     repaired_on = since = None
     if state in ("repaired", "residual"):
-        done = next((r for r in rows if r.code == DONE_FIELD and r.value_text), None)
+        done = next((r for r in rows if r.code == codes["done"] and r.value_text), None)
         repaired_on = _date_in(done.value_text) if done is not None else None
         if repaired_on is not None:
             from app.utils.clock import local_today
@@ -475,12 +544,15 @@ def facts(patient_id):
         v = next((r.value_text for r in found if r.code == code and r.value_text), None)
         if v is not None:
             conds[code] = v
-    return {"kind": kind, "size": size, "symptoms": symptoms, "last": last,
-            "own": own, "subtype": subtype, "scope": scope,
-            "excluded": scope in EXCLUDED_SCOPES,
-            "state": state, "how": HOW_OF.get(state_text),
-            "repaired_on": repaired_on, "since": since,
-            "age": age, "born": dob, "conds": conds}
+    out = {"kind": kind, "size": size, "symptoms": symptoms, "last": last,
+           "own": own, "subtype": subtype, "scope": scope,
+           "excluded": scope in EXCLUDED_SCOPES,
+           "state": state, "how": HOW_OF.get(state_text),
+           "repaired_on": repaired_on, "since": since,
+           "age": age, "born": dob, "conds": conds}
+    if slot != 1:
+        out["slot"] = slot
+    return out
 
 
 def _asks_repair(row):
@@ -684,8 +756,46 @@ def next_for(patient_id):
         return {"due": dec.final_due, "due_to": dec.final_due_to, "last": got["last"], "by": "decision",
                 "months": dec.months, "row": dec.row, "version": dec.rule_version,
                 "source": dec.rule_source, "decision": dec, "facts": got,
-                "missing": []}
-    return suggest(patient_id, got)
+                "missing": [], "each": _each(patient_id)}
+    return suggest_all(patient_id)
+
+
+def _each(patient_id):
+    """Every defect with the program's suggestion for it — for the card and
+    the list to name each one (ق-١). Empty for a child with one defect."""
+    every = all_facts(patient_id)
+    if len(every) < 2:
+        return []
+    return [{"facts": got, "sug": suggest(patient_id, got)} for got in every]
+
+
+def suggest_all(patient_id):
+    """The suggestion for the child when they have more than one defect
+    (ق-١): one for each, and the card follows the one that matters first —
+
+    * a defect whose row lacks a fact stops everything, as one defect does:
+      the rules refuse to suggest while something is missing, and the missing
+      defect might have been the earliest;
+    * otherwise the nearest date;
+    * otherwise the first one whose pathway ends in a step (refer, evaluate,
+      discharge).
+
+    With one defect this is ``suggest`` exactly."""
+    every = all_facts(patient_id)
+    if len(every) < 2:
+        return suggest(patient_id, every[0] if every else None)
+    each = [{"facts": got, "sug": suggest(patient_id, got)} for got in every]
+    sugs = [e["sug"] for e in each if e["sug"]]
+    pick = next((s for s in sugs if s.get("missing")), None)
+    if pick is None:
+        dated = [s for s in sugs if s.get("due")]
+        if dated:
+            pick = min(dated, key=lambda s: (s["due"], s["facts"].get("slot", 1)))
+    if pick is None:
+        pick = next((s for s in sugs if s.get("action")), None)
+    if pick is None:
+        return None
+    return dict(pick, each=each)
 
 
 def suggest(patient_id, got=None):
@@ -771,7 +881,9 @@ def decide(patient_id, user, action, due=None, reason=None, visit_id=None):
     got = facts(patient_id)
     if got["last"] is None or not got["kind"]:
         raise NotDecided("nothing")
-    sug = suggest(patient_id, got)
+    sug = suggest_all(patient_id)
+    if sug and sug.get("facts"):
+        got = sug["facts"]      # the defect the suggestion came from (ق-١)
     reason = (reason or "").strip()[:500]
     if action == "accept":
         if not sug or not sug.get("due"):
@@ -799,6 +911,15 @@ def decide(patient_id, user, action, due=None, reason=None, visit_id=None):
         raise NotDecided("nothing")
     facts_kept = {k: (v.isoformat() if hasattr(v, "isoformat") else v)
                   for k, v in got.items()}
+    if sug and sug.get("each"):
+        # Every defect as it stood, so the answer can be read back whole.
+        facts_kept["defects"] = [
+            {"slot": e["facts"].get("slot", 1), "kind": e["facts"]["kind"],
+             "subtype": e["facts"]["subtype"], "state": e["facts"]["state"],
+             "size": e["facts"]["size"],
+             "due": (e["sug"] or {}).get("due").isoformat() if (e["sug"] or {}).get("due") else None,
+             "missing": (e["sug"] or {}).get("missing") or []}
+            for e in sug["each"]]
     row = CardioFollowupDecision(
         patient_id=patient_id, visit_id=visit_id, last_review=got["last"],
         rule_set_id=(sug or {}).get("rule_set_id"),
@@ -882,12 +1003,15 @@ def children(defect=None, state=None, only=None):
         patient = db.session.get(Patient, pid)
         if patient is None or not patient.is_active:
             continue                        # an archived file is not followed
-        got = facts(pid)
-        if not got["kind"]:
+        every = all_facts(pid)
+        if not every:
             continue
-        if defect and got["kind"] != defect:
+        got = every[0]
+        # ق-١: a child with an ASD and a PDA is on the ASD list and the PDA
+        # list; the state filter asks the same of any of their defects.
+        if defect and defect not in [g["kind"] for g in every]:
             continue
-        if state and (got["state"] or "unknown") != state:
+        if state and state not in [(g["state"] or "unknown") for g in every]:
             continue
         nxt = next_for(pid) or {}
         due = nxt.get("due")
@@ -900,7 +1024,8 @@ def children(defect=None, state=None, only=None):
         if only == "missing" and not missing_:
             continue
         out.append({"patient": patient, "facts": got, "next": nxt, "due": due,
-                    "late": late, "missing": missing_, "weight": _weight(patient)})
+                    "late": late, "missing": missing_, "weight": _weight(patient),
+                    "defects": every, "each": nxt.get("each") or []})
 
     def _order(r):
         if r["late"] is not None:
