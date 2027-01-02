@@ -4077,6 +4077,10 @@ def _checkout_screen(appt, patient):
         if burned:
             flash(t("services.consumables_deducted", n=burned), "info")
         _flash_change(change_total)
+        # ط-٥: the «payment done» screen with the printer, when the clinic
+        # switched it on; otherwise the receipt prints and goes back, as ever.
+        if Setting.get("payment_success_screen") == "1":
+            return redirect(url_for("finance.invoice_paid", invoice_id=invoice.id))
         return redirect(url_for("finance.invoice_receipt", invoice_id=invoice.id, auto=1))
 
     lines = (_checkout_lines(appt, lang) if appt
@@ -4799,6 +4803,7 @@ def invoice_view(invoice_id):
     return render_template(
         "finance/invoice_view.html", invoice=invoice, methods=PAYMENT_METHODS,
         reference_methods=REFERENCE_METHODS,
+        payment_screen=Setting.get("payment_success_screen") == "1",
         refund_ctx=_refund_ctx(invoice) if (invoice.paid or 0) > 0 else None,
         refund_made=_refund_just_made(invoice=invoice),
         paid_twice=_paid_twice(invoice),
@@ -4954,12 +4959,34 @@ def invoice_receipt(invoice_id):
     # screen auto-prints and then returns to the appointments board — so it
     # behaves like a print-and-close popup.
     back_url = url_for("appointments.index") if request.args.get("auto") else None
+    # ط-٥: printed from the «payment done» screen in a hidden frame
+    # (embed=1) — the slip alone, no feed on screen, no buttons, no return.
+    embed = request.args.get("embed") == "1"
     # ط-٢: the invoice number is printed as a barcode under the receipt
     # (``_receipt_bits.barcode``), so scanning the slip opens the bill.
     return render_template(
-        "finance/receipt_thermal.html", invoice=invoice, back_url=back_url,
+        "finance/receipt_thermal.html", invoice=invoice,
+        back_url=None if embed else back_url, embed=embed,
         thermal_footer=(Setting.get("thermal_footer_text") or "").strip(),
     )
+
+
+@finance_bp.route("/invoices/<int:invoice_id>/paid")
+@cashier_access
+def invoice_paid(invoice_id):
+    """ط-٥ (RECEIPT_PLAN.md) — «payment done», with the receipt printing out
+    of a printer on screen (``_receipt_print.html``). Reached after checkout
+    when the clinic switched it on, and from the invoice itself."""
+    invoice = db.get_or_404(Invoice, invoice_id)
+    items = [{"name": it.description, "price": it.net} for it in invoice.items]
+    if invoice.balance <= 0 and invoice.paid > 0:
+        status_label = t("receipt.paid_full")
+    elif invoice.balance > 0:
+        status_label = f"{t('receipt.owes')} {format_money(invoice.balance)}"
+    else:
+        status_label = ""
+    return render_template("finance/invoice_paid.html", invoice=invoice,
+                           items=items, status_label=status_label)
 
 
 def refund_whatsapp(pay):
