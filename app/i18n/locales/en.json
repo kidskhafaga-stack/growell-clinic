@@ -19260,7 +19260,9 @@
     "who_medical": "Admin or medical director",
     "shut_medical": "Admin or medical director only",
     "c_medical_page": "Medical settings page",
-    "h_medical_page": "The alert thresholds and the consent wording on a page of their own, for the medical director, without the money or IT settings."
+    "h_medical_page": "The alert thresholds and the consent wording on a page of their own, for the medical director, without the money or IT settings.",
+    "c_clinic_hours": "Clinic hours and address",
+    "h_clinic_hours": "One place: the website, the parents page and the WhatsApp away reply read it"
   },
   "apgar": {
     "title": "Apgar score",
