@@ -222,6 +222,7 @@ def brand():
     """The clinic as the parents' page shows it. Nothing here is a secret or
     anyone's data: it is what the clinic would print on its door."""
     from app.models import Setting
+    from app.utils import clinic_hours
 
     get = lambda k: (Setting.get(k) or "").strip()  # noqa: E731
     out = {"name": get("clinic_name_ar") or get("clinic_name"),
@@ -230,7 +231,10 @@ def brand():
            "address": get("clinic_address"), "address_en": get("clinic_address_en"),
            "phones": [p for p in [get("clinic_phone")] if p],
            "whatsapp": get(WHATSAPP_KEY) or get("clinic_phone"),
-           "hours": _lines(Setting.get(HOURS_KEY)), "hours_en": _lines(Setting.get(HOURS_EN_KEY)),
+           # The clinic's week when it filled it (utils/clinic_hours — one
+           # place for every screen), else this page's own lines, as before.
+           "hours": clinic_hours.lines("ar") or _lines(Setting.get(HOURS_KEY)),
+           "hours_en": clinic_hours.lines("en") or _lines(Setting.get(HOURS_EN_KEY)),
            "announce": get(ANNOUNCE_KEY), "announce_en": get(ANNOUNCE_EN_KEY)}
     # The website's own colour first (صاحب العيادة، ٢٧ ديسمبر: «مش عايز صفحة
     # الأهل تبقى الناس حاسه انها داخله موقع مختلف»), then the clinic's accent;

@@ -17,6 +17,10 @@
 <div class="card gc-scale-in" style="margin-bottom:16px;">
   <h2 class="section-title"><i class="bi bi-moon-stars"></i> {{ t('quick.away_title') }}</h2>
   <p class="hint" style="margin:-6px 0 12px;">{{ t('quick.away_subtitle') }}</p>
+  {% if hours.from_clinic %}
+  <div class="notice" style="margin:0 0 10px;" data-away-from-clinic><i class="bi bi-link-45deg"></i> {{ t('clinic_hours.desk_follows') }}
+    {% if current_user.is_admin %}<a href="{{ url_for('settings.clinic_hours') }}">{{ t('clinic_hours.title') }}</a>{% else %}{{ t('clinic_hours.title') }}{% endif %}</div>
+  {% endif %}
   <form method="post" action="{{ url_for('messages.away_hours') }}">
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <label class="check" style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
