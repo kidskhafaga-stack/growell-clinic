@@ -1,0 +1,282 @@
+{#- ReceiptPrintAnimation — RECEIPT_PLAN.md ط-٥ (the owner's spec, 2 Jan 2027).
+
+    A thermal printer across the top of a «payment done» screen; under it the
+    payment's state and one button. «Print receipt» feeds the receipt out of
+    the printer's slot; once it is out it can be printed again or torn off.
+
+        state: idle → printing → printed → (tearing → torn) | (re-print → printing)
+
+    Everything the slip says comes in as arguments; nothing is worked out
+    here:
+        company_name, items=[{name, price}], subtotal, total, order_id,
+        currency, tax=None, discount=None, logo_url=None,
+        status_label, print_url=None (the real receipt, printed when the
+        paper is out), back_url=None (where «done» goes).
+
+    Only transform and opacity move. The paper sits in a clipped window
+    under the slot and slides down out of it; what is under the printer
+    slides down by the paper's length at the same pace. Clicks are ignored
+    while it prints or tears; with less motion asked for, the paper simply
+    shows and goes.
+-#}
+{# A figure on the slip, bare: the currency is said once, on the total. #}
+{% macro n(x) %}{{ '{:,.2f}'.format((x or 0)|float) }}{% endmacro %}
+
+{% macro receipt_print(company_name, items, subtotal, total, order_id, currency,
+                       tax=None, discount=None, logo_url=None, status_label='',
+                       print_url=None, back_url=None) -%}
+<div class="rp" x-data='receiptPrint({{ print_url|tojson }})' x-init="init()" :data-state="state"
+     data-state="idle" data-receipt-print>
+  {# The printer: a white body with a black slot in the middle and the grey
+     teeth of the cutter under it. It sits above the paper, so the paper
+     comes out of the slot rather than over the machine. #}
+  <div class="rp-printer" aria-hidden="true">
+    <span class="rp-led" :class="{ 'is-on': state === 'printing' }"></span>
+    <div class="rp-slot"></div>
+    <div class="rp-teeth"></div>
+  </div>
+
+  <div class="rp-stage" x-ref="stage">
+    {# The window the paper is seen through: starts at the slot, clips
+       whatever of the paper is still «inside» the printer. #}
+    <div class="rp-window" x-ref="win" :class="{ 'is-open': state === 'tearing' || state === 'torn' }">
+      <div class="rp-fall" x-ref="fall">
+        <div class="rp-feed" x-ref="feed">
+          <div class="rp-shake" :class="{ 'is-on': state === 'printing' }">
+            <article class="rp-paper" x-ref="paper" data-rp-paper
+                     aria-label="{{ t('receipt_print.aria') }}">
+              <header class="rp-head">
+                {% if logo_url %}<img class="rp-logo" src="{{ logo_url }}" alt="">{% endif %}
+                <div class="rp-company">{{ company_name }}</div>
+                <div class="rp-kind">{{ t('receipt_print.kind') }}</div>
+                <div class="rp-big"><span dir="ltr">{{ n(total) }}</span> <small>{{ currency }}</small></div>
+              </header>
+              <ul class="rp-items" data-rp-items>
+                {% for it in items %}
+                <li><span class="rp-name">{{ it.name }}</span><span class="rp-num" dir="ltr">{{ n(it.price) }}</span></li>
+                {% endfor %}
+              </ul>
+              <div class="rp-rule"></div>
+              <ul class="rp-items rp-sums">
+                <li><span>{{ t('receipt_print.subtotal') }}</span><span class="rp-num" dir="ltr">{{ n(subtotal) }}</span></li>
+                {% if discount %}
+                <li data-rp-discount><span>{{ t('receipt_print.discount') }}</span><span class="rp-num" dir="ltr">−{{ n(discount) }}</span></li>
+                {% endif %}
+                {% if tax is not none %}
+                <li data-rp-tax><span>{{ t('receipt_print.tax') }}</span><span class="rp-num" dir="ltr">{{ n(tax) }}</span></li>
+                {% endif %}
+                <li class="rp-total"><span>{{ t('receipt_print.total') }}</span><span class="rp-num">{{ total|money }}</span></li>
+              </ul>
+              <div class="rp-rule"></div>
+              <div class="rp-meta">
+                <span class="rp-status">{{ status_label }}</span>
+                <span>{{ t('receipt_print.order') }} <b dir="ltr">{{ order_id }}</b></span>
+              </div>
+              <div class="rp-barcode">{{ order_id|code39(height=34) }}</div>
+              <p class="rp-thanks">{{ t('receipt_print.thanks') }}</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# The state and the buttons — slide down by the paper's length. #}
+    <div class="rp-below" x-ref="below">
+      <div class="rp-check" :class="{ 'is-torn': state === 'torn' }" aria-hidden="true">
+        <i class="bi" :class="state === 'torn' ? 'bi-scissors' : 'bi-check-lg'"></i></div>
+      <h2 class="rp-title" data-rp-title role="status" aria-live="polite"
+          x-text="state === 'torn' ? words.tornTitle : words.title">{{ t('receipt_print.title') }}</h2>
+      <p class="rp-sub" x-text="state === 'torn' ? words.tornSub : words.sub">{{ t('receipt_print.sub') }}</p>
+      <div class="rp-actions">
+        <template x-if="state === 'idle' || state === 'printing' || state === 'torn'">
+          <button type="button" class="btn btn-primary rp-btn" data-rp-print
+                  :disabled="state === 'printing'" @click="print()">
+            <i class="bi bi-printer"></i>
+            <span x-text="state === 'printing' ? words.printing : words.print">{{ t('receipt_print.print') }}</span>
+          </button>
+        </template>
+        <template x-if="state === 'printed' || state === 'tearing'">
+          <div class="rp-two">
+            <button type="button" class="btn btn-outline rp-btn" data-rp-reprint
+                    :disabled="state === 'tearing'" @click="reprint()">
+              <i class="bi bi-arrow-repeat"></i> <span x-text="words.reprint"></span></button>
+            <button type="button" class="btn btn-primary rp-btn" data-rp-tear
+                    :disabled="state === 'tearing'" @click="tear()">
+              <i class="bi bi-scissors"></i> <span x-text="words.tear"></span></button>
+          </div>
+        </template>
+        {% if back_url %}
+        <a class="rp-done" href="{{ back_url }}" data-rp-done>{{ t('receipt_print.done') }}</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <script type="application/json" data-rp-words>{{ {
+    'title': t('receipt_print.title'), 'sub': t('receipt_print.sub'),
+    'tornTitle': t('receipt_print.torn_title'), 'tornSub': t('receipt_print.torn_sub'),
+    'print': t('receipt_print.print'), 'printing': t('receipt_print.printing'),
+    'reprint': t('receipt_print.reprint'), 'tear': t('receipt_print.tear'),
+  }|tojson }}</script>
+</div>
+{%- endmacro %}
+
+{% macro assets() -%}
+<style>
+  /* The program's own colours: --green-700 is the clinic's primary,
+     --card / --ink / --muted / --line the rest of the theme. */
+  .rp { --rp-w: min(90vw, 340px); --rp-print: 1800ms; --rp-back: 400ms;
+    display:flex; flex-direction:column; align-items:center; padding:12px 0 40px; }
+  .rp-printer { position:relative; z-index:3; width:min(94vw, 400px); height:64px;
+    background:var(--card); border:1px solid var(--line); border-radius:18px;
+    box-shadow:0 10px 26px rgba(15, 23, 42, .12), 0 2px 4px rgba(15, 23, 42, .06); }
+  .rp-led { position:absolute; top:14px; inset-inline-end:18px; width:8px; height:8px; border-radius:50%;
+    background:var(--line); transition:background-color .2s; }
+  .rp-led.is-on { background:var(--green-600, var(--green-700)); box-shadow:0 0 0 3px color-mix(in srgb, var(--green-600, #198754) 25%, transparent); }
+  .rp-slot { position:absolute; left:50%; bottom:16px; transform:translateX(-50%);
+    width:calc(var(--rp-w) + 16px); height:8px; border-radius:4px; background:#15171a;
+    box-shadow:inset 0 2px 3px rgba(0,0,0,.6); }
+  /* The cutter under the slot: a grey serrated strip. */
+  .rp-teeth { position:absolute; left:50%; bottom:6px; transform:translateX(-50%);
+    width:calc(var(--rp-w) + 4px); height:6px; background:#9aa3ad;
+    -webkit-mask:conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 8px 100%;
+            mask:conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) 50% / 8px 100%; }
+
+  .rp-stage { position:relative; width:var(--rp-w); margin-top:-16px; }
+  /* The paper is seen through a window that starts at the slot. */
+  /* Layers, top to bottom: the printer (3), the paper (2) — so it falls in
+     front of the words and buttons — then the words and buttons (1). */
+  .rp-window { position:absolute; inset:0 0 auto 0; overflow:hidden; z-index:2; padding:0 6px 14px;
+    margin:0 -6px; pointer-events:none; }
+  .rp-window.is-open { overflow:visible; }
+  .rp-fall { transform-origin:top center; }
+  .rp-feed { transform:translateY(-101%); }
+  .rp-shake.is-on { animation:rp-jitter 90ms steps(2, end) infinite; }
+  @keyframes rp-jitter { 0% { transform:translateX(-.5px); } 100% { transform:translateX(.5px); } }
+  /* The paper. Its shadow is a filter on the wrapper, because the torn
+     edge is a mask and a mask would cut a box-shadow off. */
+  .rp-feed { filter:drop-shadow(0 6px 10px rgba(15, 23, 42, .14)) drop-shadow(0 1px 1px rgba(15, 23, 42, .08)); }
+  .rp-paper { background:#fff; color:#1f2d3d; padding:26px 22px 30px; pointer-events:auto;
+    -webkit-mask:conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%;
+            mask:conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / 14px 100%; }
+  .rp-head { text-align:center; }
+  .rp-logo { display:block; margin:0 auto 6px; max-width:120px; max-height:46px; object-fit:contain; }
+  .rp-company { font-weight:700; font-size:1.02rem; }
+  .rp-kind { margin-top:10px; font-size:.72rem; letter-spacing:.18em; color:var(--muted); font-weight:600; }
+  .rp-big { font-size:2rem; font-weight:800; margin:4px 0 14px; font-variant-numeric:tabular-nums; }
+  .rp-big small { font-size:.9rem; font-weight:600; color:var(--muted); }
+  .rp-items { list-style:none; margin:0; padding:0;
+    font-family:ui-monospace, "SFMono-Regular", "Cascadia Mono", Menlo, Consolas, monospace; font-size:.84rem; }
+  .rp-items li { display:flex; justify-content:space-between; gap:12px; padding:3px 0; }
+  .rp-name { overflow-wrap:anywhere; }
+  .rp-num { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .rp-rule { border-top:1.5px dashed #c9d1da; margin:10px 0; }
+  .rp-total { font-weight:800; font-size:.98rem; padding-top:6px !important; }
+  .rp-meta { display:flex; justify-content:space-between; gap:10px; font-size:.8rem; color:var(--muted); }
+  .rp-status { color:var(--green-800, var(--green-700)); font-weight:700; }
+  .rp-barcode { margin:12px auto 4px; text-align:center; }
+  .rp-barcode svg { width:78%; height:34px; display:block; margin:0 auto; }
+  .rp-thanks { text-align:center; margin:6px 0 0; font-size:.82rem; color:var(--muted); }
+
+  .rp-below { position:relative; z-index:1; padding-top:34px; text-align:center; }
+  .rp-check { width:54px; height:54px; margin:0 auto 10px; border-radius:50%; display:grid; place-items:center;
+    background:color-mix(in srgb, var(--green-700) 12%, var(--card)); color:var(--green-700); font-size:1.6rem; }
+  .rp-check.is-torn { background:var(--surface-2); color:var(--muted); }
+  .rp-title { margin:0; font-size:1.3rem; }
+  .rp-sub { margin:6px 0 18px; color:var(--muted); }
+  .rp-actions { display:flex; flex-direction:column; align-items:center; gap:10px; }
+  .rp-btn { min-width:200px; justify-content:center; height:44px; }
+  .rp-btn[disabled] { opacity:.7; cursor:progress; }
+  .rp-two { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  .rp-two .rp-btn { min-width:160px; }
+  .rp-done { font-size:.88rem; color:var(--muted); }
+  @media print { .rp { display:none !important; } }
+</style>
+<script>
+/* ReceiptPrintAnimation's behaviour (_receipt_print.html). The durations
+   are the spec's: 1800 ms out, 400 ms back for a re-print, 300 ms shake
+   and 700 ms fall for a tear. Only transform and opacity are animated,
+   with the Web Animations API, so each step's end is known exactly. */
+function receiptPrint(printUrl) {
+  const still = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const OUT = 'cubic-bezier(.22,.8,.3,1)';
+  return {
+    state: 'idle', h: 0, words: {},
+    init() {
+      try { this.words = JSON.parse(this.$root.querySelector('[data-rp-words]').textContent); } catch (e) {}
+      const measure = () => {
+        // The window is as tall as the paper; the stage keeps room for it
+        // once, so the page never changes size while anything moves.
+        this.h = this.$refs.paper.offsetHeight;
+        this.$refs.win.style.height = (this.h + 14) + 'px';
+        this.$refs.stage.style.paddingBottom = this.h + 'px';
+        if (this.state === 'printed') this.$refs.below.style.transform = 'translateY(' + this.h + 'px)';
+      };
+      measure();
+      window.addEventListener('resize', measure);
+    },
+    move(el, frames, ms, easing) {
+      if (still()) { const last = frames[frames.length - 1]; Object.assign(el.style, last); return Promise.resolve(); }
+      const a = el.animate(frames, { duration: ms, easing: easing || OUT, fill: 'forwards' });
+      return a.finished.then(() => { Object.assign(el.style, frames[frames.length - 1]); a.cancel(); });
+    },
+    async print() {
+      if (this.state === 'printing' || this.state === 'tearing') return;
+      const { feed, fall, below } = this.$refs;
+      // A fresh sheet: back in the printer, upright, visible.
+      fall.style.transform = ''; fall.style.opacity = '';
+      feed.style.transform = 'translateY(-101%)';
+      below.style.transform = 'translateY(0px)';
+      this.state = 'printing';
+      await this.$nextTick();
+      await Promise.all([
+        this.move(feed, [{ transform: 'translateY(-101%)' }, { transform: 'translateY(0%)' }], 1800),
+        this.move(below, [{ transform: 'translateY(0px)' }, { transform: 'translateY(' + this.h + 'px)' }], 1800),
+      ]);
+      this.state = 'printed';
+      this.paperOut();
+    },
+    async reprint() {
+      if (this.state !== 'printed') return;
+      const { feed, below } = this.$refs;
+      this.state = 'printing';
+      await Promise.all([
+        this.move(feed, [{ transform: 'translateY(0%)' }, { transform: 'translateY(-101%)' }], 400, 'ease-in'),
+        this.move(below, [{ transform: 'translateY(' + this.h + 'px)' }, { transform: 'translateY(0px)' }], 400, 'ease-in'),
+      ]);
+      this.state = 'idle';
+      return this.print();
+    },
+    async tear() {
+      if (this.state !== 'printed') return;
+      const { fall, below } = this.$refs;
+      this.state = 'tearing';
+      await this.move(fall, [{ transform: 'rotate(0deg)' }, { transform: 'rotate(-2deg)' },
+                             { transform: 'rotate(2deg)' }, { transform: 'rotate(0deg)' }], 300, 'ease-in-out');
+      const drop = Math.round(window.innerHeight + this.h);
+      await Promise.all([
+        // Gravity: slow to leave, fast at the end.
+        this.move(fall, [{ transform: 'translateY(0px) rotate(0deg)', opacity: 1 },
+                         { transform: 'translateY(' + drop + 'px) rotate(-12deg)', opacity: 0 }],
+                  700, 'cubic-bezier(.55,0,1,.45)'),
+        this.move(below, [{ transform: 'translateY(' + this.h + 'px)' }, { transform: 'translateY(0px)' }],
+                  700, 'cubic-bezier(.4,0,.2,1)'),
+      ]);
+      this.state = 'torn';
+    },
+    // The real slip on the thermal printer, once the paper on screen is out:
+    // the receipt page, quietly, in a hidden frame.
+    paperOut() {
+      if (!printUrl) return;
+      let f = document.getElementById('rp-print-frame');
+      if (f) f.remove();
+      f = document.createElement('iframe');
+      f.id = 'rp-print-frame'; f.setAttribute('aria-hidden', 'true'); f.tabIndex = -1;
+      f.style.cssText = 'position:fixed;width:0;height:0;border:0;inset-inline-start:-9999px;';
+      f.onload = () => { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} };
+      f.src = printUrl;
+      document.body.appendChild(f);
+    },
+  };
+}
+</script>
+{%- endmacro %}

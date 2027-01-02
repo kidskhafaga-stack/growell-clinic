@@ -130,6 +130,9 @@ SECURITY_KEYS = ("login_max_attempts", "login_lockout_minutes",
                  "login_hours_from", "login_hours_to")
 
 TOGGLE_KEYS = ["show_logo_login", "show_logo_print", "eta_enabled", "ai_enabled",
+               # ط-٥: after checkout, the «payment done» screen with the
+               # printer instead of the receipt printing by itself. Off.
+               "payment_success_screen",
                # The bell's security alerts (SECURITY_PLAN أ-٥ (٤)), on
                # out of the box — a box left unticked writes "0".
                "alert_failed_burst", "alert_device_locked", "alert_new_device",
