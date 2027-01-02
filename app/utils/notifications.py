@@ -185,7 +185,7 @@ def _compute():
     # checks the days the program read (utils/doctor_note).
     try:
         from app.utils import doctor_note
-        n = doctor_note.count()
+        n = doctor_note.count() if doctor_note.enabled() else 0
         if n:
             items.append({"key": "doctor_notes", "module": "appointments",
                           "icon": "chat-square-text", "severity": "warning",
