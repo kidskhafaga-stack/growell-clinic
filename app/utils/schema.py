@@ -26,6 +26,9 @@ chose to run it.
 
 # (table, column, column DDL type) introduced by later phases.
 ADDITIONS = [
+    # «تكلفة واتساب» (utils/wa_costs): الرسالة اتحاسبت على أنهي نوع عند Meta.
+    # فاضي على كل رسالة قديمة، والحاسبة بتعدّها من نوع القالب.
+    ("message_logs", "billing", "VARCHAR(14)"),
     # «مين اللي بعت» (utils/who_wrote): حساب ماسنجر أو إنستجرام بتاع مين في
     # العيلة، والأب أو الأم اللي في الملف لو هو. فاضيين على كل حساب قديم:
     # محدّش قال لسه.

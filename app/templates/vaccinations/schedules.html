@@ -185,6 +185,59 @@
 </div>
 {% endif %}
 
+{# One switch per trade name that has age rules of its own — MenQuadfi's
+   arrive off until the doctors approve the table. #}
+{% if brand_rule_groups %}
+<section class="card gc-scale-in" id="brand-rules" style="margin-bottom:18px;" data-brand-rules>
+  <h3 style="margin:0 0 4px;"><i class="bi bi-diagram-3"></i> {{ t('vrules.title') }}</h3>
+  <p class="hint" style="margin:0 0 12px;">{{ t('vrules.hint') }}</p>
+  {% for g in brand_rule_groups %}
+  {% set on = g.on == g.total %}
+  <div class="vr-row" data-brand-rule="{{ g.brand.name }}" data-rule-state="{{ 'on' if on else ('part' if g.on else 'off') }}">
+    <div class="vr-main">
+      <div class="vr-name">
+        <strong>{{ g.brand.display_name(current_lang) }}</strong>
+        {% if on %}<span class="badge badge--green">{{ t('vrules.on') }}</span>
+        {% elif g.on %}<span class="badge badge--warning">{{ t('vrules.part', on=g.on, total=g.total) }}</span>
+        {% else %}<span class="badge badge--muted">{{ t('vrules.off') }}</span>{% endif %}
+        <span class="vr-count">{{ t('vrules.count', n=g.total) }}</span>
+      </div>
+      {% if not g.on %}<div class="vr-note">{{ t('vrules.off_note') }}</div>{% endif %}
+      {% if g.sources %}
+      <div class="vr-sources" data-rule-sources>
+        <span>{{ t('vrules.sources') }}</span>
+        {% for label, url in g.sources %}<a href="{{ url }}" target="_blank" rel="noopener">{{ label }} <i class="bi bi-box-arrow-up-left"></i></a>{% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% if can_switch_rules %}
+    <form method="post" action="{{ url_for('vaccinations.brand_rules_switch', vaccine_id=vaccine.id, brand_id=g.brand.id) }}"
+          onsubmit="return confirm('{{ t('vrules.confirm_off' if on else 'vrules.confirm_on') }}');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="on" value="{{ '0' if on else '1' }}">
+      {% if on %}
+      <button class="btn btn-outline btn-sm gc-press" type="submit"><i class="bi bi-pause-circle"></i> {{ t('vrules.turn_off') }}</button>
+      {% else %}
+      <button class="btn btn-primary btn-sm gc-press" type="submit" data-rules-turn-on><i class="bi bi-check2-circle"></i> {{ t('vrules.turn_on') }}</button>
+      {% endif %}
+    </form>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+<style>
+  .vr-row { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+            padding:12px 0; border-top:1px solid var(--border); }
+  .vr-row:first-of-type { border-top:0; }
+  .vr-main { flex:1; min-width:240px; }
+  .vr-name { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  .vr-count { color:var(--muted); font-size:.85rem; }
+  .vr-note { color:var(--muted); font-size:.88rem; margin-top:4px; }
+  .vr-sources { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:6px; font-size:.85rem; }
+  .vr-sources span { color:var(--muted); }
+</style>
+{% endif %}
+
 <div class="info-note" style="margin-bottom:14px;"><i class="bi bi-info-circle"></i> {{ t('vaccinations.tpl_help') }}</div>
 
 <!-- Existing templates -->
