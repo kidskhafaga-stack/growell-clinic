@@ -274,9 +274,38 @@
     <form method="post" action="{{ url_for('messages.inbox_link', key=key) }}" class="th-stack">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {{ pickers.patient_picker('patient_id', None, placeholder=t('inbox.link_pick'), required=True) }}
+      {% if contact %}
+      <select class="input" name="relation" aria-label="{{ t('who.whose') }}" data-who-link>
+        <option value="">{{ t('who.whose') }}</option>
+        {% for r, label in relations %}<option value="{{ r }}">{{ label }}</option>{% endfor %}
+      </select>
+      {% endif %}
       <button class="btn btn-primary btn-sm gc-press th-wide" type="submit">
         <i class="bi bi-link-45deg"></i> {{ t('inbox.link') }}</button>
     </form>
+  </div>
+  {% endif %}
+  {# «مين صاحب الحساب ده؟» — a linked account on Messenger / Instagram /
+     Telegram, said once: the notice and the child's file use it. #}
+  {% if patient and thread_contacts %}
+  <div class="card th-box" id="who" data-who>
+    <div class="th-h"><i class="bi bi-person-vcard"></i> {{ t('who.title') }}
+      <i class="bi bi-info-circle th-tip" tabindex="0" title="{{ t('who.hint') }}"></i></div>
+    {% for tc in thread_contacts %}
+    <form method="post" action="{{ url_for('messages.inbox_who', key=key) }}" class="th-stack"
+          style="margin:0 0 8px;" data-who-row="{{ tc.contact.id }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="contact_id" value="{{ tc.contact.id }}">
+      <span><i class="bi {{ tc.icon }}"></i> {{ tc.label }} — <span dir="auto">{{ tc.contact.name }}</span></span>
+      <div style="display:flex;gap:6px;">
+        <select class="input" name="relation" aria-label="{{ t('who.whose') }}">
+          <option value="">{{ t('who.unknown') }}</option>
+          {% for r, label in relations %}<option value="{{ r }}" {% if tc.relation == r %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-outline btn-sm gc-press" type="submit" aria-label="{{ t('common.save') }}"><i class="bi bi-check2"></i></button>
+      </div>
+    </form>
+    {% endfor %}
   </div>
   {% endif %}
   <!-- Who owns this conversation, and whether it still needs an answer -->

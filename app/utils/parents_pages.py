@@ -238,6 +238,60 @@ def _waiting_points(patient, ind, waiting, months):
     return out
 
 
+#: The growth card's three readings, in the order a parent asks about them.
+GROWTH_NOW = (("wfa", "الوزن", "Weight", "كجم", "kg"),
+              ("hfa", "الطول", "Height", "سم", "cm"),
+              ("hcfa", "محيط الرأس", "Head size", "سم", "cm"))
+
+
+def _growth_now(patient):
+    """The newest measurement, each reading placed against the child's age —
+    the same numbers the prescription prints (``growth.summarise``), never
+    worked out anywhere else. ``ok`` is the prescription's own «normal»: within
+    two standard deviations of the reference."""
+    pic = patient.growth_picture
+    record, rows = pic["record"], {r["indicator"]: r for r in pic["rows"]}
+    if record is None:
+        return None
+    out = []
+    for ind, ar, en, unit, unit_en in GROWTH_NOW:
+        r = rows.get(ind)
+        if not r or r.get("z") is None:
+            continue
+        z = float(r["z"])
+        pct = r.get("percentile")
+        out.append({"t": ind, "label": ar, "label_en": en, "v": f"{r['value']:g}",
+                    "u": unit, "u_en": unit_en, "z": round(max(-4.0, min(4.0, z)), 2),
+                    "p": None if pct is None else int(round(float(pct))), "ok": abs(z) <= 2})
+    if not out:
+        return None
+    return {"at": record.record_date.isoformat(), "rows": out,
+            "corrected": bool(any(r.get("corrected") for r in pic["rows"]))}
+
+
+def _alerts(patient):
+    """What the clinic chose to put at the top: the allergies as written on
+    the file, the problems still open. Nothing when the clinic did not tick
+    it, and nothing once the problem is closed in the program."""
+    from app.utils import parents_outside as po
+    from app.utils.allergy import allergy_phrases
+
+    out = {}
+    if po.shows(po.ALLERGY_KEY):
+        said = [p for p in allergy_phrases(patient) if p.strip().lower() not in _NOTHING][:6]
+        if said:
+            out["allergy"] = said
+    if po.shows(po.PROBLEMS_KEY):
+        probs = [p for p in getattr(patient, "problems", []) if p.status == "active"][:6]
+        if probs:
+            out["problems"] = [{"t": p.title, "t_en": p.title_en or p.title} for p in probs]
+    return out or None
+
+
+#: What reception types for «no allergy» — not something to warn a family about.
+_NOTHING = {"لا", "لا يوجد", "لايوجد", "مفيش", "لا توجد", "none", "no", "nil", "nkda", "nka", "-", "—", "0"}
+
+
 def payload(patient):
     """The page as the family's phone will draw it."""
     from app.models import Appointment
@@ -253,11 +307,14 @@ def payload(patient):
         cards.append({"vx_old": 1, "label": "الجرعة الجاية", "label_en": "Next dose",
                       "value": f"{ar['next'][1]} ({ar['next'][2]}) · {ar['next'][0]}",
                       "value_en": f"{en['next'][1]} ({en['next'][2]}) · {en['next'][0]}"})
+    growth = _growth_now(patient)
     w = latest_weight_record(patient)
     if w is not None and w.weight_kg:
+        # «gr_old»: for a Worker older than pp-20, which has no growth card.
         cards.append({"label": "آخر وزن", "label_en": "Last weight",
                       "value": f"{w.weight_kg:g} كجم · {w.record_date.isoformat()}",
-                      "value_en": f"{w.weight_kg:g} kg · {w.record_date.isoformat()}"})
+                      "value_en": f"{w.weight_kg:g} kg · {w.record_date.isoformat()}",
+                      **({"gr_old": 1} if growth else {})})
     appt = (Appointment.query.filter(Appointment.patient_id == patient.id,
                                      Appointment.appt_date >= local_today(),
                                      Appointment.status == "scheduled")
@@ -294,6 +351,11 @@ def payload(patient):
            # family page (short name, age).
            "vax": _vax_plan(patient), "short": _short_name(patient.full_name),
            "age": age_text(patient, "ar"), "age_en": age_text(patient, "en")}
+    if growth:
+        out["growth"] = growth
+    alerts = _alerts(patient)
+    if alerts:
+        out["alerts"] = alerts
     # أ-١٠ the growth charts: only when there is one to draw — a page with
     # none stays exactly as it was.
     charts = _charts(patient)

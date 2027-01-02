@@ -710,7 +710,34 @@ def inbox_thread(key):
         siblings=siblings,
         desk=_desk_actions(patient, siblings, msgs, lang),
         fill=(request.args.get("fill") or "")[:1000],
+        # «مين صاحب الحساب ده؟» — every account that wrote in this thread.
+        thread_contacts=_thread_contacts(msgs),
+        relations=_who_relations(),
         **_booking_from_thread(key, patient, phone, msgs, lang))
+
+
+def _thread_contacts(msgs):
+    """The Messenger / Instagram / Telegram accounts that wrote in this
+    thread, each once, with their channel — for «مين صاحب الحساب ده؟»."""
+    from app.utils import who_wrote
+
+    seen, out = set(), []
+    for m in msgs:
+        c = m.contact
+        if c is None or c.id in seen:
+            continue
+        seen.add(c.id)
+        label, icon = who_wrote.channel_label(who_wrote.contact_channel(c))
+        out.append({"contact": c, "label": label, "icon": icon,
+                    "relation": (c.parent.relation if c.parent is not None
+                                 else (c.relation or ""))})
+    return out
+
+
+def _who_relations():
+    from app.utils.who_wrote import RELATIONS
+
+    return [(r, t(f"relations.{r}")) for r in RELATIONS]
 
 
 def _family_asked(msgs):
@@ -1034,8 +1061,14 @@ def inbox_link(key):
         flash(t("inbox.link_pick"), "warning")
         return redirect(url_for("messages.inbox_thread", key=key))
     if key.startswith("c") and key[1:].isdigit():
+        from app.models import Contact
+        from app.utils import who_wrote
         from app.utils.inbox import link_contact_to_patient
         moved = link_contact_to_patient(int(key[1:]), patient, current_user)
+        # «ده أكونت الأم» — said with the link, when it was.
+        contact = db.session.get(Contact, int(key[1:]))
+        if moved and contact is not None and request.form.get("relation"):
+            who_wrote.set_relation(contact, request.form.get("relation"), patient)
     else:
         moved = link_phone_to_patient(key, patient)
     if not moved:
@@ -1045,6 +1078,26 @@ def inbox_link(key):
     flash(t("inbox.linked", name=patient.display_name(getattr(g, "lang", "ar")),
             n=moved), "success")
     return redirect(url_for("messages.inbox_thread", key=f"p{patient.id}"))
+
+
+@messages_bp.route("/inbox/<key>/who", methods=["POST"])
+@module_required(MODULE)
+def inbox_who(key):
+    """«مين صاحب الحساب ده؟» — the mother's, the uncle's… Ties the account
+    to that parent on the file when there is one, so the notice says
+    «الأم · سارة» and the child's file lists it beside her."""
+    from app.models import ActivityLog, Contact
+    from app.utils import who_wrote
+
+    contact = db.session.get(Contact, request.form.get("contact_id", type=int) or 0)
+    if contact is None:
+        abort(404)
+    who_wrote.set_relation(contact, (request.form.get("relation") or "").strip())
+    ActivityLog.record("inbox.who", user_id=current_user.id, entity="crm_contact",
+                       entity_id=contact.id, detail=contact.relation or "-")
+    db.session.commit()
+    flash(t("who.saved"), "success")
+    return redirect(url_for("messages.inbox_thread", key=key) + "#who")
 
 
 @messages_bp.route("/inbox/<key>/send", methods=["POST"])
@@ -1289,7 +1342,13 @@ def satisfaction():
 @module_required(MODULE)
 def satisfaction_answers():
     """The families behind a number on the board — paged, and as CSV."""
-    from app.utils import cs_board
+    from app.utils import cs_board, rating_bell
+
+    # Opened: the bell's «تقييم جديد» starts again from now for this person.
+    try:
+        rating_bell.mark_seen(current_user)
+    except Exception:  # noqa: BLE001 — the answers open whatever the bell says
+        db.session.rollback()
 
     start, end = cs_board.period(request.args.get("from"), request.args.get("to"))
     side = request.args.get("side")
@@ -1951,7 +2010,10 @@ def _meta_templates_ctx():
     from app.utils import wa_meta_templates as wmt
 
     ok, why = wmt.ready()
-    return {"ready": ok, "why": why, "rows": wmt.rows()}
+    told = wmt.news()
+    wmt.seen()       # the bell's «Meta وافقت / رفضت» has done its job
+    return {"ready": ok, "why": why, "rows": wmt.rows(), "news": told,
+            "waiting": wmt.waiting_kinds(), "follow_minutes": wmt.FOLLOW_MINUTES}
 
 
 def _sms_presets():
@@ -1997,7 +2059,8 @@ def connection_save():
 def connection_meta_templates():
     """CONNECTHUB_PLAN §13 — send one automatic message's template to Meta for
     approval («ابعت لـ Meta»), or read Meta's answers back («حدّث الحالة»).
-    A person presses each; nothing goes to Meta on its own."""
+    A person presses «ابعت»; nothing goes to Meta on its own. Reading the
+    answers back also happens by itself while any waits (``maybe_follow``)."""
     from app.utils import wa_meta_templates as wmt
 
     back = redirect(url_for("messages.occasions") + "#meta-templates")

@@ -1712,6 +1712,18 @@
             {% if parent.nationality %}<span><i class="bi bi-globe"></i> {{ parent.nationality }}</span>{% endif %}
           </div>
           {% if parent.address %}<div style="font-size:0.82rem;color:var(--muted);margin-top:4px;"><i class="bi bi-geo-alt"></i> {{ parent.address }}</div>{% endif %}
+          {# «الحسابات المربوطة»: what this parent writes to the clinic from —
+             the WhatsApp number on the file and the accounts said to be theirs. #}
+          {% set accs = (linked_accounts.by_parent.get(parent.id) if linked_accounts else []) or [] %}
+          {% if parent.phone or accs %}
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;" data-linked-accounts="{{ parent.id }}">
+            {% if parent.phone %}<span class="badge badge--muted" title="{{ parent.phone }}" data-linked-account="whatsapp"><i class="bi bi-whatsapp"></i> {{ t('channels.ch_whatsapp') }}</span>{% endif %}
+            {% for a in accs %}
+            {% if current_user.can_access('messages') %}<a class="badge badge--muted" href="{{ url_for('messages.inbox_thread', key=a.key) }}" title="{{ t('who.open_chat') }}" data-linked-account="{{ a.ch }}"><i class="bi {{ a.icon }}"></i> <span dir="auto">{{ a.name }}</span></a>
+            {% else %}<span class="badge badge--muted" data-linked-account="{{ a.ch }}"><i class="bi {{ a.icon }}"></i> <span dir="auto">{{ a.name }}</span></span>{% endif %}
+            {% endfor %}
+          </div>
+          {% endif %}
           <div style="display:flex;gap:6px;margin-top:8px;">
             <button type="button" class="btn btn-outline btn-sm gc-press" x-on:click="edit=!edit"><i class="bi bi-pencil"></i> {{ t('common.edit') }}</button>
             <form method="post" action="{{ url_for('patients.delete_parent', parent_id=parent.id) }}"
@@ -1768,6 +1780,19 @@
         </div>
         {% endfor %}
       </div>
+      {% if linked_accounts and linked_accounts.others %}
+      <div style="margin-top:10px;" data-linked-others>
+        <div style="font-size:0.85rem;color:var(--muted);margin-bottom:6px;"><i class="bi bi-people"></i> {{ t('who.linked_others') }}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          {% for a in linked_accounts.others %}
+          {% if current_user.can_access('messages') %}<a class="badge badge--muted" href="{{ url_for('messages.inbox_thread', key=a.key) }}#who" title="{{ t('who.open_chat') }}" data-linked-account="{{ a.ch }}">
+          {% else %}<span class="badge badge--muted" data-linked-account="{{ a.ch }}">{% endif %}
+            <i class="bi {{ a.icon }}"></i> <span dir="auto">{{ a.name }}</span>{% if a.relation %} · {{ a.relation }}{% else %} · {{ t('who.unknown') }}{% endif %}
+          {% if current_user.can_access('messages') %}</a>{% else %}</span>{% endif %}
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
       {% else %}
       <p style="color:var(--muted);margin-top:14px;">{{ t('patients.no_parents') }}</p>
       {% endif %}

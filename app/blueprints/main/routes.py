@@ -778,15 +778,23 @@ def beat():
         items = notifications.get_notifications(current_user)
     except Exception:  # noqa: BLE001 — the bell never breaks a page
         items = []
-    unread = 0
+    unread, last = 0, None
     if current_user.can_access("messages"):
         try:
             from app.utils.inbox import unread_count
 
             unread = unread_count()
+            if unread:
+                # «واتساب — الأم · سارة»: which channel, and who.
+                from app.utils.who_wrote import latest_unread
+
+                last = latest_unread(getattr(g, "lang", "ar"))
         except Exception:  # noqa: BLE001
             unread = 0
-    resp = jsonify({"bell": sum(i.get("count", 0) for i in items), "unread": unread})
+    ratings = next((i["count"] for i in items
+                    if i.get("key") in ("new_ratings", "new_ratings_low")), 0)
+    resp = jsonify({"bell": sum(i.get("count", 0) for i in items), "unread": unread,
+                    "ratings": ratings, "last": last})
     resp.headers["Cache-Control"] = "no-store"
     return heartbeat.after_response(resp)
 

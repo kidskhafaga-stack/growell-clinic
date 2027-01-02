@@ -62,11 +62,12 @@ def test_a_child_with_nothing_given_has_an_empty_plan(clinic):
 
 def test_the_worker_draws_the_answer_first_and_folds_the_rest():
     src = open(WORKER, encoding="utf-8").read()
-    assert re.search(r"export const VERSION = 'pp-1[6-9]'", src)   # pp-16 or newer
+    assert int(re.search(r"export const VERSION = 'pp-(\d+)'", src).group(1)) >= 16   # pp-16 or newer
     # the new layout only for a payload that carries ``vax``
     assert "if (kids.some(k => k && k.vax && Array.isArray(k.vax.left))) { renderNew(v, kids)" in src
     # the old vaccine parts left out, the rest folded
-    assert "filter(c => !c.vx_old)" in src and "filter(sec => !sec.vx_old && !sec.spec)" in src
+    # (pp-20 leaves out the old «آخر وزن» card too, when the growth card shows it)
+    assert "filter(c => !c.vx_old" in src and "filter(sec => !sec.vx_old && !sec.spec)" in src
     for part in ("fold('fbw', rate(k)", "fold('opw np', vaxBox(k)", "fold('akw np', asks(k)", "fold('np', qa(k)",
                  "fold('np', reads(k)", "fold('upw np', ups(k)"):
         assert part in src, part
@@ -79,7 +80,7 @@ def test_the_worker_draws_the_answer_first_and_folds_the_rest():
 
 def test_the_program_asks_for_pp16():
     from app.utils import parents_outside as po
-    assert po.WORKER_VERSION in ("pp-16", "pp-17", "pp-18", "pp-19")
+    assert int(po.WORKER_VERSION.split("-")[1]) >= 16
 
 
 def test_a_specialty_child_gets_the_follow_up_first_and_open():

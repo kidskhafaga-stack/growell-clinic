@@ -419,3 +419,92 @@ def refresh(user=None):
                        detail="approved={approved} rejected={rejected} pending={pending}".format(**counts))
     db.session.flush()
     return counts
+
+
+# ------------------------------------------------------ following Meta up --
+# «قوالب الرسائل هل اتبعتت لميتا … وياريت تتابع الموضوع ده» (the owner,
+# 28 Dec). Meta answers in minutes or in days, and nobody presses «حدّث
+# الحالة» every hour. So while anything waits, the heartbeat asks — a read,
+# never a send: nothing goes TO Meta on its own — at most every
+# FOLLOW_MINUTES, by one server process; and what changed is put in the bell.
+FOLLOW_MINUTES = 30
+TICK_KEY = "wa_meta_follow_tick"
+NEWS_KEY = "wa_meta_news"
+WAITING = ("PENDING", "IN_APPEAL")
+
+
+def waiting_kinds():
+    return sorted(k for k, e in _state().items() if e.get("status") in WAITING)
+
+
+def news():
+    """``{"approved": [kind…], "rejected": [kind…]}`` not yet looked at."""
+    try:
+        out = json.loads(Setting.get(NEWS_KEY, "") or "{}")
+    except ValueError:
+        out = {}
+    return {"approved": list(out.get("approved") or []),
+            "rejected": list(out.get("rejected") or [])}
+
+
+def seen():
+    """The clinic opened the card: the bell's line has done its job."""
+    if Setting.get(NEWS_KEY, ""):
+        from app.extensions import db
+
+        Setting.set(NEWS_KEY, "")
+        db.session.commit()      # a plain look at the page: saved here
+        try:
+            from app.utils import notifications
+            notifications.invalidate()
+        except Exception:  # noqa: BLE001
+            pass
+
+
+def maybe_follow(now=None):
+    """From the heartbeat. Returns the kinds that changed, or ``None`` when it
+    was not this call's turn (nothing waiting, not connected, or too soon)."""
+    from datetime import timedelta
+
+    from app.extensions import db
+
+    if not waiting_kinds() or not ready()[0]:
+        return None
+    now = now or datetime.utcnow()
+    last = Setting._read(TICK_KEY)
+    if last:
+        try:
+            if now - datetime.fromisoformat(last) < timedelta(minutes=FOLLOW_MINUTES):
+                return None
+        except ValueError:
+            pass
+    if not Setting.swap(TICK_KEY, last, now.isoformat()):
+        db.session.rollback()
+        return None
+    db.session.commit()
+    before = {k: e.get("status") for k, e in _state().items()}
+    try:
+        refresh(None)
+    except SubmitError:
+        db.session.rollback()
+        return None
+    changed = {"approved": [], "rejected": []}
+    for kind, entry in _state().items():
+        if before.get(kind) not in WAITING:
+            continue
+        if entry.get("status") == "APPROVED":
+            changed["approved"].append(kind)
+        elif entry.get("status") == "REJECTED":
+            changed["rejected"].append(kind)
+    if changed["approved"] or changed["rejected"]:
+        old = news()
+        for side in ("approved", "rejected"):
+            old[side] = sorted(set(old[side]) | set(changed[side]))
+        Setting.set(NEWS_KEY, json.dumps(old, sort_keys=True))
+        try:
+            from app.utils import notifications
+            notifications.invalidate()
+        except Exception:  # noqa: BLE001
+            pass
+    db.session.commit()
+    return changed
