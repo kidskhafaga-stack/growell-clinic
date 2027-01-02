@@ -3,6 +3,8 @@ from datetime import datetime, timedelta
 
 from flask import (
     flash,
+    get_flashed_messages,
+    jsonify,
     redirect,
     request,
     render_template,
@@ -53,6 +55,35 @@ def _recent_failures(username, minutes):
 # first attempt. This counts the caller instead.
 @limit("login", LOGIN_PER_MINUTE)
 def login():
+    return _for_the_morph(_login())
+
+
+def _asked_by_the_morph():
+    """The sign-in page's own button (login.html) asks for the answer as
+    JSON, to play its transition before it goes — as the code boxes do
+    (`two_factor._asked_by_the_boxes`). Everything else gets the page."""
+    return request.method == "POST" and request.headers.get("X-Login-Morph") == "1"
+
+
+def _for_the_morph(resp):
+    """The same answer, said to the animated button: where to go next, or
+    why not. The checks, the lockout and the session are exactly the
+    page's — only the wrapping changes."""
+    if not _asked_by_the_morph():
+        return resp
+    status = 200
+    if isinstance(resp, tuple):
+        resp, status = resp[0], resp[1]
+    if getattr(resp, "status_code", None) in (301, 302, 303, 307, 308):
+        return jsonify(ok=True, next=resp.location)
+    # Not signed in: the reason the page would have flashed, said by the
+    # button instead — and taken, so it does not greet the next page.
+    said = get_flashed_messages(with_categories=True)
+    category, message = said[-1] if said else ("danger", t("auth.invalid_credentials"))
+    return jsonify(ok=False, message=message, category=category), status
+
+
+def _login():
     if current_user.is_authenticated:
         return redirect(url_for("main.dashboard"))
 

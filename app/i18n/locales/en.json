@@ -240,7 +240,8 @@
     "owner_only": "These settings are for the institution owner (super-admin) only",
     "too_many_attempts": "Too many failed attempts. Try again in {n} minutes.",
     "device_locked": "This device is locked after too many wrong sign-in attempts. Try again in {n} minutes.",
-    "password_too_short": "The password must be at least {n} characters."
+    "password_too_short": "The password must be at least {n} characters.",
+    "morph_offline": "Can't reach the program right now — try again."
   },
   "roles": {
     "admin": "Administrator",
