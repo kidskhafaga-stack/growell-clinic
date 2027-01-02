@@ -4037,6 +4037,20 @@ SECTIONS = [
              "print dialog opens by itself. The paper prints whole, at once. On "
              "a device set to «reduce motion» (Windows or phone settings) the "
              "receipt shows at once, without it."),
+            ("<b>شاشة «تم الدفع» 🖨️</b>: لو اتفعّلت من الإعدادات ← الإيصال الحراري، "
+             "بعد التحصيل بتظهر شاشة فوقها طابعة. دوس «اطبع الإيصال»: الإيصال بيطلع من "
+             "فتحة الطابعة على الشاشة، ومعاه بيتطبع الإيصال الحقيقي على الطابعة الحرارية. "
+             "بعدها «اطبعه تاني» لنسخة كمان، أو «اقطع الإيصال» وهو بيقع، و«رجوع للمواعيد». "
+             "ومن صفحة الفاتورة زرار «شاشة الدفع». من غير التفعيل الإيصال بيتطبع لوحده "
+             "ويرجع للمواعيد زي الأول.",
+             "<b>The «Payment successful» screen 🖨️</b>: switched on in Settings → the "
+             "thermal receipt, checkout opens a screen with a printer on top. Press "
+             "«Print receipt»: the receipt feeds out of the printer's slot on screen "
+             "and the real slip prints on the thermal printer at the same time. Then "
+             "«Re-print receipt» for another copy, or «Tear receipt» and watch it "
+             "fall, and «Back to appointments». The invoice page has a «Payment "
+             "screen» button too. Switched off, the receipt prints by itself and goes "
+             "back to the appointments, as before."),
             ("<b>إيصال الاسترداد وإيصال تغيير الخدمة</b>: بقوا زي إيصال الدفع بالظبط — "
              "نفس قاعدة اللوجو (الأبيض والأسود أو العادي متحوّل)، وباركود رقم الفاتورة "
              "الأصلية تحت، ولوجو البرنامج مرة واحدة، وحركة الطباعة لما يتطبعوا. "
@@ -5924,6 +5938,19 @@ SECTIONS = [
              "that touch joined into one, Ramadan windows left out — so the hours are not typed twice. It "
              "only fills: check and press «Save the hours». The address on the website already comes from "
              "the clinic's details in the settings."),
+            ("<b>مواعيد العيادة والعنوان في مكان واحد (٢٨ ديسمبر):</b> «الإعدادات» ← «مواعيد العيادة والعنوان» "
+             "(أو الزرار تحت العنوان في بيانات العيادة). جدول يوم بيوم بفترتين، و«هات مواعيد الطبيب من البرنامج»، "
+             "والعنوان عربي وإنجليزي. اللي تحفظه هنا هو نفس جدول الموقع، وصفحة الأهل بتاخده على طول بدل سطورها، "
+             "والموقع بيعرضه بعد «انشر». ولو علّمت «رد الواتساب يمشي على نفس المواعيد» الرد الأوتوماتيك «إحنا خارج "
+             "المواعيد» بياخد من أول ما تفتح لآخر ما تقفل كل يوم. الشاشة بتقول فوق هيظهر فين، وتحت بتوري الأهل "
+             "هيقروه إزاي.",
+             "<b>Clinic hours and address in one place (28 Dec):</b> Settings → «Clinic hours and address» "
+             "(or the button under the address in the clinic's details). A day-by-day table with two spans, "
+             "«Get the doctor's hours from the program», and the address in Arabic and English. What you save "
+             "is the website's own table; the parents' page takes it straight away in place of its own lines, "
+             "and the website shows it after «Publish». Tick «The WhatsApp reply follows these hours» and the "
+             "automatic «we're closed now» reply runs from each day's first opening to its last closing. The "
+             "screen says at the top where it shows, and below how families will read it."),
             ("<b>المقالات على موقعك (٢٧ ديسمبر):</b> في «إدارة موقعك» ← «المحتوى» ← «المقالات» دوس "
              "«زوّد مقال»: اكتب العنوان والكلام (عربي وإنجليزي)، واختار <b>صورة للمقال</b> لو حابب. "
              "تحت الخانات بيظهر <b>شكل المقال على موقعك</b> وهو بيتكتب — بالصورة والتاريخ وعلامة "
