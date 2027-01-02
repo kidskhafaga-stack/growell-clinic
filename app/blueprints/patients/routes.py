@@ -812,6 +812,15 @@ def _implanted_in(patient_id):
 
 
 # ---------------------------------------------------------------- view -----
+def _linked_accounts(patient):
+    try:
+        from app.utils.who_wrote import accounts_for
+
+        return accounts_for(patient)
+    except Exception:  # noqa: BLE001 — the file opens whatever this says
+        return None
+
+
 @patients_bp.route("/<int:patient_id>")
 @module_required(MODULE)
 def view(patient_id):
@@ -950,6 +959,8 @@ def view(patient_id):
     return render_template(
         "patients/profile.html",
         checkup=checkup,
+        # «الحسابات المربوطة» beside each parent (``utils/who_wrote``).
+        linked_accounts=_linked_accounts(patient),
         # What this file still owes the clinic, worked out now rather than
         # kept anywhere — see `app/utils/patient_basics`.
         basics_missing=_basics.missing(patient),
