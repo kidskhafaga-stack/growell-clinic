@@ -1359,7 +1359,15 @@
   "relations": {
     "father": "Father",
     "mother": "Mother",
-    "guardian": "Guardian"
+    "guardian": "Guardian",
+    "grandmother": "Grandmother",
+    "grandfather": "Grandfather",
+    "aunt_m": "Aunt (mother's side)",
+    "aunt_p": "Aunt (father's side)",
+    "uncle_m": "Uncle (mother's side)",
+    "uncle_p": "Uncle (father's side)",
+    "sibling": "Brother / sister",
+    "other": "Other relative"
   },
   "categories": {
     "normal": "Normal",
@@ -19661,7 +19669,9 @@
     "free_open": "Open",
     "h_from_program": "Get the doctor's hours from the program",
     "h_filled": "Filled from the doctors' schedules in the program (Ramadan windows left out). Check them and press «Save the hours» — nothing is saved yet.",
-    "h_no_schedule": "No doctor has a schedule in the program yet. Write it under «Appointments» → «Doctor schedules», or fill the table here by hand."
+    "h_no_schedule": "No doctor has a schedule in the program yet. Write it under «Appointments» → «Doctor schedules», or fill the table here by hand.",
+    "sk_christmas": "Christmas",
+    "seasons_parents_later": "The seasons are saved on the website. The parents' page did not answer now: send the clinic identity from the «Parents' page online» screen later."
   },
   "twofa": {
     "title": "Verification code",
@@ -19841,7 +19851,11 @@
     "family": "The family page carries",
     "family_live": "Only children whose own page is up",
     "family_days": "Every child of the family, for a number of days",
-    "family_days_label": "Days the family page stays up"
+    "family_days_label": "Days the family page stays up",
+    "alerts": "A warning at the top of the child's page",
+    "alerts_allergy": "Show the allergies written on the child's file (e.g. «milk allergy»)",
+    "alerts_problems": "Show the problems still open on the problem list",
+    "alerts_hint": "Shown in a clear red box as soon as the family opens the page. When the doctor closes the problem or clears the allergy in the program, it leaves the page at its next update."
   },
   "cardio_dec": {
     "by_decision": "the doctor's answer to the suggestion",
@@ -21091,5 +21105,16 @@
     "kind_approved": "Template from the conversations",
     "kind_feedback_reply": "Quick survey follow-up",
     "kind_other": "Other"
+  },
+  "who": {
+    "title": "Whose account is this?",
+    "whose": "Whose account?",
+    "unknown": "Not known",
+    "saved": "Saved whose account it is.",
+    "hint": "Shown in the notice at the bottom («Mother · Sara») and in the child's file beside the father or mother. A WhatsApp number is recognised by itself from the parents' numbers on file.",
+    "linked_title": "Linked accounts",
+    "linked_others": "Other family accounts",
+    "linked_none": "No linked accounts yet",
+    "open_chat": "Open the chat"
   }
 }

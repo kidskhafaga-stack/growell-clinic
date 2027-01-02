@@ -33,7 +33,7 @@ ENV_KEY = "PARENTS_SYNC_KEY"
 MIN_KEY = 24
 TIMEOUT = 20
 #: The Worker this program ships (``outside/parents/worker.js``: ``VERSION``).
-WORKER_VERSION = "pp-19"
+WORKER_VERSION = "pp-20"
 
 #: The made-up child of the test page: nobody's real data.
 TRY_DOB = "2020-01-01"
@@ -149,6 +149,20 @@ ICON_SIZE, ICON_MIN = 384, 192
 ICON_KEY = "parents_app_icon"
 ICON_TYPES = ("png", "jpg", "jpeg", "webp")
 
+#: What the family sees at the top of the child's page (صاحب العيادة، ٢٨
+#: ديسمبر): the allergies on the file and the problems still open on the
+#: problem list. Each is the clinic's choice, off until it ticks it — and
+#: a problem closed in the program leaves the page at its next update.
+ALLERGY_KEY = "parents_show_allergies"
+PROBLEMS_KEY = "parents_show_problems"
+
+
+def shows(key):
+    from app.models import Setting
+
+    return (Setting.get(key) or "") == "1"
+
+
 #: The files the IT person uploads — and only these: never the tests, never
 #: the reference from the vaccination unit's program.
 FILES = ("worker.js", "package.json", "wrangler.toml.template", "README.md", ".gitignore")
@@ -239,7 +253,23 @@ def brand():
     icon = app_icon()
     if icon:
         out["icon"] = "data:image/png;base64," + base64.b64encode(icon).decode()
+    # The website's seasons (صاحب العيادة، ٢٨ ديسمبر: «لازم يكون فيها تأثير
+    # الموسم»): the same greeting and movement on the parents' page, between
+    # the same dates. The page picks the live one by its own day, so a season
+    # written ahead shows on time without sending anything again.
+    out["seasons"] = _seasons()
     return {k: v for k, v in out.items() if v}
+
+
+def _seasons():
+    from app.utils import site_outside as so
+    from app.utils.clock import local_today
+
+    today = local_today()
+    return [{"kind": x["kind"], "from": x["from"], "to": x["to"], "ar": x["ar"], "en": x["en"],
+             "fx": so.SEASON_FX[x["kind"]] if x["fx"] == "auto" else "none",
+             "logo": x["logo"]}
+            for x in so.seasons() if so.season_state(x, today) in ("live", "soon")]
 
 
 def _logo_path():
