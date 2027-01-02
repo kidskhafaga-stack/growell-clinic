@@ -943,7 +943,16 @@ def schedule_templates(vaccine_id):
                            antigen_keys=_antigen_keys(),
                            antigens_read=_antigens_read(vaccine),
                            can_set_antigens=current_user.can("medication_order"),
+                           brand_rule_groups=_brand_rules(vaccine),
+                           can_switch_rules=(current_user.is_admin or
+                                             current_user.can("medication_order")),
                            **_protocol_editor(vaccine))
+
+
+def _brand_rules(vaccine):
+    from app.utils.vaccines import brand_rules
+
+    return brand_rules(vaccine)
 
 
 def _component_keys():
@@ -1193,6 +1202,42 @@ def template_edit(template_id):
     flash(t("vaccinations.tpl_saved"), "success")
     return redirect(url_for("vaccinations.schedule_templates",
                             vaccine_id=tpl.vaccine_id))
+
+
+@vaccinations_bp.route("/manage/vaccine/<int:vaccine_id>/brand/<int:brand_id>/rules",
+                       methods=["POST"])
+@module_required(MODULE)
+def brand_rules_switch(vaccine_id, brand_id):
+    """Turn one trade name's age rules on or off together.
+
+    Written for MenQuadfi, whose rules arrive off until the doctors approve
+    the table: six rows switched one by one is six chances to leave the
+    table half on. Medical, so it is the prescriber's (``medication_order``),
+    the same people who set what is in a vial.
+    """
+    from app.utils.vaccines import brand_rules
+
+    vaccine = db.get_or_404(Vaccine, vaccine_id)
+    back = redirect(url_for("vaccinations.schedule_templates",
+                            vaccine_id=vaccine.id) + "#brand-rules")
+    if not (current_user.is_admin or current_user.can("medication_order")):
+        flash(t("vrules.not_allowed"), "warning")
+        return back
+    group = next((g for g in brand_rules(vaccine)
+                  if g["brand"].id == brand_id), None)
+    if group is None:
+        abort(404)
+    on = request.form.get("on") == "1"
+    for tpl in group["templates"]:
+        tpl.is_active = on
+    ActivityLog.record("vaccine.brand_rules_on" if on else "vaccine.brand_rules_off",
+                       user_id=current_user.id, entity="vaccine",
+                       entity_id=vaccine.id, detail=group["brand"].name,
+                       ip_address=client_ip())
+    db.session.commit()
+    flash(t("vrules.turned_on" if on else "vrules.turned_off",
+            brand=group["brand"].name), "success")
+    return back
 
 
 @vaccinations_bp.route("/manage/schedules/<int:template_id>/delete", methods=["POST"])

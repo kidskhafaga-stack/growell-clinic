@@ -7,7 +7,7 @@
 {% block page_heading %}{{ t('inbox.title') }}{% endblock %}
 
 {% block content %}
-<div class="gc-animate" style="max-width:820px;margin:0 auto;">
+<div class="gc-animate th-page">
   <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
     <div style="display:flex;align-items:center;gap:12px;">
       {% if patient %}{{ patient_avatar(patient, 'sm') }}{% endif %}
@@ -34,246 +34,8 @@
     </div>
   </div>
 
-  <!-- Who owns this conversation, and whether it still needs an answer -->
-  <div class="card gc-scale-in" style="margin-bottom:12px;display:flex;gap:12px;
-              flex-wrap:wrap;align-items:end;justify-content:space-between;">
-    <form method="post" action="{{ url_for('messages.inbox_assign', key=key) }}"
-          style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="form-row" style="margin:0;">
-        <label>{{ t('inbox.assign') }}</label>
-        <select class="select" name="assigned_to" style="min-width:180px;">
-          <option value="">{{ t('inbox.assign_none') }}</option>
-          {% for u in staff %}
-          <option value="{{ u.id }}" {{ 'selected' if record and record.assigned_to == u.id else '' }}>{{ u.display_name(current_lang) }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <button class="btn btn-outline btn-sm gc-press" type="submit">
-        <i class="bi bi-person-check"></i> {{ t('common.save') }}</button>
-    </form>
-    {# The clinic's rules named somebody (CONNECTHUB_PLAN.md م٥): one press
-       takes the suggestion; the list beside it hands it to anyone else. #}
-    {% if record and record.suggested and not record.assigned_to %}
-    <form method="post" action="{{ url_for('messages.inbox_take_suggestion', key=key) }}" style="margin:0;display:flex;gap:8px;align-items:center;" data-take-suggestion>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <span class="hint" style="margin:0;"><i class="bi bi-lightbulb"></i> {{ t('routing.suggested', name=record.suggested.display_name(current_lang)) }}</span>
-      <button class="btn btn-primary btn-sm gc-press" type="submit">{{ t('routing.take') }}</button>
-    </form>
-    {% elif record and record.assigned_by in ('auto', 'escalated', 'suggested') %}
-    <span class="hint" style="margin:0;" data-assigned-by="{{ record.assigned_by }}"><i class="bi bi-diagram-3"></i> {{ t('routing.by_' ~ record.assigned_by) }}</span>
-    {% endif %}
-    {# Saying what it is about — and whether it can wait. Marking a thread
-       urgent puts it above everything in the list, however long anybody
-       else has been waiting. #}
-    <form method="post" action="{{ url_for('messages.inbox_topic', key=key) }}"
-          style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="form-row" style="margin:0;">
-        <label>{{ t('triage.topic') }}</label>
-        <select class="select" name="topic" style="min-width:150px;"
-                onchange="this.form.submit()">
-          <option value="">{{ t('triage.topic_none') }}</option>
-          {% for key_ in topics %}
-          <option value="{{ key_ }}" {{ 'selected' if record and record.topic == key_ else '' }}>
-            {{ t('triage.topic_' ~ key_) }}</option>
-          {% endfor %}
-        </select>
-      </div>
-      <noscript><button class="btn btn-outline btn-sm" type="submit">{{ t('common.save') }}</button></noscript>
-    </form>
-    <form method="post" action="{{ url_for('messages.inbox_resolve', key=key) }}"
-          style="display:flex;gap:8px;align-items:center;">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      {% if resolved %}
-      <input type="hidden" name="reopen" value="1">
-      <button class="btn btn-outline btn-sm gc-press" type="submit">
-        <i class="bi bi-arrow-counterclockwise"></i> {{ t('inbox.reopen') }}</button>
-      {% else %}
-      <button class="btn btn-primary btn-sm gc-press" type="submit">
-        <i class="bi bi-check2-circle"></i> {{ t('inbox.resolve') }}</button>
-      {% endif %}
-    </form>
-    <form method="post" action="{{ url_for('messages.inbox_note', key=key) }}"
-          style="display:flex;gap:8px;align-items:end;flex-basis:100%;">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <div class="form-row" style="margin:0;flex:1;">
-        <label>{{ t('inbox.note') }}</label>
-        <input class="input" name="note" maxlength="255"
-               value="{{ record.note if record and record.note else '' }}"
-               placeholder="{{ t('inbox.note_ph') }}">
-      </div>
-      <button class="btn btn-outline btn-sm gc-press" type="submit">
-        <i class="bi bi-pin-angle"></i> {{ t('common.save') }}</button>
-    </form>
-    <div class="hint" style="flex-basis:100%;margin:0;">
-      {{ t('inbox.assign_hint') }} · {{ t('inbox.resolve_hint') }} · {{ t('inbox.note_hint') }}</div>
-  </div>
-
-  {% if not patient %}
-  <!-- An unmatched number: reception usually knows exactly who this is. -->
-  <div class="card gc-scale-in" style="margin-bottom:12px;border-inline-start:4px solid var(--warning,#f59e0b);">
-    <strong><i class="bi bi-person-badge"></i> {{ t('inbox.unknown_number') }}</strong>
-    <p class="hint" style="margin:6px 0 10px;">{{ t('inbox.link_hint') }}</p>
-    <form method="post" action="{{ url_for('messages.inbox_link', key=key) }}"
-          style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      {{ pickers.patient_picker('patient_id', None, placeholder=t('inbox.link_pick'), required=True) }}
-      {% if contact %}
-      <select class="input" name="relation" style="max-width:190px;" aria-label="{{ t('who.whose') }}" data-who-link>
-        <option value="">{{ t('who.whose') }}</option>
-        {% for r, label in relations %}<option value="{{ r }}">{{ label }}</option>{% endfor %}
-      </select>
-      {% endif %}
-      <button class="btn btn-primary btn-sm gc-press" type="submit">
-        <i class="bi bi-link-45deg"></i> {{ t('inbox.link') }}</button>
-    </form>
-  </div>
-  {% endif %}
-
-  {# «مين صاحب الحساب ده؟» — a linked account on Messenger / Instagram /
-     Telegram, said once: the notice and the child's file use it. #}
-  {% if patient and thread_contacts %}
-  <div class="card gc-scale-in" id="who" style="margin-bottom:12px;" data-who>
-    <strong><i class="bi bi-person-vcard"></i> {{ t('who.title') }}</strong>
-    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">
-      {% for tc in thread_contacts %}
-      <form method="post" action="{{ url_for('messages.inbox_who', key=key) }}"
-            style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0;" data-who-row="{{ tc.contact.id }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="contact_id" value="{{ tc.contact.id }}">
-        <span style="min-width:180px;"><i class="bi {{ tc.icon }}"></i> {{ tc.label }} — <span dir="auto">{{ tc.contact.name }}</span></span>
-        <select class="input" name="relation" style="max-width:190px;" aria-label="{{ t('who.whose') }}">
-          <option value="">{{ t('who.unknown') }}</option>
-          {% for r, label in relations %}<option value="{{ r }}" {% if tc.relation == r %}selected{% endif %}>{{ label }}</option>{% endfor %}
-        </select>
-        <button class="btn btn-outline btn-sm gc-press" type="submit"><i class="bi bi-check2"></i> {{ t('common.save') }}</button>
-      </form>
-      {% endfor %}
-    </div>
-    <p class="hint" style="margin:6px 0 0;">{{ t('who.hint') }}</p>
-  </div>
-  {% endif %}
-
-  {# CONNECTHUB_PLAN.md — somebody asking who is not ready to book yet:
-     written down with the number and this conversation, followed up from
-     the leads board. One open lead per family; a second press adds a step. #}
-  <div class="card gc-scale-in" style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;" data-thread-lead>
-    {% if conv_lead %}
-    <span><i class="bi bi-person-lines-fill"></i> {{ t('leads.thread_has') }}
-      <span class="badge {{ 'badge--green' if conv_lead.stage == 'converted' else ('badge--muted' if conv_lead.stage == 'lost' else 'badge--warn') }}">{{ t('leads.st_' ~ conv_lead.stage) }}</span></span>
-    <a class="btn btn-outline btn-sm gc-press" href="{{ url_for('messages.lead_view', lead_id=conv_lead.id) }}" data-thread-lead-link>{{ t('leads.open_lead') }}</a>
-    {% else %}
-    <span class="hint" style="margin:0;">{{ t('leads.thread_hint') }}</span>
-    <form method="post" action="{{ url_for('messages.inbox_lead', key=key) }}" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0;">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <input class="input" name="name" maxlength="120" dir="auto" style="max-width:200px;" placeholder="{{ t('leads.name') }}" aria-label="{{ t('leads.name') }}" {% if not patient %}required{% endif %}>
-      <button class="btn btn-outline btn-sm gc-press" type="submit"><i class="bi bi-person-plus"></i> {{ t('leads.from_thread') }}</button>
-    </form>
-    {% endif %}
-  </div>
-
-  {% if can_request %}
-  {{ rb.styles() }}
-  <!-- A booking request from the chat: the family asked here, so it is
-       taken here — the child already chosen, their words already copied,
-       and the request then lives on the requests screen like any other. -->
-  <div class="card gc-scale-in" style="margin-bottom:12px;" data-from-chat
-       x-data="{ open: false, when: '', note: {{ request_message|tojson|forceescape }},
-                 urgentWord() { return urgentScan(this.note); } }">
-    {% if conv_requests %}
-    <div data-conv-requests="{{ conv_requests|length }}" style="margin-bottom:10px;">
-      <div class="hint" style="margin:0 0 6px;"><i class="bi bi-inbox"></i> {{ t('booking_requests.from_chat_open') }}</div>
-      {% for r, r_steps, r_urgent in conv_requests %}
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line);"
-           data-conv-request="{{ r.id }}">
-        <div>
-          {% if r_urgent %}<span class="rq-pulse"></span>{% endif %}
-          <strong>{{ r.who(current_lang) }}</strong>
-          <span class="hint">· {{ r.doctor.display_name(current_lang) if r.doctor else t('appointments.any_doctor') }}
-            {% if r.appt_type %}· {{ visit_type_label(r.appt_type) }}{% endif %}</span>
-          {% if r.status == 'declined' %}<div class="hint" style="color:var(--danger);">{{ t('booking_requests.status_declined') }}{% if r.decline_reason %} — «{{ r.decline_reason }}»{% endif %}</div>{% endif %}
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;">
-          {{ rb.stepper(r_steps) }}
-          <a class="btn btn-outline btn-sm gc-press" href="{{ url_for('appointments.requests_page', _anchor='request-' ~ r.id) }}">
-            <i class="bi bi-box-arrow-up-left"></i> {{ t('booking_requests.open_requests') }}</a>
-        </div>
-      </div>
-      {% endfor %}
-    </div>
-    {% endif %}
-
-    <button type="button" class="btn btn-primary gc-press" x-on:click="open = !open"
-            :aria-expanded="open.toString()" data-from-chat-toggle>
-      <i class="bi bi-calendar-plus"></i> {{ t('booking_requests.from_chat') }}
-      <i class="bi" :class="open ? 'bi-chevron-up' : 'bi-chevron-down'"></i></button>
-
-    <form method="post" action="{{ url_for('appointments.request_take') }}" x-show="open" x-cloak
-          x-transition style="margin-top:14px;" data-from-chat-form>
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <input type="hidden" name="source" value="whatsapp">
-      <input type="hidden" name="conversation" value="{{ key }}">
-      {% if patient %}
-      <input type="hidden" name="patient_id" value="{{ patient.id }}">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
-        {{ patient_avatar(patient, 'sm') }}
-        <div><strong>{{ patient.display_name(current_lang) }}</strong>
-          <span class="num hint">{{ patient.patient_number }}</span></div>
-      </div>
-      {% else %}
-      <div class="form-grid">
-        <div class="form-row"><label>{{ t('booking_requests.contact_name') }}</label>
-          <input class="input" name="contact_name" maxlength="120" required></div>
-        <div class="form-row"><label>{{ t('booking_requests.contact_phone') }}</label>
-          <input class="input" name="contact_phone" maxlength="30" dir="ltr" value="{{ phone or '' }}" required></div>
-      </div>
-      {% endif %}
-
-      <div class="form-grid">
-        {{ pickers.doctor_picker('doctor_id', None,
-                                 t('appointments.doctor') ~ ' — ' ~ t('appointments.any_doctor'),
-                                 doctors=request_doctors, allow_all=True,
-                                 autosubmit=False) }}
-      </div>
-
-      <div class="form-row">
-        <label>{{ t('appointments.visit_type') }}</label>
-        <div class="rq-chips" role="radiogroup" data-type-chips>
-          {% for key_ in request_types %}
-          <label class="rq-chip"><input type="radio" name="appt_type" value="{{ key_ }}">
-            <span><i class="bi bi-circle-fill" style="font-size:.5rem;opacity:.6;"></i> {{ visit_type_label(key_) }}</span></label>
-          {% endfor %}
-        </div>
-      </div>
-
-      <div class="form-row">
-        <label>{{ t('booking_requests.wanted_date') }}</label>
-        <div class="rq-chips" data-when-chips>
-          {% set tomorrow = request_tomorrow %}
-          <button type="button" class="rq-chip-btn" :class="when === '' && 'is-on'" x-on:click="when = ''">
-            <i class="bi bi-lightning-charge"></i> {{ t('booking_requests.when_soonest') }}</button>
-          <button type="button" class="rq-chip-btn" :class="when === '{{ request_today.isoformat() }}' && 'is-on'"
-                  x-on:click="when = '{{ request_today.isoformat() }}'">{{ t('booking_requests.when_today') }}</button>
-          <button type="button" class="rq-chip-btn" :class="when === '{{ tomorrow.isoformat() }}' && 'is-on'"
-                  x-on:click="when = '{{ tomorrow.isoformat() }}'">{{ t('booking_requests.when_tomorrow') }}</button>
-          <input class="input" type="date" name="wanted_date" x-model="when"
-                 min="{{ request_today.isoformat() }}" style="max-width:180px;">
-        </div>
-      </div>
-
-      <div class="form-row">
-        <label>{{ t('booking_requests.message') }}</label>
-        <textarea class="input" name="message" rows="3" x-model="note"></textarea>
-        {{ rb.urgent_hint(urgent_list) }}
-      </div>
-      <p class="hint" style="margin:0 0 10px;">{{ t('booking_requests.from_chat_hint') }}</p>
-      <button class="btn btn-primary gc-press gc-ripple" type="submit">
-        <i class="bi bi-check-lg"></i> {{ t('booking_requests.take') }}</button>
-    </form>
-  </div>
-  {% endif %}
-
+  <div class="th-grid">
+  <div class="th-main">
   {% if siblings %}
   <div class="notice" style="margin:0 0 10px;" data-siblings-thread>
     <i class="bi bi-people"></i> {{ t('inbox.siblings_one_thread') }}
@@ -282,8 +44,7 @@
   {% endif %}
 
   <!-- Chat -->
-  <div class="card gc-scale-in" id="chat"
-       style="display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto;">
+  <div class="card gc-scale-in th-chat" id="chat">
     {% for m in msgs %}
     <div style="display:flex;{{ 'justify-content:flex-end;' if m.direction == 'out' else '' }}">
       <div class="bubble {{ 'out' if m.direction == 'out' else 'in' }}">
@@ -501,9 +262,273 @@
     <p class="hint" style="margin:8px 0 0;color:var(--danger);" x-show="error" x-cloak
        x-text="error"></p>
   </div>
+  </div>
+
+  <aside class="th-side gc-scale-in" data-thread-side>
+  {% if not patient %}
+  <!-- An unmatched number: reception usually knows exactly who this is. -->
+  <div class="card th-box th-warn" data-thread-link>
+    <div class="th-h"><i class="bi bi-person-badge"></i> {{ t('inbox.unknown_number') }}
+      <i class="bi bi-info-circle th-tip" tabindex="0" title="{{ t('inbox.link_hint') }}"></i></div>
+    <p class="th-say">{{ t('inbox.link_short') }}</p>
+    <form method="post" action="{{ url_for('messages.inbox_link', key=key) }}" class="th-stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ pickers.patient_picker('patient_id', None, placeholder=t('inbox.link_pick'), required=True) }}
+      {% if contact %}
+      <select class="input" name="relation" aria-label="{{ t('who.whose') }}" data-who-link>
+        <option value="">{{ t('who.whose') }}</option>
+        {% for r, label in relations %}<option value="{{ r }}">{{ label }}</option>{% endfor %}
+      </select>
+      {% endif %}
+      <button class="btn btn-primary btn-sm gc-press th-wide" type="submit">
+        <i class="bi bi-link-45deg"></i> {{ t('inbox.link') }}</button>
+    </form>
+  </div>
+  {% endif %}
+  {# «مين صاحب الحساب ده؟» — a linked account on Messenger / Instagram /
+     Telegram, said once: the notice and the child's file use it. #}
+  {% if patient and thread_contacts %}
+  <div class="card th-box" id="who" data-who>
+    <div class="th-h"><i class="bi bi-person-vcard"></i> {{ t('who.title') }}
+      <i class="bi bi-info-circle th-tip" tabindex="0" title="{{ t('who.hint') }}"></i></div>
+    {% for tc in thread_contacts %}
+    <form method="post" action="{{ url_for('messages.inbox_who', key=key) }}" class="th-stack"
+          style="margin:0 0 8px;" data-who-row="{{ tc.contact.id }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="contact_id" value="{{ tc.contact.id }}">
+      <span><i class="bi {{ tc.icon }}"></i> {{ tc.label }} — <span dir="auto">{{ tc.contact.name }}</span></span>
+      <div style="display:flex;gap:6px;">
+        <select class="input" name="relation" aria-label="{{ t('who.whose') }}">
+          <option value="">{{ t('who.unknown') }}</option>
+          {% for r, label in relations %}<option value="{{ r }}" {% if tc.relation == r %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-outline btn-sm gc-press" type="submit" aria-label="{{ t('common.save') }}"><i class="bi bi-check2"></i></button>
+      </div>
+    </form>
+    {% endfor %}
+  </div>
+  {% endif %}
+  <!-- Who owns this conversation, and whether it still needs an answer -->
+  <div class="card th-box" data-thread-controls>
+    <div class="th-h"><i class="bi bi-sliders"></i> {{ t('inbox.side_conv') }}
+      <i class="bi bi-info-circle th-tip" tabindex="0" title="{{ t('inbox.assign_hint') }} · {{ t('inbox.resolve_hint') }} · {{ t('inbox.note_hint') }}"></i></div>
+    <form method="post" action="{{ url_for('messages.inbox_resolve', key=key) }}" class="th-row">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {% if resolved %}
+      <input type="hidden" name="reopen" value="1">
+      <button class="btn btn-outline btn-sm gc-press th-wide" type="submit">
+        <i class="bi bi-arrow-counterclockwise"></i> {{ t('inbox.reopen') }}</button>
+      {% else %}
+      <button class="btn btn-primary btn-sm gc-press th-wide" type="submit">
+        <i class="bi bi-check2-circle"></i> {{ t('inbox.resolve') }}</button>
+      {% endif %}
+    </form>
+    <form method="post" action="{{ url_for('messages.inbox_assign', key=key) }}" class="th-field">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>{{ t('inbox.assign') }}</label>
+      <div class="th-inline">
+        <select class="select" name="assigned_to" onchange="this.form.submit()">
+          <option value="">{{ t('inbox.assign_none') }}</option>
+          {% for u in staff %}
+          <option value="{{ u.id }}" {{ 'selected' if record and record.assigned_to == u.id else '' }}>{{ u.display_name(current_lang) }}</option>
+          {% endfor %}
+        </select>
+        <noscript><button class="btn btn-outline btn-sm" type="submit">{{ t('common.save') }}</button></noscript>
+      </div>
+    </form>
+    {# The clinic's rules named somebody (CONNECTHUB_PLAN.md م٥): one press
+       takes the suggestion; the list above hands it to anyone else. #}
+    {% if record and record.suggested and not record.assigned_to %}
+    <form method="post" action="{{ url_for('messages.inbox_take_suggestion', key=key) }}" class="th-suggest" data-take-suggestion>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <span><i class="bi bi-lightbulb"></i> {{ t('routing.suggested', name=record.suggested.display_name(current_lang)) }}</span>
+      <button class="btn btn-primary btn-sm gc-press" type="submit">{{ t('routing.take') }}</button>
+    </form>
+    {% elif record and record.assigned_by in ('auto', 'escalated', 'suggested') %}
+    <span class="hint th-by" data-assigned-by="{{ record.assigned_by }}"><i class="bi bi-diagram-3"></i> {{ t('routing.by_' ~ record.assigned_by) }}</span>
+    {% endif %}
+    {# What it is about — and whether it can wait. Urgent goes above
+       everything in the list, however long anybody else has waited. #}
+    <form method="post" action="{{ url_for('messages.inbox_topic', key=key) }}" class="th-field">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>{{ t('triage.topic') }}</label>
+      <select class="select" name="topic" onchange="this.form.submit()">
+        <option value="">{{ t('triage.topic_none') }}</option>
+        {% for key_ in topics %}
+        <option value="{{ key_ }}" {{ 'selected' if record and record.topic == key_ else '' }}>
+          {{ t('triage.topic_' ~ key_) }}</option>
+        {% endfor %}
+      </select>
+      <noscript><button class="btn btn-outline btn-sm" type="submit">{{ t('common.save') }}</button></noscript>
+    </form>
+    <form method="post" action="{{ url_for('messages.inbox_note', key=key) }}" class="th-field">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>{{ t('inbox.note') }} <span class="hint">· {{ t('inbox.note_staff') }}</span></label>
+      <div class="th-inline">
+        <input class="input" name="note" maxlength="255"
+               value="{{ record.note if record and record.note else '' }}"
+               placeholder="{{ t('inbox.note_ph') }}">
+        <button class="btn btn-outline btn-sm gc-press" type="submit" title="{{ t('common.save') }}">
+          <i class="bi bi-pin-angle"></i></button>
+      </div>
+    </form>
+  </div>
+  {% if can_request %}
+  {{ rb.styles() }}
+  <!-- A booking request from the chat: the family asked here, so it is
+       taken here — the child already chosen, their words already copied,
+       and the request then lives on the requests screen like any other. -->
+  <div class="card th-box" data-from-chat
+       x-data="{ open: false, when: '', note: {{ request_message|tojson|forceescape }},
+                 urgentWord() { return urgentScan(this.note); } }">
+    {% if conv_requests %}
+    <div data-conv-requests="{{ conv_requests|length }}" style="margin-bottom:10px;">
+      <div class="hint" style="margin:0 0 6px;"><i class="bi bi-inbox"></i> {{ t('booking_requests.from_chat_open') }}</div>
+      {% for r, r_steps, r_urgent in conv_requests %}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line);"
+           data-conv-request="{{ r.id }}">
+        <div>
+          {% if r_urgent %}<span class="rq-pulse"></span>{% endif %}
+          <strong>{{ r.who(current_lang) }}</strong>
+          <span class="hint">· {{ r.doctor.display_name(current_lang) if r.doctor else t('appointments.any_doctor') }}
+            {% if r.appt_type %}· {{ visit_type_label(r.appt_type) }}{% endif %}</span>
+          {% if r.status == 'declined' %}<div class="hint" style="color:var(--danger);">{{ t('booking_requests.status_declined') }}{% if r.decline_reason %} — «{{ r.decline_reason }}»{% endif %}</div>{% endif %}
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;">
+          {{ rb.stepper(r_steps) }}
+          <a class="btn btn-outline btn-sm gc-press" href="{{ url_for('appointments.requests_page', _anchor='request-' ~ r.id) }}">
+            <i class="bi bi-box-arrow-up-left"></i> {{ t('booking_requests.open_requests') }}</a>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <button type="button" class="btn btn-primary gc-press th-wide" x-on:click="open = !open"
+            :aria-expanded="open.toString()" data-from-chat-toggle>
+      <i class="bi bi-calendar-plus"></i> {{ t('booking_requests.from_chat') }}
+      <i class="bi" :class="open ? 'bi-chevron-up' : 'bi-chevron-down'"></i></button>
+
+    <form method="post" action="{{ url_for('appointments.request_take') }}" x-show="open" x-cloak
+          x-transition style="margin-top:14px;" data-from-chat-form>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="source" value="whatsapp">
+      <input type="hidden" name="conversation" value="{{ key }}">
+      {% if patient %}
+      <input type="hidden" name="patient_id" value="{{ patient.id }}">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+        {{ patient_avatar(patient, 'sm') }}
+        <div><strong>{{ patient.display_name(current_lang) }}</strong>
+          <span class="num hint">{{ patient.patient_number }}</span></div>
+      </div>
+      {% else %}
+      <div class="form-grid">
+        <div class="form-row"><label>{{ t('booking_requests.contact_name') }}</label>
+          <input class="input" name="contact_name" maxlength="120" required></div>
+        <div class="form-row"><label>{{ t('booking_requests.contact_phone') }}</label>
+          <input class="input" name="contact_phone" maxlength="30" dir="ltr" value="{{ phone or '' }}" required></div>
+      </div>
+      {% endif %}
+
+      <div class="form-grid">
+        {{ pickers.doctor_picker('doctor_id', None,
+                                 t('appointments.doctor') ~ ' — ' ~ t('appointments.any_doctor'),
+                                 doctors=request_doctors, allow_all=True,
+                                 autosubmit=False) }}
+      </div>
+
+      <div class="form-row">
+        <label>{{ t('appointments.visit_type') }}</label>
+        <div class="rq-chips" role="radiogroup" data-type-chips>
+          {% for key_ in request_types %}
+          <label class="rq-chip"><input type="radio" name="appt_type" value="{{ key_ }}">
+            <span><i class="bi bi-circle-fill" style="font-size:.5rem;opacity:.6;"></i> {{ visit_type_label(key_) }}</span></label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>{{ t('booking_requests.wanted_date') }}</label>
+        <div class="rq-chips" data-when-chips>
+          {% set tomorrow = request_tomorrow %}
+          <button type="button" class="rq-chip-btn" :class="when === '' && 'is-on'" x-on:click="when = ''">
+            <i class="bi bi-lightning-charge"></i> {{ t('booking_requests.when_soonest') }}</button>
+          <button type="button" class="rq-chip-btn" :class="when === '{{ request_today.isoformat() }}' && 'is-on'"
+                  x-on:click="when = '{{ request_today.isoformat() }}'">{{ t('booking_requests.when_today') }}</button>
+          <button type="button" class="rq-chip-btn" :class="when === '{{ tomorrow.isoformat() }}' && 'is-on'"
+                  x-on:click="when = '{{ tomorrow.isoformat() }}'">{{ t('booking_requests.when_tomorrow') }}</button>
+          <input class="input" type="date" name="wanted_date" x-model="when"
+                 min="{{ request_today.isoformat() }}" style="max-width:180px;">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label>{{ t('booking_requests.message') }}</label>
+        <textarea class="input" name="message" rows="3" x-model="note"></textarea>
+        {{ rb.urgent_hint(urgent_list) }}
+      </div>
+      <p class="hint" style="margin:0 0 10px;">{{ t('booking_requests.from_chat_hint') }}</p>
+      <button class="btn btn-primary gc-press gc-ripple" type="submit">
+        <i class="bi bi-check-lg"></i> {{ t('booking_requests.take') }}</button>
+    </form>
+  </div>
+  {% endif %}
+
+  {# CONNECTHUB_PLAN.md — somebody asking who is not ready to book yet:
+     written down with the number and this conversation, followed up from
+     the leads board. One open lead per family; a second press adds a step. #}
+  <div class="card th-box" data-thread-lead>
+    <div class="th-h"><i class="bi bi-person-lines-fill"></i> {{ t('leads.from_thread') }}
+      <i class="bi bi-info-circle th-tip" tabindex="0" title="{{ t('leads.thread_hint') }}"></i></div>
+    {% if conv_lead %}
+    <div class="th-inline" style="justify-content:space-between;">
+      <span>{{ t('leads.thread_has') }}
+        <span class="badge {{ 'badge--green' if conv_lead.stage == 'converted' else ('badge--muted' if conv_lead.stage == 'lost' else 'badge--warn') }}">{{ t('leads.st_' ~ conv_lead.stage) }}</span></span>
+      <a class="btn btn-outline btn-sm gc-press" href="{{ url_for('messages.lead_view', lead_id=conv_lead.id) }}" data-thread-lead-link>{{ t('leads.open_lead') }}</a>
+    </div>
+    {% else %}
+    <p class="th-say">{{ t('leads.thread_short') }}</p>
+    <form method="post" action="{{ url_for('messages.inbox_lead', key=key) }}" class="th-inline">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input class="input" name="name" maxlength="120" dir="auto" placeholder="{{ t('leads.name') }}" aria-label="{{ t('leads.name') }}" {% if not patient %}required{% endif %}>
+      <button class="btn btn-outline btn-sm gc-press" type="submit"><i class="bi bi-person-plus"></i> {{ t('leads.log_btn') }}</button>
+    </form>
+    {% endif %}
+  </div>
+  </aside>
+  </div>
 </div>
 
 <style>
+  .th-page { max-width:1200px; margin:0 auto; }
+  .th-grid { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:14px; align-items:start; }
+  .th-main { min-width:0; }
+  .th-side { display:flex; flex-direction:column; gap:12px; }
+  .th-chat { display:flex; flex-direction:column; gap:8px; max-height:62vh; overflow-y:auto; }
+  .th-box, .th-side > .card { padding:14px 16px; margin:0; }
+  .th-warn { border-inline-start:4px solid var(--warning,#f59e0b); }
+  .th-h { display:flex; align-items:center; gap:7px; font-weight:700; font-size:.95rem; margin:0 0 10px; }
+  .th-tip { margin-inline-start:auto; color:var(--muted); cursor:help; font-size:.9rem; }
+  .th-say { margin:0 0 10px; font-size:.85rem; color:var(--muted); line-height:1.6; }
+  .th-field { margin:10px 0 0; }
+  .th-field > label { display:block; font-size:.8rem; font-weight:600; margin-bottom:4px; }
+  .th-inline { display:flex; gap:6px; align-items:center; }
+  .th-inline > .input, .th-inline > .select { flex:1; min-width:0; }
+  .th-stack { display:flex; flex-direction:column; gap:8px; }
+  .th-stack .form-row { max-width:none !important; }
+  .th-wide { width:100%; justify-content:center; }
+  .th-suggest { display:flex; gap:8px; align-items:center; justify-content:space-between; margin:8px 0 0;
+                font-size:.82rem; background:var(--green-050); border-radius:8px; padding:6px 8px; }
+  .th-by { display:block; margin:6px 0 0; }
+  .th-side .form-grid { grid-template-columns:1fr; }
+  /* A phone: «who is this» first when nobody knows, then the chat and the
+     reply — what the screen is for — and the tools after them. */
+  @media (max-width: 980px) {
+    .th-grid { display:flex; flex-direction:column; align-items:stretch; gap:12px; }
+    .th-side { display:contents; }
+    .th-side > [data-thread-link] { order:-1; }
+    .th-side > .card:not([data-thread-link]) { order:1; }
+  }
   .bubble { max-width:75%; border-radius:14px; padding:9px 13px; font-size:.92rem; }
   .bubble.out { background:var(--green-100,#d1fae5); color:var(--green-900,#064e3b);
                 border-end-{{ 'left' if direction == 'rtl' else 'right' }}-radius:4px; }
